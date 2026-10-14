@@ -21,6 +21,9 @@ public partial class PlayerFollowCamera
         Tripod.Position = Target.Controller.Position;
         SourceNormalPlacement.SetStartPosition(3, Target.Controller.Position, cache);
         ScriptRig.Heading = SourceNormalPlacement.Heading;
+        ScriptRig.ModeState.Position = SourceNormalPlacement.Position;
+        ScriptRig.ModeState.CurrentRotation = SourceNormalPlacement.Rotation;
+        normalPlacementActive = true;
         GlobalPosition = PsxCoordinates.FixedWorldPosition(SourceNormalPlacement.Position);
         GlobalBasis = PsxCoordinates.CharacterTransform(SourceNormalPlacement.Rotation.ToMatrix()).Basis.Orthonormalized();
         shakeApplied = false;

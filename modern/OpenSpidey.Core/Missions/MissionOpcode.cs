@@ -27,6 +27,7 @@ public enum MissionOpcode : ushort
     SetObjectLibrary = 142,
     IfPulseCount = 148,
     EndIf = 149,
+    SetDualBufferSize = 151,
     KillPlayer = 152,
     EndLevel = 158,
     SetCameraMode = 160,
@@ -49,6 +50,10 @@ public enum MissionOpcode : ushort
     SetFadeColour = 200,
     SetSkyColour = 202,
     ClearTextMessages = 218,
+    AllowSpeedup = 300,
+    DisallowSpeedup = 301,
     EndLevelNode = 302,
+    FadePalettesUp = 303,
+    FadePalettesDown = 304,
     KillSceneObjects = 305
 }

@@ -7,11 +7,10 @@ using OpenSpidey.Game.Import;
 
 namespace OpenSpidey.Game.Player;
 
-/// <summary>A usable orbit camera while original mission camera behaviors are ported.</summary>
+/// <summary>The source CCamera: normal mode3 placement, scripted fixed modes4/5, lookaround and display shake.</summary>
 public partial class PlayerFollowCamera : Camera3D
 {
     private float yaw;
-    private float pitch = 0.25f;
     private int physicsTicks;
     private bool shakeSampleValid;
     private bool shakeApplied;
@@ -23,7 +22,6 @@ public partial class PlayerFollowCamera : Camera3D
     public ScriptedCameraRig ScriptRig { get; } = new();
     public bool SourceRenderPhase { get; set; }
     public GodotPlayer Target { get; init; } = null!;
-    public bool TerrainObstructed { get; private set; }
     public int FocusHookIndex { get; private set; } = -1;
     public short SourceHeading
     {
@@ -76,7 +74,6 @@ public partial class PlayerFollowCamera : Camera3D
             Input.MouseMode = Input.MouseModeEnum.Visible;
         if (@event is not InputEventMouseMotion motion || Input.MouseMode != Input.MouseModeEnum.Captured) return;
         yaw -= motion.ScreenRelative.X * 0.003f;
-        pitch = Mathf.Clamp(pitch + motion.ScreenRelative.Y * 0.003f, -0.2f, 1.2f);
         SynchronizeSourceHeadingFromOrbit();
     }
 
@@ -96,7 +93,6 @@ public partial class PlayerFollowCamera : Camera3D
 
     private void AdvanceCameraFrame(bool sourceUpdate)
     {
-        TerrainObstructed = false;
         if(shakeApplied)GlobalBasis=unshakenBasis;
         shakeApplied = false;
         if (sourceUpdate)
@@ -106,13 +102,13 @@ public partial class PlayerFollowCamera : Camera3D
             UpdateNormalProjectionCache();
         }
         Fov = (float)CameraProjection.VerticalFieldOfView(ScriptRig.Zoom.Value);
-        if (ApplySourceLookaroundPose(sourceUpdate)) return;
-        if (ScriptRig.Enabled)
+        if (ApplySourceLookaroundPose(sourceUpdate)) { LeaveSourceNormalPlacement(); return; }
+        if (ScriptRig.Enabled && ScriptRig.Mode is 4 or 5)
         {
+            LeaveSourceNormalPlacement();
             ScriptedCameraPose pose = ScriptRig.DesiredPose(SourceTripodPosition);
             Vector3 sourceFocus = PsxCoordinates.FixedWorldPosition(pose.Focus);
-            Vector3 desired = PsxCoordinates.FixedWorldPosition(pose.Position);
-            GlobalPosition = ScriptRig.Mode is 4 or 5 ? desired : AvoidTerrain(sourceFocus, desired);
+            GlobalPosition = PsxCoordinates.FixedWorldPosition(pose.Position);
             if (ScriptRig.Mode == 5)
             {
                 // Camera3D requires a pure rotation; retain fixed-point rounding in the core state.
@@ -125,12 +121,8 @@ public partial class PlayerFollowCamera : Camera3D
             ApplyShake(sourceUpdate);
             return;
         }
-        Vector3 focus = PsxCoordinates.FixedWorldPosition(SourceTripodPosition) + Vector3.Up * 0.7f;
-        Vector3 offset = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch),
-            Mathf.Cos(yaw) * Mathf.Cos(pitch)) * 4;
-        Vector3 destination = focus + offset;
-        GlobalPosition = AvoidTerrain(focus, destination);
-        LookAt(focus);
+        if (sourceUpdate) AdvanceSourceNormalPlacement();
+        ApplySourceNormalPose();
         ApplyShake(sourceUpdate);
     }
 
@@ -163,21 +155,4 @@ public partial class PlayerFollowCamera : Camera3D
     public void PutBehind(int duration) => SourcePutBehind(duration);
 
     public void SetFocusHook(int sourceIndex) => SetSourceFocusHook(sourceIndex);
-
-    private Vector3 AvoidTerrain(Vector3 focus, Vector3 destination)
-    {
-        Vector3 offset = destination - focus;
-        if (offset.LengthSquared() < 0.0001f) return focus + Vector3.Back * 0.01f;
-        using var query = PhysicsRayQueryParameters3D.Create(focus, destination, CollisionLayers.CameraTerrain);
-        query.HitBackFaces = false;
-        query.CollideWithAreas = false;
-        using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        if (hit.Count != 0)
-        {
-            TerrainObstructed = true;
-            destination = hit["position"].AsVector3() - offset.Normalized() * 0.15f;
-        }
-        if (destination.DistanceSquaredTo(focus) < 0.0001f) destination = focus + offset.Normalized() * 0.01f;
-        return destination;
-    }
 }

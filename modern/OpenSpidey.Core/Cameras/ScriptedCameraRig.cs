@@ -21,7 +21,8 @@ public sealed class ScriptedCameraRig
     public ushort Mode => checked((ushort)ModeState.Mode);
     public bool AngleLocked => readAngleLock?.Invoke() ?? angleLocked;
     public bool DistanceInterpolationEnabled { get; set; } = true;
-    public ushort WideScreenScriptValue { get; private set; }
+    public OpenSpidey.Core.UI.CinematicScreenState CinematicScreen { get; set; } = new();
+    public ushort WideScreenScriptValue => unchecked((ushort)CinematicScreen.WideScreenValue);
     public short Heading { get; set; }
     public CameraParameterTransition Parameter(CameraParameter parameter) => parameters[(int)parameter];
 
@@ -44,7 +45,7 @@ public sealed class ScriptedCameraRig
         if (writeAngleLock is not null) writeAngleLock(locked);
         else angleLocked = locked;
     }
-    public void SetWideScreenScriptValue(ushort value) => WideScreenScriptValue = value;
+    public void SetWideScreenScriptValue(ushort value) => CinematicScreen.Set(value);
     public void SetFixedPosition(FixedVector3 current, FixedVector3 target, ushort duration)
     {
         FixedPosition.Set(current, target, duration);
@@ -79,7 +80,7 @@ public sealed class ScriptedCameraRig
     }
     public ScriptedCameraPose DesiredPose(FixedVector3 tripod)
     {
-        FixedVector3 offset = CameraOffset();
+        FixedVector3 offset = Offset;
         if (Mode == 4) return new(FixedPosition.Value, tripod + offset, new(0, 4096, 0));
         if (Mode == 5)
         {
@@ -97,11 +98,15 @@ public sealed class ScriptedCameraRig
         return new(tripod + offset + forward * distance, tripod, up);
     }
 
-    private FixedVector3 CameraOffset()
+    /// <summary>Source camera offset globals56F260/264/268, rotated by the current heading.</summary>
+    public FixedVector3 Offset
     {
-        (short yawSine, short yawCosine) = GameAngle.Heading(Heading);
-        int x = parameters[0].Value, y = parameters[1].Value, z = parameters[2].Value;
-        return new FixedVector3(unchecked(-(yawCosine * x + yawSine * z)), unchecked(y << 12),
-            unchecked(yawSine * x - yawCosine * z));
+        get
+        {
+            (short yawSine, short yawCosine) = GameAngle.Heading(Heading);
+            int x = parameters[0].Value, y = parameters[1].Value, z = parameters[2].Value;
+            return new FixedVector3(unchecked(-(yawCosine * x + yawSine * z)), unchecked(y << 12),
+                unchecked(yawSine * x - yawCosine * z));
+        }
     }
 }
