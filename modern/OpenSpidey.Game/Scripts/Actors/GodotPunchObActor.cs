@@ -1,4 +1,5 @@
 using Godot;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Scripting;
@@ -17,6 +18,7 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IPunchO
     private GodotActorRegistry registry = null!;
     private GodotSimbyConfiguration configuration = null!;
     private PunchObBrain brain = null!;
+    private FixedJointTransform[] hookPose = [];
     private TriggerNode sourceNode = null!;
     private bool begun;
     private bool destroyed;
@@ -35,7 +37,9 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IPunchO
     public bool HasMessages => Messages.Head is not null;
     public int ElapsedTicks => FrameTiming.ElapsedTicks;
     public int SourceScale { get; set; } = 4096;
-    public bool HasTrapWeb => false;
+    /// <summary>Mem_RecoverPointer(field_104) is live. CPunchOb::AI enters the scale stage only then.</summary>
+    public bool HasTrapWeb => RecoverTrapWeb() is not null;
+    public uint TintColor { get => State.TintColor; set => State.TintColor = value; }
     public ushort MinorRadius => State.MinorRadius;
     public ushort BodyFlags => unchecked((ushort)State.BodyFlags);
     public uint BehaviorFlags => State.BehaviorFlags;
@@ -93,8 +97,29 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IPunchO
     }
     public void DeleteAllMessages() => Messages.Cleanup(all: true);
     public void BuildTransform() => BuildSourceTransform();
-    /// <summary>CPunchOb::AI scale stage calls CTrapWebEffect::Burst. CPunchOb::Hit does not.</summary>
-    public void BurstTrapWeb() => throw new NotSupportedException("CPunchOb::AI trap-web burst needs the CTrapWebEffect adapter.");
+    /// <summary>Mem_RecoverPointer on CPunchOb field_104, the trap web stuck to this body.</summary>
+    public IThugTrapWeb? RecoverTrapWeb() => configuration.RecoverTrapWeb(this);
+    /// <summary>CPunchOb::AI scale peak calls CTrapWebEffect::Burst. A released handle is a no-op. Hit does not burst.</summary>
+    public void BurstTrapWeb() => RecoverTrapWeb()?.Burst();
+    /// <summary>sym_gen part boxes used when a trap web hooks this body.</summary>
+    public IReadOnlyList<ActorPartBox> CollisionBoxes() => configuration.PunchObCollisionBoxes();
+    /// <summary>M3dUtils_GetDynamicHookPosition against the live posed sym_gen skeleton.</summary>
+    public FixedVector3 GetDynamicHookPosition(ActorHook hook)
+    {
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourcePartPose(part);
+        return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, hook);
+    }
+    /// <summary>Posed-part collide for a trap web hung on this CPunchOb.</summary>
+    public bool CollideWithPartBoxes(FixedVector3 start, FixedVector3 end, int scale, out ActorHook hit)
+    {
+        IReadOnlyList<ActorPartBox> boxes = CollisionBoxes();
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourceAnimationPartPose(part);
+        ActorAngles angles = Body.Angles;
+        FixedJointTransform basis = FixedJointTransform.FromJoint(new(angles.X, angles.Y, angles.Z, 0, 0, 0));
+        return ActorPartCollision.TryCollide(Body.Position, basis, hookPose, boxes, Model.SourceHiddenParts, start, end, scale, out hit);
+    }
     public ActorScriptState DeathScript => ScriptState;
     public void PulseLinks() => SendDeathPulse();
     public void SplattyExplosion(FixedVector3 position, FixedVector3 direction, int count)

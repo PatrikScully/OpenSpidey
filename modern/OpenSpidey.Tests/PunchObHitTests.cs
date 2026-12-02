@@ -2,11 +2,12 @@ using System.Text.Json;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Actors.Simby;
+using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 
-/// <summary>Replays tools/reference_punch_ob_hit_vectors.py captures of CPunchOb::Hit and Simby_SplattyExplosion.</summary>
+/// <summary>Replays CPunchOb::Hit and Simby_SplattyExplosion captures, and the AI trap-web scale burst.</summary>
 internal static class PunchObHitTests
 {
     public static void Run(Action<bool, string> assert)
@@ -65,6 +66,47 @@ internal static class PunchObHitTests
         brainHost.InputFlags = 0;
         new PunchObBrain(punched, brainHost).Advance(1);
         assert(brainHost.Calls == 2, "CPunchOb::AI leaves a body alone while input flag 1 is clear.");
+
+        var trapped = new PunchObState(9, 1);
+        var contact = new TrapContact();
+        var scale = new ScaleHost { Web = contact };
+        var scaleBrain = new PunchObBrain(trapped, scale);
+        scaleBrain.Advance(0);
+        assert(trapped.Stage == 1 && trapped.Substate == 1 && scale.SourceScale == 4096 && scale.BurstCalls == 0 && contact.Bursts == 0,
+            "CPunchOb::AI enters the trap-web scale stage and waits out the swell before bursting.");
+        for (int step = 0; step < 3; step++) scaleBrain.Advance(0);
+        assert(scale.SourceScale == 5632 && scale.BurstCalls == 0 && contact.Bursts == 0 && trapped.Substate == 1,
+            "The scale stage grows by 512 and does not burst below 6144.");
+        scaleBrain.Advance(0);
+        assert(scale.BurstCalls == 1 && contact.Bursts == 1 && scale.SourceScale == 6144 && trapped.Substate == 2,
+            "CPunchOb::AI bursts the recovered trap web once the scale reaches 6144.");
+        scaleBrain.Advance(0);
+        assert(scale.BurstCalls == 1 && contact.Bursts == 1 && scale.SourceScale == 5888,
+            "The shrink stage does not burst the trap web again.");
+
+        var released = new PunchObState(9, 1);
+        var dropped = new TrapContact();
+        var gone = new ScaleHost { Web = dropped };
+        var goneBrain = new PunchObBrain(released, gone);
+        goneBrain.Advance(0);
+        gone.Web = null;
+        for (int step = 0; step < 4; step++) goneBrain.Advance(0);
+        assert(gone.BurstCalls == 1 && dropped.Bursts == 0 && released.Substate == 2 && gone.SourceScale == 6144,
+            "CPunchOb::AI burst does not throw when the trap web was released before the scale peak.");
+
+        var clear = new PunchObState(9, 1);
+        var absent = new ScaleHost();
+        new PunchObBrain(clear, absent).Advance(0);
+        assert(clear.Stage == 0 && absent.BurstCalls == 0,
+            "CPunchOb::AI does not scale or burst when no trap web is attached.");
+        absent.BurstTrapWeb();
+        assert(absent.BurstCalls == 1 && absent.Web is null,
+            "BurstTrapWeb with no contact is a no-op.");
+        var late = new TrapContact();
+        absent.Web = late;
+        absent.BurstTrapWeb();
+        assert(absent.BurstCalls == 2 && late.Bursts == 1,
+            "BurstTrapWeb with a contact calls CTrapWebEffect::Burst.");
     }
 
     private static long[] Build(bool accepted, PunchObState state, HitHost host, ActorHit hit)
@@ -203,5 +245,42 @@ internal static class PunchObHitTests
             Explosions++; Count = count;
         }
         private static NotSupportedException Unused() => new("This CPunchOb::AI frame does not use that host call.");
+    }
+
+    private sealed class TrapContact : IThugTrapWeb
+    {
+        public int StrandCount => 1;
+        public int Bursts { get; private set; }
+        public void Burst() => Bursts++;
+    }
+
+    /// <summary>The Godot host's field_104 path: recover the contact, then Burst, and do nothing when it is gone.</summary>
+    private sealed class ScaleHost : IPunchObHost
+    {
+        public ActorBodyMotion Body { get; } = new();
+        public ushort ItemFlags { get; set; } = 2;
+        public ushort InputFlags { get; set; }
+        public int AnimationId => 0;
+        public bool AnimationFinished => false;
+        public bool HasMessages => false;
+        public int ElapsedTicks => 181;
+        public int SourceScale { get; set; } = 4096;
+        public IThugTrapWeb? Web { get; set; }
+        public bool HasTrapWeb => Web is not null;
+        public int BurstCalls { get; private set; }
+        public void InitializeModel(string name) => throw Unused();
+        public void AttachToSourceBaddyList() => throw Unused();
+        public void RunAnimation(int animation) => throw Unused();
+        public void ParseAuthoredScript() => throw Unused();
+        public void DeleteAllMessages() => throw Unused();
+        public void BuildTransform() { }
+        public void BurstTrapWeb()
+        {
+            BurstCalls++;
+            Web?.Burst();
+        }
+        public void HitFromInput(short health) => throw Unused();
+        public void MarkSourceBodyDead() => throw Unused();
+        private static NotSupportedException Unused() => new("This CPunchOb scale frame does not use that host call.");
     }
 }

@@ -272,6 +272,8 @@ public partial class GodotEnemyRuntime : Node3D
                 World = new(), BossGlobal = runtime.BossGlobal,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 IsPunchObCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                PunchObCollisionBoxes = () => simby.PunchObCollisionBoxes(context.Archive),
+                RecoverTrapWeb = actor => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, false),
                 EnsureVertexWibbler = () => runtime.SimbyVertexWibbler.Ensure(registry.Environment.LevelId, registry.RandomSource),
                 Droplets = runtime.SimbyDroplets, SymBaseMesh = simby.CreateSymBaseMesh, Bits = runtime.SimbyBits,
                 FireParts = simby.ReadFireParts, FireEmbers = () => runtime.playerBinding?.Web.Embers,

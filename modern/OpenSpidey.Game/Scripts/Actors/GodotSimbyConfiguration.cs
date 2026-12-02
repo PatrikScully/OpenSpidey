@@ -1,7 +1,9 @@
 using Godot;
+using OpenSpidey.Assets.Archives;
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Core.Actors.Simby;
+using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Effects;
@@ -23,6 +25,11 @@ public sealed class GodotSimbyConfiguration
     public required GodotBossGlobalOwner BossGlobal { get; init; }
     public required Func<GodotSimbyActor, bool> IsSourceCulled { get; init; }
     public required Func<GodotPunchObActor, bool> IsPunchObCulled { get; init; }
+    /// <summary>sym_gen CSuper part boxes. A trap web on CPunchOb collides against these.</summary>
+    public Func<IReadOnlyList<ActorPartBox>> PunchObCollisionBoxes { get; init; } =
+        () => throw new InvalidOperationException("CPunchOb trap webs need the sym_gen part boxes.");
+    /// <summary>Mem_RecoverPointer on CPunchOb field_104. Null when no trap web is attached.</summary>
+    public Func<GodotPunchObActor, IThugTrapWeb?> RecoverTrapWeb { get; init; } = _ => null;
     /// <summary>MakeVertexWibbler (0x4A2790) creates the owned CVertexWobble pair once.</summary>
     public required Action EnsureVertexWibbler { get; init; }
     public required GodotSimbyDroplets Droplets { get; init; }
@@ -51,6 +58,8 @@ public sealed record GodotSimbyBaseModel(MeshInstance3D Mesh, PsxAssetLibrary Li
 /// <summary>Original symbi_02 / sym_dark / sym_gen models and the private 0x5554A0 pose packet.</summary>
 public sealed class GodotSimbyResources(PsxLibraryRepository libraries, ReadOnlyMemory<byte> originalImage)
 {
+    private IReadOnlyList<ActorPartBox>? punchObBoxes;
+
     public ImportedAnimatedModel CreateSimbyModel(SimbyState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -67,6 +76,20 @@ public sealed class GodotSimbyResources(PsxLibraryRepository libraries, ReadOnly
         if (library.Animations is null || library.Animations.ClipCount < 1)
             throw new InvalidDataException("Original sym_gen assets require the authored punch-ob animation bank.");
         return ImportedAnimatedModel.Build(library.Scene, library.Textures, library.Animations, playerPartOrder: false);
+    }
+
+    /// <summary>sym_gen SModel part boxes, one per skeleton part, for CPunchOb trap-web hooks.</summary>
+    public IReadOnlyList<ActorPartBox> PunchObCollisionBoxes(PkrArchive archive)
+    {
+        if (punchObBoxes is not null) return punchObBoxes;
+        ArgumentNullException.ThrowIfNull(archive);
+        string path = PsxLibraryRepository.AssetPath(PunchObState.ModelName);
+        PsxAssetLibrary library = libraries.Load(path);
+        if (library.Animations is null) throw new InvalidDataException($"{path} has no original actor animations.");
+        IReadOnlyList<ActorPartBox> boxes = PsxActorCollisionBoxes.Read(archive.Read(path));
+        if (boxes.Count != library.Animations.Parents.Count)
+            throw new InvalidDataException($"{path} collision parts do not match its source skeleton.");
+        return punchObBoxes = boxes;
     }
 
     /// <summary>Spool_FindPSX("sym_base") with CItem model index 0 (InitItem 0x460020 clears 0x1A).</summary>

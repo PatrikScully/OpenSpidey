@@ -78,8 +78,9 @@ internal static class SimbyImportChecks
             Assert(punch.SourceActorType == PunchObState.Type && punch.Model.ClipId == 0 && registry.BaddyConstructionState.Count == 2,
                 "Module slot4 builds CPunchOb with clip0 and a second CBaddy lease.");
             clock += 2; punch.Advance();
-            Assert(punch.SourceUpdates == 1 && punch.SourceScale == 4096,
-                "CPunchOb::AI advances one frame without entering the trap-web scale stage.");
+            punch.BurstTrapWeb();
+            Assert(punch.SourceUpdates == 1 && punch.SourceScale == 4096 && !punch.HasTrapWeb,
+                "CPunchOb::AI advances one frame without entering the trap-web scale stage, and bursting with no contact is a no-op.");
             TriggerFile l7Triggers = TriggerFile.Read(archive.Read("data/l7a2_t.trg"));
             TriggerNode? dropletNode = l7Triggers.Nodes.FirstOrDefault(node =>
                 node.TypeCode is 1 or 7 && TriggerActorDefinition.Read(node).ActorType == SimbyState.DropletTriggerType);

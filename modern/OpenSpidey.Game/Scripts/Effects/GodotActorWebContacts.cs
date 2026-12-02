@@ -140,13 +140,14 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
     {
         CheckAlive();
         if (!directory.Contains(actor)) throw new ArgumentException("Trap web target requires its allocated source actor generation.", nameof(actor));
-        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor))
+        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor or GodotPunchObActor))
             throw new NotSupportedException($"Source web contact actor family {actor.GetType().Name} is not ported.");
         if (targets.TryGetValue(actor, out Target? existing)) return existing;
         IReadOnlyList<ActorPartBox>? boxes = actor switch
         {
             GodotThugActor thug => thugBoxes(thug),
             GodotCarnageActor carnage => carnage.CollisionBoxes(),
+            GodotPunchObActor punch => punch.CollisionBoxes(),
             _ => null
         };
         var target = new Target(actor, boxes);
@@ -278,6 +279,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
         GodotHostageActor hostage => hostage.Actor.BehaviorFlags,
         GodotCopActor cop => cop.Actor.BehaviorFlags,
         GodotCarnageActor carnage => carnage.Actor.BehaviorFlags,
+        GodotPunchObActor punch => punch.State.CombatFlags,
         _ => throw new NotSupportedException("Web acceptance requires an actual CBaddy actor family.")
     };
     private static short Health(GodotScriptActor actor) => actor switch
@@ -286,6 +288,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
         GodotHostageActor hostage => hostage.State.Health,
         GodotCopActor cop => cop.State.Health,
         GodotCarnageActor carnage => carnage.State.Health,
+        GodotPunchObActor punch => punch.Health,
         _ => throw new NotSupportedException("Web acceptance requires actual source health.")
     };
     private sealed class ReactionHost(GodotActorWebContacts owner, GodotScriptActor actor) : IActorWebReactionHost
@@ -296,6 +299,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             else if (actor is GodotHostageActor hostage) hostage.ReceiveMessage(code, null);
             else if (actor is GodotCopActor cop) cop.ReceiveMessage(code, null);
             else if (actor is GodotCarnageActor carnage) carnage.ReceiveMessage(code, null);
+            else if (actor is GodotPunchObActor punch) punch.ReceiveMessage(code, null);
             else throw new NotSupportedException("Web message recipient has no source message queue.");
             return true;
         }
@@ -316,6 +320,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 GodotThugActor thug => thug.ItemFlags,
                 GodotCopActor cop => cop.ItemFlags,
                 GodotCarnageActor carnage => carnage.ItemFlags,
+                GodotPunchObActor punch => punch.ItemFlags,
                 _ => ((GodotHostageActor)actor).ItemFlags
             };
             set
@@ -323,6 +328,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 if (actor is GodotThugActor thug) thug.ItemFlags = value;
                 else if (actor is GodotCopActor cop) cop.ItemFlags = value;
                 else if (actor is GodotCarnageActor carnage) carnage.ItemFlags = value;
+                else if (actor is GodotPunchObActor punch) punch.ItemFlags = value;
                 else ((GodotHostageActor)actor).ItemFlags = value;
             }
         }
@@ -333,6 +339,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 GodotThugActor thug => thug.State.TintColor,
                 GodotCopActor cop => cop.State.TintColor,
                 GodotCarnageActor carnage => carnage.State.TintColor,
+                GodotPunchObActor punch => punch.TintColor,
                 _ => ((GodotHostageActor)actor).State.TintColor
             };
             set
@@ -340,6 +347,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 if (actor is GodotThugActor thug) thug.State.TintColor = value;
                 else if (actor is GodotCopActor cop) cop.State.TintColor = value;
                 else if (actor is GodotCarnageActor carnage) carnage.State.TintColor = value;
+                else if (actor is GodotPunchObActor punch) punch.TintColor = value;
                 else ((GodotHostageActor)actor).State.TintColor = value;
             }
         }
@@ -348,6 +356,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             if (actor is GodotHostageActor hostage) return hostage.CollideWithPartBoxes(start, end, scale, out hook);
             if (actor is GodotCopActor cop) return cop.CollideWithPartBoxes(start, end, scale, out hook);
             if (actor is GodotCarnageActor carnage) return carnage.CollideWithPartBoxes(start, end, scale, out hook);
+            if (actor is GodotPunchObActor punch) return punch.CollideWithPartBoxes(start, end, scale, out hook);
             var thug = (GodotThugActor)actor;
             for (int part = 0; part < pose.Length; part++) pose[part] = thug.Model.GetSourceAnimationPartPose(part);
             ActorAngles angles = thug.Actor.Body.Angles;
@@ -359,6 +368,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             GodotThugActor thug => thug.GetDynamicHookPosition(hook),
             GodotCopActor cop => cop.GetDynamicHookPosition(hook),
             GodotCarnageActor carnage => carnage.GetDynamicHookPosition(hook),
+            GodotPunchObActor punch => punch.GetDynamicHookPosition(hook),
             _ => ((GodotHostageActor)actor).GetDynamicHookPosition(hook)
         };
         public void BuildTransform()
@@ -366,6 +376,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             if (actor is GodotThugActor thug) thug.BuildTransform();
             else if (actor is GodotCopActor cop) cop.BuildTransform();
             else if (actor is GodotCarnageActor carnage) carnage.BuildTransform();
+            else if (actor is GodotPunchObActor punch) punch.BuildTransform();
             else ((GodotHostageActor)actor).BuildTransform();
         }
     }

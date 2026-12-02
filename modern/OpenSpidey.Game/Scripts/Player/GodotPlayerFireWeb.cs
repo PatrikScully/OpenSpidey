@@ -37,6 +37,7 @@ public sealed class GodotPlayerFireWeb : IPlayerFireWebHost, IPlayerWebAttachHos
                 GodotHostageActor hostage => hostage.Actor.BehaviorFlags,
                 GodotCopActor cop => cop.Actor.BehaviorFlags,
                 GodotCarnageActor carnage => carnage.Actor.BehaviorFlags,
+                GodotPunchObActor punch => punch.State.CombatFlags,
                 _ => throw new NotSupportedException("A source switch is not a CBaddy web target.")
             };
             set
@@ -45,6 +46,7 @@ public sealed class GodotPlayerFireWeb : IPlayerFireWebHost, IPlayerWebAttachHos
                 else if (actor is GodotHostageActor hostage) hostage.Actor.BehaviorFlags = value;
                 else if (actor is GodotCopActor cop) cop.Actor.BehaviorFlags = value;
                 else if (actor is GodotCarnageActor carnage) carnage.Actor.BehaviorFlags = value;
+                else if (actor is GodotPunchObActor punch) punch.State.CombatFlags = value;
                 else throw new NotSupportedException("A source switch has no CBaddy web flags.");
             }
         }
@@ -169,7 +171,7 @@ public sealed class GodotPlayerFireWeb : IPlayerFireWebHost, IPlayerWebAttachHos
     {
         if (identity is not GodotScriptActor actor || !directory.Contains(actor))
             throw new InvalidDataException("Player web target is outside the live source body/control directory.");
-        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor or GodotSwitchActor))
+        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor or GodotPunchObActor or GodotSwitchActor))
             throw new NotSupportedException("Player web target has no proven source virtual/contact adapter.");
         return new(actor, contacts);
     }

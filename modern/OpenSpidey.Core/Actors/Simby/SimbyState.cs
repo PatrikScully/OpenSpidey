@@ -174,8 +174,11 @@ public sealed class PunchObState(int node, int sourceConstructionOrdinal)
     public ushort MinorRadius { get; set; } = 100;
     public uint BodyFlags { get; set; } = 0x216;
     public uint BehaviorFlags { get; set; }
+    /// <summary>CBaddy field_2A8. Constructor sets bit 1; TrapWeb rejects bit 0x10000.</summary>
     public uint CombatFlags { get; set; } = 2;
     public short Health { get; set; }
+    /// <summary>CSuper tint sampled by a burning CTrapWebEffect.</summary>
+    public uint TintColor { get; set; }
     public int Stage { get; set; }
     public int Substate { get; set; }
     public int Elapsed { get; set; }
