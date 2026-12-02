@@ -6,6 +6,7 @@ using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Actors.Simby;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Assets.Animation;
@@ -23,6 +24,8 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
 {
     private readonly ActorBodyMotion playerBody = new();
     private readonly List<GodotSimbyBaseActor> symBases = [];
+    private SimbyFireDeath? fireDeath;
+    private IReadOnlyList<IReadOnlyList<ActorHook>>? fireParts;
     private FixedJointTransform[] hookPose = [];
     private GodotActorRegistry registry = null!;
     private GodotSimbyConfiguration configuration = null!;
@@ -195,6 +198,12 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
         World.CollisionCheckMode = 1;
         try { brain.Advance(); }
         finally { World.CollisionCheckMode = 0; }
+        // CSimby::AI returns before Bit_Move, so this frame's burn Move runs after DieFireyDeath.
+        if (fireDeath is not null)
+        {
+            fireDeath.Move();
+            if (!fireDeath.Alive) fireDeath = null;
+        }
         Variables.Position = Body.Position;
         Variables.CollisionRadius = State.MinorRadius;
         Variables.GroundOffset = State.SurfaceClearance;
@@ -343,7 +352,14 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
         ItemFlags |= 1;
         RequireBits().SplattyDeath(Body.Position, part => DynamicHookPosition(new ActorHook(0, 0, 0, unchecked((ushort)part))));
     }
-    public void SpawnFireDeath() => throw new NotSupportedException("CSimbyFireDeath (0x4A3640) is not ported yet.");
+    public void SpawnFireDeath()
+    {
+        IReadOnlyList<IReadOnlyList<ActorHook>> parts = configuration.FireParts(State);
+        if (Model is { SourcePartCount: > 0 } && parts.Count > Model.SourcePartCount)
+            parts = parts.Take(Model.SourcePartCount).ToArray();
+        fireParts = parts;
+        fireDeath = new SimbyFireDeath(new FireDeathHost(this));
+    }
     public int SpawnSymBase(FixedVector3 position, ActorAngles angles, bool following)
     {
         GodotSimbyBaseActor symBase = GodotSimbyBaseActor.Spawn(this, position, angles, registry, configuration.SymBaseMesh);
@@ -526,5 +542,33 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
             else player.RefreshCombatTransform();
         }
         public void UpdateHeldGroundShadow() { }
+    }
+
+    /// <summary>Binds CSimbyFireDeath to this body. CSymBurn is visual and has no flag or random effect.</summary>
+    private sealed class FireDeathHost(GodotSimbyActor actor) : ISimbyFireDeathHost
+    {
+        public bool SimbyPresent => true;
+        public FixedVector3 Position { get => actor.Body.Position; set => actor.Body.Position = value; }
+        public ushort ItemFlags { get => actor.ItemFlags; set => actor.ItemFlags = value; }
+        public uint BehaviorFlags { get => actor.State.BehaviorFlags; set => actor.State.BehaviorFlags = value; }
+        public uint ExtraFlags { get => actor.State.ExtraFlags; set => actor.State.ExtraFlags = value; }
+        public short Field156 { get => actor.State.Field156; set => actor.State.Field156 = value; }
+        public int Rgb { get => actor.State.Rgb; set => actor.State.Rgb = value; }
+        public IReadOnlyList<IReadOnlyList<ActorHook>> PartVertices => actor.fireParts ?? [];
+        public FixedVector3 DynamicHookPosition(ActorHook hook) => actor.DynamicHookPosition(hook);
+        public int Random(int bound) => actor.configuration.Random(bound);
+        public void SpawnEmber(FixedVector3 position, int scale)
+        {
+            GodotFireEmbers? embers = actor.configuration.FireEmbers?.Invoke();
+            if (embers is not null) embers.Emit(position, scale, actor.configuration.Random);
+            else _ = new FireEmber(position, scale, actor.configuration.Random);
+        }
+        public void SpawnMeltSplat(FixedVector3 position)
+        {
+            if (actor.configuration.Bits is { } bits) bits.SpawnMeltSplat(position);
+            else _ = new SimbyMeltSplat(position, actor.configuration.Random);
+        }
+        public void SpawnSymBurn(FixedVector3 position) { }
+        public void Die() => actor.Die();
     }
 }

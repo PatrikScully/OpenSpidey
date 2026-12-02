@@ -258,6 +258,7 @@ SimbyPathTests.Run(Assert);
 SimbyLeafTests.Run(Assert);
 SimbyBaseTests.Run(Assert);
 SimbyBitTests.Run(Assert);
+SimbyFireDeathTests.Run(Assert);
 RhinoTests.Run(Assert);
 RhinoChargeTests.Run(Assert);
 RhinoAiTests.Run(Assert);

@@ -28,6 +28,10 @@ public sealed class GodotSimbyConfiguration
     public required GodotSimbyDroplets Droplets { get; init; }
     /// <summary>InitItem("sym_base") model 0 for CSimbyBase.</summary>
     public required Func<GodotSimbyBaseModel> SymBaseMesh { get; init; }
+    /// <summary>Per-part model vertices CSimbyFireDeath samples. Empty skips the ember and splat catalogues.</summary>
+    public Func<SimbyState, IReadOnlyList<IReadOnlyList<ActorHook>>> FireParts { get; init; } = _ => [];
+    /// <summary>Player fire-ember renderer. Absent callers still construct a CEmber so the random stream advances.</summary>
+    public Func<GodotFireEmbers?>? FireEmbers { get; init; }
     /// <summary>CSimbyShot/CSimbyDrop/splat Quad bits; absent in isolated import checks that never shoot.</summary>
     public GodotSimbyBits? Bits { get; init; }
     public required Func<FixedVector3, int> GroundY { get; init; }
@@ -73,6 +77,26 @@ public sealed class GodotSimbyResources(PsxLibraryRepository libraries, ReadOnly
         ArrayMesh model = PsxGeometryBuilder.BuildModel(library.Scene.Models[0], library.Scene.ColorTable,
             new PsxMaterialLibrary(library.Textures)) ?? throw new InvalidDataException("Original sym_base model has no visible faces.");
         return new(new MeshInstance3D { Name = "SymBaseModel", Mesh = model, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }, library);
+    }
+
+    /// <summary>SPSXRegion ppModels for this Simby's spooled body: vertex shorts at record + 0x1C.</summary>
+    public IReadOnlyList<IReadOnlyList<ActorHook>> ReadFireParts(SimbyState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        PsxAssetLibrary library = libraries.Load(PsxLibraryRepository.AssetPath(state.ModelName));
+        var parts = new List<IReadOnlyList<ActorHook>>(library.Scene.Models.Count);
+        for (int part = 0; part < library.Scene.Models.Count; part++)
+        {
+            IReadOnlyList<PsxVertex> vertices = library.Scene.Models[part].Vertices;
+            var hooks = new ActorHook[vertices.Count];
+            for (int index = 0; index < vertices.Count; index++)
+            {
+                var position = vertices[index].Position;
+                hooks[index] = new(checked((short)position.X), checked((short)position.Y), checked((short)position.Z), 0);
+            }
+            parts.Add(hooks);
+        }
+        return parts;
     }
 
     public ActorPoseLinkPacket ReadPosePacket(int partCount)

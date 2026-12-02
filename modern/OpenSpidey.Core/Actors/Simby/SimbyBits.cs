@@ -395,6 +395,59 @@ public sealed class SimbyShotSplat : SimbySurfaceSplat
     public override void Move(ISimbyBitHost host) => Grow(1);
 }
 
+/// <summary>CSimbyMeltSplat (0x4A32E0 ctor, 0x4A34A0 Move): the red pool left where a burning part crosses the ceiling.</summary>
+public sealed class SimbyMeltSplat : SimbyQuadBit
+{
+    public int SourceType => 21;
+    public int Substate { get; private set; }
+    public int Scale { get; private set; }
+    public int TargetScale { get; private set; }
+    public FixedVector3 Center { get; private set; }
+    public FixedVector3 AxisU { get; private set; }
+    public FixedVector3 AxisV { get; private set; }
+
+    public SimbyMeltSplat(FixedVector3 position, Func<int, int> random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        SetTexture(SimbyBitTexture.WebSplat, 0);
+        SetSemiTransparent();
+        SetTint(255, 0, 0);
+        TargetScale = random(50) + 70;
+        Center = position;
+        OrientUsing(Center, new(0, -4096, 0), 1, 1, random(4096));
+        AxisU = (Corners[1] - Corners[0]) >> 1;
+        AxisV = (Corners[2] - Corners[0]) >> 1;
+        // The constructor calls Move once, so the pool is already at scale 10 when it joins the quad list.
+        Apply();
+    }
+
+    public override void Move(ISimbyBitHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        Apply();
+    }
+
+    private void Apply()
+    {
+        switch (Substate)
+        {
+            case 0:
+                Scale = unchecked(Scale + 10);
+                if (Scale >= TargetScale) Substate = 1;
+                break;
+            case 1:
+                ReduceRgb(10);
+                if ((ColourCode & 0xFFFFFF) == 0) Die();
+                break;
+        }
+        FixedVector3 horizontal = AxisU * Scale, vertical = AxisV * Scale;
+        SetCorner(0, Center - horizontal - vertical);
+        SetCorner(1, Center + horizontal - vertical);
+        SetCorner(2, Center - horizontal + vertical);
+        SetCorner(3, Center + horizontal + vertical);
+    }
+}
+
 /// <summary>CSimbyBlob (0x4A6B00 ctor, AI 0x4A6C90): a spinning "symblob" CBody thrown out by Simby_SplattyDeath.</summary>
 public sealed class SimbyBlob
 {

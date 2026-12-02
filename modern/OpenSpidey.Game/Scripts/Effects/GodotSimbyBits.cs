@@ -182,6 +182,8 @@ public partial class GodotSimbyBits : Node3D, ISimbyBitHost
         Attach(new SimbyDrop(position, velocity, groundY, itemVelocityY, this));
     public void SpawnShotSplat(FixedVector3 position, FixedVector3 normal) => Attach(new SimbyShotSplat(position, normal, this));
     public void SpawnDropSplat(FixedVector3 position, int itemVelocityY) => Attach(new SimbyDropSplat(position, itemVelocityY, this));
+    /// <summary>new CSimbyMeltSplat (0x4A32E0) on the quad list.</summary>
+    public void SpawnMeltSplat(FixedVector3 position) => Attach(new SimbyMeltSplat(position, Random));
 
     public void SpawnBlob(FixedVector3 position, FixedVector3 velocity, int groundY)
     {

@@ -93,6 +93,10 @@ public sealed class SimbyState(int node, int levelId, int sourceConstructionOrdi
     public short FlashDeltaB { get; set; }
     public int FlashRestore { get; set; }
     public int Rgb { get; set; }
+    /// <summary>CSuper mExtraFlags (0x12C). CSimbyFireDeath sets bit 8 for the burn's ceiling override.</summary>
+    public uint ExtraFlags { get; set; }
+    /// <summary>CSuper field_156. CSimbyFireDeath stores (mPos.vy shifted right 12) + 100, truncated to a word.</summary>
+    public short Field156 { get; set; }
     /// <summary>CBaddy field_2F0 route flags (0x4227 sets bit2).</summary>
     public ushort RouteFlags { get; set; }
     /// <summary>CBaddy field_212/213 height-query timing from opcode 0x4227.</summary>

@@ -274,6 +274,7 @@ public partial class GodotEnemyRuntime : Node3D
                 IsPunchObCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 EnsureVertexWibbler = () => runtime.SimbyVertexWibbler.Ensure(registry.Environment.LevelId, registry.RandomSource),
                 Droplets = runtime.SimbyDroplets, SymBaseMesh = simby.CreateSymBaseMesh, Bits = runtime.SimbyBits,
+                FireParts = simby.ReadFireParts, FireEmbers = () => runtime.playerBinding?.Web.Embers,
                 GroundY = position => GodotBouncingRocks.GetGroundY(ownership.World, position),
                 IgnoreSphereRadius = () => runtime.RequirePlayerBinding().Combat.Session.IgnoreSphereRadius,
                 Effects = runtime.NativeServices
