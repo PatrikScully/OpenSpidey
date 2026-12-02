@@ -1,3 +1,4 @@
+using System.Text.Json;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.LizMan;
 using OpenSpidey.Core.Actors.Procedures;
@@ -6,7 +7,7 @@ using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 
-/// <summary>CLizMan::GetTrapped, GetYankedBySpidey and ProcessMessages web cases recovered from SpideyPC.</summary>
+/// <summary>CLizMan trap, yank, whip, tug and web-message leaves recovered from SpideyPC.</summary>
 internal static class LizManWebTests
 {
     public static void Run(Action<bool, string> assert)
@@ -20,6 +21,7 @@ internal static class LizManWebTests
         MessageYankClear(assert);
         BrainDispatch(assert);
         Backpedal(assert);
+        Replay(assert);
     }
 
     private static void Backpedal(Action<bool, string> assert)
@@ -157,12 +159,125 @@ internal static class LizManWebTests
             "CLizMan::AI state 10 runs GetYankedBySpidey instead of throwing.");
     }
 
+    private static void Replay(Action<bool, string> assert)
+    {
+        using Stream stream = typeof(LizManWebTests).Assembly.GetManifestResourceStream("OpenSpidey.Tests.Fixtures.lizman-web.json")!;
+        using JsonDocument document = JsonDocument.Parse(stream);
+        string[] fields = document.RootElement.GetProperty("fields").EnumerateArray().Select(field => field.GetString()!).ToArray();
+        int[] random = document.RootElement.GetProperty("random").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+        int index = 0;
+        foreach (JsonElement test in document.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            int[] values = test.GetProperty("input").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            var input = fields.Zip(values).ToDictionary(pair => pair.First, pair => pair.Second);
+            int[] expected = test.GetProperty("out").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            int[][] expectedEvents = test.GetProperty("events").EnumerateArray()
+                .Select(row => row.EnumerateArray().Select(value => value.GetInt32()).ToArray()).ToArray();
+            (int[] actual, List<int[]> events) = Execute(input, random);
+            assert(actual.SequenceEqual(expected) && Same(events, expectedEvents),
+                $"Actual PC CLizMan web case {index} mode {input["mode"]}: actual=[{string.Join(',', actual)}] events=[{Format(events)}] " +
+                $"expected=[{string.Join(',', expected)}] events=[{Format(expectedEvents)}].");
+            index++;
+        }
+        LizManPhysics.TrajectoryVector = default;
+        LizManAnimationFollowOn.PendingAnimation = 0xFFFF;
+        assert(index == 63, "LizMan web fixture replays trap, yank, whip, tug and message cases.");
+    }
+
+    private static (int[] State, List<int[]> Events) Execute(Dictionary<string, int> input, int[] random)
+    {
+        var state = new LizManState(1, 0x503, 0, 0)
+        {
+            Health = (short)input["health"], State = input["state"], Substate = input["sub"],
+            BehaviorFlags = unchecked((uint)input["f218"]), CombatFlags = unchecked((uint)input["f2A8"]),
+            Field1F8 = input["f1F8"], Field33C = input["f33C"], Field37C = input["f37C"], Field378 = input["f378"],
+            Field340 = input["f340"], Field310 = input["f310"], Field394 = input["f394"],
+            Field39C = (byte)input["f39C"], Field39D = (byte)input["f39D"],
+            Field1F0 = input["f1F0"], Field1F4 = input["f1F4"], Field398 = 0x3C000, Field380 = 3
+        };
+        var host = new Host(state)
+        {
+            ElapsedTicks = input["elapsed"], Animation = input["anim"], AnimationFrame = input["frame"],
+            AbsoluteGround = input["ground"], PathCode = input["pathCode"], AddOk = input["addOk"],
+            HitPoint = new(input["hitX"], input["hitY"], input["hitZ"]),
+            TrapStrands = input["trapStrands"] >= 0 ? input["trapStrands"] : null,
+            TugStrands = input["tugStrands"] >= 0 ? input["tugStrands"] : null,
+            StruckType = input["player"] != 0 ? input["playerType"] : null,
+            HasJoints = input["hasJoints"] != 0, ItemFlags = unchecked((ushort)input["itemFlags"]),
+            RandomSequence = random
+        };
+        host.Body.Position = new(input["px"], input["py"], input["pz"]);
+        host.Body.Angles = new((short)input["angX"], (short)input["angY"], (short)input["angZ"]);
+        host.Body.Velocity = new(input["vx"], input["vy"], input["vz"]);
+        host.Body.Acceleration = new(input["ax"], input["ay"], input["az"]);
+        host.Body.LinearDamping = new((byte)input["damp"], (byte)input["damp"], (byte)input["damp"]);
+        host.Body.AngularDamping = new(1, 1, 1);
+        host.Actor.BehaviorFlags = state.CombatFlags;
+        if (host.HasJoints)
+        {
+            host.SetJointRoll(5, (short)input["joint5"]);
+            host.SetJointRoll(8, (short)input["joint8"]);
+        }
+        FixedVector3[] points = Enumerable.Range(0, 8).Select(i => new FixedVector3(i * input["throwStep"], input["throwY"], 0)).ToArray();
+        if (input["mode"] == 2) host.SeedThrowPoints(points, owned: true);
+        else if (input["oldThrow"] != 0) host.SeedThrowPoints([default], owned: false);
+        var ownership = new LizManAttackOwnership
+        {
+            GlobalLizMan = input["owner"] == 0 ? null : input["owner"] == 1 ? host.AttackIdentity : host.Other,
+            AttackFlag = (byte)input["attackFlag"]
+        };
+        LizManAnimationFollowOn.PendingAnimation = unchecked((ushort)input["pending"]);
+        LizManPhysics.TrajectoryVector = new(111, 222, 0);
+        int ret = 0;
+        ThugMessage? message = null;
+        switch (input["mode"])
+        {
+            case 0: LizManWeb.GetTrapped(state, ownership, host); break;
+            case 1: LizManWeb.GetYanked(state, ownership, host); break;
+            case 2: LizManWeb.GetWhipped(state, host); break;
+            case 3:
+                message = new ThugMessage(input["msgCode"]) { Age = input["msgAge"] };
+                var queue = new ThugMessageQueue();
+                queue.Enqueue(message);
+                LizManMessages.Process(state, queue, host);
+                break;
+            default:
+                ret = LizManWebTug.TugImpulse(state, host.Actor, new(input["dx"], input["dy"], input["dz"]),
+                    input["givePath"] != 0 ? points : null, host) ? 1 : 0;
+                break;
+        }
+        int globalId = ownership.GlobalLizMan is null ? 0 : ReferenceEquals(ownership.GlobalLizMan, host.AttackIdentity) ? 1 : 2;
+        int throwKind = host.ThrowPoints is null ? 0 : host.OwnedThrowPoints ? 2 : 1;
+        int[] actual =
+        [
+            state.Health, state.State, state.Substate, unchecked((int)state.BehaviorFlags), unchecked((int)state.CombatFlags),
+            state.Field1F8, state.Field33C, state.Field37C, state.Field378, state.Field340, state.Field310, state.Field394,
+            host.Body.Position.X, host.Body.Position.Y, host.Body.Position.Z, host.Body.Angles.X,
+            host.Body.Velocity.X, host.Body.Velocity.Y, host.Body.Velocity.Z, host.Body.LinearDamping.X, host.Animation,
+            host.ItemFlags, host.HasJoints ? host.GetJointRoll(5) : 0, host.HasJoints ? host.GetJointRoll(8) : 0,
+            input["mode"] == 3 ? message!.Flags : 0, input["mode"] == 3 ? message!.Age : 0,
+            ownership.AttackFlag, globalId, ret, state.LandingY, throwKind, state.Field39C, state.Field39D
+        ];
+        return (actual, host.Events);
+    }
+
+    private static bool Same(List<int[]> actual, int[][] expected)
+    {
+        if (actual.Count != expected.Length) return false;
+        for (int i = 0; i < actual.Count; i++)
+            if (!actual[i].SequenceEqual(expected[i])) return false;
+        return true;
+    }
+
+    private static string Format(IEnumerable<int[]> rows) =>
+        string.Join(',', rows.Select(row => "[" + string.Join(',', row) + "]"));
+
     private static LizManState Fresh(int ai) => new(1, 0x503, 0, 0)
     {
         State = ai, Substate = 0, Health = 40, Field398 = 0x3C000, Field380 = 3
     };
 
-    private sealed class Host : ILizManWebHost, ILizManMessageWebHost
+    private sealed class Host : ILizManWebHost, ILizManMessageWebHost, ILizManWebTugHost
     {
         public Host(LizManState state)
         {
@@ -179,12 +294,15 @@ internal static class LizManWebTests
         public ActorProcedureList Procedures { get; } = new();
         public ActorBodyMotion Body => Actor.Body;
         public object AttackIdentity { get; } = new();
-        public int Animation { get; private set; }
+        public object Other { get; } = new();
+        public List<int[]> Events { get; } = [];
+        public int[]? RandomSequence { get; set; }
+        public int Animation { get; set; }
         public int AnimationId => Animation;
-        public int AnimationFrame => 0;
+        public int AnimationFrame { get; set; }
         public bool AnimationFinished => true;
         public ushort ItemFlags { get; set; }
-        public int ElapsedTicks => 1;
+        public int ElapsedTicks { get; set; } = 1;
         public int AttackClock => 20;
         public int TotalTime => 1000;
         public FixedVector3 PlayerPosition => new(0, 200, 0);
@@ -199,11 +317,21 @@ internal static class LizManWebTests
         public uint RouteFlags { get; set; }
         public int ShadowGroundY { get; set; }
         public int? TrapStrands { get; set; }
+        public int? TugStrands { get; set; }
         public bool BurstTrap { get; private set; }
         public bool BurstTug { get; private set; }
         public int SwitchMessage { get; private set; } = -1;
         public int HeightResult { get; set; }
-        public bool HasJoints => false;
+        public int? AbsoluteGround { get; set; }
+        public int PathCode { get; set; }
+        public int AddOk { get; set; } = 1;
+        public FixedVector3 HitPoint { get; set; }
+        public int? StruckType { get; set; }
+        public bool HasJoints { get; set; }
+        public bool OwnedThrowPoints { get; private set; }
+        public List<FixedVector3>? ThrowPoints { get; private set; }
+        private readonly short[] rolls = new short[19];
+        private int randomUsed;
         public FixedVector3 WaypointPosition(int node) => default;
         public FixedVector3 PathPointPosition(int index) => default;
         public void EnsureMatrixFacing() { }
@@ -211,44 +339,123 @@ internal static class LizManWebTests
         public bool DetermineFightState() => false;
         public bool WaypointHasLinks(int node) => false;
         public void RunTimer(ref int ticks) { }
-        public void AttachStateSwitchMessage(int message) => SwitchMessage = message;
+        public void AttachStateSwitchMessage(int message)
+        {
+            SwitchMessage = message;
+            Events.Add([4, message]);
+        }
         public IThugTrapWeb? RecoverTrapWeb(bool tug) =>
-            TrapStrands is { } strands ? new Web(strands, () => { if (tug) BurstTug = true; else BurstTrap = true; }) : null;
-        public IThugInjuryBody? StruckPlayer() => null;
-        public void HitStruckBody(IThugInjuryBody body, ActorHit hit) { }
-        public short GetJointRoll(int index) => 0;
-        public void SetJointRoll(int index, short roll) { }
-        public void ApplyWebWrapPose() { }
+            (tug ? TugStrands : TrapStrands) is { } strands ? new Web(strands, () =>
+            {
+                if (tug) BurstTug = true;
+                else BurstTrap = true;
+                Events.Add([5, tug ? 2 : 1]);
+            }) : null;
+        public IThugInjuryBody? StruckPlayer() => StruckType is int type ? new Struck(type) : null;
+        public void HitStruckBody(IThugInjuryBody body, ActorHit hit)
+        {
+            _ = body;
+            Events.Add([9, hit.Flags, hit.AttackKind]);
+        }
+        public short GetJointRoll(int index) => rolls[index];
+        public void SetJointRoll(int index, short roll) => rolls[index] = roll;
+        public void ApplyWebWrapPose()
+        {
+            int created = HasJoints ? 0 : 1;
+            if (!HasJoints)
+            {
+                Array.Clear(rolls);
+                HasJoints = true;
+            }
+            Events.Add([6, created]);
+        }
+        public void SeedThrowPoints(IReadOnlyList<FixedVector3>? points, bool owned)
+        {
+            ThrowPoints = points?.ToList();
+            OwnedThrowPoints = owned && ThrowPoints is not null;
+        }
         public bool TryAdvanceWaypoint() => false;
-        public int GroundHeight(FixedVector3 position, int above, int below, int flags) =>
-            HeightResult < 0 ? -1 : unchecked(position.Y + (State.SurfaceClearance << 12));
+        public int GroundHeight(FixedVector3 position, int above, int below, int flags)
+        {
+            _ = flags;
+            int value = AbsoluteGround ?? (HeightResult < 0 ? -1 : unchecked(position.Y + (State.SurfaceClearance << 12)));
+            Events.Add([10, above, below, value]);
+            return value;
+        }
         public int SetHeight(bool initial, int above, int below) => HeightResult;
-        public void RunAnimation(int animation) => Animation = animation;
+        public void RunAnimation(int animation)
+        {
+            Events.Add([7, animation]);
+            Animation = animation;
+            AnimationFrame = 0;
+        }
         public void CycleAnimation(int animation) => Animation = animation;
-        public void Neutralize() { }
+        public void Neutralize()
+        {
+            Events.Add([1]);
+            Body.Velocity = default;
+            Body.Acceleration = default;
+            Body.AngularVelocity = default;
+            Body.AngularAcceleration = default;
+            Body.LocalVelocity = default;
+            State.CombatFlags &= 0xB7FFFFFB;
+            Actor.BehaviorFlags = State.CombatFlags;
+        }
         public void BuildTransform() { }
         public void ProcessMessages() { }
         public void UpdateFootstepBits() { }
         public void PlaySounds() { }
         public ActorBodyMotion? RecoverPlayerBody() => null;
         public void SetAnimationFrame(int frame) { }
-        public void KillShadow() { }
+        public void KillShadow() => Events.Add([15]);
         public int ScanNearbyNodesForJumpTarget() => 0;
         public FixedVector3 TriggerPosition(int node) => default;
         public void PlayPositionalSound(int id) { }
-        public void PlaySoundAt(int id, FixedVector3 position) { }
-        public int Random(int bound) => 0;
+        public void PlaySoundAt(int id, FixedVector3 position) =>
+            Events.Add([2, id, position.X, position.Y, position.Z]);
+        public int Random(int bound)
+        {
+            if (RandomSequence is null || bound <= 0) return 0;
+            return RandomSequence[randomUsed++ & 7] % bound;
+        }
         public void SendSelfMessage(int code) { }
         public void NotifyKill(int actorType) { }
         public bool RunDeathStage(int stage) => false;
         public bool LineOfSight(FixedVector3 from, FixedVector3 to) => true;
-        public int PathCheck(FixedVector3 from, FixedVector3 to) => 0;
-        public bool AddPointToPath(FixedVector3 point, int distanceLimit) => true;
+        public int PathCheck(FixedVector3 from, FixedVector3 to)
+        {
+            Events.Add([13, from.X, from.Y, from.Z, to.X, to.Y, to.Z, PathCode]);
+            return PathCode;
+        }
+        public bool AddPointToPath(FixedVector3 point, int distanceLimit)
+        {
+            Events.Add([14, point.X, point.Y, point.Z, distanceLimit, AddOk]);
+            return AddOk != 0;
+        }
         public void SendSignal() { }
         public IEnumerable<LizManWarnCandidate> OtherLizMen() => [];
         public void SendMessage(object target, int code) { }
         public FixedVector3? RecoverSenderPosition(object? handle) => null;
-        public ActorPathCheckResult PathCheckWithHit(FixedVector3 from, FixedVector3 to) => new(0, to);
+        public ActorPathCheckResult PathCheckWithHit(FixedVector3 from, FixedVector3 to)
+        {
+            Events.Add([13, from.X, from.Y, from.Z, to.X, to.Y, to.Z, PathCode]);
+            return new(PathCode, PathCode != 0 ? HitPoint : to);
+        }
+        public int PathCheckWithHit(FixedVector3 from, FixedVector3 to, int clearance, out FixedVector3 hit)
+        {
+            _ = clearance;
+            Events.Add([13, from.X, from.Y, from.Z, to.X, to.Y, to.Z, PathCode]);
+            hit = PathCode != 0 ? HitPoint : default;
+            return PathCode;
+        }
+        public void LookAtPoint(FixedVector3 point, uint completionMask, int rate, int tolerance) =>
+            Events.Add([11, point.X, point.Y, point.Z, unchecked((int)completionMask), rate, tolerance]);
+        public void ReplaceThrowPoints(IReadOnlyList<FixedVector3> points)
+        {
+            if (ThrowPoints is not null) Events.Add([12]);
+            ThrowPoints = points.ToList();
+            OwnedThrowPoints = true;
+        }
         public FixedVector3 SampleHook(int part) => Body.Position;
         public void SpawnSpit(FixedVector3 position, short pitch, short yaw, int speed, int parameter) { }
         public void AttachPlayerLook(uint completionMask, int rate, int tolerance) { }
@@ -264,12 +471,19 @@ internal static class LizManWebTests
         public void MarkPlayerBite() { }
         public void HitPlayer(ActorHit hit) { }
         public FixedVector3 GetThrowPoint(int index) =>
-            new(unchecked(Body.Position.X + index * 1000), Body.Position.Y, Body.Position.Z);
+            ThrowPoints is not null && (uint)index < (uint)ThrowPoints.Count
+                ? ThrowPoints[index]
+                : new(unchecked(Body.Position.X + index * 1000), Body.Position.Y, Body.Position.Z);
 
         private sealed class Web(int strands, Action burst) : IThugTrapWeb
         {
             public int StrandCount => strands;
             public void Burst() => burst();
+        }
+
+        private sealed class Struck(int type) : IThugInjuryBody
+        {
+            public int Type => type;
         }
     }
 

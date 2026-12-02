@@ -142,6 +142,7 @@ public static class LizManWeb
                 {
                     host.Body.Position = state.Field2FC;
                     host.HitStruckBody(body, new ActorHit(2, 0, 10, 0, default));
+                    host.PlaySoundAt(32898, host.Body.Position);
                 }
                 if (state.Field1F8 > 0 && body is null) break;
                 host.Body.Velocity = default;
@@ -150,8 +151,7 @@ public static class LizManWeb
                 if (LizManHit.ShouldFall(state, host, 200, state.Field398) != 0)
                 {
                     host.Neutralize();
-                    state.CombatFlags &= ~2u;
-                    host.Actor.BehaviorFlags = state.CombatFlags;
+                    state.BehaviorFlags &= ~2u;
                     state.State = 18;
                     state.Substate = 0;
                     break;
@@ -176,7 +176,8 @@ public static class LizManWeb
         }
         if (state.State == 10 && state.Substate > 0)
         {
-            if ((state.CombatFlags & 0x20) != 0)
+            // 0x218 bit 0x20, not the 0x2A8 combat bit the AI prologue refreshes every frame.
+            if ((state.BehaviorFlags & 0x20) != 0)
             {
                 if (state.Field33C != 0)
                     state.Field33C = Math.Max(0, unchecked(state.Field33C - host.ElapsedTicks));
@@ -184,7 +185,7 @@ public static class LizManWeb
             else
             {
                 state.Field33C = unchecked(state.Field33C + host.ElapsedTicks);
-                if (state.Field33C >= 40) state.CombatFlags |= 0x20;
+                if (state.Field33C >= 40) state.BehaviorFlags |= 0x20;
             }
             ApplyYankBob(state, host, -1);
         }
@@ -226,8 +227,7 @@ public static class LizManWeb
         host.PlaySoundAt(unchecked((TrapVoice + host.Random(2)) | 0x8000), host.Body.Position);
         if (LizManHit.ShouldFall(state, host, 200, state.Field398) != 0)
         {
-            state.CombatFlags &= ~2u;
-            host.Actor.BehaviorFlags = state.CombatFlags;
+            state.BehaviorFlags &= ~2u;
             state.State = 18;
             state.Substate = 0;
             return;
@@ -256,7 +256,7 @@ public static class LizManWeb
         else state.Field1F8 = unchecked(state.Field1F8 - elapsed);
     }
 
-    /// <summary>CLizMan::GetWhippedLikeTheWhoreYouAre (0x44E2D0), AI state 12.</summary>
+    /// <summary>CLizMan::GetWhipped (0x44E2D0), AI state 12. Entered by TugImpulse when the web supplies throw points.</summary>
     public static void GetWhipped(LizManState state, ILizManWebHost host)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -288,8 +288,7 @@ public static class LizManWeb
                     {
                         if (fall == -1 || fall > 1024000)
                         {
-                            state.CombatFlags |= 2;
-                            host.Actor.BehaviorFlags = state.CombatFlags;
+                            state.BehaviorFlags |= 2;
                             state.State = 18;
                             state.Substate = 0;
                         }
@@ -322,7 +321,7 @@ public static class LizManWeb
                 host.Body.Position = host.Body.Position with { Y = unchecked(host.Body.Position.Y + 409600) };
                 if (host.Body.Position.Y > state.LandingY)
                 {
-                    host.PlaySoundAt(0x802E, host.Body.Position);
+                    host.PlaySoundAt(32898, host.Body.Position);
                     host.Body.Position = host.Body.Position with { Y = state.LandingY };
                     state.Substate = 2;
                 }

@@ -94,21 +94,22 @@ public static class LizManMessages
                     if (!web.HasJoints) web.ApplyWebWrapPose();
                     if (current == 20 || message.Age++ >= 8)
                     {
-                        web.SetJointRoll(3, 0);
-                        web.SetJointRoll(7, 0);
+                        // Pose joints are 12 bytes; +64 and +100 are RotationZ of joints 5 and 8.
+                        web.SetJointRoll(5, 0);
+                        web.SetJointRoll(8, 0);
                         host.ItemFlags = unchecked((ushort)(host.ItemFlags & ~4));
                         break;
                     }
                     host.ItemFlags |= 4;
                     if (message.Age >= 4)
                     {
-                        web.SetJointRoll(3, unchecked((short)(web.GetJointRoll(3) >> 1)));
-                        web.SetJointRoll(7, unchecked((short)(web.GetJointRoll(7) >> 1)));
+                        web.SetJointRoll(5, unchecked((short)(web.GetJointRoll(5) >> 1)));
+                        web.SetJointRoll(8, unchecked((short)(web.GetJointRoll(8) >> 1)));
                     }
                     else
                     {
-                        web.SetJointRoll(3, unchecked((short)(web.GetJointRoll(3) + (800 >> message.Age))));
-                        web.SetJointRoll(7, unchecked((short)(web.GetJointRoll(7) - (800 >> message.Age))));
+                        web.SetJointRoll(5, unchecked((short)(web.GetJointRoll(5) + (800 >> message.Age))));
+                        web.SetJointRoll(8, unchecked((short)(web.GetJointRoll(8) - (800 >> message.Age))));
                     }
                     web.ApplyWebWrapPose();
                     continue;
