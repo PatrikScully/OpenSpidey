@@ -33,11 +33,11 @@ internal static class CarnageImportChecks
         {
             PsxAssetLibrary objects = repository.Load("data/L8A5_O.psx");
             PsxAssetLibrary textures = repository.Load("data/L8A5_L.psx");
-            var resources = new GodotCarnageResources(repository, originalImage);
+            var resources = new GodotCarnageResources(archive, repository, originalImage);
             var configuration = new GodotCarnageConfiguration
             {
                 ModelFactory = resources.CreateModel, Light = resources.ReadLight, LightingState = new SourceVertexLightingState(),
-                Clock = () => clock, IsSourceCulled = _ => false,
+                Clock = () => clock, IsSourceCulled = _ => false, CollisionBoxes = resources.CollisionBoxes,
                 ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(objects, textures.Textures.Concat(objects.Textures).ToArray(), checksum),
                 CreateHealthBar = healthBars.Add, Camera = () => camera,
                 SetGlobalBoss = target => globalBoss = target, TryPlayPositionSpeech = (_, _, _, _) => false,

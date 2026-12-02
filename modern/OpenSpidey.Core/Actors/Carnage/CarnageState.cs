@@ -31,6 +31,8 @@ public sealed class CarnageState(int node, int levelId, int sourceConstructionOr
     public int Field1F8 { get; set; }
     /// <summary>CBaddy 0x218 steering and reaction bits.</summary>
     public uint Field218 { get; set; }
+    /// <summary>CSuper tint used by CTrapWebEffect burn ramps.</summary>
+    public uint TintColor { get; set; }
     /// <summary>CBaddy 0x21E ground clearance.</summary>
     public short Field21E { get; set; } = 100;
     /// <summary>CBaddy 0x222 realRegisterArr[0..5], reused as per-state scratch.</summary>

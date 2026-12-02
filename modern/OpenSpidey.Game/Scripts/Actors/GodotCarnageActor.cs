@@ -181,11 +181,25 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         // SLineInfo.Distance is the hit parameter in whole units along the line; derive it from the contact point.
         return new CarnageLineHit(FixedVectorMath.OriginalDistance(start, hit.Position), length);
     }
-    public FixedVector3 GetHookPosition(ActorHook hook)
+    public FixedVector3 GetHookPosition(ActorHook hook) => GetDynamicHookPosition(hook);
+    /// <summary>M3dUtils_GetDynamicHookPosition against the live posed carnage skeleton.</summary>
+    public FixedVector3 GetDynamicHookPosition(ActorHook hook)
     {
         if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
         for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourcePartPose(part);
         return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, hook);
+    }
+    /// <summary>carnage.psx CSuper part boxes for melee and trap/yank web contacts.</summary>
+    public IReadOnlyList<ActorPartBox> CollisionBoxes() => configuration.CollisionBoxes();
+    /// <summary>Posed-part collide for player melee and trap/yank web contacts.</summary>
+    public bool CollideWithPartBoxes(FixedVector3 start, FixedVector3 end, int scale, out ActorHook hit)
+    {
+        IReadOnlyList<ActorPartBox> boxes = CollisionBoxes();
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourceAnimationPartPose(part);
+        ActorAngles angles = Body.Angles;
+        FixedJointTransform basis = FixedJointTransform.FromJoint(new(angles.X, angles.Y, angles.Z, 0, 0, 0));
+        return ActorPartCollision.TryCollide(Body.Position, basis, hookPose, boxes, Model.SourceHiddenParts, start, end, scale, out hit);
     }
 
     // Audio.

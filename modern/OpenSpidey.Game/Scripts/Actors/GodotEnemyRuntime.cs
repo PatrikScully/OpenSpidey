@@ -437,13 +437,14 @@ public partial class GodotEnemyRuntime : Node3D
                 PlaySound = (sound, volume) => context.Sounds.Controller.Play(sound, volume),
                 StopSound = handle => context.Sounds.Controller.Stop(handle)
             };
-            var carnageResources = new GodotCarnageResources(context.Repository, context.OriginalExecutable);
+            var carnageResources = new GodotCarnageResources(context.Archive, context.Repository, context.OriginalExecutable);
             var carnageHealthBars = new BossHealthBars<CarnageState, object>(body => body.Health);
             runtime.Carnage = new()
             {
                 ModelFactory = carnageResources.CreateModel, Light = carnageResources.ReadLight,
                 LightingState = context.LightingState, Clock = context.Clock,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                CollisionBoxes = carnageResources.CollisionBoxes,
                 ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(context.Registry.ObjectLibrary(),
                     context.Registry.ObjectTextures(), checksum),
                 CreateHealthBar = state => CreateBossHealthBar(context, carnageHealthBars, state, CarnageState.Type, "carnage/carnage_wounded"),

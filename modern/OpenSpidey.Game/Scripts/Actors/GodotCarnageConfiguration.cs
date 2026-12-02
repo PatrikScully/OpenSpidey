@@ -1,7 +1,9 @@
 using Godot;
+using OpenSpidey.Assets.Archives;
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Textures;
+using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Carnage;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Cameras;
@@ -19,6 +21,9 @@ public sealed class GodotCarnageConfiguration
     public required SourceVertexLightingState LightingState { get; init; }
     public required Func<uint> Clock { get; init; }
     public required Func<GodotCarnageActor, bool> IsSourceCulled { get; init; }
+    /// <summary>carnage.psx CSuper part boxes for melee and trap/yank web contacts.</summary>
+    public Func<IReadOnlyList<ActorPartBox>> CollisionBoxes { get; init; } =
+        () => throw new InvalidOperationException("CCarnage melee/web contacts need carnage.psx part boxes.");
     /// <summary>The object-file region models: CSonicBubble 0xE9DD4877 and CSymbioteBlade 0x90581B70.</summary>
     public Func<uint, MeshInstance3D> ObjectMesh { get; init; } =
         checksum => throw new InvalidOperationException($"CCarnage object model {checksum:X8} needs the scene object library.");
@@ -44,14 +49,28 @@ public sealed class GodotCarnageConfiguration
 }
 
 /// <summary>Original carnage.psx model, M3d_CarnageLight at 0x548980 and the object-region bubble and blade models.</summary>
-public sealed class GodotCarnageResources(PsxLibraryRepository libraries, ReadOnlyMemory<byte> originalImage)
+public sealed class GodotCarnageResources(PkrArchive archive, PsxLibraryRepository libraries, ReadOnlyMemory<byte> originalImage)
 {
+    private IReadOnlyList<ActorPartBox>? collisionBoxes;
+
     public ImportedAnimatedModel CreateModel()
     {
         PsxAssetLibrary library = libraries.Load(PsxLibraryRepository.AssetPath(CarnageState.ModelName));
         if (library.Animations is null || library.Animations.ClipCount == 0)
             throw new InvalidDataException("Original carnage assets require animation data.");
         return ImportedAnimatedModel.Build(library.Scene, library.Textures, library.Animations, playerPartOrder: false);
+    }
+
+    public IReadOnlyList<ActorPartBox> CollisionBoxes()
+    {
+        if (collisionBoxes is not null) return collisionBoxes;
+        string path = PsxLibraryRepository.AssetPath(CarnageState.ModelName);
+        PsxAssetLibrary library = libraries.Load(path);
+        if (library.Animations is null) throw new InvalidDataException($"{path} has no original actor animations.");
+        IReadOnlyList<ActorPartBox> boxes = PsxActorCollisionBoxes.Read(archive.Read(path));
+        if (boxes.Count != library.Animations.Parents.Count)
+            throw new InvalidDataException($"{path} collision parts do not match its source skeleton.");
+        return collisionBoxes = boxes;
     }
 
     public SourceModelLight ReadLight() =>

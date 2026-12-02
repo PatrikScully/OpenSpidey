@@ -176,12 +176,15 @@ public sealed class GodotPlayerMeleeNativeServices : IGodotPlayerMeleeServices,I
     public void BuildTargetTransform(IPlayerMeleeTarget target)
     {
         GodotScriptActor actor=directory.RequireBody(target.Identity).Native;
-        if(actor is GodotThugActor thug)thug.BuildTransform();else if(actor is GodotHostageActor hostage)hostage.BuildTransform();
+        if(actor is GodotThugActor thug)thug.BuildTransform();
+        else if(actor is GodotHostageActor hostage)hostage.BuildTransform();
+        else if(actor is GodotCarnageActor carnage)carnage.BuildTransform();
     }
     public bool CollideWithTarget(IPlayerMeleeTarget target,FixedVector3 start,FixedVector3 end,int scale,out ActorHook hook)
     {
         GodotScriptActor actor=directory.RequireBody(target.Identity).Native;
         if(actor is GodotHostageActor hostage)return hostage.CollideWithPartBoxes(start,end,scale,out hook);
+        if(actor is GodotCarnageActor carnage)return carnage.CollideWithPartBoxes(start,end,scale,out hook);
         if(actor is not GodotThugActor thug)throw new NotSupportedException("Melee target has no original posed-part adapter.");
         IReadOnlyList<ActorPartBox> boxes=thugResources.CollisionBoxes(thug.State.ModelName!);
         var pose=new FixedJointTransform[boxes.Count];
@@ -191,9 +194,19 @@ public sealed class GodotPlayerMeleeNativeServices : IGodotPlayerMeleeServices,I
         return ActorPartCollision.TryCollide(thug.Position,basis,pose,boxes,0,start,end,scale,out hook);
     }
     public FixedVector3 GetTargetDynamicHookPosition(IPlayerMeleeTarget target,ActorHook hook)=>directory.RequireBody(target.Identity).Native switch
-    {GodotThugActor thug=>thug.GetDynamicHookPosition(hook),GodotHostageActor hostage=>hostage.GetDynamicHookPosition(hook),_=>throw new NotSupportedException("Melee target has no source hook pose.")};
+    {
+        GodotThugActor thug=>thug.GetDynamicHookPosition(hook),
+        GodotHostageActor hostage=>hostage.GetDynamicHookPosition(hook),
+        GodotCarnageActor carnage=>carnage.GetDynamicHookPosition(hook),
+        _=>throw new NotSupportedException("Melee target has no source hook pose.")
+    };
     public bool HitTarget(IPlayerMeleeTarget target,ActorHit hit)=>directory.RequireBody(target.Identity).Native switch
-    {GodotThugActor thug=>thug.Hit(hit),GodotHostageActor hostage=>hostage.Hit(hit),_=>throw new NotSupportedException("Melee target has no source Hit implementation.")};
+    {
+        GodotThugActor thug=>thug.Hit(hit),
+        GodotHostageActor hostage=>hostage.Hit(hit),
+        GodotCarnageActor carnage=>carnage.Hit(hit),
+        _=>throw new NotSupportedException("Melee target has no source Hit implementation.")
+    };
     public void CreateCombatImpactEffect(FixedVector3 position,int kind)=>impacts.Emit(new(
         inventory.State.FireWebbing,player.Combat.State.Field5AC,checked((ushort)player.Model.ClipId)),position,kind);
     public void Dispose()=>DeleteReticle();
