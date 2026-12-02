@@ -163,6 +163,11 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                 LizManWeb.GetTrapped(state, AttackOwnership, WebHost);
                 break;
             case 15: StandStill(); break;
+            case 16:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManZip.Advance(state, FightHost);
+                break;
             case 17:
                 state.CombatFlags |= 0x20;
                 state.Field374 = host.TotalTime;
@@ -277,7 +282,6 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
 
     private static string UnportedState(int value) => value switch
     {
-        16 => "state16 0x44FAF0",
         _ => "original dispatch 0x451350"
     };
 
