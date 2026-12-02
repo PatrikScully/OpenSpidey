@@ -164,8 +164,18 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                 break;
             case 15: StandStill(); break;
             case 18: LizManHit.Fall(state, AttackOwnership, host); break;
+            case 19:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManDrop.ControlledDrop(state, AttackOwnership, host);
+                break;
             case 20: LizManHit.Die(state, AttackOwnership, host, instant: false); break;
             case 21: LizManHit.Die(state, AttackOwnership, host, instant: true); break;
+            case 22:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManDrop.ClimbUp(state, FightHost);
+                break;
             case 23: LizManGuard.Jump(state, host); break;
             case 25:
                 // CLizMan::AI has no case 25; DoAISwitchLogic resolves it and the switch only asserts.
@@ -259,8 +269,6 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
     {
         16 => "state16 0x44FAF0",
         17 => "Acknowledge 0x44FFE0",
-        19 => "ControlledDrop 0x44F850",
-        22 => "ClimbUp 0x44F640",
         24 => "SubwayFlyback 0x44EE60",
         _ => "original dispatch 0x451350"
     };
