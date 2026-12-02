@@ -5,7 +5,7 @@ namespace OpenSpidey.Core.Actors.Venom;
 
 /// <summary>CVenom fight selection and reaction states: EnterFightMode (0x4EE460), GetWithinAttackRange (0x4EF5A0),
 /// Hit (0x4EB7F0), TakeHit (0x4ED210), GetTrapped (0x4ECF40), VenomDie (0x4ED330) and the AI-inline TugWeb.</summary>
-public static class VenomFight
+public static partial class VenomFight
 {
     public const uint PlayerWebDome = 0x20000000;
     public const uint PlayerKnockdown = 0x800000;

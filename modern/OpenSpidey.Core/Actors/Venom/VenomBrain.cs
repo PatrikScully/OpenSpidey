@@ -177,14 +177,17 @@ public sealed class VenomBrain(VenomState state, IVenomHost host, CinematicActor
                 VenomFight.EnterFightMode(state, host, Combat);
                 break;
             case 64:
-                throw Unported("ImmediateAttack", 0x4EE7B0);
+                VenomFight.ImmediateAttack(state, host, Combat);
+                break;
             case 128:
                 VenomFight.GetWithinAttackRange(state, host);
                 break;
             case 256:
-                throw Unported("StretchGrabChokeDropAttack", 0x4EFEC0);
+                VenomFight.StretchGrabChokeDropAttack(state, host, Combat);
+                break;
             case 512:
-                throw Unported("WebYankAndPunchAttack", 0x4EF6D0);
+                VenomFight.WebYankAndPunchAttack(state, host, Combat);
+                break;
             case 1024:
                 VenomFight.GetTrapped(state, host, Combat);
                 break;
@@ -288,6 +291,4 @@ public sealed class VenomBrain(VenomState state, IVenomHost host, CinematicActor
         host.AdjustWaterModel(state.Field338);
     }
 
-    private static NotSupportedException Unported(string name, uint address) =>
-        new($"CVenom::{name} (0x{address:X6}) is not ported yet: it installs a per-frame player AI override (player+0x554, e.g. 0x4F0A70/0x4F0CA0/0x4F0D70) that the modern player does not have.");
 }

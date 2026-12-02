@@ -19,6 +19,8 @@ public sealed class GodotVenomConfiguration
     public Action<VenomState>? CreateHealthBar { get; init; }
     /// <summary>Actor-owned trap (false) or tug (true) web contact behind CBaddy 0x104/0x10C; null when none exists.</summary>
     public Func<GodotVenomActor, bool, OpenSpidey.Core.Actors.Thugs.IThugTrapWeb?> RecoverWeb { get; init; } = (_, _) => null;
+    /// <summary>Bound after the player is composed; grab states need PriorToVenomDistanceAttack and field_554.</summary>
+    public Func<GodotEnemyPlayerBinding>? PlayerBinding { get; set; }
     public Func<IReadOnlyList<VenomControlSwitch>> EnumerateControlSwitches { get; init; } =
         () => throw new NotSupportedException("Venom switch resolution requires the source control list.");
 }

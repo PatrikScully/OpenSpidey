@@ -266,6 +266,7 @@ PlayerCrawlKnockoffTests.Run(Assert);
 VenomTests.Run(Assert);
 VenomAiTests.Run(Assert);
 VenomCombatTests.Run(Assert);
+VenomAttackTests.Run(Assert);
 RhinoPlayXAPleaseTests.Run(Assert);
 VertexWobbleTests.Run(Assert);
 ElectroLineTests.Run(Assert);

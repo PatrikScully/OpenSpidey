@@ -111,4 +111,6 @@ public sealed class VenomState(int node, int levelId, int difficultyLevel, int s
     public bool ElectrifiedPresent { get; set; }
     /// <summary>0x428 CWeb (the Venom web strand) existence.</summary>
     public bool WebHeld { get; set; }
+    /// <summary>0x3E4 CVenomWrap existence for ImmediateAttack's choke wrap bits.</summary>
+    public bool WrapHeld { get; set; }
 }
