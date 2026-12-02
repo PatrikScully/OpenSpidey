@@ -217,6 +217,7 @@
     <EmbeddedResource Include="Fixtures/simby-bits.json" />
     <EmbeddedResource Include="Fixtures/simby-fire-death.json" />
     <EmbeddedResource Include="Fixtures/simby-ribbon.json" />
+    <EmbeddedResource Include="Fixtures/punch-ob-hit.json" />
     <EmbeddedResource Include="Fixtures/rhino.json" />
     <EmbeddedResource Include="Fixtures/rhino-charge.json" />
     <EmbeddedResource Include="Fixtures/rhino-ai.json" />

@@ -553,3 +553,26 @@ public static class SimbySplattyDeath
         return new FixedVector3(x, y, z) << 12;
     }
 }
+
+/// <summary>Simby_SplattyExplosion (0x4A6D50): one glow, then a cone of CSimbyDrop streaks along the hit direction.</summary>
+public static class SimbySplattyExplosion
+{
+    public static void Run(FixedVector3 position, FixedVector3 direction, int count, ISimbyBitHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        GlowFlashState glow = host.CreateGlowFlash(new(position, 5, 255, 255, 255, 0, 100, 0, 100, 0, 9, 0, 1, 36, 120, 18, 60, 1, 2));
+        glow.Angle = unchecked((ushort)host.Random(4096));
+        (FixedVector3 side, FixedVector3 second) = SimbyBitMath.SurfaceBasis(direction);
+        SimbyGround ground = host.GroundY(position + direction * 100);
+        int itemVelocity = ground.ItemVelocityY ?? 0;
+        for (int remaining = count; remaining > 0; remaining--)
+        {
+            (short sine, short cosine) = GameAngle.Heading((host.Random(1601) - 1824) & 0xFFF);
+            FixedVector3 circle = (side * cosine + second * sine) >> 12;
+            (sine, cosine) = GameAngle.Heading(host.Random(512) & 0xFFF);
+            FixedVector3 velocity = ((direction * sine + circle * cosine) >> 12) * (host.Random(20) + 20);
+            host.SpawnDrop(position, velocity, ground.Y, itemVelocity);
+        }
+    }
+}
+

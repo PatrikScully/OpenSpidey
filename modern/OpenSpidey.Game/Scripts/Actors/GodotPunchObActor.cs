@@ -11,8 +11,8 @@ using OpenSpidey.Game.Import;
 
 namespace OpenSpidey.Game.Actors;
 
-/// <summary>Original source412 CPunchOb: constructor 0x4A73B0 and AI 0x4A75E0.</summary>
-public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IGodotSourceBaddyBody, IActorScriptHost
+/// <summary>Original source412 CPunchOb: constructor 0x4A73B0, Hit 0x4A74F0 and AI 0x4A75E0.</summary>
+public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IPunchObHitHost, IGodotSourceBaddyBody, IActorScriptHost
 {
     private GodotActorRegistry registry = null!;
     private GodotSimbyConfiguration configuration = null!;
@@ -93,8 +93,22 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IGodotS
     }
     public void DeleteAllMessages() => Messages.Cleanup(all: true);
     public void BuildTransform() => BuildSourceTransform();
-    public void BurstTrapWeb() => throw new NotSupportedException("CPunchOb trap-web burst needs the CTrapWebEffect adapter.");
-    public void HitFromInput(short health) => throw new NotSupportedException("CPunchOb::Hit 0x4A74F0 is not ported.");
+    /// <summary>CPunchOb::AI scale stage calls CTrapWebEffect::Burst. CPunchOb::Hit does not.</summary>
+    public void BurstTrapWeb() => throw new NotSupportedException("CPunchOb::AI trap-web burst needs the CTrapWebEffect adapter.");
+    public ActorScriptState DeathScript => ScriptState;
+    public void PulseLinks() => SendDeathPulse();
+    public void SplattyExplosion(FixedVector3 position, FixedVector3 direction, int count)
+    {
+        if (configuration.Bits is not { } bits)
+            throw new InvalidOperationException("CPunchOb::Hit slime burst needs the bound Simby quad bits.");
+        SimbySplattyExplosion.Run(position, direction, count, bits);
+    }
+    public void HitFromInput(short health)
+    {
+        PunchObHit.FromInput(State, this, health);
+        Variables.Health = State.Health;
+        ShowBody();
+    }
 
     internal override void Begin() { begun = true; BuildSourceTransform(); }
     internal override void Advance()
@@ -105,13 +119,18 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IGodotS
         if ((ItemFlags & 2) != 0) FrameTiming.RecordAnimationElapsed(Model.AdvanceSourceTicks(FrameTiming.ElapsedTicks));
         brain.Advance(configuration.AttackClock());
         Variables.Position = Body.Position;
-        Model.Visible = (ItemFlags & 0x8001) == 0;
+        Variables.Health = State.Health;
+        ShowBody();
     }
     public override void _Process(double delta)
     {
         if (!begun || destroyed || registry.Player is null) return;
         ItemFlags = configuration.IsPunchObCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
-        Model.Visible = (ItemFlags & 0x8001) == 0;
+        ShowBody();
+    }
+    private void ShowBody()
+    {
+        if (Model is not null) Model.Visible = (ItemFlags & 0x8001) == 0;
     }
     private void BuildSourceTransform()
     {
@@ -121,12 +140,26 @@ public partial class GodotPunchObActor : GodotScriptActor, IPunchObHost, IGodotS
         transform.Origin = PsxCoordinates.FixedWorldPosition((Body.Position >> 12) << 12);
         Transform = transform;
     }
-    public bool Hit(ActorHit hit) => throw new NotSupportedException("CPunchOb::Hit 0x4A74F0 is not ported.");
+    public bool Hit(ActorHit hit)
+    {
+        bool accepted = PunchObHit.Apply(State, this, ref hit);
+        Variables.Health = State.Health;
+        ShowBody();
+        return accepted;
+    }
     public void MarkSourceBodyDead() => State.BodyFlags |= 0x40;
     public void ReceiveMessage(int code, object? sender, FixedVector3 vector = default) =>
         Messages.Enqueue(new ThugMessage(code, sender) { Vector0 = vector });
-    public short ReadVariable(ushort variable, ActorScriptCursor operands) => Variables.Read(variable, operands);
-    public void WriteVariable(ushort variable, ActorScriptCursor operands) => Variables.Write(variable, operands);
+    public short ReadVariable(ushort variable, ActorScriptCursor operands)
+    {
+        if (variable == 0x2100) Variables.Health = State.Health;
+        return Variables.Read(variable, operands);
+    }
+    public void WriteVariable(ushort variable, ActorScriptCursor operands)
+    {
+        Variables.Write(variable, operands);
+        if (variable == 0x2100) State.Health = Variables.Health;
+    }
     public bool ExecuteCommand(ushort opcode, ActorScriptCursor operands, ActorScriptEnvironment environment)
     {
         if (GodotLinkedBaddyCommands.TryExecute(registry, SourceNodeId, opcode, operands)) return true;

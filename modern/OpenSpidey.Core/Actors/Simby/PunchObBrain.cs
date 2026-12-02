@@ -20,6 +20,7 @@ public interface IPunchObHost
     void DeleteAllMessages();
     void BuildTransform();
     void BurstTrapWeb();
+    /// <summary>CPunchOb::AI's inlined Hit: flags 4, damage = health, zero direction.</summary>
     void HitFromInput(short health);
     void MarkSourceBodyDead();
 }

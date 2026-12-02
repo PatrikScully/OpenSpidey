@@ -179,6 +179,7 @@ public sealed class PunchObState(int node, int sourceConstructionOrdinal)
     public int Stage { get; set; }
     public int Substate { get; set; }
     public int Elapsed { get; set; }
+    /// <summary>CPunchOb +0x328. Hit sends this pulse once; CBaddy byte 0x211 is Die's separate latch.</summary>
     public byte DeathPulseSent { get; set; }
     public bool IsDead => (BodyFlags & 0x40) != 0;
 }
