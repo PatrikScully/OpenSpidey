@@ -182,6 +182,11 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                 LizManDrop.ClimbUp(state, FightHost);
                 break;
             case 23: LizManGuard.Jump(state, host); break;
+            case 24:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManDrop.SubwayFlyback(state, AttackOwnership, host);
+                break;
             case 25:
                 // CLizMan::AI has no case 25; DoAISwitchLogic resolves it and the switch only asserts.
                 break;
@@ -273,7 +278,6 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
     private static string UnportedState(int value) => value switch
     {
         16 => "state16 0x44FAF0",
-        24 => "SubwayFlyback 0x44EE60",
         _ => "original dispatch 0x451350"
     };
 

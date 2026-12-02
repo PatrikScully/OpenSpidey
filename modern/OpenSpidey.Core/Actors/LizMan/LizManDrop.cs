@@ -78,6 +78,49 @@ public static class LizManDrop
         }
     }
 
+    /// <summary>CLizMan::SubwayFlyback (0x44EE60), AI state 24.</summary>
+    public static void SubwayFlyback(LizManState state, LizManAttackOwnership ownership, ILizManPerceptionHost host)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(ownership);
+        ArgumentNullException.ThrowIfNull(host);
+        if (state.Substate == 0)
+        {
+            LizManAttackFlags.Clear(state, host.AttackIdentity, ownership);
+            state.Field340 = 0;
+            host.RunAnimation(0x15);
+            host.PlayPositionalSound(32895);
+            state.Field310 = 0;
+            state.MinorRadius = 0;
+            host.Body.Acceleration = host.Body.Acceleration with { Y = 0 };
+            host.Body.Velocity = default;
+            state.Field1F8 = 90;
+            host.Body.AngularVelocity = new ActorAngles(
+                unchecked((short)(host.Random(128) - 64)),
+                unchecked((short)(host.Random(128) - 64)),
+                host.Body.AngularVelocity.Z);
+            state.Substate++;
+        }
+        else if (state.Substate != 1)
+            throw new InvalidDataException($"Unknown LizMan SubwayFlyback substate {state.Substate}.");
+
+        if (state.Field1F8 <= host.ElapsedTicks)
+        {
+            state.Field1F8 = 0;
+            state.State = 20;
+            state.Substate = 0;
+            return;
+        }
+        int elapsed = host.ElapsedTicks;
+        state.Field1F8 = unchecked(state.Field1F8 - elapsed);
+        host.Body.Angles = new ActorAngles(
+            unchecked((short)(host.Body.Angles.X + elapsed * host.Body.AngularVelocity.X)),
+            unchecked((short)(host.Body.Angles.Y + elapsed * host.Body.AngularVelocity.Y)),
+            host.Body.Angles.Z).Mask();
+        host.Body.Position = host.Body.Position with
+        { Z = unchecked(host.Body.Position.Z - 393216 * elapsed) };
+    }
+
     /// <summary>CLizMan::Acknowledge (0x44FFE0), AI state 17.</summary>
     public static void Acknowledge(LizManState state, ILizManHost host)
     {
