@@ -1,6 +1,7 @@
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Core.Actors.LizMan;
+using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
 
@@ -22,6 +23,8 @@ public sealed class GodotLizManConfiguration
         _ => throw new InvalidOperationException("CLizMan Baddy_SendSignal needs the scene actor directory.");
     /// <summary>CPlayer::NotifyKill (0x4BBC60).</summary>
     public Action<int> NotifyKill { get; init; } = _ => { };
+    /// <summary>Player web contact recovery for trap (false) and tug (true) handles.</summary>
+    public Func<GodotLizManActor, bool, IThugTrapWeb?> RecoverWeb { get; init; } = (_, _) => null;
     /// <summary>Session-wide gGlobalLizMan / gLizManAttackFlag / 0x682C48 owners.</summary>
     public LizManAttackOwnership AttackOwnership { get; } = new();
 }

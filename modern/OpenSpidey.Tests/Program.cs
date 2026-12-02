@@ -244,6 +244,7 @@ LizManAiTests.Run(Assert);
 LizManGuardTests.Run(Assert);
 LizManHitTests.Run(Assert);
 LizManFightTests.Run(Assert);
+LizManWebTests.Run(Assert);
 TurretTests.Run(Assert);
 BaddyDeathTests.Run(Assert);
 CopWebTugTests.Run(Assert);

@@ -13,6 +13,17 @@ public interface ILizManMessageHost : ILizManPerceptionHost
     ActorPathCheckResult PathCheckWithHit(FixedVector3 from, FixedVector3 to);
 }
 
+/// <summary>Web/pose hooks used by ProcessMessages cases 0xE/0xF/0x14. Optional until the Godot host implements ILizManWebHost.</summary>
+public interface ILizManMessageWebHost : ILizManMessageHost
+{
+    IThugTrapWeb? RecoverTrapWeb(bool tug);
+    void AttachStateSwitchMessage(int message);
+    bool HasJoints { get; }
+    short GetJointRoll(int index);
+    void SetJointRoll(int index, short roll);
+    void ApplyWebWrapPose();
+}
+
 /// <summary>CLizMan::ProcessMessages (0x450640) and RunToWhereActionIs (0x450270).</summary>
 public static class LizManMessages
 {
@@ -21,6 +32,7 @@ public static class LizManMessages
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(host);
+        ILizManMessageWebHost? web = host as ILizManMessageWebHost;
         for (ThugMessage? message = messages.Head; message is not null; message = message.Next)
         {
             int current = state.State;
@@ -43,27 +55,65 @@ public static class LizManMessages
                     state.Field1F8 = 0;
                     state.Substate = 2;
                     break;
+                case 6:
+                    if (current == 15) break;
+                    host.Neutralize();
+                    state.State = 15;
+                    state.Substate = 0;
+                    web?.AttachStateSwitchMessage(15);
+                    break;
                 case 7:
                     if (state.Field390 == 0 && current is 2 or 1 &&
                         host.RecoverSenderPosition(message.SenderHandle) is { } sender)
                         RunToWhereActionIs(state, host, sender);
                     break;
-                case 10:
+                case 0xA:
                     if (current is 2 or 1) RunToWhereActionIs(state, host, message.Vector0);
                     state.Field374 = host.TotalTime;
                     break;
-                case 0x13:
-                    throw new NotSupportedException("CLizMan::ProcessMessages message 0x13 needs the field_33C drop offset (0x450640).");
-                case 6 when current == 15:
-                    break;
-                case 0xE when (state.BehaviorFlags & 0x40) != 0:
-                    break;
-                case 6:
                 case 0xE:
+                    if ((state.BehaviorFlags & 0x40) != 0) break;
+                    web?.RecoverTrapWeb(false)?.Burst();
+                    break;
                 case 0xF:
+                    if (current == 10) web?.AttachStateSwitchMessage(15);
+                    else web?.RecoverTrapWeb(true)?.Burst();
+                    break;
+                case 0x13:
+                    if (host.Body.Angles.X != 0)
+                    {
+                        host.Body.Angles = host.Body.Angles with { X = 0 };
+                        host.Body.Position = host.Body.Position with
+                        { Y = unchecked(host.Body.Position.Y + 6144 * state.Field33C) };
+                    }
+                    state.Field33C = 0;
+                    state.BehaviorFlags &= ~0x20u;
+                    break;
                 case 0x14:
-                    throw new NotSupportedException(
-                        $"CLizMan::ProcessMessages message {message.Code} needs the unported web/pose handling (0x450640).");
+                    if (web is null) break;
+                    if (!web.HasJoints) web.ApplyWebWrapPose();
+                    if (current == 20 || message.Age++ >= 8)
+                    {
+                        web.SetJointRoll(3, 0);
+                        web.SetJointRoll(7, 0);
+                        host.ItemFlags = unchecked((ushort)(host.ItemFlags & ~4));
+                        break;
+                    }
+                    host.ItemFlags |= 4;
+                    if (message.Age >= 4)
+                    {
+                        web.SetJointRoll(3, unchecked((short)(web.GetJointRoll(3) >> 1)));
+                        web.SetJointRoll(7, unchecked((short)(web.GetJointRoll(7) >> 1)));
+                    }
+                    else
+                    {
+                        web.SetJointRoll(3, unchecked((short)(web.GetJointRoll(3) + (800 >> message.Age))));
+                        web.SetJointRoll(7, unchecked((short)(web.GetJointRoll(7) - (800 >> message.Age))));
+                    }
+                    web.ApplyWebWrapPose();
+                    continue;
+                default:
+                    break;
             }
             message.Flags |= 1;
         }

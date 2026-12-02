@@ -18,8 +18,10 @@ using OpenSpidey.Game.Player;
 namespace OpenSpidey.Game.Actors;
 
 /// <summary>Original source317 LizMan CBaddy: construction, init/guard AI leaves and module lifetime.</summary>
-public partial class GodotLizManActor : GodotScriptActor, ILizManFightHost, ILizManMessageHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost, IActorAttackMonitorHost
+public partial class GodotLizManActor : GodotScriptActor, ILizManWebHost, ILizManMessageWebHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost, IActorAttackMonitorHost
 {
+    private const string WebWrapPoseLinks =
+        "000013000000ffff00000000000000000200000000000000000000000100020000000000000000000a000100000000000000000009000a0000000000000000000700010000000000000000000600070000000000000000000800060000000000000000000400010000000000000000000300040000000000000000000500030000000000000000001000000000000000000000000f001000000000000000000011000f0000000000000000001200110000000000000000000c00000000000000000000000b000c0000000000000000000d000b0000000000000000000e000d000000000000000000";
     private GodotActorRegistry registry = null!;
     private GodotLizManConfiguration configuration = null!;
     private LizManBrain brain = null!;
@@ -358,6 +360,31 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFightHost, ILiz
     public int Random(int bound) => configuration.Random(bound);
     public int PlayerAnimationId => registry.Player is { } player && GodotObject.IsInstanceValid(player) ? player.Model.ClipId : 0;
     public void SendSelfMessage(int code) => Messages.Enqueue(new ThugMessage(code, this));
+    public void AttachStateSwitchMessage(int message) =>
+        Procedures.Attach(new LizManStateSwitchMessageProcedure(State, message, SendSelfMessage));
+    public IThugTrapWeb? RecoverTrapWeb(bool tug) => configuration.RecoverWeb(this, tug);
+    public IThugInjuryBody? StruckPlayer()
+    {
+        if (registry.Player is not { } player || !GodotObject.IsInstanceValid(player)) return null;
+        var host = new PlayerOnlyRecoilHost(player, World);
+        return ActorRecoilCollision.StruckGameObject(this, State.Field2FC, Body.Position, true, false, host);
+    }
+    public void HitStruckBody(IThugInjuryBody body, ActorHit hit)
+    {
+        object identity = body is ActorCollisionBody snapshot ? snapshot.Identity : body;
+        if (identity is GodotPlayer player && GodotObject.IsInstanceValid(player)) player.Combat.Hit(hit);
+    }
+    public bool HasJoints => Model.HasSourceJoints;
+    public short GetJointRoll(int index) => Model.GetSourceJoint(index).RotationZ;
+    public void SetJointRoll(int index, short roll) =>
+        Model.SetSourceJoint(index, Model.GetSourceJoint(index) with { RotationZ = roll });
+    public void ApplyWebWrapPose()
+    {
+        Model.InitializeSourceJoints(ActorPoseLinkPacket.Read(Convert.FromHexString(WebWrapPoseLinks),
+            Math.Max(Model.SourcePartCount, 19)));
+        if ((ItemFlags & 4) != 0) BuildTransform();
+        Model.ApplySourceJointPose((ItemFlags & 4) != 0);
+    }
     public void NotifyKill(int actorType) => configuration.NotifyKill(actorType);
     public bool RunDeathStage(int stage)
     {
@@ -441,5 +468,19 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFightHost, ILiz
         destroyed = true; registry.ActorRemoved -= OnSourceRemoved; registry.ActorDistanceMeasured -= OnDistanceMeasured;
         LizManAttackFlags.Clear(State, this, AttackOwnership);
         Messages.Cleanup(all: true);
+    }
+
+    private sealed class PlayerOnlyRecoilHost(GodotPlayer player, GodotActorWorldQuery world) : IActorRecoilCollisionHost
+    {
+        public IReadOnlyList<ActorCollisionBody> SourcePlayerBodies =>
+        [
+            new(player, 50, player.Controller.Position, player.ActorState.MinorRadius,
+                player.ActorState.BodyFlags, player.Combat.State.Health)
+        ];
+        public IReadOnlyList<ActorCollisionBody> SourceBaddyBodies => [];
+        public bool IgnoreSphereRadius => false;
+        public bool LineOfSightCheck { get => world.LineOfSightCheck; set => world.LineOfSightCheck = value; }
+        public ActorCollisionBody? TraceEnvironmental(FixedVector3 start, FixedVector3 end) => null;
+        public void ApplyElasticHit(ActorCollisionBody target, ActorElasticHit hit) { }
     }
 }

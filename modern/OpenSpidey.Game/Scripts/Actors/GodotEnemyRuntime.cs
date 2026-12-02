@@ -256,7 +256,8 @@ public partial class GodotEnemyRuntime : Node3D
                 Random = registry.RandomSource,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 SendSignal = actor => ownership.Actors.SendSignal(actor),
-                NotifyKill = type => runtime.RequirePlayerBinding().Combat.KillQuips.NotifyKill(unchecked((ushort)type))
+                NotifyKill = type => runtime.RequirePlayerBinding().Combat.KillQuips.NotifyKill(unchecked((ushort)type)),
+                RecoverWeb = (actor, tug) => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, tug)
             };
             runtime.BossGlobal = GodotBossGlobalOwner.Create();
             runtime.AddChild(runtime.BossGlobal);

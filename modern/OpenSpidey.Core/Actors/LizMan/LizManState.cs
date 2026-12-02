@@ -38,8 +38,12 @@ public sealed class LizManState(int node, int levelId, int attackRelatedSnapshot
     public int Field3AC { get; set; } = 0x21;
     /// <summary>0x324 level-0x1103 tick counter.</summary>
     public int Field324 { get; set; }
-    /// <summary>0x378 chase retries while the primary attacker cannot close.</summary>
+    /// <summary>0x378 chase retries, or GetTrapped trap-web segment latch.</summary>
     public int Field378 { get; set; }
+    /// <summary>0x37C GetTrapped struggle wait accumulated from trap-web growth.</summary>
+    public int Field37C { get; set; }
+    /// <summary>0x33C GetYankedBySpidey bob ticks (pitch/height oscillation).</summary>
+    public int Field33C { get; set; }
     /// <summary>0x380 fight-probe phase mask (3/15/31 by player distance).</summary>
     public int Field380 { get; set; }
     /// <summary>0x38C player Y latched when ShootPlayer finishes aiming.</summary>

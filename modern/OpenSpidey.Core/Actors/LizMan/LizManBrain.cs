@@ -137,10 +137,21 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                 state.Field374 = host.TotalTime;
                 LizManHit.TakeHit(state, AttackOwnership, host);
                 break;
+            case 10:
+            case 11:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManWeb.GetYanked(state, AttackOwnership, WebHost);
+                break;
             case 13:
                 state.CombatFlags |= 0x20;
                 state.Field374 = host.TotalTime;
                 LizManHit.FlyAcrossRoom(state, AttackOwnership, host);
+                break;
+            case 14:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManWeb.GetTrapped(state, AttackOwnership, WebHost);
                 break;
             case 15: StandStill(); break;
             case 18: LizManHit.Fall(state, AttackOwnership, host); break;
@@ -164,6 +175,9 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
 
     private ILizManFightHost FightHost => host as ILizManFightHost ??
         throw new NotSupportedException("CLizMan chase, attack and shoot require the fight host.");
+
+    private ILizManWebHost WebHost => host as ILizManWebHost ??
+        throw new NotSupportedException("CLizMan GetTrapped/GetYanked require the web host.");
 
     private void BeginCombat()
     {
@@ -235,9 +249,7 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
     private static string UnportedState(int value) => value switch
     {
         9 => "BackpedalPlease 0x450480",
-        10 or 11 => "GetYankedBySpidey 0x44E550",
         12 => "GetWhippedLikeTheWhoreYouAre 0x44E2D0",
-        14 => "GetTrapped 0x44DC00",
         16 => "state16 0x44FAF0",
         17 => "Acknowledge 0x44FFE0",
         19 => "ControlledDrop 0x44F850",
