@@ -82,6 +82,8 @@ public sealed class PlayerTerrainController
     public PlayerMovementInputState MovementInput => input;
     public PlayerButtonInput CurrentButtons => buttons;
     public PlayerJumpImpulse SourceJumpImpulse => jump;
+    /// <summary>CItem 0x142 / CSuper finished byte used by boss hold SpideyAI leaves.</summary>
+    public bool AnimationFinished => animation.Playback.IsFinished;
     /// <summary>The actual sourceEA4 contact grace byte, shared with crawl/ground physics and CheckGroundGone.</summary>
     public byte SourceGroundContactGrace { get => groundGrace; set => groundGrace = value; }
     public void SetSourceSpeedRamp(int value) => SpeedRamp = value;
@@ -204,6 +206,13 @@ public sealed class PlayerTerrainController
             buttons = default;
             sample = sample with { Up = false, Down = false, Right = false, Left = false,
                 LeftOnePressed = false, LeftTwoTriggered = false };
+        }
+        // CPlayer::AI field_554: while a boss owns SpideyAI, SpideyAI0 (physics + action switch) does not run.
+        if (CombatState?.AiOverride.Current is { } overrideAi)
+        {
+            CaptureCombatState(ticks);
+            overrideAi();
+            return;
         }
         InitializeGroundContact();
         animation.Speed = 0x10000;

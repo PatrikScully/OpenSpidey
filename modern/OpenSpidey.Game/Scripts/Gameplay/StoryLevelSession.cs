@@ -219,7 +219,7 @@ public partial class StoryLevelSession : Node3D
             Sounds = sounds, Speech = speech, EnvironmentVisibility = visibility, LightingState = lighting,
             Clock = () => SourceClock, AttackClock = () => application.AttackClock, TotalTime = () => LogicFrame,
             TriggerCommandPoint = checksum => Mission.TriggerCommandPoint(checksum),
-            WhatIf = () => application.WhatIf,
+            WhatIf = () => application.WhatIf, Countdown = application.Countdown,
             UnloadCodeModulesOnDestroy = false
         });
         codeModules = enemies.Modules;

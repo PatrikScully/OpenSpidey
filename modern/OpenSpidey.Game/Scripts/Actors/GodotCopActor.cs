@@ -18,7 +18,7 @@ namespace OpenSpidey.Game.Actors;
 
 /// <summary>Source306/320 CCop AI through CopBrain and the thug-family path/waypoint controllers.</summary>
 public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBaddyBody, IActorScriptHost,
-    IActorScriptVariableWorld, IActorHeightHost
+    IActorScriptVariableWorld, IActorHeightHost, ICopMessageHost, ICopWebTugHost
 {
     private GodotActorRegistry registry = null!;
     private GodotCopConfiguration configuration = null!;
@@ -39,6 +39,8 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
     public ThugMessageQueue Messages { get; } = new();
     public ActorFrameTiming FrameTiming { get; } = new();
     public ImportedAnimatedModel Model { get; private set; } = null!;
+    /// <summary>CSuper shadow (ShadowOn in 0x428750) and the CBaddy::Die tint 0x24 / transparency item flags.</summary>
+    public GodotActorAppearance Appearance { get; private set; } = null!;
     public GodotActorWorldQuery World { get; private set; } = null!;
     public FixedJointTransform SourceTransformBasis { get; private set; }
     public FixedVector3 SourceTransformTranslation { get; private set; }
@@ -111,6 +113,7 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
             actor.State.SetCopType(definition.ActorType);
             actor.Model = configuration.ModelFactory(actor.State.ModelName!);
             actor.Model.AdvanceAutomatically = false; actor.AddChild(actor.Model);
+            actor.Appearance = GodotActorAppearance.Create(new AppearanceHost(actor), configuration.ShadowTexture);
             CopConstruction.Apply(actor.State, () => { });
             actor.brain = new(actor.State, actor.Actor, actor.Procedures, configuration.CopCombat, actor, configuration.Random);
             actor.BuildTransform();
@@ -133,6 +136,7 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
         brain.Advance(FrameTiming.ElapsedTicks);
         Messages.Cleanup();
         SyncScriptStorage();
+        Appearance.Synchronize();
     }
     public override void _Process(double delta)
     {
@@ -158,7 +162,61 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
         return Height.SetHeight(initial, above, below, FrameTiming.ElapsedTicks);
     }
     public void Neutralize() => Actor.Neutralize(Procedures);
-    public void ProcessMessages() => Messages.Cleanup(all: true);
+    public void ProcessMessages() => CopMessageProcessor.Process(State, Actor, Procedures, configuration.CopCombat, Messages, this);
+    FixedVector3 ICopMessageHost.PlayerPosition => RequirePlayer().Controller.Position;
+    public int PlayerUnavailableFlag => RequirePlayer().ActorState.InvisibilityFlag;
+    public bool TryGetMessageSenderPosition(ThugMessage message, out FixedVector3 position)
+    {
+        // Mem_RecoverPointer: a deleted sender yields null.
+        switch (message.SenderHandle)
+        {
+            case null: position = default; return false;
+            case GodotScriptActor sender:
+                bool live = IsInstanceValid(sender) && registry.Owns(sender) && sender.Lifecycle.Phase != ActorLifePhase.PendingDeletion;
+                position = live ? sender.SourcePosition : default;
+                return live;
+            default:
+                ActorProcedureState? recovered = configuration.Effects.RecoverActor(message.SenderHandle);
+                position = recovered?.Body.Position ?? default;
+                return recovered is not null;
+        }
+    }
+    public short GetJointRoll(int index) => Model.GetSourceJoint(index).RotationZ;
+    public void SetJointRoll(int index, short roll) => Model.SetSourceJoint(index, Model.GetSourceJoint(index) with { RotationZ = roll });
+    public void BurstTrapWeb() => RecoverTrapWeb()?.Burst();
+    public void BurstTugWeb() => configuration.RecoverTugWeb(this)?.Burst();
+    public ActorPathCheckResult CheckMessagePath(FixedVector3 from, FixedVector3 to, bool wantHitPoint, int clearance, FixedVector3 initialHit) =>
+        Path.PathCheck(from, to, wantHitPoint, clearance, initialHit);
+    /// <summary>CCop::TugImpulse (0x429710) from the player's web snap.</summary>
+    public bool TugImpulse(FixedVector3 direction, IReadOnlyList<FixedVector3>? path)
+    {
+        bool result = CopWebTug.TugImpulse(State, Actor, direction, path, this);
+        SyncScriptStorage();
+        return result;
+    }
+    public void LookAtPoint(FixedVector3 point, uint completionMask, int rate, int tolerance) =>
+        Procedures.Attach(ActorLookAtProcedure.ForPoint(Actor, point, completionMask, rate, tolerance));
+    public void ReplaceThrowPoints(IReadOnlyList<FixedVector3> points) => SetThrowPoints(points);
+    private FixedJointTransform[] hookPose = [];
+    public FixedVector3 GetDynamicHookPosition(ActorHook hook)
+    {
+        PreparePose(animationOnly: false);
+        return ActorHookPosition.Evaluate(Actor.Body.Position, SourceTransformTranslation, SourceTransformBasis, hookPose, hook);
+    }
+    public bool CollideWithPartBoxes(FixedVector3 start, FixedVector3 end, int scale, out ActorHook hit)
+    {
+        IReadOnlyList<ActorPartBox> boxes = configuration.CollisionBoxes(State.ModelName!);
+        PreparePose(animationOnly: true);
+        ActorAngles angles = Actor.Body.Angles;
+        FixedJointTransform basis = FixedJointTransform.FromJoint(new(angles.X, angles.Y, angles.Z, 0, 0, 0));
+        return ActorPartCollision.TryCollide(Actor.Body.Position, basis, hookPose, boxes, Model.SourceHiddenParts, start, end, scale, out hit);
+    }
+    private void PreparePose(bool animationOnly)
+    {
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int part = 0; part < hookPose.Length; part++)
+            hookPose[part] = animationOnly ? Model.GetSourceAnimationPartPose(part) : Model.GetSourcePartPose(part);
+    }
     public int GroundHeight(FixedVector3 position, int above, int below, int flags) =>
         flags == 0 ? World.GroundHeight(position, above, below) : throw new NotSupportedException("Cop ground queries use flags0.");
     public bool GetNextWaypoint() => Route.Advance();
@@ -180,7 +238,8 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
     }
     public FixedVector3 GetWaypointNearTarget(FixedVector3 target, int radius, byte phase) =>
         ActorPathController.GetWaypointNearTarget(target, radius, phase);
-    public void SendSignal() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>CBaddy::Baddy_SendSignal (0x403230): Trig_SendSignal (0x4DFFE0) flags linked bodies, not a mission pulse.</summary>
+    public void SendSignal() => configuration.SendSignal(this);
     public void ApplyHit(byte flags, short damage) => Hit(new ActorHit(flags, 0, 0, unchecked((ushort)damage), default));
     public void WarnOtherCops()
     {
@@ -255,8 +314,7 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
         hit = result.HitPoint;
         return result.Code;
     }
-    // The Godot cop never creates the CSuper 0xCC shadow object, so there is nothing to delete.
-    public void KillShadow() { }
+    public void KillShadow() => Appearance.KillShadow();
     public IThugInjuryBody? StruckGameObject(int first, int second) => configuration.Effects.StruckGameObject(this, first, second);
     public void ElasticCollision(IThugInjuryBody target, FixedVector3 velocity, int duration) =>
         configuration.Effects.ElasticCollision(this, target, velocity, duration);
@@ -302,7 +360,11 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
     public ActorScriptCursor ScriptAtNode(ushort nodeId) => registry.ScriptAtNode(nodeId);
     public bool PlayerCeilingCheck(short x, short z) => registry.PlayerCeilingCheck(x, z);
     public void FlashCompass() => registry.FlashCompass();
-    public void SendDeathPulse() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>The script fast-forward has already claimed byte 0x211.</summary>
+    void IActorScriptHost.SendDeathPulse() => PulseLinks();
+    /// <summary>CBaddy::SendDeathPulse (0x4048B0); CopState and the script share the one source byte 0x211.</summary>
+    public void SendDeathPulse() => BaddyDeath.SendDeathPulse(ScriptState, PulseLinks);
+    private void PulseLinks() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
     public void Retire() { SendDeathPulse(); MarkSourceBodyDead(); ItemFlags |= 1; MarkDead(); }
     private void SyncScriptStorage()
     {
@@ -318,5 +380,17 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
         registry.ActorRemoved -= OnSourceRemoved;
         configuration.CopCombat.Release(State);
         Messages.Cleanup(all: true);
+        Appearance?.Dispose();
+    }
+
+    private sealed class AppearanceHost(GodotCopActor actor) : IGodotActorAppearanceHost
+    {
+        public Node3D AppearanceNode => actor;
+        public ImportedAnimatedModel Model => actor.Model;
+        public uint BodyFlags { get => actor.State.BodyFlags; set => actor.State.BodyFlags = value; }
+        public ushort ItemFlags => actor.ItemFlags;
+        public uint TintColor => actor.State.TintColor;
+        public FixedVector3 ShadowPosition => actor.State.ShadowPosition;
+        public int ShadowScale => actor.State.ShadowScale;
     }
 }

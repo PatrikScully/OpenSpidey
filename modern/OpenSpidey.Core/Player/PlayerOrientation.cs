@@ -21,6 +21,16 @@ public sealed class PlayerOrientation
     public void Restore(PlayerOrientationSnapshot snapshot)
     { Basis = snapshot.Basis; lastNormal = snapshot.LastNormal; hasCachedNormal = snapshot.HasCachedNormal; }
 
+    /// <summary>Write CPlayer 0x164..0x174 from three columns (Mysterio SnapSpideyToHand / ThrowSpidey).</summary>
+    public void SetColumns(FixedVector3 column0, FixedVector3 column1, FixedVector3 column2)
+    {
+        Basis = new(
+            unchecked((short)column0.X), unchecked((short)column1.X), unchecked((short)column2.X),
+            unchecked((short)column0.Y), unchecked((short)column1.Y), unchecked((short)column2.Y),
+            unchecked((short)column0.Z), unchecked((short)column1.Z), unchecked((short)column2.Z),
+            Basis.X, Basis.Y, Basis.Z);
+    }
+
     public PlayerOrientation(short restartYaw)
     {
         Basis = Multiply(FixedJointTransform.FromJoint(new(0, 2048, 0, 0, 0, 0)),

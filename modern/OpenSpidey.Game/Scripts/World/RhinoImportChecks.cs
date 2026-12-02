@@ -77,11 +77,30 @@ internal static class RhinoImportChecks
                 clock += 2; attack += 2;
                 actor.Advance();
             }
+            // The L4A1 Rhino stands over l4a1 geometry, which this L1A1 proof scene does not load.
+            Assert(actor.State.State == 0 && actor.State.Substate == 0 && actor.World.GroundQueries > 0,
+                "RhinoInit (0x481910) keeps waiting in substate0 while Utils_GetGroundHeight finds no floor.");
+            actor.State.Substate = 1;
+            for (int frame = 0; frame < 8; frame++)
+            {
+                clock += 2; attack += 2;
+                actor.Advance();
+            }
             Assert(actor.State.State == 8 && actor.State.Substate is 2 or 3,
                 "Bounded AI frames leave RhinoInit and enter ChargePlayer wind-up (0x47F800).");
             Assert(actor.Hit(new ActorHit { Damage = ushort.MaxValue }) && actor.State.Health == 1400 &&
                 actor.State.Field3D0 == 30 && actor.State.State == 8,
                 "CRhino::Hit (0x47EE70) without the damage flag keeps health, starts the 30-tick flash and leaves charge state flags8 alone.");
+
+            var pulses = new List<ushort>();
+            registry.ReceivePulse = pulses.Add;
+            actor.Actor.BehaviorFlags |= 0x4000;
+            actor.Die();
+            Assert(pulses.Count == 0 && !actor.ScriptState.DeathPulseSent && (actor.State.BodyFlags & 0x40) != 0 &&
+                (actor.ItemFlags & 1) != 0 && actor.Lifecycle.Phase == ActorLifePhase.Dead,
+                "CBaddy::Die(0) (0x404320) honours 0x2A8 bit 0x4000: no death pulse, but the body still dies.");
+            actor.Die();
+            Assert(pulses.Count == 0, "A dead CBaddy ignores Die.");
 
             modules.Modules.Unload(RhinoState.ModuleName);
             Assert(!GodotObject.IsInstanceValid(actor) && registry.LiveCount == 0 && registry.BaddyConstructionState.Count == 0 &&

@@ -64,6 +64,17 @@ internal static class ActorSessionDirectoryImportChecks
                 $"Signal must use actual type1/7 linked actor identity, node{recipient.SourceNodeId}.");
             recipient.ScriptState.PendingSignals = pending[recipient];
         }
+        foreach (ushort link in hostage.Definition.Links)
+        {
+            directory.SendSignalToNode(link);
+            bool signalled = directory.Registry.Triggers.Nodes[link].TypeCode is 1 or 7;
+            foreach (GodotScriptActor recipient in signalRecipients)
+            {
+                Assert(recipient.ScriptState.PendingSignals == (ushort)(pending[recipient] | (signalled && recipient.SourceNodeId == link ? 1 : 0)),
+                    $"CPowerUp::Die's one-link Trig_SendSignalToLinks must keep the type1/7 gate, node{link}.");
+                recipient.ScriptState.PendingSignals = pending[recipient];
+            }
+        }
         Assert(fixture.Pulses.Count == pulseCount, "Linked signals must not enter mission pulse processing.");
         directory.SendDeathPulse(hostage);
         Assert(hostage.Definition.Links.SequenceEqual(new ushort[] { 18, 62, 231 }) &&

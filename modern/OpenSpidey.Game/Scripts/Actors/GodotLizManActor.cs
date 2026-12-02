@@ -236,7 +236,8 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
         Path.Radius = State.MinorRadius;
         Path.Clearance = State.SurfaceClearance;
     }
-    public void SendSignal() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>CBaddy::Baddy_SendSignal (0x403230): Trig_SendSignal (0x4DFFE0) flags linked bodies, not a mission pulse.</summary>
+    public void SendSignal() => configuration.SendSignal(this);
     public IEnumerable<LizManWarnCandidate> OtherLizMen()
     {
         foreach (object identity in registry.SourceList(ActorUpdateGroup.Enemy).SourceOrder)
@@ -315,7 +316,11 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
     public ActorScriptCursor ScriptAtNode(ushort node) => registry.ScriptAtNode(node);
     public bool PlayerCeilingCheck(short x, short z) => registry.PlayerCeilingCheck(x, z);
     public void FlashCompass() => registry.FlashCompass();
-    public void SendDeathPulse() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>The script fast-forward has already claimed byte 0x211.</summary>
+    void IActorScriptHost.SendDeathPulse() => PulseLinks();
+    /// <summary>CBaddy::SendDeathPulse (0x4048B0).</summary>
+    public void SendDeathPulse() => BaddyDeath.SendDeathPulse(ScriptState, PulseLinks);
+    private void PulseLinks() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
     public void Retire() { SendDeathPulse(); State.BodyFlags |= 0x40; ItemFlags |= 1; Lifecycle.Kill(); }
     private void ParseWaypoint(ActorScriptCursor script)
     {

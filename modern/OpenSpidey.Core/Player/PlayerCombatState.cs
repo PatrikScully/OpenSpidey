@@ -33,6 +33,8 @@ public sealed class PlayerCombatState(short health, int maxHealth)
     public byte SwingCameraResetLatch { get; set; } // Source +0x201, consumed by camera-facing finalization.
     public byte CameraAngleLock { get; set; } // Source +0x8EC.
     public byte ArenaConstraintActive { get; set; } // Source +0xEF4.
+    /// <summary>CPlayer field_554 SpideyAI override; null selects the default SpideyAI0 path.</summary>
+    public PlayerAiOverrideState AiOverride { get; } = new();
     public byte Field54C { get; set; }
     public byte Field551 { get; set; }
     public byte FieldAD7 { get; set; }

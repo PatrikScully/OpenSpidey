@@ -648,6 +648,10 @@ public partial class LevelSession : Node3D
                 enemyRuntime!.Thugs, enemyRuntime.BlackCat, player);
             if (verifyFirstRoof) await RhinoImportChecks.VerifyAsync(this, archive!, libraries.Repository, originalExecutable,
                 enemyRuntime!.Thugs, enemyRuntime.BlackCat);
+            if (verifyFirstRoof) await CarnageImportChecks.VerifyAsync(this, archive!, libraries.Repository, originalExecutable,
+                enemyRuntime!.Thugs, enemyRuntime.BlackCat);
+            if (verifyFirstRoof) await TurretImportChecks.VerifyAsync(this, archive!, libraries.Repository, originalExecutable,
+                enemyRuntime!.Thugs, enemyRuntime.BlackCat);
             if (verifyFirstRoof) await ScorpionHealthBarImportChecks.VerifyAsync(this, archive!);
             if (verifyFirstRoof) await MissionRenderCompatibilityImportChecks.VerifyAsync(this, archive!);
             if (verifyFirstRoof) await CompassImportChecks.VerifyAsync(this, archive!.Read("data/bits.psx"));

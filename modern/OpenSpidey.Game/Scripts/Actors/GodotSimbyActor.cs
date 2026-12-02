@@ -7,6 +7,7 @@ using OpenSpidey.Core.Actors.Simby;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
+using OpenSpidey.Core.Player;
 using OpenSpidey.Assets.Animation;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Game.Effects;
@@ -56,7 +57,13 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     public FixedVector3 PlayerPosition
     {
         get => registry.PlayerPosition ?? default;
-        set => throw new NotSupportedException("CSimby GettingGrabbed carrying the player needs a CPlayer position host.");
+        set
+        {
+            GodotPlayer player = RequirePlayer();
+            player.Combat.State.Position = value;
+            player.Controller.ApplyCombatState();
+            player.RefreshCombatTransform();
+        }
     }
     public ushort PlayerMinorRadius => RequirePlayer().ActorState.MinorRadius;
     public int AnimationFrame => Model.Playback.Frame;
@@ -71,11 +78,24 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     public int PlayerAnimationId => RequirePlayer().Model.ClipId;
     public int PlayerActionState
     {
-        get => unchecked((int)RequirePlayer().Controller.Action);
-        set => throw new NotSupportedException("CSimby GettingGrabbed throw needs a CPlayer field_E1C host.");
+        get => unchecked((int)RequirePlayer().Combat.State.ActionState);
+        set
+        {
+            GodotPlayer player = RequirePlayer();
+            player.Combat.State.ActionState = unchecked((uint)value);
+            player.Controller.ApplyCombatState();
+        }
     }
     public short PlayerYaw => RequirePlayer().Controller.Orientation.Heading;
-    public FixedVector3 PlayerVelocity { set => throw new NotSupportedException("CSimby GettingGrabbed throw needs a CPlayer velocity host."); }
+    public FixedVector3 PlayerVelocity
+    {
+        set
+        {
+            GodotPlayer player = RequirePlayer();
+            player.Combat.State.Velocity = value;
+            player.Controller.ApplyCombatState();
+        }
+    }
     public int DomeCount => RequireEffects().DomeCount;
     /// <summary>CBaddy field_1FC, written by the script variable path.</summary>
     public ushort AttackDamage => Variables.Damage;
@@ -359,9 +379,19 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     public bool GrabUpdate(ref FixedVector3 position, ref short yaw) =>
         (RequirePlayer().Melee ?? throw new InvalidOperationException("CPlayer_GrabUpdate needs the player's melee services."))
             .ZipDive.GrabUpdate(ref position, ref yaw);
-    public void SetPlayerAi(SimbyPlayerAi ai) => throw new NotSupportedException($"SpideyAI {ai} player hook is not ported yet.");
-    public void RestorePlayerAi() => throw new NotSupportedException("Restoring the player's AI after a Simby throw is not ported yet.");
-    public void PlayPlayerSingleAnimation(int animation) => throw new NotSupportedException("CSimby throw needs CPlayer::PlaySingleAnim.");
+    public void SetPlayerAi(SimbyPlayerAi ai)
+    {
+        GodotPlayerCombat combat = RequirePlayer().Combat;
+        combat.InstallPlayerAi(ai switch
+        {
+            SimbyPlayerAi.WaitForSimbyGrab => () => PlayerBossHeldAi.WaitForSimbyGrab(new SimbyHeldAiHost(RequirePlayer())),
+            SimbyPlayerAi.ThrownBySimby => () => PlayerBossHeldAi.ThrownBySimby(new SimbyHeldAiHost(RequirePlayer())),
+            _ => throw new ArgumentOutOfRangeException(nameof(ai))
+        }, savePrevious: true);
+    }
+    public void RestorePlayerAi() => RequirePlayer().Combat.RestorePlayerAi();
+    public void PlayPlayerSingleAnimation(int animation) =>
+        RequirePlayer().Combat.PlaySingleAnimation(unchecked((ushort)animation), 0, -1);
     public void CreatePlayerImpactEffect(FixedVector3 position, int flags) =>
         (RequirePlayer().Melee ?? throw new InvalidOperationException("CPlayer::CreateCombatImpactEffect (0x4C6E10) needs the player's melee services."))
             .CreateCombatImpactEffect(position, flags);
@@ -479,5 +509,22 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
         SimbyReactions.ClearAttackData(State, configuration.World);
         configuration.World.Count = Math.Max(0, configuration.World.Count - 1);
         Messages.Cleanup(all: true);
+    }
+
+    private sealed class SimbyHeldAiHost(GodotPlayer player) : IPlayerBossHeldAiHost
+    {
+        public ushort ItemFlags
+        {
+            get => player.ActorState.ItemFlags;
+            set => player.ActorState.ItemFlags = value;
+        }
+        public bool AnimationFinished => player.Controller.AnimationFinished;
+        public void PlaySingleAnimation(ushort animation) => player.Combat.PlaySingleAnimation(animation, 0, -1);
+        public void ApplyHeldPoseOrTransform()
+        {
+            if ((player.ActorState.ItemFlags & 4) != 0) player.Melee?.ApplyPlayerPose();
+            else player.RefreshCombatTransform();
+        }
+        public void UpdateHeldGroundShadow() { }
     }
 }

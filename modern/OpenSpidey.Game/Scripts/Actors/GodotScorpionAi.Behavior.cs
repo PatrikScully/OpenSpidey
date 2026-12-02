@@ -60,7 +60,13 @@ partial class GodotScorpionAi
     public void AttachSpeech(int bank, int slot) => actor.SpeechAttachment.Attach(Encounter.Clock, bank, slot);
     public void StopSpeech() { }
     public void SuppressPlayerInput(int ticks) => Encounter.Player.Controller.SetIgnoreInputTimer(ticks);
-    public void SendPulse(ushort node) => Encounter.Registry.ReceivePulse(node);
+    /// <summary>Trig_SendPulse(Trig_GetLinksPointer(node)): the links are pulsed, never the scorpion's own node.</summary>
+    public void SendPulse(ushort node)
+    {
+        // ScorpionBrainState.DeathPulseSent and the script fast-forward's ScriptState byte are the one source 0x211.
+        if (node == actor.SourceNodeId && !actor.ScriptState.TryMarkDeathPulseSent()) return;
+        foreach (ushort link in MissionRuntime.ReadLinks(Encounter.Registry.Triggers.Nodes[node])) Encounter.Registry.ReceivePulse(link);
+    }
     public bool HasCamera => Encounter.BossCamera is not null;
     public short CameraAngle => Encounter.EncounterCamera.Angle;
     public void SetCameraMode(int mode) => Encounter.EncounterCamera.SetMode(unchecked((uint)mode));

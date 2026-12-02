@@ -69,6 +69,7 @@ public sealed class GodotPlayerMeleeNativeServices : IGodotPlayerMeleeServices,I
             GodotThugActor thug => unchecked((short)thug.State.Health),
             GodotCopActor cop => cop.Health,
             GodotHostageActor hostage => hostage.State.Health,
+            GodotCarnageActor carnage => carnage.Health,
             _ => throw new NotSupportedException("ZipDive requires an original baddy adapter.")
         };
         return new(actor, body.Position, body.Type, health);
@@ -78,6 +79,7 @@ public sealed class GodotPlayerMeleeNativeServices : IGodotPlayerMeleeServices,I
         GodotThugActor thug => thug.Grab(destination),
         GodotCopActor cop => cop.Grab(destination),
         GodotHostageActor => false, // Original CBaddy::Grab returns0; hostage supplies no override.
+        GodotCarnageActor carnage => carnage.Grab(),
         _ => throw new NotSupportedException("ZipDive target has no proven original Grab slot.")
     };
     public void ClearZipDiveGrabFlag(PlayerZipDiveTarget target)
@@ -86,6 +88,7 @@ public sealed class GodotPlayerMeleeNativeServices : IGodotPlayerMeleeServices,I
         if (actor is GodotThugActor thug) thug.Actor.BehaviorFlags &= ~0x40u;
         else if (actor is GodotCopActor cop) cop.Actor.BehaviorFlags &= ~0x40u;
         else if (actor is GodotHostageActor hostage) hostage.Actor.BehaviorFlags &= ~0x40u;
+        else if (actor is GodotCarnageActor carnage) carnage.Actor.BehaviorFlags &= ~0x40u;
         else throw new NotSupportedException("ZipDive target has no original behavior flags.");
     }
     public void HitZipDiveTarget(PlayerZipDiveTarget target, ActorHit hit) => HitTarget(directory.RequireBody(target.Identity), hit);

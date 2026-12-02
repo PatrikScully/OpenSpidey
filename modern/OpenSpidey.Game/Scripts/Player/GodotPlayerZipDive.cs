@@ -48,5 +48,10 @@ public sealed class GodotPlayerZipDive(GodotPlayer player, GodotPlayerMelee mele
     }
     public FixedVector3 GetDynamicHookPosition(PlayerGrabTarget target, ActorHook hook) =>
         services.GetZipDiveTargetHook(new(target.Identity, default, target.Type, 0), hook);
-    public void ReportUnknownTarget(ushort type) => throw new NotSupportedException($"Original player GrabUpdate has no attachment mapping for target type{type}.");
+    public void ReportUnknownTarget(ushort type)
+    {
+        // 0x4BB810 has no 0x08000000 attachment for CCarnage either; it only prints "Unknown target" and keeps the position.
+        if (type == 314) return;
+        throw new NotSupportedException($"Original player GrabUpdate has no attachment mapping for target type{type}.");
+    }
 }

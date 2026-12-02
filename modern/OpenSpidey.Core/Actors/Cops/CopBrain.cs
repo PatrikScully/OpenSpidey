@@ -61,7 +61,7 @@ public interface ICopHost : IActorMotionHost, IActorAnimationCycleHost, IActorHe
     void StartAttackMonitor(int startFrame, int attackMask, int frameCount, uint completionMask);
     /// <summary>CPlayer::NotifyKill (0x4BBC60) on the player singleton.</summary>
     void NotifyKill(int actorType);
-    /// <summary>Pulses the trigger links of node 0xDE; the 0x211 latch and 0xFFFF check stay with the caller.</summary>
+    /// <summary>CBaddy::SendDeathPulse for node 0xDE; CopState.DeathPulseSent mirrors the host's shared 0x211 byte.</summary>
     void SendDeathPulse();
     /// <summary>CSuper::KillShadow (0x460570) deletes the 0xCC shadow after the caller clears body bit 8.</summary>
     void KillShadow();

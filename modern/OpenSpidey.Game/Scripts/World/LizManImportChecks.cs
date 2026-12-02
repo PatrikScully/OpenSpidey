@@ -4,6 +4,7 @@ using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.LizMan;
+using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Actors;
@@ -21,12 +22,14 @@ internal static class LizManImportChecks
         int assertions = 0;
         uint clock = 0x100;
         int attack = 40, total = 1000;
+        var signals = new List<GodotLizManActor>();
+        var pulses = new List<ushort>();
         var resources = new GodotLizManResources(repository, originalImage);
         var configuration = new GodotLizManConfiguration
         {
             ModelFactory = resources.CreateModel, Light = resources.ReadLight, LightingState = new SourceVertexLightingState(),
             Clock = () => clock, AttackClock = () => attack, TotalTime = () => total, Random = bound => bound <= 0 ? 0 : 1,
-            IsSourceCulled = _ => false
+            IsSourceCulled = _ => false, SendSignal = actor => signals.Add(actor)
         };
         try
         {
@@ -44,8 +47,8 @@ internal static class LizManImportChecks
             }
             Assert(sample is not null, "Untouched L5A3 carries at least one authored source317 LizMan record.");
             TriggerActorDefinition definition = TriggerActorDefinition.Read(sample!);
-            Assert(definition.ActorType == LizManState.Type && definition.ClearsBodyFlag2 && definition.InitializeOnLoad,
-                "The first L5A3 LizMan is an init-on-load marker4 source317 body.");
+            Assert(definition.ActorType == LizManState.Type && definition.ClearsBodyFlag2 && !definition.InitializeOnLoad,
+                "The first L5A3 LizMan (node73) is a marker4 source317 body that waits for a mission pulse.");
 
             (GodotActorRegistry registry, GodotActorCodeModules modules) = Scene(0x503, triggers);
             bool rejected = false;
@@ -67,6 +70,17 @@ internal static class LizManImportChecks
             actor.SynchronizeSourceLighting(); actor.Lighting.VerifyUploads();
             Assert(actor.Lighting.LitPartCount >= 0 && resources.ReadLight().Directions != default,
                 "M3d_DefaultLight at 0x54FFE8 is applied to the LizMan model.");
+
+            registry.ReceivePulse = pulses.Add;
+            actor.SendSignal();
+            Assert(signals.Count == 1 && ReferenceEquals(signals[0], actor) && pulses.Count == 0,
+                "CBaddy::Baddy_SendSignal routes through Trig_SendSignal and never enters mission pulse processing.");
+            Assert(actor.ScriptState.TryMarkDeathPulseSent(), "The first script fast-forward claims source byte 0x211.");
+            ((IActorScriptHost)actor).SendDeathPulse();
+            actor.SendDeathPulse();
+            Assert(actor.Definition.Links.Count > 0 && pulses.SequenceEqual(actor.Definition.Links),
+                "A fast-forward death pulse is sent once; a later CBaddy::SendDeathPulse sees byte 0x211 and stays silent.");
+            pulses.Clear();
 
             bool hitRejected = false;
             try { actor.Hit(new ActorHit { Damage = ushort.MaxValue }); }

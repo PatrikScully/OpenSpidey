@@ -29,7 +29,7 @@ public partial class GodotRhinoActor : GodotScriptActor, IRhinoHost, IGodotSourc
     private readonly ActorBodyMotion playerBody = new();
     private FixedJointTransform[] hookPose = [];
     private bool begun;
-    private bool deathPulseSent;
+    private GodotBaddyDeathHost? death;
     private bool destroyed;
     public RhinoState State { get; private set; } = null!;
     public RhinoStateFlags StateFlags { get; } = new();
@@ -294,18 +294,16 @@ public partial class GodotRhinoActor : GodotScriptActor, IRhinoHost, IGodotSourc
             throw new NotSupportedException("CRhino only reaches the type401 CManipOb::Smash vtable slot.");
         item.Smash();
     }
+    private GodotBaddyDeathHost Death => death ??= new(registry, this)
+    {
+        GetBodyFlags = () => State.BodyFlags, SetBodyFlags = value => State.BodyFlags = value,
+        GetItemFlags = () => ItemFlags, SetItemFlags = value => ItemFlags = value, BehaviorFlags2A8 = () => Actor.BehaviorFlags
+    };
     /// <summary>CBaddy::Die(0) (0x404320).</summary>
     public void Die()
     {
         if ((State.BodyFlags & 0x40) != 0) return;
-        // 0x2A8 bit 0x4000 suppresses it; byte 0x211 sends it once; node 0xFFFF has no links.
-        if ((Actor.BehaviorFlags & 0x4000) == 0 && !deathPulseSent && Definition.NodeId != ushort.MaxValue)
-        {
-            deathPulseSent = true;
-            SendDeathPulse();
-        }
-        State.BodyFlags |= 0x40;
-        ItemFlags |= 1;
+        BaddyDeath.Die(Death, 0);
         Lifecycle.Kill();
     }
     public bool CameraPresent => configuration.PlayerBinding().Camera is not null;
@@ -372,7 +370,9 @@ public partial class GodotRhinoActor : GodotScriptActor, IRhinoHost, IGodotSourc
     public ActorScriptCursor ScriptAtNode(ushort node) => registry.ScriptAtNode(node);
     public bool PlayerCeilingCheck(short x, short z) => registry.PlayerCeilingCheck(x, z);
     public void FlashCompass() => registry.FlashCompass();
-    public void SendDeathPulse() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>The script fast-forward has already claimed byte 0x211.</summary>
+    void IActorScriptHost.SendDeathPulse() => Death.PulseLinks();
+    public void SendDeathPulse() => Death.SendDeathPulse();
     public void Retire() { SendDeathPulse(); State.BodyFlags |= 0x40; ItemFlags |= 1; Lifecycle.Kill(); }
     private void ParseWaypoint(ActorScriptCursor script)
     {

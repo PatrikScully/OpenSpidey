@@ -1,3 +1,5 @@
+using OpenSpidey.Assets.Textures;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Core.Actors.Cops;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Mathematics;
@@ -23,4 +25,15 @@ public sealed class GodotCopConfiguration
     /// <summary>Mem_RecoverPointer on CCop 0x104, the trap web stuck to this cop.</summary>
     public required Func<GodotCopActor, IThugTrapWeb?> RecoverTrapWeb { get; init; }
     public required GodotPlayerGrabUpdate GrabUpdate { get; init; }
+    /// <summary>shell_dc 0x9F6CA828, the CSuper shadow quad texture.</summary>
+    public required DecodedTexture ShadowTexture { get; init; }
+    /// <summary>The police/swat CSuper part boxes.</summary>
+    public Func<string, IReadOnlyList<ActorPartBox>> CollisionBoxes { get; init; } =
+        _ => throw new InvalidOperationException("Cop web contacts need the original model part boxes.");
+    /// <summary>Mem_RecoverPointer on CCop 0x10C, the yank web attached to this cop.</summary>
+    public Func<GodotCopActor, IThugTrapWeb?> RecoverTugWeb { get; init; } =
+        _ => throw new InvalidOperationException("CCop message15 needs the player's web contact owner.");
+    /// <summary>Trig_SendSignal (0x4DFFE0) over this cop's authored links.</summary>
+    public Action<GodotCopActor> SendSignal { get; init; } =
+        _ => throw new InvalidOperationException("CCop Baddy_SendSignal needs the scene actor directory.");
 }

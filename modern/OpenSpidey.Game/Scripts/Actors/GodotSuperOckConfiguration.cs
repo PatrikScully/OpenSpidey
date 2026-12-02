@@ -1,6 +1,7 @@
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Core.Actors.SuperOck;
+using OpenSpidey.Core.Gameplay;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
 
@@ -13,6 +14,10 @@ public sealed class GodotSuperOckConfiguration
     public required SourceVertexLightingState LightingState { get; init; }
     public required Func<uint> Clock { get; init; }
     public required Func<GodotSuperOckActor, bool> IsSourceCulled { get; init; }
+    /// <summary>The panel countdown the CSuperDocOck constructor arms through the gBomb* globals.</summary>
+    public MissionCountdown? Countdown { get; init; }
+    /// <summary>Bound after the player is composed; grab states need PriorToVenomDistanceAttack and field_554.</summary>
+    public Func<GodotEnemyPlayerBinding>? PlayerBinding { get; set; }
 }
 
 public sealed class GodotSuperOckResources(PsxLibraryRepository libraries, ReadOnlyMemory<byte> originalImage)

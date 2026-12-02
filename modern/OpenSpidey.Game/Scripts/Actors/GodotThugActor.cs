@@ -439,11 +439,11 @@ public partial class GodotThugActor : GodotScriptActor, IThugBrainHost, IThugCom
     public void SendHostageMessage(ActorProcedureState hostage, int code) => configuration.Effects.SendMessage(this, hostage, code);
     public void SelectHostageCamera(FixedVector3 actorPosition, FixedVector3 hostagePosition) => configuration.Effects.SelectHostageCamera(actorPosition, hostagePosition);
     public void SendSignal() => configuration.Effects.SendSignal(this);
-    public void SendDeathPulse()
-    {
-        if (!ScriptState.TryMarkDeathPulseSent()) return;
-        foreach (ushort link in Definition.Links) registry.ReceivePulse(link);
-    }
+    /// <summary>CBaddy::SendDeathPulse (0x4048B0).</summary>
+    public void SendDeathPulse() => BaddyDeath.SendDeathPulse(ScriptState, PulseLinks);
+    /// <summary>The script fast-forward has already claimed byte 0x211; re-checking it here dropped the pulse.</summary>
+    void IActorScriptHost.SendDeathPulse() => PulseLinks();
+    private void PulseLinks() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
     public void Retire() { SendDeathPulse(); MarkDead(); }
     public short ReadVariable(ushort variable, ActorScriptCursor operands) { SyncScriptStorage(); return Variables.Read(variable, operands); }
     public void WriteVariable(ushort variable, ActorScriptCursor operands)

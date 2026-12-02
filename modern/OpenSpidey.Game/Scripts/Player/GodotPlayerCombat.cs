@@ -118,6 +118,13 @@ public sealed class GodotPlayerCombat : IPlayerHitHost, IPlayerDamageTimerHost, 
     }
     public void PlaySingleAnimation(ushort clip, int from, int to) => player.Animation.Run(clip, from, to);
     public void RunAnimation(ushort clip, int from, int to) => player.Model.RunClip(clip, from, to);
+
+    /// <summary>CPlayer field_554 install; savePrevious mirrors Mysterio/Simby first overwrite.</summary>
+    public void InstallPlayerAi(Action frame, bool savePrevious = true) =>
+        PlayerAiOverride.Set(State.AiOverride, frame, savePrevious);
+    /// <summary>Restore the SpideyAI saved by InstallPlayerAi, or clear back to SpideyAI0.</summary>
+    public void RestorePlayerAi() => PlayerAiOverride.Restore(State.AiOverride);
+    public bool HasPlayerAiOverride => State.AiOverride.Current is not null;
     public void OrientToNormal(bool useTarget, FixedVector3 target) => player.Controller.OrientFromCombat(useTarget, target);
     public void ResetDeathAnimationSounds(ushort clip) => player.FrameSounds.Select(clip);
     public void DeleteDeathEffect() => Require(DeathEffectDeleted, nameof(DeathEffectDeleted))();

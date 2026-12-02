@@ -6,7 +6,9 @@ using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Cops;
 using OpenSpidey.Core.Actors.Simby;
 using OpenSpidey.Core.Actors.DocOck;
+using OpenSpidey.Core.Actors.Carnage;
 using OpenSpidey.Core.Actors.Rhino;
+using OpenSpidey.Core.Actors.Mysterio;
 using OpenSpidey.Core.Actors.Venom;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Audio;
@@ -46,6 +48,8 @@ public class GodotEnemyPreparationContext
     public required Func<int> TotalTime { get; init; }
     public required Action<uint> TriggerCommandPoint { get; init; }
     public Func<bool>? WhatIf { get; init; }
+    /// <summary>The shared panel countdown (gBombRelated/gBombAIRelated/gBombDieRelatedTwo/gBombDieTimerRelated).</summary>
+    public OpenSpidey.Core.Gameplay.MissionCountdown? Countdown { get; init; }
     public IGodotHostageSceneCamera? HostageCamera { get; init; }
     public bool UnloadCodeModulesOnDestroy { get; init; } = true;
 }
@@ -99,6 +103,8 @@ public partial class GodotEnemyRuntime : Node3D
     public GodotCopConfiguration Cop { get; private set; } = null!;
     public GodotChopperConfiguration Chopper { get; private set; } = null!;
     public GodotTurretConfiguration Turret { get; private set; } = null!;
+    private GodotTurretEffects? turretEffects;
+    private GodotBigExplosions? turretExplosions;
     public GodotDocOckConfiguration DocOck { get; private set; } = null!;
     public GodotSpCloneConfiguration SpClone { get; private set; } = null!;
     public GodotMysterioConfiguration Mysterio { get; private set; } = null!;
@@ -248,7 +254,8 @@ public partial class GodotEnemyRuntime : Node3D
                 ModelFactory = lizMan.CreateModel, Light = lizMan.ReadLight, LightingState = context.LightingState,
                 Clock = context.Clock, AttackClock = context.AttackClock, TotalTime = context.TotalTime,
                 Random = registry.RandomSource,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                SendSignal = actor => ownership.Actors.SendSignal(actor)
             };
             runtime.BossGlobal = GodotBossGlobalOwner.Create();
             runtime.AddChild(runtime.BossGlobal);
@@ -304,7 +311,10 @@ public partial class GodotEnemyRuntime : Node3D
                 PlayPositionSound = (sound, position, pitch) => runtime.NativeServices.PlayPositionSound(sound, position, pitch),
                 Effects = runtime.NativeServices,
                 RecoverTrapWeb = actor => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, false),
-                GrabUpdate = runtime.GrabUpdate
+                CollisionBoxes = copResources.CollisionBoxes,
+                ShadowTexture = context.Repository.RequireLoaded("shell_dc").Textures.Single(texture => texture.Checksum == 0x9F6CA828),
+                RecoverTugWeb = actor => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, true),
+                GrabUpdate = runtime.GrabUpdate, SendSignal = actor => ownership.Actors.SendSignal(actor)
             };
             var chopperResources = new GodotChopperResources(context.Archive, context.Repository);
             var chopperMissileResources = new GodotChopperMissileResources();
@@ -344,11 +354,49 @@ public partial class GodotEnemyRuntime : Node3D
                 }
             };
             var turretResources = new GodotTurretResources(context.Repository, context.OriginalExecutable);
+            GodotTurretEffects TurretEffects()
+            {
+                if (runtime.turretEffects is { } existing) return existing;
+                GodotTurretEffects created = GodotTurretEffects.Create(context.Archive.Read("data/bits.psx"), registry.RandomSource);
+                created.SourceBitCreated += runtime.AttachBit;
+                created.SourceBitRemoved += runtime.DetachBit;
+                runtime.AddChild(created);
+                return runtime.turretEffects = created;
+            }
+            // CWibbling3DExplosion models join the BulletList like the level-object Exp_Big3DExplosion owner.
+            GodotBigExplosions TurretExplosions()
+            {
+                if (runtime.turretExplosions is { } existing) return existing;
+                GodotBigExplosions created = GodotBigExplosions.Create(context.Archive.Read("data/expgrnd.psx"));
+                created.ModelAttached += model => registry.SourceList(ActorUpdateGroup.Bullet).Attach(model, () => created.AdvanceCapturedModel(model));
+                created.ModelDetached += model => registry.SourceList(ActorUpdateGroup.Bullet).Detach(model);
+                runtime.AddChild(created);
+                return runtime.turretExplosions = created;
+            }
+            var turretDebris = new GodotTurretDebrisConfiguration
+            {
+                DebrisMesh = turretResources.CreateDebrisMesh, Clock = context.Clock, Random = registry.RandomSource, Effects = TurretEffects
+            };
+            ActorHookPacket? turretHooks = null;
+            ActorPoseLinkPacket? turretPose = null;
             runtime.Turret = new()
             {
                 ModelFactory = turretResources.CreateModel, Light = turretResources.ReadLight,
                 LightingState = context.LightingState, Clock = context.Clock,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                Random = registry.RandomSource, PlayerProvider = () => registry.Player,
+                Hooks = () => turretHooks ??= turretResources.ReadHooks(2), PoseLinks = () => turretPose ??= turretResources.ReadPoseLinks(2),
+                Effects = TurretEffects,
+                PlayPositionSound = (sound, position) => context.Sounds.Controller.PlayAt(sound, position, runtime.Listener()),
+                StopSound = handle => context.Sounds.Controller.Stop(handle),
+                IgnoreSphereRadius = () => runtime.RequirePlayerBinding().Combat.Session.IgnoreSphereRadius,
+                CreateExplosion = parameters => TurretExplosions().TryCreateWibbling(parameters, registry.RandomSource),
+                SpawnDebris = state =>
+                {
+                    GodotTurretDebrisActor debris = GodotTurretDebrisActor.Create(state, registry, turretDebris);
+                    try { registry.Adopt(debris); }
+                    catch { if (GodotObject.IsInstanceValid(debris)) debris.Free(); throw; }
+                }
             };
             var docOckResources = new GodotDocOckResources(context.Repository, context.OriginalExecutable);
             var docOckHealthBars = new BossHealthBars<DocOckState, object>(body => body.Health);
@@ -358,6 +406,11 @@ public partial class GodotEnemyRuntime : Node3D
                 LightingState = context.LightingState, Clock = context.Clock,
                 WhatIf = context.WhatIf ?? (() => false),
                 CreateHealthBar = state => CreateDocOckHealthBar(context, docOckHealthBars, state),
+                DestroyHealthBar = docOckHealthBars.Destroy, BossGlobal = runtime.BossGlobal,
+                SpeechBusy = () => context.Speech.Controller.Busy,
+                ControlSwitches = () => ownership.Directory.SourceControls.ToArray(),
+                Camera = () => runtime.IsPlayerBound ? runtime.RequirePlayerBinding().Camera : null,
+                PlayerBinding = runtime.RequirePlayerBinding,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
             };
             var spCloneResources = new GodotSpCloneResources(context.Repository, context.OriginalExecutable);
@@ -370,25 +423,40 @@ public partial class GodotEnemyRuntime : Node3D
                 SourceShadowCreated = runtime.AttachQuadBit, SourceShadowRemoved = runtime.DetachBit
             };
             var mysterioResources = new GodotMysterioResources(context.Repository, context.OriginalExecutable);
+            var mysterioHealthBars = new BossHealthBars<MysterioState, object>(body => body.Health);
             runtime.Mysterio = new()
             {
-                ModelFactory = mysterioResources.CreateModel, Light = mysterioResources.ReadLight,
-                LightingState = context.LightingState, Clock = context.Clock,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                ModelFactory = mysterioResources.CreateModel, SoftSpotModelFactory = mysterioResources.CreateSoftSpotModel,
+                Light = mysterioResources.ReadLight, LightingState = context.LightingState, Clock = context.Clock,
+                AttackClock = context.AttackClock, Random = registry.RandomSource, SourceClock = context.Clock,
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                IsSoftSpotCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                CreateHealthBar = state => CreateBossHealthBar(context, mysterioHealthBars, state, MysterioState.Type, "mysterio/boss/mysterio_wounded"),
+                PlayerBinding = runtime.RequirePlayerBinding,
+                PlaySoundAt = (sound, position) => context.Sounds.Controller.PlayAt(sound, position, runtime.Listener()),
+                PlaySound = (sound, volume) => context.Sounds.Controller.Play(sound, volume),
+                StopSound = handle => context.Sounds.Controller.Stop(handle)
             };
             var carnageResources = new GodotCarnageResources(context.Repository, context.OriginalExecutable);
+            var carnageHealthBars = new BossHealthBars<CarnageState, object>(body => body.Health);
             runtime.Carnage = new()
             {
                 ModelFactory = carnageResources.CreateModel, Light = carnageResources.ReadLight,
                 LightingState = context.LightingState, Clock = context.Clock,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(context.Registry.ObjectLibrary(),
+                    context.Registry.ObjectTextures(), checksum),
+                CreateHealthBar = state => CreateBossHealthBar(context, carnageHealthBars, state, CarnageState.Type, "carnage/carnage_wounded"),
+                PlayerBinding = runtime.RequirePlayerBinding, Camera = () => runtime.RequirePlayerBinding().Camera,
+                RecoverWeb = (actor, tug) => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, tug)
             };
             var superOckResources = new GodotSuperOckResources(context.Repository, context.OriginalExecutable);
             runtime.SuperOck = new()
             {
                 ModelFactory = superOckResources.CreateModel, Light = superOckResources.ReadLight,
-                LightingState = context.LightingState, Clock = context.Clock,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                LightingState = context.LightingState, Clock = context.Clock, Countdown = context.Countdown,
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                PlayerBinding = runtime.RequirePlayerBinding
             };
             runtime.Modules = new(registry, runtime.Thugs, runtime.BlackCat, runtime.Hostages, runtime.IdleNpcs, runtime.Torch,
                 runtime.LizMan, runtime.Simby, runtime.Rhino, runtime.Venom, runtime.Cop, runtime.Chopper, runtime.Turret,
@@ -496,6 +564,32 @@ public partial class GodotEnemyRuntime : Node3D
         throw new NotSupportedException(
             "Panel_CreateHealthBar type308 requires a loaded mission G bank with dococ/boss/docOc_wounded.");
     }
+    /// <summary>Panel_CreateHealthBar (0x463610) from the first loaded mission G bank whose texture manifest names the boss portraits.</summary>
+    private static void CreateBossHealthBar<TState>(GodotEnemyPreparationContext context, BossHealthBars<TState, object> bars, TState state,
+        int type, string portraits) where TState : class
+    {
+        foreach (PsxAssetLibrary bank in context.Repository.Loaded.Values)
+        {
+            string path = bank.AssetPath.Replace('\\', '/');
+            int slash = path.LastIndexOf('/');
+            string file = slash < 0 ? path : path[(slash + 1)..];
+            if (!file.EndsWith("_G.psx", StringComparison.OrdinalIgnoreCase)) continue;
+            byte[] manifest;
+            try { manifest = context.Archive.Read($"data/{file[..^4].ToLowerInvariant()}.tex"); }
+            catch (Exception) { continue; }
+            try
+            {
+                bars.Create(state, type, name =>
+                {
+                    uint checksum = NamedTextureTable.FindFirstSourceName(manifest, name);
+                    return bank.Textures.First(texture => texture.Checksum == checksum);
+                });
+                return;
+            }
+            catch (KeyNotFoundException) { }
+        }
+        throw new NotSupportedException($"Panel_CreateHealthBar type{type} requires a loaded mission G bank with {portraits}.");
+    }
     private static void CreateRhinoHealthBar(GodotEnemyPreparationContext context, BossHealthBars<RhinoState, object> bars, RhinoState state)
     {
         foreach (PsxAssetLibrary bank in context.Repository.Loaded.Values)
@@ -560,6 +654,7 @@ public partial class GodotEnemyRuntime : Node3D
         if (SimbyDroplets is not null) SimbyDroplets.SourceBitCreated -= AttachFlatBit;
         if (SimbyBits is not null) SimbyBits.SourceBitCreated -= AttachQuadBit;
         }
+        if (turretEffects is not null) { turretEffects.SourceBitCreated -= AttachBit; turretEffects.SourceBitRemoved -= DetachBit; }
         foreach (object identity in ownedBits) SceneOwnership.Particles.Detach(identity);
         ownedBits.Clear();
     }

@@ -251,21 +251,28 @@ public sealed class GodotActorSessionDirectory : IDisposable
     public void SendSignal(GodotScriptActor source)
     {
         RequireSignalSource(source);
-        foreach (ushort link in source.Definition.Links)
-        {
-            if (link >= registry.Triggers.Nodes.Count) throw new InvalidDataException($"Signal references missing node{link}.");
-            if (registry.Triggers.Nodes[link].TypeCode is not (1 or 7)) continue;
-            // Source list order is BaddyList, ControlBaddyList, EnviroList. Registered nested
-            // fixture bodies/controls share these actual lists; no substitute registry is created.
-            foreach (GodotPlayerMeleeDirectory.Body body in melee.SourceBodies)
-                if (body.Native.SourceNodeId == link) body.Native.ScriptState.PendingSignals |= 1;
-            foreach (GodotSwitchActor control in melee.SourceControls)
-                if (control.SourceNodeId == link) control.ScriptState.PendingSignals |= 1;
-            foreach (GodotScriptActor actor in registry.SourceActors(ActorUpdateGroup.Control))
-                if (actor.SourceNodeId == link && actor is not GodotSwitchActor) actor.ScriptState.PendingSignals |= 1;
-            foreach (GodotScriptActor actor in registry.SourceActors(ActorUpdateGroup.Environment))
-                if (actor.SourceNodeId == link) actor.ScriptState.PendingSignals |= 1;
-        }
+        foreach (ushort link in source.Definition.Links) SignalLink(link);
+    }
+    /// <summary>Trig_SendSignalToLinks (0x4DFFE0) over the one-entry link list {1, node} that CPowerUp::Die (0x46B6F0) builds.</summary>
+    public void SendSignalToNode(ushort node)
+    {
+        CheckAlive();
+        SignalLink(node);
+    }
+    private void SignalLink(ushort link)
+    {
+        if (link >= registry.Triggers.Nodes.Count) throw new InvalidDataException($"Signal references missing node{link}.");
+        if (registry.Triggers.Nodes[link].TypeCode is not (1 or 7)) return;
+        // Source list order is BaddyList, ControlBaddyList, EnviroList. Registered nested
+        // fixture bodies/controls share these actual lists; no substitute registry is created.
+        foreach (GodotPlayerMeleeDirectory.Body body in melee.SourceBodies)
+            if (body.Native.SourceNodeId == link) body.Native.ScriptState.PendingSignals |= 1;
+        foreach (GodotSwitchActor control in melee.SourceControls)
+            if (control.SourceNodeId == link) control.ScriptState.PendingSignals |= 1;
+        foreach (GodotScriptActor actor in registry.SourceActors(ActorUpdateGroup.Control))
+            if (actor.SourceNodeId == link && actor is not GodotSwitchActor) actor.ScriptState.PendingSignals |= 1;
+        foreach (GodotScriptActor actor in registry.SourceActors(ActorUpdateGroup.Environment))
+            if (actor.SourceNodeId == link) actor.ScriptState.PendingSignals |= 1;
     }
     public void SendDeathPulse(GodotScriptActor source)
     {

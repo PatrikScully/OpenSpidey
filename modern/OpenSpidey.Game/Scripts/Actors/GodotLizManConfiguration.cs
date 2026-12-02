@@ -17,6 +17,9 @@ public sealed class GodotLizManConfiguration
     public required Func<int> TotalTime { get; init; }
     public required Func<int, int> Random { get; init; }
     public required Func<GodotLizManActor, bool> IsSourceCulled { get; init; }
+    /// <summary>Trig_SendSignal (0x4DFFE0) over this LizMan's authored links.</summary>
+    public Action<GodotLizManActor> SendSignal { get; init; } =
+        _ => throw new InvalidOperationException("CLizMan Baddy_SendSignal needs the scene actor directory.");
     /// <summary>Session-wide gGlobalLizMan / gLizManAttackFlag / 0x682C48 owners.</summary>
     public LizManAttackOwnership AttackOwnership { get; } = new();
 }

@@ -55,7 +55,15 @@ try
         if (mission.Length is 0 or > 9 || !mission.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
             throw new ArgumentException("Level media selection requires an authored mission name.");
         using var levelData = new PkrArchive(Path.Combine(args[0], "data.pkr"));
-        TriggerFile triggers = TriggerFile.Read(levelData.Read($"data/{mission}.trg"));
+        string triggerPath = $"data/{mission}.trg";
+        if (!levelData.Contains(triggerPath))
+        {
+            // PC data.pkr only ships a subset of PSX missions (e.g. chapter 4 is L4A1 only; L4A2/L4A3 are absent).
+            throw new FileNotFoundException(
+                $"PC data.pkr has no mission trigger {triggerPath}. Story-smoke only covers missions present in the original PC archives.",
+                triggerPath);
+        }
+        TriggerFile triggers = TriggerFile.Read(levelData.Read(triggerPath));
         ushort[] ids = triggers.Nodes.Where(node => (TriggerNodeKind)node.TypeCode is TriggerNodeKind.Autoexec or
                 TriggerNodeKind.AlternativeAutoexec or TriggerNodeKind.CommandPoint or TriggerNodeKind.Restart)
             .SelectMany(TriggerCommandReader.Read).Where(instruction => instruction.Opcode == 190)

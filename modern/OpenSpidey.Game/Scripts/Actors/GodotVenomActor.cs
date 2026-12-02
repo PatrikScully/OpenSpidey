@@ -214,17 +214,17 @@ public partial class GodotVenomActor : GodotScriptActor, IVenomHost, IGodotSourc
         if (waterLevel != 0)
             throw new NotSupportedException("CVenom::AdjustWaterModel (0x4F0FB0) needs the l6a4 object-region water body (model 0x26D2DBB7).");
     }
-    private bool deathPulseSent;
+    private GodotBaddyDeathHost? death;
+    private GodotBaddyDeathHost Death => death ??= new(registry, this)
+    {
+        GetBodyFlags = () => State.BodyFlags, SetBodyFlags = value => State.BodyFlags = value,
+        GetItemFlags = () => ItemFlags, SetItemFlags = value => ItemFlags = value, BehaviorFlags2A8 = () => Actor.BehaviorFlags
+    };
+    /// <summary>CVenom::VenomDie calls CBaddy::Die(0) (0x404320).</summary>
     public void Die()
     {
         if (State.IsDead) return;
-        if (!deathPulseSent && Definition.NodeId != ushort.MaxValue)
-        {
-            deathPulseSent = true;
-            SendDeathPulse();
-        }
-        State.BodyFlags |= 0x40;
-        ItemFlags |= 1;
+        BaddyDeath.Die(Death, 0);
         Lifecycle.Kill();
     }
     private static GodotSwitchActor RequireSwitch(object? control) =>
@@ -254,7 +254,9 @@ public partial class GodotVenomActor : GodotScriptActor, IVenomHost, IGodotSourc
     public ActorScriptCursor ScriptAtNode(ushort node) => registry.ScriptAtNode(node);
     public bool PlayerCeilingCheck(short x, short z) => registry.PlayerCeilingCheck(x, z);
     public void FlashCompass() => registry.FlashCompass();
-    public void SendDeathPulse() { foreach (ushort link in Definition.Links) registry.ReceivePulse(link); }
+    /// <summary>The script fast-forward has already claimed byte 0x211.</summary>
+    void IActorScriptHost.SendDeathPulse() => Death.PulseLinks();
+    public void SendDeathPulse() => Death.SendDeathPulse();
     public void Retire() { SendDeathPulse(); State.BodyFlags |= 0x40; ItemFlags |= 1; Lifecycle.Kill(); }
     private void ParseWaypoint(ActorScriptCursor script)
     {

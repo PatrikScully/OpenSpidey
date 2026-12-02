@@ -81,9 +81,25 @@ public partial class StoryLevelSession
         {
             if (attachment.CanStop(SourceClock, speech.Controller.Current)) speech.Controller.Stop();
         };
+        enemies.Mysterio.SetGlobalBoss = ScorpionEncounter.PublishGlobalBoss;
+        enemies.Mysterio.BeginBossCamera = boss =>
+        {
+            camera.ScriptRig.SetMode(17);
+            camera.Ai.Boss.SpinRate = 511;
+            (camera.Ai.Tripod.EaseX, camera.Ai.Tripod.EaseY, camera.Ai.Tripod.EaseZ) = (4, 8, 4);
+            ScorpionEncounter.PublishGlobalBoss(boss);
+        };
+        enemies.Mysterio.SourceClock = () => SourceClock;
+        enemies.Mysterio.TryPlaySpeech = speech.Play;
+        enemies.Mysterio.SetSpeechVolume = volume => speech.Volume = unchecked((byte)volume);
         enemies.Simby.TryPlayPositionSpeech = (bank, slot, _, priority) =>
             speech.PlayAtPosition(bank, slot, priority, () => SourceClock);
         enemies.Simby.SourceClock = () => SourceClock;
+        enemies.Carnage.SetGlobalBoss = ScorpionEncounter.PublishGlobalBoss;
+        enemies.Carnage.TryPlayPositionSpeech = (bank, slot, _, priority) =>
+            speech.PlayAtPosition(bank, slot, priority, () => SourceClock);
+        enemies.Carnage.XaIdle = () => !speech.Controller.Busy;
+        enemies.Carnage.XaCooldown = () => speech.Controller.Cooldown;
         objects!.BindPlayer(combat, camera);
         web = GodotPlayerWebRuntime.Create(archive!, libraries.Repository, player, combat, camera,
             () => SourceClock, random.Next,
@@ -132,7 +148,7 @@ public partial class StoryLevelSession
             Progress = application.Campaign, Collection = player.PowerUpCollection,
             SourceClock = () => SourceClock, LogicFrame = () => LogicFrame,
             SpeechBusy = () => speech.Controller.Busy,
-            SendSignal = Registry.SignalActiveActors, PlaySound = player.Combat.PlaySound,
+            SendSignal = node => ownership!.Actors.SendSignalToNode(node), PlaySound = player.Combat.PlaySound,
             PlaySpeech = (bank, track, priority) => speech.Play(bank, track, priority), SetArmor = pickups.SetArmor,
             SourceBitCreated = (list, bit) => ownership!.Particles.Attach(list, bit), SourceBitRemoved = identity => ownership!.Particles.Detach(identity)
         });

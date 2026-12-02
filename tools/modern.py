@@ -177,7 +177,9 @@ def main():
         environment.pop("OPENSPIDEY_RESTART", None)
 
     def run(command):
-        subprocess.run([str(value) for value in command], cwd=MODERN, env=environment, check=True)
+        completed = subprocess.run([str(value) for value in command], cwd=MODERN, env=environment)
+        if completed.returncode:
+            raise SystemExit(completed.returncode)
 
     if args.command in ("voices", "game", "play", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke") and args.assets:
         ffmpeg = executable("ffmpeg", "OPENSPIDEY_FFMPEG", Path("ffmpeg"))

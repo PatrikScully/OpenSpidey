@@ -1,11 +1,17 @@
+using Godot;
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
+using OpenSpidey.Assets.Textures;
 using OpenSpidey.Core.Actors.Carnage;
+using OpenSpidey.Core.Actors.Thugs;
+using OpenSpidey.Core.Cameras;
+using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
 
 namespace OpenSpidey.Game.Actors;
 
+/// <summary>Real scene dependencies for source314; the session binds the camera and speech hooks to their canonical owners.</summary>
 public sealed class GodotCarnageConfiguration
 {
     public required Func<ImportedAnimatedModel> ModelFactory { get; init; }
@@ -13,8 +19,31 @@ public sealed class GodotCarnageConfiguration
     public required SourceVertexLightingState LightingState { get; init; }
     public required Func<uint> Clock { get; init; }
     public required Func<GodotCarnageActor, bool> IsSourceCulled { get; init; }
+    /// <summary>The object-file region models: CSonicBubble 0xE9DD4877 and CSymbioteBlade 0x90581B70.</summary>
+    public Func<uint, MeshInstance3D> ObjectMesh { get; init; } =
+        checksum => throw new InvalidOperationException($"CCarnage object model {checksum:X8} needs the scene object library.");
+    /// <summary>Panel_CreateHealthBar(this, 314) (0x463610).</summary>
+    public Action<CarnageState> CreateHealthBar { get; init; } = _ => { };
+    /// <summary>CPlayer, CCamera, web contacts and combat owners, available once the player is bound.</summary>
+    public Func<GodotEnemyPlayerBinding> PlayerBinding { get; init; } =
+        () => throw new InvalidOperationException("CCarnage::AI needs the bound CPlayer/CCamera.");
+    /// <summary>CameraList (0x56F3B8): the player's follow camera once the player is bound.</summary>
+    public Func<OpenSpidey.Game.Player.PlayerFollowCamera> Camera { get; init; } =
+        () => throw new InvalidOperationException("CCarnage::AI needs CameraList.");
+    /// <summary>Actor-owned trap (false) or tug (true) web contact behind CBaddy 0x104/0x10C; null when none exists.</summary>
+    public Func<GodotCarnageActor, bool, IThugTrapWeb?> RecoverWeb { get; init; } = (_, _) => null;
+    /// <summary>Bound after BindCamera to gBossRelated 0x56E998 via GodotScorpionEncounterRuntime.</summary>
+    public Action<CameraFocusTarget?> SetGlobalBoss { get; set; } =
+        _ => throw new NotSupportedException("CCarnage::Initialise gBossRelated needs the session BindCamera hook.");
+    /// <summary>Redbook_XAPlayPos (0x479D30: XAPlay 0x479EE0 plus the retained bank/slot/vblank) at the given position and priority.</summary>
+    public Func<int, int, FixedVector3, int, bool> TryPlayPositionSpeech { get; set; } =
+        (_, _, _, _) => throw new InvalidOperationException("CCarnage::PlayXA needs the session speech host.");
+    /// <summary>gCarnageXaRelated (0x550D81) is set while no XA plays; gCarnageXaRelatedTwo (0x68276C) is the post-XA countdown.</summary>
+    public Func<bool> XaIdle { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");
+    public Func<int> XaCooldown { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");
 }
 
+/// <summary>Original carnage.psx model, M3d_CarnageLight at 0x548980 and the object-region bubble and blade models.</summary>
 public sealed class GodotCarnageResources(PsxLibraryRepository libraries, ReadOnlyMemory<byte> originalImage)
 {
     public ImportedAnimatedModel CreateModel()
@@ -27,4 +56,15 @@ public sealed class GodotCarnageResources(PsxLibraryRepository libraries, ReadOn
 
     public SourceModelLight ReadLight() =>
         SourceModelLight.Read(new OriginalExecutableData(originalImage).Slice(CarnageState.LightAddress, 52).Span);
+
+    /// <summary>Spool_GetModel(checksum, gObjFileRegion) built with the region's textures.</summary>
+    public static MeshInstance3D CreateObjectMesh(PsxAssetLibrary objects, IReadOnlyList<DecodedTexture> textures, uint checksum)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(textures);
+        PsxModel model = objects.Scene.Models[objects.FindModel(checksum)];
+        ArrayMesh mesh = PsxGeometryBuilder.BuildModel(model, objects.Scene.ColorTable, new PsxMaterialLibrary(textures))
+            ?? throw new InvalidDataException($"Original object model {checksum:X8} has no geometry.");
+        return new MeshInstance3D { Name = $"ObjectModel{checksum:X8}", Mesh = mesh };
+    }
 }

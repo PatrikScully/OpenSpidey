@@ -61,7 +61,9 @@ public sealed class GodotPlayerWebTug : IPlayerWebTugHost, IWebStrandSnapHost
         fireWeb.ResolveNativeTarget(target) switch
         {
             GodotThugActor thug => new GodotThugWebTug(thug).TugImpulse(direction, path),
+            GodotCopActor cop => cop.TugImpulse(direction, path),
             GodotManipulationActor manipulation => manipulation.TugImpulse(contact, direction),
+            GodotCarnageActor carnage => carnage.TugImpulse(direction, path),
             // CHostage inherits CBaddy::TugImpulse: dispose the optional path and return0.
             GodotHostageActor => false,
             _ => throw new NotSupportedException("Web snap target has no proven original TugImpulse adapter.")
