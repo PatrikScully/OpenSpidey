@@ -19,6 +19,21 @@ internal static class LizManWebTests
         MessageTrapBurst(assert);
         MessageYankClear(assert);
         BrainDispatch(assert);
+        Backpedal(assert);
+    }
+
+    private static void Backpedal(Action<bool, string> assert)
+    {
+        var state = Fresh(9);
+        var host = new Host(state);
+        LizManAnimationFollowOn.PendingAnimation = 0xFFFF;
+        LizManFight.Backpedal(state, host);
+        assert(state.Substate == 1 && host.Animation == 0xC,
+            "BackpedalPlease plays anim 0xC and starts the retreat step.");
+        LizManAnimationFollowOn.PendingAnimation = 12;
+        LizManFight.Backpedal(state, host);
+        assert(state.State == 25 && state.Substate == 0,
+            "BackpedalPlease returns to the fight probe once the follow-on fires.");
     }
 
     private static void TrapBurst(Action<bool, string> assert)

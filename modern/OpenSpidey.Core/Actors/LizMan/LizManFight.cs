@@ -34,8 +34,8 @@ public interface ILizManFightHost : ILizManFollowWaypointsHost
 }
 
 /// <summary>
-/// CLizMan::ChasePlayer (0x44BC70), AttackPlayer (0x44CD70) and ShootPlayer (0x44D610),
-/// plus RunAppropriateAnim, SetAnimMode and SetAttackFlags.
+/// CLizMan::ChasePlayer (0x44BC70), AttackPlayer (0x44CD70), ShootPlayer (0x44D610)
+/// and BackpedalPlease (0x450480), plus RunAppropriateAnim, SetAnimMode and SetAttackFlags.
 /// </summary>
 public static class LizManFight
 {
@@ -43,6 +43,47 @@ public static class LizManFight
     private const int HeightReach = 204800;
     private const int ClaimHeight = 0xC8000;
     private const int Voice = 134;
+
+    /// <summary>CLizMan::BackpedalPlease (0x450480), AI state 9.</summary>
+    public static void Backpedal(LizManState state, ILizManFightHost host)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(host);
+        switch (state.Substate)
+        {
+            case 0:
+            {
+                host.Neutralize();
+                state.Field1F8 = 0;
+                FixedVector3 position = host.Body.Position;
+                FixedVector3 player = host.PlayerPosition;
+                FixedVector3 retreat = new(
+                    unchecked(position.X + 6 * ((position.X - player.X) >> 2)),
+                    position.Y,
+                    unchecked(position.Z + 6 * ((position.Z - player.Z) >> 2)));
+                if (host.AddPointToPath(position, 0) && host.AddPointToPath(retreat, 0))
+                {
+                    FixedVector3 unit = FixedVectorMath.Normalize((position - player) with { Y = 0 });
+                    host.Body.LocalVelocity = (unit * 2) >> 12;
+                }
+                state.Field340 = 0;
+                host.RunAnimation(0xC);
+                state.Substate++;
+                break;
+            }
+            case 1:
+                LizManPhysics.Advance(host.Body, host.AnimationId, host.AnimationFrame, host.ElapsedTicks, out _);
+                if (state.Field1F8 <= host.ElapsedTicks) state.Field1F8 = 0;
+                else state.Field1F8 = unchecked(state.Field1F8 - host.ElapsedTicks);
+                if (LizManAnimationFollowOn.PendingAnimation == 0xFFFF) return;
+                host.Neutralize();
+                state.State = 25;
+                state.Substate = 0;
+                break;
+            default:
+                throw new InvalidDataException($"Unknown LizMan Backpedal substate {state.Substate}.");
+        }
+    }
 
     public static void Chase(LizManState state, LizManAttackOwnership ownership, ILizManFightHost host)
     {

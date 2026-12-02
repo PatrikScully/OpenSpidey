@@ -132,6 +132,10 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                 BeginCombat();
                 LizManFight.Shoot(state, AttackOwnership, FightHost);
                 break;
+            case 9:
+                BeginCombat();
+                LizManFight.Backpedal(state, FightHost);
+                break;
             case 8:
                 state.CombatFlags |= 0x20;
                 state.Field374 = host.TotalTime;
@@ -253,7 +257,6 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
 
     private static string UnportedState(int value) => value switch
     {
-        9 => "BackpedalPlease 0x450480",
         16 => "state16 0x44FAF0",
         17 => "Acknowledge 0x44FFE0",
         19 => "ControlledDrop 0x44F850",
