@@ -10,6 +10,14 @@ namespace OpenSpidey.Core.Effects;
 public readonly record struct ElectroLineParameters(
     int FaceCount, byte Red, byte Green, byte Blue, ushort Width, ushort WidthVariance, ushort DamageParam);
 
+/// <summary>MechList (dword_6A9038) as CElectroLine::Move reads it: the body list, the player position, and CPlayer::Hit.</summary>
+public interface IElectroLinePlayer
+{
+    IReadOnlyList<ActorLaserBody> Bodies { get; }
+    FixedVector3 Position { get; }
+    void Hit(ActorHit hit);
+}
+
 /// <summary>One CElectroLine (0x4398B0): SpecialDisplay mType9, owner node at field_6A, optional damage at field_68.</summary>
 public sealed class ElectroLineState
 {
@@ -33,6 +41,8 @@ public sealed class ElectroLineState
     public uint[] Colours { get; }
     public int FaceTextureIndex { get; private set; }
     public bool Alive { get; private set; } = true;
+    /// <summary>CElectro field_58. CBit::operator new zeroes it and Move only reads it, so a live line pushes a zero vector.</summary>
+    public FixedVector3 KnockDirection { get; set; }
 
     public ElectroLineState(ushort ownerNode, ushort startNode, ushort endNode, FixedVector3 start, FixedVector3 end,
         ElectroLineParameters parameters, IReadOnlyList<uint> textureChecksums)
@@ -91,16 +101,24 @@ public sealed class ElectroLineState
         FaceTextureIndex = random(TextureChecksums.Count);
     }
 
-    /// <summary>CElectroLine::Move (0x439B50): ribbon update, then optional player-segment Hit when field_68 != 0.</summary>
-    public void Advance(Func<int, int> random, IReadOnlyList<ActorLaserBody>? playerBodies)
+    /// <summary>
+    /// CElectroLine::Move (0x439B50): ribbon update, then when field_68 != 0 and MechList is live,
+    /// M3dColij_LineToSphere on the chord. A hit is CPlayer::Hit with flags 14, kind 26 and damage field_68.
+    /// The push is field_58, negated when gte_op0's Y is non-negative. Those vectors are the chord and the
+    /// player offset, each shifted down by 12. The stack SHitInfo part byte is never stored; CPlayer::Hit does not read it.
+    /// </summary>
+    public void Advance(Func<int, int> random, IElectroLinePlayer? player)
     {
         AdvanceRibbon(random);
-        if (DamageParam == 0) return;
-        if (playerBodies is null)
-            throw new NotSupportedException("CElectroLine::Move (0x439B50) damage probe needs the live player body list.");
+        if (DamageParam == 0 || player is null) return;
         FixedVector3 start = RibbonPositions[0], end = RibbonPositions[^1];
-        if (ActorLaserCollision.CheckBodies(start, end, playerBodies, radiusScale: 4096) is null) return;
-        throw new NotSupportedException("CElectroLine::Move player Hit (0x439B50) is not ported yet.");
+        if (ActorLaserCollision.CheckBodies(start, end, player.Bodies, radiusScale: 4096) is null) return;
+        FixedVector3 chord = (end - start) >> 12, toward = (player.Position - start) >> 12;
+        int crossY = unchecked(chord.Z * toward.X - toward.Z * chord.X);
+        FixedVector3 push = crossY >= 0
+            ? new(unchecked(-KnockDirection.X), unchecked(-KnockDirection.Y), unchecked(-KnockDirection.Z))
+            : KnockDirection;
+        player.Hit(new ActorHit(14, 0, 26, DamageParam, push));
     }
 }
 

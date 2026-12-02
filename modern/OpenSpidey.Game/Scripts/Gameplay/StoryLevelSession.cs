@@ -187,8 +187,7 @@ public partial class StoryLevelSession : Node3D
             Name = "ElectroLines",
             Random = random.Next,
             TextureManifest = () => archive!.Read(geometryAsset[..^4] + ".tex"),
-            PlayerBodies = () => Player is null ? null :
-                [new(Player, Player.Controller.Position, Player.ActorState.MinorRadius, Player.ActorState.BodyFlags)]
+            Player = () => this.Player is null ? null : GodotElectroLines.ForPlayer(this.Player)
         };
         electroLines.SourceBitCreated += bit => ownership!.Particles.Attach(SourceParticleList.Special, bit);
         AddChild(electroLines); Registry.ElectroLines = electroLines;

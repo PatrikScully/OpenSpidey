@@ -234,6 +234,7 @@
     <EmbeddedResource Include="Fixtures/turret-debris.json" />
     <EmbeddedResource Include="Fixtures/vertex-wobble.json" />
     <EmbeddedResource Include="Fixtures/l4a1-electro-triggers.trg" />
+    <EmbeddedResource Include="Fixtures/electro-line-hit.json" />
     <EmbeddedResource Include="Fixtures/lookaround-reticle.json" />
     <EmbeddedResource Include="Fixtures/web-swing-anchor.json" />
     <EmbeddedResource Include="Fixtures/player-swing-basis.json" />

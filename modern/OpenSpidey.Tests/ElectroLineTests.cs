@@ -1,4 +1,6 @@
+using System.Text.Json;
 using OpenSpidey.Assets.Scripting;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 
@@ -33,12 +35,12 @@ internal static class ElectroLineTests
         assert(line.FaceTextureIndex == 1 && line.RibbonPositions[0] == start && line.RibbonPositions[^1] == end,
             "Move reseeds endpoints and selects a texture index.");
 
-        line.Advance(_ => 0, []);
-        assert(line.Alive, "DamageParam15 with no colliding body does not invent a Hit.");
-        bool missingBodies = false;
-        try { line.Advance(_ => 0, null); }
-        catch (NotSupportedException error) { missingBodies = error.Message.Contains("0x439B50", StringComparison.Ordinal); }
-        assert(missingBodies, "DamageParam15 without a player body list keeps an explicit NotSupportedException.");
+        var miss = new DamageProbe();
+        line.Advance(_ => 0, miss);
+        assert(line.Alive && miss.Hits.Count == 0, "DamageParam15 with no colliding body does not invent a Hit.");
+        line.Advance(_ => 0, null);
+        assert(line.Alive && miss.Hits.Count == 0, "A null MechList skips field_68 damage instead of throwing.");
+        ReplayHitOracle(assert);
 
         using Stream stream = typeof(ElectroLineTests).Assembly.GetManifestResourceStream("OpenSpidey.Tests.Fixtures.l4a1-electro-triggers.trg")!;
         byte[] bytes = new byte[stream.Length];
@@ -53,5 +55,56 @@ internal static class ElectroLineTests
             "Created line uses Trig_GetPosition whole units << 12 for both endpoints.");
         created[0].Die();
         assert(!created[0].Alive, "SendKill SpecialDisplay Die clears the CElectroLine.");
+    }
+
+    private static void ReplayHitOracle(Action<bool, string> assert)
+    {
+        using Stream stream = typeof(ElectroLineTests).Assembly.GetManifestResourceStream("OpenSpidey.Tests.Fixtures.electro-line-hit.json")!;
+        using JsonDocument document = JsonDocument.Parse(stream);
+        uint[] textures = [0x7fe69d8du, 0xdf5869f0u, 0x959215adu];
+        int index = 0, hits = 0;
+        foreach (JsonElement test in document.RootElement.EnumerateArray())
+        {
+            int faces = test.GetProperty("faces").GetInt32();
+            int damage = test.GetProperty("damage").GetInt32();
+            FixedVector3 start = Vector(test, "start"), end = Vector(test, "end"), player = Vector(test, "pos");
+            var line = new ElectroLineState(4, 4, 5, start, end, new(faces, 80, 80, 255, 25, 40, (ushort)damage), textures)
+            {
+                KnockDirection = Vector(test, "knock")
+            };
+            var probe = new DamageProbe { Position = player };
+            if (test.GetProperty("collide").GetInt32() != 0)
+                probe.Bodies = [new(probe, start, 100, 0)];
+            if (test.GetProperty("player").GetInt32() == 0) line.Advance(_ => 0, null);
+            else line.Advance(_ => 0, probe);
+            bool wantHit = test.GetProperty("hit").GetInt32() != 0;
+            FixedVector3 direction = Vector(test, "dir");
+            bool constants = !wantHit || (test.GetProperty("flags").GetInt32() == 14 && test.GetProperty("kind").GetInt32() == 26 &&
+                test.GetProperty("hitDamage").GetInt32() == damage);
+            bool same = constants && test.GetProperty("ribbon").GetInt32() == 1 &&
+                test.GetProperty("collisions").GetInt32() == (damage != 0 && test.GetProperty("player").GetInt32() != 0 ? 1 : 0) &&
+                (wantHit
+                    ? probe.Hits.Count == 1 && probe.Hits[0] == new ActorHit((byte)test.GetProperty("flags").GetInt32(), 0,
+                        test.GetProperty("kind").GetInt32(), (ushort)test.GetProperty("hitDamage").GetInt32(), direction)
+                    : probe.Hits.Count == 0 && test.GetProperty("flags").GetInt32() == 0);
+            assert(same, $"CElectroLine::Move hit case {index}: hits=[{string.Join(';', probe.Hits)}] expected hit={test.GetProperty("hit").GetInt32()} dir={direction}.");
+            hits += probe.Hits.Count;
+            index++;
+        }
+        assert(index >= 12 && hits >= 8, "Electro line hit fixture covers misses, a null MechList, and both signs of field_58.");
+    }
+
+    private static FixedVector3 Vector(JsonElement test, string name)
+    {
+        int[] values = test.GetProperty(name).EnumerateArray().Select(value => value.GetInt32()).ToArray();
+        return new(values[0], values[1], values[2]);
+    }
+
+    private sealed class DamageProbe : IElectroLinePlayer
+    {
+        public List<ActorHit> Hits { get; } = [];
+        public IReadOnlyList<ActorLaserBody> Bodies { get; set; } = [];
+        public FixedVector3 Position { get; set; }
+        public void Hit(ActorHit hit) => Hits.Add(hit);
     }
 }
