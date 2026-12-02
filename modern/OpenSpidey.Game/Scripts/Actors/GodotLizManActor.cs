@@ -18,7 +18,7 @@ using OpenSpidey.Game.Player;
 namespace OpenSpidey.Game.Actors;
 
 /// <summary>Original source317 LizMan CBaddy: construction, init/guard AI leaves and module lifetime.</summary>
-public partial class GodotLizManActor : GodotScriptActor, ILizManWebHost, ILizManMessageWebHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost, IActorAttackMonitorHost
+public partial class GodotLizManActor : GodotScriptActor, ILizManWebHost, ILizManMessageWebHost, ILizManWebTugHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost, IActorAttackMonitorHost
 {
     private const string WebWrapPoseLinks =
         "000013000000ffff00000000000000000200000000000000000000000100020000000000000000000a000100000000000000000009000a0000000000000000000700010000000000000000000600070000000000000000000800060000000000000000000400010000000000000000000300040000000000000000000500030000000000000000001000000000000000000000000f001000000000000000000011000f0000000000000000001200110000000000000000000c00000000000000000000000b000c0000000000000000000d000b0000000000000000000e000d000000000000000000";
@@ -30,6 +30,7 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManWebHost, ILizMa
     private uint playerDistance;
     private FixedJointTransform[] hookPose = [];
     private readonly List<LizManFight.Spit> spits = [];
+    private IReadOnlyList<FixedVector3>? throwPoints;
     public LizManState State { get; private set; } = null!;
     public LizManStateFlags StateFlags { get; } = new();
     public LizManAttackOwnership AttackOwnership => configuration.AttackOwnership;
@@ -385,6 +386,21 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManWebHost, ILizMa
         if ((ItemFlags & 4) != 0) BuildTransform();
         Model.ApplySourceJointPose((ItemFlags & 4) != 0);
     }
+    public FixedVector3 GetThrowPoint(int index) =>
+        (throwPoints ?? throw new InvalidOperationException("CLizMan mpThrowPoints is null."))[index];
+    public int PathCheckWithHit(FixedVector3 from, FixedVector3 to, int clearance, out FixedVector3 hit)
+    {
+        SyncPath();
+        ActorPathCheckResult result = Path.PathCheck(from, to, true, clearance, to);
+        hit = result.HitPoint;
+        return result.Code;
+    }
+    public void LookAtPoint(FixedVector3 point, uint completionMask, int rate, int tolerance) =>
+        Procedures.Attach(ActorLookAtProcedure.ForPoint(Actor, point, completionMask, rate, tolerance));
+    public void ReplaceThrowPoints(IReadOnlyList<FixedVector3> points) => throwPoints = points;
+    /// <summary>CLizMan::TugImpulse (0x44B4F0) from the player's web snap.</summary>
+    public bool TugImpulse(FixedVector3 direction, IReadOnlyList<FixedVector3>? path) =>
+        LizManWebTug.TugImpulse(State, Actor, direction, path, this);
     public void NotifyKill(int actorType) => configuration.NotifyKill(actorType);
     public bool RunDeathStage(int stage)
     {

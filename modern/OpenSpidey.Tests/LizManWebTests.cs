@@ -14,6 +14,8 @@ internal static class LizManWebTests
         TrapBurst(assert);
         TrapRelease(assert);
         YankLanding(assert);
+        YankClearLaunch(assert);
+        WhipAlongPath(assert);
         MessageTrapBurst(assert);
         MessageYankClear(assert);
         BrainDispatch(assert);
@@ -68,6 +70,31 @@ internal static class LizManWebTests
         LizManWeb.GetYanked(state, new LizManAttackOwnership(), host);
         assert(state.State == 11 && state.Substate == 2 && host.Animation == 0xE,
             "Zero yank duration lands into state 11 recovery.");
+    }
+
+    private static void YankClearLaunch(Action<bool, string> assert)
+    {
+        var state = Fresh(3);
+        state.Health = 80;
+        var host = new TugHost(state) { PathCode = 0 };
+        bool ok = LizManWebTug.TugImpulse(state, host.Actor, new(100, 0, 0), null, host);
+        assert(ok && state.State == 10 && state.Substate == 0 && state.Field1F8 == 666 && state.Health == 30,
+            "Clear TugImpulse launches GetYanked with Field1F8=666 and subtracts 50 health.");
+    }
+
+    private static void WhipAlongPath(Action<bool, string> assert)
+    {
+        var state = Fresh(3);
+        state.Health = 90;
+        var host = new TugHost(state);
+        var path = Enumerable.Range(0, 8).Select(i => new FixedVector3(i * 1000, 200, 0)).ToArray();
+        bool ok = LizManWebTug.TugImpulse(state, host.Actor, new(100, 0, 0), path, host);
+        assert(ok && state.State == 12 && state.Health == 40 && host.ThrowPoints is { Count: 8 },
+            "Path TugImpulse enters GetWhipped and replaces throw points.");
+        var webHost = new Host(state) { HeightResult = 0 };
+        LizManAnimationFollowOn.PendingAnimation = 0xFFFF;
+        LizManWeb.GetWhipped(state, webHost);
+        assert(state.Substate >= 1, "GetWhipped begins dragging along the throw path.");
     }
 
     private static void MessageTrapBurst(Action<bool, string> assert)
@@ -221,11 +248,39 @@ internal static class LizManWebTests
         public bool TryBeginTailGrab(FixedVector3 contact, FixedVector3 direction) => false;
         public void MarkPlayerBite() { }
         public void HitPlayer(ActorHit hit) { }
+        public FixedVector3 GetThrowPoint(int index) =>
+            new(unchecked(Body.Position.X + index * 1000), Body.Position.Y, Body.Position.Z);
 
         private sealed class Web(int strands, Action burst) : IThugTrapWeb
         {
             public int StrandCount => strands;
             public void Burst() => burst();
         }
+    }
+
+    private sealed class TugHost : ILizManWebTugHost
+    {
+        public TugHost(LizManState state)
+        {
+            State = state;
+            Actor = new(new ActorBodyMotion
+            {
+                Position = new(100, 200, 300), LinearDamping = new(1, 1, 1), AngularDamping = new(1, 1, 1)
+            });
+        }
+
+        public LizManState State { get; }
+        public ActorProcedureState Actor { get; }
+        public int PathCode { get; set; }
+        public IReadOnlyList<FixedVector3>? ThrowPoints { get; private set; }
+        public int PathCheckWithHit(FixedVector3 from, FixedVector3 to, int clearance, out FixedVector3 hit)
+        {
+            hit = to;
+            return PathCode;
+        }
+        public bool AddPointToPath(FixedVector3 point, int argument) => true;
+        public void Neutralize() { }
+        public void LookAtPoint(FixedVector3 point, uint completionMask, int rate, int tolerance) { }
+        public void ReplaceThrowPoints(IReadOnlyList<FixedVector3> points) => ThrowPoints = points;
     }
 }

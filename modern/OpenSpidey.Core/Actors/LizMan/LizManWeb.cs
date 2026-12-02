@@ -20,6 +20,8 @@ public interface ILizManWebHost : ILizManFightHost
     void SetJointRoll(int index, short roll);
     /// <summary>CBody::CreatePose from unk_54B56C for web-wrap message 0x14.</summary>
     void ApplyWebWrapPose();
+    /// <summary>CLizMan 0x388 mpThrowPoints sample used by GetWhipped.</summary>
+    FixedVector3 GetThrowPoint(int index);
 }
 
 /// <summary>
@@ -252,5 +254,81 @@ public static class LizManWeb
     {
         if (state.Field1F8 <= elapsed) state.Field1F8 = 0;
         else state.Field1F8 = unchecked(state.Field1F8 - elapsed);
+    }
+
+    /// <summary>CLizMan::GetWhippedLikeTheWhoreYouAre (0x44E2D0), AI state 12.</summary>
+    public static void GetWhipped(LizManState state, ILizManWebHost host)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(host);
+        switch (state.Substate)
+        {
+            case 0:
+                host.Neutralize();
+                state.Field340 = 0;
+                host.RunAnimation(YankEntryAnim);
+                state.Field1F8 = 0;
+                state.Substate++;
+                goto case 1;
+            case 1:
+            {
+                state.Field394 |= 2;
+                FixedVector3 point = host.GetThrowPoint(state.Field1F8);
+                int path = host.PathCheck(host.Body.Position, point);
+                bool stop = path != 0 || !host.AddPointToPath(point, 0);
+                if (!stop)
+                {
+                    state.Field1F8 = unchecked(state.Field1F8 + 1);
+                    stop = state.Field1F8 >= 8;
+                }
+                if (stop)
+                {
+                    int fall = LizManHit.ShouldFall(state, host, 200, state.Field398);
+                    if (fall != 0)
+                    {
+                        if (fall == -1 || fall > 1024000)
+                        {
+                            state.CombatFlags |= 2;
+                            host.Actor.BehaviorFlags = state.CombatFlags;
+                            state.State = 18;
+                            state.Substate = 0;
+                        }
+                        else state.Substate = 4;
+                    }
+                    else
+                    {
+                        if (path != 0)
+                        {
+                            state.Field340 = 0;
+                            host.RunAnimation(YankLoopAnim);
+                        }
+                        state.Substate++;
+                    }
+                }
+                else host.Body.Position = host.GetThrowPoint(unchecked(state.Field1F8 - 1));
+                break;
+            }
+            case 2:
+                state.Field340 = 0;
+                host.RunAnimation(0x10);
+                state.Substate++;
+                break;
+            case 3:
+                if (LizManAnimationFollowOn.PendingAnimation == 0xFFFF) break;
+                state.State = 0;
+                state.Substate = 0;
+                break;
+            case 4:
+                host.Body.Position = host.Body.Position with { Y = unchecked(host.Body.Position.Y + 409600) };
+                if (host.Body.Position.Y > state.LandingY)
+                {
+                    host.PlaySoundAt(0x802E, host.Body.Position);
+                    host.Body.Position = host.Body.Position with { Y = state.LandingY };
+                    state.Substate = 2;
+                }
+                break;
+            default:
+                throw new InvalidDataException($"Unknown LizMan GetWhipped substate {state.Substate}.");
+        }
     }
 }
