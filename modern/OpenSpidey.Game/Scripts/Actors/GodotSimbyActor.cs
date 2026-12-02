@@ -24,6 +24,12 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
 {
     private readonly ActorBodyMotion playerBody = new();
     private readonly List<GodotSimbyBaseActor> symBases = [];
+    private readonly List<SimpleTexturedRibbon> ribbons = [];
+    private SimpleTexturedRibbon? ribbonHead;
+    private MeshInstance3D? ribbonView;
+    private ImmediateMesh? ribbonMesh;
+    private StandardMaterial3D? ribbonMaterial;
+    private bool ribbonDisposed;
     private SimbyFireDeath? fireDeath;
     private IReadOnlyList<IReadOnlyList<ActorHook>>? fireParts;
     private FixedJointTransform[] hookPose = [];
@@ -149,6 +155,20 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
             actor.State.BindCombatFlags(actor.Actor);
             actor.Path = new(actor.Actor, actor);
             actor.brain = new(actor.State, configuration.World, actor.StateFlags, actor);
+            actor.ribbonMesh = new ImmediateMesh();
+            actor.ribbonMaterial = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                VertexColorUseAsAlbedo = true,
+                VertexColorIsSrgb = true
+            };
+            actor.ribbonView = new MeshInstance3D
+            {
+                Name = "SimbySlinkRibbon", Mesh = actor.ribbonMesh,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TopLevel = true
+            };
+            actor.AddChild(actor.ribbonView);
             actor.AddChild(new GodotNativeDestructionObserver { Name = "SimbyDestructor", Destroyed = actor.DestroySourceOwnedState });
             registry.ActorRemoved += actor.OnSourceRemoved;
             registry.ActorDistanceMeasured += actor.OnDistanceMeasured;
@@ -213,9 +233,19 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     }
     public override void _Process(double delta)
     {
-        if (!begun || destroyed || registry.Player is null) return;
+        if (!begun || destroyed) return;
+        RebuildRibbons();
+        if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what != NotificationPredelete || ribbonDisposed) return;
+        ribbonDisposed = true;
+        ribbonMesh?.Dispose();
+        ribbonMaterial?.Dispose();
     }
     public void SynchronizeSourceLighting() => Lighting.Synchronize(SourceTransformBasis, ItemFlags);
     public void BuildTransform() => BuildSourceTransform();
@@ -382,11 +412,24 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     private GodotSimbyBaseActor SymBaseActor(int handle) => handle > 0 && handle <= symBases.Count ? symBases[handle - 1]
         : throw new InvalidOperationException($"CSimby sym_base handle {handle} was never created.");
     private SimbyBaseState SymBase(int handle) => SymBaseActor(handle).State;
-    public int CreateRibbon(int faces, byte red, byte green, byte blue, int width) => throw RibbonMissing();
-    public void SetRibbonPoint(int handle, int index, FixedVector3 position) => throw RibbonMissing();
-    public void SetRibbonPointY(int handle, int index, int y) => throw RibbonMissing();
-    public void SetRibbonWidth(int handle, int index, int width) => throw RibbonMissing();
-    public void DeleteRibbon(int handle) => throw RibbonMissing();
+    public int CreateRibbon(int faces, byte red, byte green, byte blue, int width)
+    {
+        // gTextures+20 is a runtime texture-table entry. The spine still draws from the vertex colour.
+        var ribbon = new SimpleTexturedRibbon(faces, ref ribbonHead) { Protected = true };
+        ribbon.SetTexture(default);
+        ribbon.SetOpaque();
+        ribbon.SetRgb(red, green, blue);
+        ribbon.SetWidth(width);
+        ribbons.Add(ribbon);
+        return ribbons.Count;
+    }
+    public void SetRibbonPoint(int handle, int index, FixedVector3 position) => Ribbon(handle).SetPoint(index, position);
+    public void SetRibbonPointY(int handle, int index, int y) => Ribbon(handle).SetPointY(index, y);
+    public void SetRibbonWidth(int handle, int index, int width) => Ribbon(handle).SetWidthAt(index, width);
+    public void DeleteRibbon(int handle) => Ribbon(handle).Delete(ref ribbonHead);
+    private SimpleTexturedRibbon Ribbon(int handle) =>
+        handle > 0 && handle <= ribbons.Count && ribbons[handle - 1].Alive ? ribbons[handle - 1]
+        : throw new InvalidOperationException($"CSimpleTexturedRibbon handle {handle} is not alive.");
     public int ClipFrameCount(int clip) => Model.ReadFrameCount(clip);
     public int WebGroundY(FixedVector3 position) => RequireBits().WebGroundY(position);
     public void SpawnDrop(FixedVector3 position, FixedVector3 velocity, int groundY, int flags) =>
@@ -424,8 +467,69 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     private GodotPlayer RequirePlayer() => registry.Player ?? throw new InvalidOperationException("CSimby needs the live player (MechList).");
     private IGodotThugNativeEffects RequireEffects() => configuration.Effects ??
         throw new InvalidOperationException("CSimby sound and kill boundaries need the scene's native effect services.");
-    private static NotSupportedException RibbonMissing() => new("CSimpleTexturedRibbon (0x40A460, display 0x40AA00) is not ported yet.");
     private void OnDistanceMeasured(GodotScriptActor actor, uint distance) { if (ReferenceEquals(actor, this)) PlayerDistance = distance; }
+
+    /// <summary>
+    /// Display 0x40AA00 draws a camera-facing strip. Each cross-section is the spine point plus or minus
+    /// its width times a unit facing vector of magnitude about 4096, so the half-width is about <c>width</c>
+    /// world units. The tail section reuses the previous facing and width. SetOpaque sets texture bit 0x80
+    /// and leaves bit 0x40 clear, so the colour stays opaque.
+    /// </summary>
+    private void RebuildRibbons()
+    {
+        if (ribbonMesh is null || ribbonMaterial is null) return;
+        ImmediateMesh mesh = ribbonMesh;
+        mesh.ClearSurfaces();
+        Camera3D? camera = GetViewport()?.GetCamera3D();
+        if (camera is null) return;
+        Vector3 cameraPosition = camera.GlobalPosition;
+        bool surface = false;
+        foreach (SimpleTexturedRibbon ribbon in ribbons)
+        {
+            if (!ribbon.Alive || ribbon.FacesToDisplay <= 0) continue;
+            int faces = ribbon.FacesToDisplay;
+            var left = new Vector3[faces + 1];
+            var right = new Vector3[faces + 1];
+            Vector3 side = Vector3.Zero;
+            float half = 0;
+            for (int point = 0; point < faces; point++)
+            {
+                Vector3 current = PsxCoordinates.FixedWorldPosition(ribbon.Points[point]);
+                Vector3 next = PsxCoordinates.FixedWorldPosition(ribbon.Points[point + 1]);
+                Vector3 facing = (next - current).Cross(cameraPosition - current);
+                if (facing.LengthSquared() > 1e-12f) side = facing.Normalized();
+                half = ribbon.Widths[point] / 100f;
+                left[point] = current - side * half;
+                right[point] = current + side * half;
+            }
+            Vector3 tail = PsxCoordinates.FixedWorldPosition(ribbon.Points[faces]);
+            left[faces] = tail - side * half;
+            right[faces] = tail + side * half;
+            for (int face = 0; face < faces; face++)
+            {
+                if (!surface)
+                {
+                    mesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, ribbonMaterial);
+                    surface = true;
+                }
+                uint packed = ribbon.Colours[face];
+                var colour = new Color((byte)packed / 255f, (byte)(packed >> 8) / 255f, (byte)(packed >> 16) / 255f);
+                Add(left[face], new(0.01f, 0.01f));
+                Add(right[face], new(0.01f, 0.99f));
+                Add(left[face + 1], new(0.99f, 0.01f));
+                Add(right[face], new(0.01f, 0.99f));
+                Add(right[face + 1], new(0.99f, 0.99f));
+                Add(left[face + 1], new(0.99f, 0.01f));
+                void Add(Vector3 vertex, Vector2 uv)
+                {
+                    mesh.SurfaceSetColor(colour);
+                    mesh.SurfaceSetUV(uv);
+                    mesh.SurfaceAddVertex(vertex);
+                }
+            }
+        }
+        if (surface) mesh.SurfaceEnd();
+    }
 
     public bool LineOfSight(FixedVector3 from, FixedVector3 to, out FixedVector3 hit)
     {
@@ -520,6 +624,9 @@ public partial class GodotSimbyActor : GodotScriptActor, ISimbyConstructionHost,
     {
         if (destroyed) return;
         destroyed = true; registry.ActorRemoved -= OnSourceRemoved; registry.ActorDistanceMeasured -= OnDistanceMeasured;
+        foreach (SimpleTexturedRibbon ribbon in ribbons)
+            if (ribbon.Alive) ribbon.Delete(ref ribbonHead);
+        ribbonMesh?.ClearSurfaces();
         configuration.World.ReleaseTargetSlot(State);
         configuration.BossGlobal.ClearIf(this);
         SimbyReactions.ClearAttackData(State, configuration.World);

@@ -128,7 +128,7 @@ public interface ISimbyHost
     void StopSymBaseFollowing(int handle);
     void SetSymBaseItemScale(int handle, short scale);
     void SetSymBaseAngleX(int handle, short angle);
-    /// <summary>CSimpleTexturedRibbon(faces) with SetTexture(gTextures+20), SetOpaque, SetRGB and SetWidth.</summary>
+    /// <summary>CSimpleTexturedRibbon(faces), byte +0x3A mProtected = 1, then SetTexture(gTextures+20), SetOpaque, SetRGB and SetWidth.</summary>
     int CreateRibbon(int faces, byte red, byte green, byte blue, int width);
     void SetRibbonPoint(int handle, int index, FixedVector3 position);
     void SetRibbonPointY(int handle, int index, int y);
