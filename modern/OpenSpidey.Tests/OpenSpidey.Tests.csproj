@@ -206,6 +206,7 @@
     <EmbeddedResource Include="Fixtures/lizman-ai.json" />
     <EmbeddedResource Include="Fixtures/lizman-guard.json" />
     <EmbeddedResource Include="Fixtures/lizman-hit.json" />
+    <EmbeddedResource Include="Fixtures/lizman-fight.json" />
     <EmbeddedResource Include="Fixtures/cop.json" />
     <EmbeddedResource Include="Fixtures/simby-construction.json" />
     <EmbeddedResource Include="Fixtures/simby-ai.json" />

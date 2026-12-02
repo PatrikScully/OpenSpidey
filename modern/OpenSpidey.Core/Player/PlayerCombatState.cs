@@ -10,6 +10,8 @@ public sealed class PlayerCombatState(short health, int maxHealth)
     public short Health { get; set; } = health;
     public int MaxHealth { get; set; } = maxHealth;
     public uint ActionState { get; set; } = 1;
+    /// <summary>Source +0x564. AttackPlayer sets it when a bite combo ends.</summary>
+    public byte Field564 { get; set; }
     public ushort AnimationId { get; set; }
     public int AnimationFrame { get; set; }
     public int ElapsedTicks { get; set; } = 2;

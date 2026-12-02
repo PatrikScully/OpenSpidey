@@ -26,6 +26,8 @@ public static class LizManPhysics
             (short)Damp(angular.X, body.AngularDamping.X),
             (short)Damp(angular.Y, body.AngularDamping.Y),
             (short)Damp(angular.Z, body.AngularDamping.Z)).KillSmall();
+        // The original clears field_2AC after integration, before procedures set it again.
+        body.MovementFlags = 0;
     }
 
     private static int RollFactor(int animationId, int animationFrame) => animationId switch

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Godot;
 using OpenSpidey.Assets.Animation;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.LizMan;
@@ -17,13 +18,16 @@ using OpenSpidey.Game.Player;
 namespace OpenSpidey.Game.Actors;
 
 /// <summary>Original source317 LizMan CBaddy: construction, init/guard AI leaves and module lifetime.</summary>
-public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypointsHost, ILizManMessageHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost
+public partial class GodotLizManActor : GodotScriptActor, ILizManFightHost, ILizManMessageHost, IGodotSourceBaddyBody, IActorScriptHost, IActorHeightHost, IActorAttackMonitorHost
 {
     private GodotActorRegistry registry = null!;
     private GodotLizManConfiguration configuration = null!;
     private LizManBrain brain = null!;
     private bool begun;
     private bool destroyed;
+    private uint playerDistance;
+    private FixedJointTransform[] hookPose = [];
+    private readonly List<LizManFight.Spit> spits = [];
     public LizManState State { get; private set; } = null!;
     public LizManStateFlags StateFlags { get; } = new();
     public LizManAttackOwnership AttackOwnership => configuration.AttackOwnership;
@@ -95,6 +99,7 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
             actor.brain = new(actor.State, actor.StateFlags, actor.AttackOwnership, actor);
             actor.AddChild(new GodotNativeDestructionObserver { Name = "LizManDestructor", Destroyed = actor.DestroySourceOwnedState });
             registry.ActorRemoved += actor.OnSourceRemoved;
+            registry.ActorDistanceMeasured += actor.OnDistanceMeasured;
             LizManBrain.Construct(actor.State, actor, configuration.TotalTime(), () => { });
             actor.ItemFlags |= 0x480;
             actor.BuildSourceTransform();
@@ -116,7 +121,7 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
         State.BodyFlags = FrameTiming.Prepare(configuration.Clock(), unchecked((ushort)State.BodyFlags), ItemFlags,
             new(Model.Playback.Frame, Model.Playback.ClipId, Model.Playback.Direction));
         if ((ItemFlags & 2) != 0) FrameTiming.RecordAnimationElapsed(Model.AdvanceSourceTicks(FrameTiming.ElapsedTicks));
-        Procedures.Execute(FrameTiming.ElapsedTicks);
+        AdvanceSpits();
         brain.Advance();
         Variables.Position = Body.Position;
         Variables.CollisionRadius = State.MinorRadius;
@@ -160,7 +165,12 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
         World.GetGroundHeight(position, above, below, out support);
     public int SetHeight(bool initial, int above, int below) => Height.SetHeight(initial, above, below, ElapsedTicks);
     public void RunAnimation(int animation) => Model.RunClip(animation);
-    public void Neutralize() => Actor.Neutralize(Procedures);
+    public void CycleAnimation(int animation) => Model.CycleClip(animation, 1);
+    public void Neutralize()
+    {
+        Actor.Neutralize(Procedures);
+        State.CombatFlags &= 0xB7FFFFFB;
+    }
     public void ProcessMessages() => LizManMessages.Process(State, Messages, this);
     public void UpdateFootstepBits() { }
     public void PlaySounds() { }
@@ -267,8 +277,84 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
         if (ticks <= ElapsedTicks) ticks = 0;
         else ticks -= ElapsedTicks;
     }
-    public void PlayPositionalSound(int id) =>
-        registry.Sounds?.PlayAt(unchecked((uint)id), Body.Position, registry.SoundListener());
+    public void PlayPositionalSound(int id) => PlaySoundAt(id, Body.Position);
+    public void PlaySoundAt(int id, FixedVector3 position) =>
+        registry.Sounds?.PlayAt(unchecked((uint)id), position, registry.SoundListener());
+    public int PlayerDistance => unchecked((int)playerDistance);
+    public int PlayerActionState => unchecked((int)RequirePlayer().Combat.State.ActionState);
+    public FixedVector3 SampleHook(int part) => HookPosition(part);
+    public void SpawnSpit(FixedVector3 position, short pitch, short yaw, int speed, int parameter)
+    {
+        _ = parameter;
+        spits.Add(new(position, pitch, yaw, speed));
+    }
+    public void AttachPlayerLook(uint completionMask, int rate, int tolerance) =>
+        Procedures.Attach(ActorLookAtProcedure.ForBody(Actor, RecoverPlayerBody, completionMask, rate, tolerance));
+    public void AttachMove(FixedVector3 destination, int speed, int turn, int tolerance, uint completionMask) =>
+        Procedures.AttachMove(new(Actor, destination, speed, turn, tolerance, completionMask));
+    public void AttachAttackMonitor(int startFrame, uint hookMask, int frameCount, uint completionMask) =>
+        Procedures.Attach(new ActorAttackMonitorProcedure(Actor, this, startFrame, hookMask, frameCount, completionMask));
+    public bool TryGetCombatant(object identity, out LizManCombatant combatant)
+    {
+        if (identity is GodotLizManActor other && registry.Owns(other) && !other.destroyed)
+        {
+            combatant = new(other, other.State, other);
+            return true;
+        }
+        combatant = default;
+        return false;
+    }
+    public void PulseClaw(int part) { _ = part; }
+    public bool TryBeginTailGrab(FixedVector3 contact, FixedVector3 direction)
+    {
+        _ = contact;
+        _ = direction;
+        if (registry.Player is not { } player || !GodotObject.IsInstanceValid(player)) return false;
+        if ((player.Combat.State.ActionState & 1) == 0) return false;
+        player.Combat.State.ActionState = 0x10000000;
+        player.Combat.PlaySingleAnimation(150, 0, -1);
+        return true;
+    }
+    public void MarkPlayerBite()
+    {
+        if (registry.Player is { } player && GodotObject.IsInstanceValid(player)) player.Combat.State.Field564 = 1;
+    }
+    public void HitPlayer(ActorHit hit) => RequirePlayer().Combat.Hit(hit);
+    public int DomeCount => 0;
+    public ushort AttackDamage => Variables.Damage;
+    public FixedVector3 GetActorHookPosition(ActorHook hook) => HookPosition(hook.PartIndex);
+    public bool CollideWithPlayer(FixedVector3 from, FixedVector3 to, int collisionScale, out ActorHook hitHook) =>
+        RequirePlayer().Combat.CollideWithPlayer(from, to, collisionScale, out hitHook);
+    public void CreateCombatImpactEffect(FixedVector3 position, int flags) { _ = position; _ = flags; }
+    public void PlayPositionSound(ushort sound, FixedVector3 position, int volume)
+    {
+        _ = volume;
+        PlaySoundAt(sound, position);
+    }
+    public void Victorious() { }
+    private FixedVector3 HookPosition(int part)
+    {
+        if ((uint)part >= (uint)Model.SourcePartCount) return Body.Position;
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int index = 0; index < hookPose.Length; index++) hookPose[index] = Model.GetSourcePartPose(index);
+        return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose,
+            new(0, 0, 0, (ushort)part));
+    }
+    private void AdvanceSpits()
+    {
+        if (spits.Count == 0) return;
+        bool playerPresent = registry.Player is not null && GodotObject.IsInstanceValid(registry.Player);
+        for (int index = spits.Count - 1; index >= 0; index--)
+        {
+            if (spits[index].Advance(ElapsedTicks, PlayerPosition, playerPresent) && playerPresent)
+                HitPlayer(new(4, 0, 0, 8, default));
+            if (!spits[index].Alive) spits.RemoveAt(index);
+        }
+    }
+    private void OnDistanceMeasured(GodotScriptActor actor, uint distance)
+    {
+        if (ReferenceEquals(actor, this)) playerDistance = distance;
+    }
     public int Random(int bound) => configuration.Random(bound);
     public int PlayerAnimationId => registry.Player is { } player && GodotObject.IsInstanceValid(player) ? player.Model.ClipId : 0;
     public void SendSelfMessage(int code) => Messages.Enqueue(new ThugMessage(code, this));
@@ -352,7 +438,7 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
     private void DestroySourceOwnedState()
     {
         if (destroyed) return;
-        destroyed = true; registry.ActorRemoved -= OnSourceRemoved;
+        destroyed = true; registry.ActorRemoved -= OnSourceRemoved; registry.ActorDistanceMeasured -= OnDistanceMeasured;
         LizManAttackFlags.Clear(State, this, AttackOwnership);
         Messages.Cleanup(all: true);
     }

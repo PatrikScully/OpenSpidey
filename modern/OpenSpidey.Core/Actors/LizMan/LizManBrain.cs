@@ -90,6 +90,8 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
         }
         if (ReferenceEquals(AttackOwnership.Shooter, host.AttackIdentity) && state.State != 7)
             AttackOwnership.Shooter = null;
+        state.Field3A2 = 0;
+        state.Field3A3 = 0;
 
         host.UpdateFootstepBits();
         if ((flags.Check(state.State) & 4) == 0)
@@ -100,6 +102,8 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
         host.PlaySounds();
         UpdateShadow();
         if (host.HasMessages) host.ProcessMessages();
+        // Procedures run after physics, so locomotion flags are visible to the state leaf.
+        host.Procedures.Execute(host.ElapsedTicks);
         if (state.State != 0) LizManPerception.DoAiSwitchLogic(state, AttackOwnership, host);
 
         byte climb = state.Field390;
@@ -115,6 +119,18 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
             case 1: LizManGuard.Guard(state, host); break;
             case 2:
                 LizManFollowWaypoints.Advance(state, AttackOwnership, host.AttackIdentity, host);
+                break;
+            case 3:
+                BeginCombat();
+                LizManFight.Chase(state, AttackOwnership, FightHost);
+                break;
+            case 4:
+                BeginCombat();
+                LizManFight.Attack(state, AttackOwnership, FightHost);
+                break;
+            case 7:
+                BeginCombat();
+                LizManFight.Shoot(state, AttackOwnership, FightHost);
                 break;
             case 8:
                 state.CombatFlags |= 0x20;
@@ -139,6 +155,20 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
                     $"CLizMan::AI state {state.State} (substate {state.Substate}) is not ported yet: {UnportedState(state.State)}.");
         }
         AfterState();
+        if ((state.Field3A2 | state.Field3A3) != 0 && host is ILizManFightHost claws)
+        {
+            if (state.Field3A2 != 0) claws.PulseClaw(3);
+            if (state.Field3A3 != 0) claws.PulseClaw(2);
+        }
+    }
+
+    private ILizManFightHost FightHost => host as ILizManFightHost ??
+        throw new NotSupportedException("CLizMan chase, attack and shoot require the fight host.");
+
+    private void BeginCombat()
+    {
+        state.CombatFlags |= 0x20;
+        state.Field374 = host.TotalTime;
     }
 
     private void Initialize()
@@ -204,9 +234,6 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
 
     private static string UnportedState(int value) => value switch
     {
-        3 => "ChasePlayer 0x44BC70",
-        4 => "AttackPlayer 0x44CD70",
-        7 => "ShootPlayer 0x44D610",
         9 => "BackpedalPlease 0x450480",
         10 or 11 => "GetYankedBySpidey 0x44E550",
         12 => "GetWhippedLikeTheWhoreYouAre 0x44E2D0",
