@@ -1,3 +1,4 @@
+using OpenSpidey.Core.Actors.Procedures;
 using OpenSpidey.Core.Mathematics;
 
 namespace OpenSpidey.Core.Actors.LizMan;
@@ -74,6 +75,31 @@ public static class LizManDrop
                 break;
             default:
                 throw new InvalidDataException($"Unknown LizMan ControlledDrop substate {state.Substate}.");
+        }
+    }
+
+    /// <summary>CLizMan::Acknowledge (0x44FFE0), AI state 17.</summary>
+    public static void Acknowledge(LizManState state, ILizManHost host)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(host);
+        switch (state.Substate)
+        {
+            case 0:
+                host.Neutralize();
+                state.Field340 = 0;
+                host.RunAnimation(0);
+                host.Procedures.Attach(ActorLookAtProcedure.ForBody(host.Actor, host.RecoverPlayerBody, 2, 70, 200));
+                state.Substate++;
+                break;
+            case 1:
+                // Binary waits on CBody byte 0x142; climb latch Field390 covers the authored climb-exit path.
+                if (state.Field390 == 0 && LizManAnimationFollowOn.PendingAnimation == 0xFFFF) return;
+                state.State = 25;
+                state.Substate = 0;
+                break;
+            default:
+                throw new InvalidDataException($"Unknown LizMan Acknowledge substate {state.Substate}.");
         }
     }
 
