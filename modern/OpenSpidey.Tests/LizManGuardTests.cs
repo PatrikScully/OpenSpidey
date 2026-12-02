@@ -111,7 +111,11 @@ internal static class LizManGuardTests
             Log.Add($"g{above}:{below}");
             return input["ground"];
         }
-        public void SetHeight(bool initial, int above, int below) => Log.Add($"H{(initial ? 1 : 0)}:{above}:{below}");
+        public int SetHeight(bool initial, int above, int below)
+        {
+            Log.Add($"H{(initial ? 1 : 0)}:{above}:{below}");
+            return 2;
+        }
         public void RunAnimation(int animation)
         {
             Log.Add($"A{animation}");
@@ -141,5 +145,9 @@ internal static class LizManGuardTests
             int value = random[(input["seed"] + used++) % random.Length];
             return bound > 0 ? value % bound : 0;
         }
+        public int PlayerAnimationId => 0;
+        public void SendSelfMessage(int code) { }
+        public void NotifyKill(int actorType) { }
+        public bool RunDeathStage(int stage) => false;
     }
 }

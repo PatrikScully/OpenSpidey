@@ -1,4 +1,5 @@
 using OpenSpidey.Core.Actors.Procedures;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 
 namespace OpenSpidey.Core.Actors.LizMan;
@@ -20,7 +21,7 @@ public interface ILizManHost
     bool HasLinkedClimbNode { get; }
     bool TryAdvanceWaypoint();
     int GroundHeight(FixedVector3 position, int above, int below, int flags);
-    void SetHeight(bool initial, int above, int below);
+    int SetHeight(bool initial, int above, int below);
     void RunAnimation(int animation);
     void Neutralize();
     void BuildTransform();
@@ -37,6 +38,14 @@ public interface ILizManHost
     FixedVector3 TriggerPosition(int node);
     void PlayPositionalSound(int id);
     int Random(int bound);
+    /// <summary>MechList animation id at 0x12A, read by the hit slide.</summary>
+    int PlayerAnimationId { get; }
+    /// <summary>new CMessage(this, this, code, 0) (0x458F10).</summary>
+    void SendSelfMessage(int code);
+    /// <summary>CPlayer::NotifyKill (0x4BBC60) with this actor's type.</summary>
+    void NotifyKill(int actorType);
+    /// <summary>CBaddy::Die (0x404320). True only when stage 2 has finished fading.</summary>
+    bool RunDeathStage(int stage);
 }
 
 /// <summary>CLizMan constructor tail after SquirtPos/Angles and AI (0x451350) for proven states.</summary>
@@ -44,6 +53,9 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
 {
     public LizManAttackOwnership AttackOwnership { get; } = ownership;
     public FixedVector3 TrajectoryScratch { get; private set; }
+
+    /// <summary>CLizMan::Hit (0x44BA00).</summary>
+    public bool Hit(ActorHit hit) => LizManHit.Apply(state, flags, AttackOwnership, host, hit);
 
     public static void Construct(LizManState state, ILizManHost host, int totalTime, Action attachToBaddyList)
     {
@@ -104,11 +116,24 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
             case 2:
                 LizManFollowWaypoints.Advance(state, AttackOwnership, host.AttackIdentity, host);
                 break;
+            case 8:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManHit.TakeHit(state, AttackOwnership, host);
+                break;
+            case 13:
+                state.CombatFlags |= 0x20;
+                state.Field374 = host.TotalTime;
+                LizManHit.FlyAcrossRoom(state, AttackOwnership, host);
+                break;
+            case 15: StandStill(); break;
+            case 18: LizManHit.Fall(state, AttackOwnership, host); break;
+            case 20: LizManHit.Die(state, AttackOwnership, host, instant: false); break;
+            case 21: LizManHit.Die(state, AttackOwnership, host, instant: true); break;
             case 23: LizManGuard.Jump(state, host); break;
             case 25:
                 // CLizMan::AI has no case 25; DoAISwitchLogic resolves it and the switch only asserts.
                 break;
-            case 15: StandStill(); break;
             default:
                 throw new NotSupportedException(
                     $"CLizMan::AI state {state.State} (substate {state.Substate}) is not ported yet: {UnportedState(state.State)}.");
@@ -182,17 +207,13 @@ public sealed class LizManBrain(LizManState state, LizManStateFlags flags, LizMa
         3 => "ChasePlayer 0x44BC70",
         4 => "AttackPlayer 0x44CD70",
         7 => "ShootPlayer 0x44D610",
-        8 => "TakeHit 0x44DAA0",
         9 => "BackpedalPlease 0x450480",
         10 or 11 => "GetYankedBySpidey 0x44E550",
         12 => "GetWhippedLikeTheWhoreYouAre 0x44E2D0",
-        13 => "FlyAcrossRoom 0x44DEC0",
         14 => "GetTrapped 0x44DC00",
         16 => "state16 0x44FAF0",
         17 => "Acknowledge 0x44FFE0",
-        18 => "Fall 0x44EFA0",
         19 => "ControlledDrop 0x44F850",
-        20 or 21 => "DieLizMan 0x44EBB0",
         22 => "ClimbUp 0x44F640",
         24 => "SubwayFlyback 0x44EE60",
         _ => "original dispatch 0x451350"

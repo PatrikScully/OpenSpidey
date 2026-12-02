@@ -158,7 +158,7 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
     }
     public int GetGroundHeight(FixedVector3 position, int above, int below, out ActorBodyMotion? support) =>
         World.GetGroundHeight(position, above, below, out support);
-    public void SetHeight(bool initial, int above, int below) => Height.SetHeight(initial, above, below, ElapsedTicks);
+    public int SetHeight(bool initial, int above, int below) => Height.SetHeight(initial, above, below, ElapsedTicks);
     public void RunAnimation(int animation) => Model.RunClip(animation);
     public void Neutralize() => Actor.Neutralize(Procedures);
     public void ProcessMessages() => LizManMessages.Process(State, Messages, this);
@@ -270,9 +270,28 @@ public partial class GodotLizManActor : GodotScriptActor, ILizManFollowWaypoints
     public void PlayPositionalSound(int id) =>
         registry.Sounds?.PlayAt(unchecked((uint)id), Body.Position, registry.SoundListener());
     public int Random(int bound) => configuration.Random(bound);
-    public bool Hit(ActorHit hit) =>
-        throw new NotSupportedException("CLizMan::Hit (0x44BA00) is not ported yet.");
+    public int PlayerAnimationId => registry.Player is { } player && GodotObject.IsInstanceValid(player) ? player.Model.ClipId : 0;
+    public void SendSelfMessage(int code) => Messages.Enqueue(new ThugMessage(code, this));
+    public void NotifyKill(int actorType) => configuration.NotifyKill(actorType);
+    public bool RunDeathStage(int stage)
+    {
+        bool finished = BaddyDeath.Die(Death, stage);
+        if ((State.BodyFlags & 0x40) != 0) Lifecycle.Kill();
+        return finished;
+    }
+    public bool Hit(ActorHit hit) => brain.Hit(hit);
     public void MarkSourceBodyDead() => State.BodyFlags |= 0x40;
+    private GodotBaddyDeathHost? death;
+    private GodotBaddyDeathHost Death => death ??= new(registry, this)
+    {
+        GetBodyFlags = () => State.BodyFlags, SetBodyFlags = value => State.BodyFlags = value,
+        GetItemFlags = () => ItemFlags, SetItemFlags = value => ItemFlags = value,
+        BehaviorFlags2A8 = () => State.CombatFlags,
+        GetTint = () => State.TintColor, SetTint = value => State.TintColor = value,
+        GetTransparency = () => State.Transparency, SetTransparency = value => State.Transparency = value,
+        GetFadeCounter = () => State.Field1F8, SetFadeCounter = value => State.Field1F8 = value,
+        OnKillShadow = KillShadow
+    };
     public void ReceiveMessage(int code, object? sender, FixedVector3 vector = default) =>
         Messages.Enqueue(new ThugMessage(code, sender) { Vector0 = vector });
 

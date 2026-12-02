@@ -20,6 +20,8 @@ public sealed class GodotLizManConfiguration
     /// <summary>Trig_SendSignal (0x4DFFE0) over this LizMan's authored links.</summary>
     public Action<GodotLizManActor> SendSignal { get; init; } =
         _ => throw new InvalidOperationException("CLizMan Baddy_SendSignal needs the scene actor directory.");
+    /// <summary>CPlayer::NotifyKill (0x4BBC60).</summary>
+    public Action<int> NotifyKill { get; init; } = _ => { };
     /// <summary>Session-wide gGlobalLizMan / gLizManAttackFlag / 0x682C48 owners.</summary>
     public LizManAttackOwnership AttackOwnership { get; } = new();
 }

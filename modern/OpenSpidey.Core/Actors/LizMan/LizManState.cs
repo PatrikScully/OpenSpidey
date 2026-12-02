@@ -51,7 +51,14 @@ public sealed class LizManState(int node, int levelId, int attackRelatedSnapshot
     public uint Field2F0 { get; set; }
     public int Field310 { get; set; }
     public int Field230 { get; set; }
+    /// <summary>0x318, the last SHitInfo attack kind.</summary>
     public int Field318 { get; set; }
+    /// <summary>0x308 landing height written by CBaddy::ShouldFall.</summary>
+    public int LandingY { get; set; }
+    /// <summary>CItem 0x24 tint written by CBaddy::Die stages 1 and 2.</summary>
+    public uint TintColor { get; set; }
+    /// <summary>CItem 0x30 transparency written by CBaddy::Die stage 1.</summary>
+    public int Transparency { get; set; }
     public int ShadowGroundY { get; set; }
     public int Field394 { get; set; }
     public byte Field390 { get; set; }

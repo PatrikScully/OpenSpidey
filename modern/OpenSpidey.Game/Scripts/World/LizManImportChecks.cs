@@ -82,17 +82,17 @@ internal static class LizManImportChecks
                 "A fast-forward death pulse is sent once; a later CBaddy::SendDeathPulse sees byte 0x211 and stays silent.");
             pulses.Clear();
 
-            bool hitRejected = false;
-            try { actor.Hit(new ActorHit { Damage = ushort.MaxValue }); }
-            catch (NotSupportedException ex) when (ex.Message.Contains("0x44BA00", StringComparison.Ordinal)) { hitRejected = true; }
-            Assert(hitRejected, "Unported CLizMan::Hit keeps an explicit NotSupportedException naming 0x44BA00.");
-
             for (int frame = 0; frame < 8; frame++)
             {
                 clock += 2; attack += 2; actor.Advance(); actor.SynchronizeSourceLighting();
             }
             Assert(actor.SourceUpdates == 8 && !actor.State.IsDead && actor.State.State is 0 or 1 or 2,
-                "Bounded AI frames advance construction/init without dying; Jump remains gated by NotSupportedException.");
+                "Bounded AI frames advance construction/init without dying.");
+            actor.State.Health = 40;
+            bool struck = actor.Hit(new ActorHit(4, 0, 0, 5, default));
+            Assert(struck && actor.State.Health == 35 && actor.State.State == 8 && actor.State.Substate == 0 &&
+                actor.AnimationId == 12 && !actor.State.IsDead,
+                "CLizMan::Hit subtracts damage and enters TakeHit when the strike carries no slide.");
 
             modules.Modules.Unload(LizManState.ModuleName);
             Assert(!GodotObject.IsInstanceValid(actor) && registry.LiveCount == 0 && registry.BaddyConstructionState.Count == 0 &&

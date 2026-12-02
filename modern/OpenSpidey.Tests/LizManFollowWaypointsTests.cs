@@ -53,7 +53,7 @@ internal static class LizManFollowWaypointsTests
 
         public bool TryAdvanceWaypoint() { Advanced = true; return true; }
         public int GroundHeight(FixedVector3 position, int above, int below, int flags) => Ground;
-        public void SetHeight(bool initial, int above, int below) { }
+        public int SetHeight(bool initial, int above, int below) => 0;
         public void RunAnimation(int animation) => AnimationId = animation;
         public void Neutralize() => Procedures.CleanUp(all: true);
         public void BuildTransform() { }
@@ -77,6 +77,10 @@ internal static class LizManFollowWaypointsTests
         public FixedVector3 TriggerPosition(int node) => Waypoint;
         public void PlayPositionalSound(int id) { }
         public int Random(int bound) => 0;
+        public int PlayerAnimationId => 0;
+        public void SendSelfMessage(int code) { }
+        public void NotifyKill(int actorType) { }
+        public bool RunDeathStage(int stage) => false;
         public FixedVector3 WaypointPosition(int node) => Waypoint;
         public FixedVector3 PathPointPosition(int index) => Waypoint;
         public void EnsureMatrixFacing() { }

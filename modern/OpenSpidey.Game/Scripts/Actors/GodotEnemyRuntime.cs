@@ -255,7 +255,8 @@ public partial class GodotEnemyRuntime : Node3D
                 Clock = context.Clock, AttackClock = context.AttackClock, TotalTime = context.TotalTime,
                 Random = registry.RandomSource,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
-                SendSignal = actor => ownership.Actors.SendSignal(actor)
+                SendSignal = actor => ownership.Actors.SendSignal(actor),
+                NotifyKill = type => runtime.RequirePlayerBinding().Combat.KillQuips.NotifyKill(unchecked((ushort)type))
             };
             runtime.BossGlobal = GodotBossGlobalOwner.Create();
             runtime.AddChild(runtime.BossGlobal);

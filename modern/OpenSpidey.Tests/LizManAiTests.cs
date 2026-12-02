@@ -145,7 +145,7 @@ internal static class LizManAiTests
         public bool HasLinkedClimbNode => throw new InvalidOperationException();
         public bool TryAdvanceWaypoint() => throw new InvalidOperationException();
         public int GroundHeight(FixedVector3 position, int above, int below, int flags) => throw new InvalidOperationException();
-        public void SetHeight(bool initial, int above, int below) => throw new InvalidOperationException();
+        public int SetHeight(bool initial, int above, int below) => throw new InvalidOperationException();
         public void RunAnimation(int animation) => throw new InvalidOperationException();
         public void BuildTransform() => throw new InvalidOperationException();
         public void ProcessMessages() => throw new InvalidOperationException();
@@ -158,6 +158,10 @@ internal static class LizManAiTests
         public FixedVector3 TriggerPosition(int node) => throw new InvalidOperationException();
         public void PlayPositionalSound(int id) => throw new InvalidOperationException();
         public int Random(int bound) => throw new InvalidOperationException();
+        public int PlayerAnimationId => throw new InvalidOperationException();
+        public void SendSelfMessage(int code) => throw new InvalidOperationException();
+        public void NotifyKill(int actorType) => throw new InvalidOperationException();
+        public bool RunDeathStage(int stage) => throw new InvalidOperationException();
         public FixedVector3? RecoverSenderPosition(object? handle) =>
             handle is null ? null : new FixedVector3(input["senderX"], input["senderY"], input["senderZ"]);
     }
