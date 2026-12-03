@@ -7,6 +7,7 @@ using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Carnage;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Cameras;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
@@ -45,6 +46,10 @@ public sealed class GodotCarnageConfiguration
         (_, _, _, _) => throw new InvalidOperationException("CCarnage::PlayXA needs the session speech host.");
     /// <summary>CSkinGoo texture name (carnage_bit0n_32) from the loaded level bank. Null keeps the quad's grey vertex colour.</summary>
     public Func<string, DecodedTexture?> GooTexture { get; init; } = _ => null;
+    /// <summary>CQuadBit::SetTexture(0, 0) resolves to the genuine Shadow2 page.</summary>
+    public required DecodedTexture ShadowTexture { get; init; }
+    public required Action<SourceParticleRegistration> SourceShadowCreated { get; init; }
+    public required Action<object> SourceShadowRemoved { get; init; }
     /// <summary>gCarnageXaRelated (0x550D81) is set while no XA plays; gCarnageXaRelatedTwo (0x68276C) is the post-XA countdown.</summary>
     public Func<bool> XaIdle { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");
     public Func<int> XaCooldown { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");

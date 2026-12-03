@@ -273,6 +273,7 @@ RhinoChargeTests.Run(Assert);
 RhinoAiTests.Run(Assert);
 MysterioAiTests.Run(Assert);
 CarnageAiTests.Run(Assert);
+CarnageShadowTests.Run(Assert);
 OckAiTests.Run(Assert);
 OckArmRibbonTests.Run(Assert);
 OckClawBodyTests.Run(Assert);

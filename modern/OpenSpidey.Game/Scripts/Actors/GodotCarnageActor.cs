@@ -27,6 +27,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     private MeshInstance3D? sonicBubble;
     private SkinGooEmitter? electrified;
     private GodotSkinGoo? goo;
+    private GodotCinematicFootprintShadow? shadow;
     private FixedJointTransform[] hookPose = [];
     private bool begun, destroyed, publishedBoss;
     public CarnageState State { get; private set; } = null!;
@@ -236,6 +237,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     {
         if (sonicBubble is not null) throw new InvalidOperationException("CCarnage::Initialise builds one CSonicBubble.");
         // CSonicBubble stays on BaddyList at the origin after Carnage itself is gone; only the level teardown frees it.
+        // The bubble's CVertexWobble is not rendered yet.
         sonicBubble = configuration.ObjectMesh(CarnageState.SonicBubbleModelChecksum);
         sonicBubble.Name = "SonicBubble";
         registry.AddChild(sonicBubble);
@@ -314,7 +316,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         }
         // CItem mFlags bit 0x800 and the low byte of mRGB at 0x24. A wider colour still tints from that low byte.
         bool tinted = (ItemFlags & 0x800) != 0;
-        byte tint = (byte)State.TintColor
+        byte tint = (byte)State.TintColor;
         electrified.Tick(Random, SourceVertex, Body.Position, tinted, tint, particle =>
         {
             FixedVector3 a = GetDynamicHookPosition(new ActorHook(particle.LocalA.X, particle.LocalA.Y, particle.LocalA.Z, particle.Part));
@@ -332,8 +334,36 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         return new((short)position.X, (short)position.Y, (short)position.Z);
     }
 
-    // The MGS shadow quad (0x420010) and the bubble's CVertexWobble are not rendered yet.
-    public void UpdateShadow(int? groundY) { }
+    /// <summary>CCarnage::DoMGSShadow (0x420010): hooks 3, 6, 17 and 13 on field_364, one subtractive Shadow2 quad. Null deletes it.</summary>
+    public void UpdateShadow(int? groundY)
+    {
+        if (groundY is not int y)
+        {
+            ReleaseShadow();
+            return;
+        }
+        Span<FixedVector3> hooks = stackalloc FixedVector3[CarnageShadow.HookParts.Length];
+        for (int index = 0; index < hooks.Length; index++)
+            hooks[index] = GetDynamicHookPosition(new ActorHook(0, 0, 0, CarnageShadow.HookParts[index]));
+        FixedVector3[] corners = CarnageShadow.Corners(Body.Position, SourceTransformBasis, y, hooks);
+        if (shadow is null)
+        {
+            shadow = GodotCinematicFootprintShadow.Create(configuration.ShadowTexture);
+            AddChild(shadow);
+            GodotCinematicFootprintShadow captured = shadow;
+            configuration.SourceShadowCreated(new(captured, _ => { }, () => captured.IsAlive, captured.DestroySourceBit));
+        }
+        shadow.SetCorners(corners);
+    }
+
+    private void ReleaseShadow()
+    {
+        if (shadow is not { } quad) return;
+        quad.DestroySourceBit();
+        configuration.SourceShadowRemoved(quad);
+        shadow = null;
+        if (!destroyed) quad.QueueFree();
+    }
 
     // CAIProc_MonitorAttack hooks against the player.
     public int DomeCount => configuration.PlayerBinding().Web.Domes?.DomeCount ?? 0;
@@ -397,6 +427,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         if (destroyed) return;
         destroyed = true;
         registry.ActorRemoved -= OnSourceRemoved;
+        ReleaseShadow();
         // The original leaves gBossRelated dangling; release it rather than publishing a freed body.
         if (publishedBoss) configuration.SetGlobalBoss(null);
         State.Field344 = null;

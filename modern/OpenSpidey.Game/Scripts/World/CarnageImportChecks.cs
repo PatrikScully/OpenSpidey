@@ -9,6 +9,7 @@ using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Actors;
+using OpenSpidey.Game.Effects;
 using OpenSpidey.Game.Player;
 
 namespace OpenSpidey.Game.World;
@@ -41,7 +42,9 @@ internal static class CarnageImportChecks
                 ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(objects, textures.Textures.Concat(objects.Textures).ToArray(), checksum),
                 CreateHealthBar = healthBars.Add, Camera = () => camera,
                 SetGlobalBoss = target => globalBoss = target, TryPlayPositionSpeech = (_, _, _, _) => false,
-                XaIdle = () => true, XaCooldown = () => 0
+                XaIdle = () => true, XaCooldown = () => 0,
+                ShadowTexture = repository.RequireLoaded("shell_dc").Textures.Single(texture => texture.Checksum == 0x9F6CA828),
+                SourceShadowCreated = _ => { }, SourceShadowRemoved = _ => { }
             };
             TriggerFile triggers = TriggerFile.Read(archive.Read("data/l8a5_t.trg"));
             TriggerNode sample = triggers.Nodes[3];
@@ -74,6 +77,12 @@ internal static class CarnageImportChecks
                 bubble is not null && bubble.Mesh!.GetSurfaceCount() > 0 && actor.State.Field35C == 2 && actor.AnimationId == 4 &&
                 camera.Ai.Boss.StationaryRadius == 128,
                 "The first AI update opens the bubble cycle, builds the L8A5_O 0xE9DD4877 CSonicBubble and runs taunt animation4.");
+            GodotCinematicFootprintShadow footprint = actor.GetChildren().OfType<GodotCinematicFootprintShadow>().Single();
+            Assert(footprint.IsAlive && footprint.SourceCorners.Count == 4,
+                "CCarnage::DoMGSShadow (0x420010) builds one protected Shadow2 footprint from hooks 3, 6, 17 and 13.");
+            actor.UpdateShadow(null);
+            Assert(!footprint.IsAlive && actor.GetChildren().OfType<GodotCinematicFootprintShadow>().All(node => !node.IsAlive),
+                "A null ground Y deletes the footprint quad, matching mFlags bit 0 and field_364 == -1.");
 
             for (int frame = 0; frame < 16; frame++) { clock += 2; actor.Advance(); }
             Assert(actor.State.Field35C == 4 && actor.State.Field350 == 600 && actor.State.Field354 == 0 && bubble!.Visible,
