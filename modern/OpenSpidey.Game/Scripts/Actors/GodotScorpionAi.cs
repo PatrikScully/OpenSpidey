@@ -120,6 +120,13 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
     {
         if (web is TrapWebEffect { IsDisposed: false } effect) effect.Burst();
     }
+    /// <summary>The hook line's segment count. GetTrapped polls this, not the triangle-strand total synced by Move.</summary>
+    public int TrapWebHookCount(object web)
+    {
+        if (web is not TrapWebEffect { IsDisposed: false } effect)
+            throw new InvalidOperationException("CScorpion reads the hook count of a live trap web.");
+        return effect.HookCount;
+    }
     /// <summary>CTrapWebEffect constructor stores Mem_MakeHandle(this) in field 0x104 (type 0) or 0x10C (type 1).</summary>
     internal void InstallWeb(byte type, TrapWebEffect effect)
     {

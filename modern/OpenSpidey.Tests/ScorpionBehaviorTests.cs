@@ -148,6 +148,7 @@ internal static class ScorpionBehaviorTests
             Event(11);
             return Read("tugValid") != 0 ? handle.Target : null;
         }
+        public int TrapWebHookCount(object web) => throw new InvalidOperationException("These leaves do not read a trap web.");
         public void BurstWeb(object identity) => Event(12, ((Body)identity).Identity);
         public void RunAppropriateAnimation() => Event(13);
         public FixedVector3 WaypointPosition(int node) { Event(14, node); return Vector("wpX", "wpY", "wpZ"); }

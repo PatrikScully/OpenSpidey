@@ -32,9 +32,9 @@ partial class GodotScorpionAi
             case ScorpionBehaviorRoutine.Die: ScorpionBehavior.Die(targets, this, actor.FrameTiming.ElapsedTicks); break;
             case ScorpionBehaviorRoutine.PursueTarget: ScorpionBehavior.PursueTarget(targets, this, target ?? throw new InvalidOperationException("PursueTarget requires a recovered target.")); break;
             case ScorpionBehaviorRoutine.FollowWaypoints: ScorpionBehavior.FollowWaypoints(targets, this); break;
+            case ScorpionBehaviorRoutine.GetTrapped: ScorpionBehavior.GetTrapped(targets, this, actor.FrameTiming.ElapsedTicks); break;
             case ScorpionBehaviorRoutine.AttackEnvironmentalObject:
             case ScorpionBehaviorRoutine.FireTailLaser:
-            case ScorpionBehaviorRoutine.GetTrapped:
             case ScorpionBehaviorRoutine.Gloat:
                 throw new NotSupportedException($"CScorpion behavior leaf {routine} (0x{(int)routine:X6}) is not ported.");
             default:

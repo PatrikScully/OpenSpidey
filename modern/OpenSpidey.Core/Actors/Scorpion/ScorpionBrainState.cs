@@ -26,6 +26,8 @@ public sealed class ScorpionBrainState
     public FixedVector3 ObstacleWaypoint { get; set; } // 0x348, message9 second vector.
     public PlayerKickHandle TrapWeb { get; set; } // 0x104; clearing the pointer preserves its validation word.
     public PlayerKickHandle TugWeb { get; set; } // 0x10C.
+    public int TrapWebSegments { get; set; } // 0xBD4, latched trap-web hook count.
+    public int TrapStruggleTicks { get; set; } // 0xBD8. Substate1 steps it; substate2 runs the baddy timer.
     public byte CurrentTargetIsPlayer { get; set; } // 0xBDC, set after all behavior and tail work.
     public FixedVector3 ObstacleAxis { get; set; } // 0x354, AvoidObstacle's scaled obstacle direction.
     public FixedVector3 ObstacleSide { get; set; } // 0x360, negated before every AvoidObstacle probe.

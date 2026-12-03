@@ -3,6 +3,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Fixtures/game-random.json" />
     <EmbeddedResource Include="Fixtures/scorpion-behavior.json" />
+    <EmbeddedResource Include="Fixtures/scorpion-get-trapped.json" />
     <EmbeddedResource Include="Fixtures/command-point.json" />
     <EmbeddedResource Include="Fixtures/mission-transition.json" />
     <EmbeddedResource Include="Fixtures/campaign-completion.json" />

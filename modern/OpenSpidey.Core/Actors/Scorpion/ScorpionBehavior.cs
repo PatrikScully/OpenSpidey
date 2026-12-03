@@ -16,6 +16,7 @@ public interface IScorpionBehaviorHost : IScorpionIdleHost
     void StopSpeech(); // CBody::StopMyXA460400.
     object? RecoverWeb(PlayerKickHandle handle);
     void BurstWeb(object web); // CTrapWebEffect::Burst4F8600.
+    int TrapWebHookCount(object web); // CTrapWebEffect0x44 CGPolyLine mNumSegs, not the strand-triangle count.
     void SuppressPlayerInput(int ticks); // CPlayer::SetIgnoreInputTimer4C30A0.
     void SendPulse(ushort node); // Trig_GetLinksPointer4E3880 then Trig_SendPulse4DFD30.
     bool HasCamera { get; } // Global camera0x56F3B8.
@@ -97,6 +98,89 @@ public static class ScorpionBehavior
                 break;
             default:
                 host.SourceDiagnostic("Unknown substate.");
+                break;
+        }
+    }
+
+    /// <summary>PC486DA0: trap-web hang for states 10 and 11. Substate 0 arms message 14; substate 4 bursts the live web at break-clip frame 10.</summary>
+    public static void GetTrapped(ScorpionTargetState state, IScorpionBehaviorHost host, int elapsedTicks)
+    {
+        ScorpionBrainState brain = state.Brain;
+        ScorpionDamageState damage = brain.Damage;
+        ScorpionState body = damage.Body;
+        switch (body.Substate)
+        {
+            case 0:
+                host.TryAttachStateSwitchMessage(14);
+                host.CycleAnimation(12, 1);
+                brain.TrapWebSegments = 0;
+                brain.TrapStruggleTicks = 0;
+                damage.SlideUpdates = 5;
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 1:
+                if (body.Animation.Finished != 0) host.CycleAnimation(12, 1);
+                damage.ReactionFlags |= 2;
+                if (brain.TrapStruggleTicks > 0) brain.TrapStruggleTicks = unchecked(brain.TrapStruggleTicks - 1);
+                int poll = unchecked(damage.SlideUpdates - 1);
+                damage.SlideUpdates = poll;
+                if (poll > 0) break;
+                if (host.RecoverWeb(brain.TrapWeb) is not { } growing)
+                {
+                    body.Substate = unchecked(body.Substate + 1);
+                    break;
+                }
+                int hooks = host.TrapWebHookCount(growing);
+                if (hooks == brain.TrapWebSegments)
+                {
+                    body.Substate = unchecked(body.Substate + 1);
+                    break;
+                }
+                int added = unchecked(hooks - brain.TrapWebSegments);
+                brain.TrapStruggleTicks = unchecked(brain.TrapStruggleTicks + (unchecked(added * 8000) >> 12));
+                damage.SlideUpdates = 5;
+                brain.TrapWebSegments = host.TrapWebHookCount(growing);
+                break;
+            case 2:
+                damage.ReactionFlags |= 2;
+                brain.TrapStruggleTicks = RunTimer(brain.TrapStruggleTicks, elapsedTicks);
+                if (brain.TrapStruggleTicks > 0) break;
+                host.RunAnimation(12, body.Animation.ClipId == 12 ? body.Animation.Frame : 0, -1);
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 3:
+                damage.ReactionFlags |= 2;
+                if (body.Animation.Finished == 0) break;
+                host.RunAnimation(13, 0, -1);
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 4:
+                if (body.Animation.Frame < 10)
+                {
+                    damage.ReactionFlags |= 2;
+                    break;
+                }
+                if (brain.TrapWeb.Target is not null)
+                {
+                    if (host.RecoverWeb(brain.TrapWeb) is { } trapped)
+                    {
+                        host.PlayPositionSound(0x80C6, damage.Actor.Body.Position, 0);
+                        host.BurstWeb(trapped);
+                    }
+                    brain.TrapWeb = brain.TrapWeb with { Target = null };
+                }
+                body.State = 11;
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 5:
+                if (body.Animation.Finished != 0)
+                {
+                    body.State = 2;
+                    body.Substate = 0;
+                }
+                break;
+            default:
+                host.SourceDiagnostic("Unknown substate!");
                 break;
         }
     }
@@ -623,6 +707,13 @@ public static class ScorpionBehavior
 
     private readonly record struct ChargeRow(ushort Clip, int Scale, int StartFrame, int EndFrame, int Heading, int MinimumDistance, int MaximumDistance);
     private static readonly ChargeRow[] ChargeRows = [new(23, 512, 4, 12, -1024, 150, 400), new(24, 512, 4, 12, 1023, 150, 400), new(4, 227, 10, 28, 0, 500, 2000)];
+
+    /// <summary>CBaddy RunTimer: subtract this frame's elapsed ticks and clamp a negative wrapped result to zero.</summary>
+    private static int RunTimer(int timer, int elapsedTicks)
+    {
+        timer = unchecked(timer - elapsedTicks);
+        return timer < 0 ? 0 : timer;
+    }
 
     private static void Enter(ScorpionState body, int state) { body.State = state; body.Substate = 0; }
     private static int SourceAbs(int value) => value < 0 ? unchecked(-value) : value;
