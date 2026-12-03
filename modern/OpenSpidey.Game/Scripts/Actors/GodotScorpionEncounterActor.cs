@@ -21,6 +21,7 @@ public partial class GodotScorpionEncounterActor : GodotScriptActor, IScorpionEn
     private bool begun;
     private GodotScorpionAi? scorpionAi;
     private GodotJonahAi? jonahAi;
+    private FixedJointTransform[] webHookPose = [];
     public ScorpionEncounterBodyState State { get; private set; } = null!;
     public ActorProcedureState Motion { get; private set; } = null!;
     public ActorProcedureList Procedures { get; } = new();
@@ -37,6 +38,16 @@ public partial class GodotScorpionEncounterActor : GodotScriptActor, IScorpionEn
     ActorBodyMotion IGodotSourceBaddyBody.Body => Motion.Body;
     ImportedAnimatedModel IGodotSourceBaddyBody.Model => Model.Model;
     ushort IGodotSourceBaddyBody.ItemFlags { get => State.ItemFlags; set => State.ItemFlags = value; }
+    /// <summary>CItem mRGB written by a burning trap web on the CScorpion.</summary>
+    public uint TintColor
+    {
+        get => State is ScorpionState scorpion ? scorpion.TintColor : 0u;
+        set
+        {
+            if (State is ScorpionState scorpion) scorpion.TintColor = value;
+            else throw new InvalidOperationException("CTrapWebEffect tint applies to the CScorpion body.");
+        }
+    }
     ushort IGodotSourceBaddyBody.MinorRadius => State.MinorRadius;
     ushort IGodotSourceBaddyBody.BodyFlags => State.BodyFlags;
     uint IGodotSourceBaddyBody.BehaviorFlags => State.BehaviorFlags;
@@ -101,6 +112,13 @@ public partial class GodotScorpionEncounterActor : GodotScriptActor, IScorpionEn
 
     internal GodotScorpionAi RequireScorpionAi() => scorpionAi ??
         throw new InvalidOperationException("Source module scorpion user functions require a running CScorpion.");
+    /// <summary>Drop both web handles before the CSuper destructor frees the attached effects.</summary>
+    internal void ReleaseAttachedWebs()
+    {
+        scorpionAi?.ReleaseWeb(0);
+        scorpionAi?.ReleaseWeb(1);
+    }
+    internal void ReleaseWebSlot(byte type) => scorpionAi?.ReleaseWeb(type);
     internal GodotJonahAi RequireJonahAi() => jonahAi ??
         throw new InvalidOperationException("The source Scorpion reads a running CJonah's hiding place.");
 
@@ -128,6 +146,17 @@ public partial class GodotScorpionEncounterActor : GodotScriptActor, IScorpionEn
         SourceTransformBasis = FixedJointTransform.FromJoint(new(angles.X, angles.Y, angles.Z, 0, 0, 0));
         SourceTransformTranslation = Motion.Body.Position >> 12;
         SynchronizeSourcePose();
+    }
+
+    /// <summary>Posed scorpion.psx part boxes for a trap or yank web hung on this body.</summary>
+    public bool CollideWithPartBoxes(FixedVector3 start, FixedVector3 end, int scale, out ActorHook hit)
+    {
+        ImportedAnimatedModel model = Model.Model;
+        if (webHookPose.Length != model.SourcePartCount) webHookPose = new FixedJointTransform[model.SourcePartCount];
+        for (int part = 0; part < webHookPose.Length; part++) webHookPose[part] = model.GetSourceAnimationPartPose(part);
+        ActorAngles angles = Motion.Body.Angles;
+        FixedJointTransform basis = FixedJointTransform.FromJoint(new(angles.X, angles.Y, angles.Z, 0, 0, 0));
+        return ActorPartCollision.TryCollide(Motion.Body.Position, basis, webHookPose, Model.CollisionBoxes, model.SourceHiddenParts, start, end, scale, out hit);
     }
 
     public FixedVector3 DynamicHookPosition(ActorHook hook)

@@ -3,6 +3,7 @@ using OpenSpidey.Assets.Animation;
 using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Textures;
 using OpenSpidey.Core.Actors;
+using OpenSpidey.Core.Actors.Scorpion;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
@@ -140,7 +141,8 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
     {
         CheckAlive();
         if (!directory.Contains(actor)) throw new ArgumentException("Trap web target requires its allocated source actor generation.", nameof(actor));
-        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor or GodotPunchObActor))
+        if (actor is not (GodotThugActor or GodotHostageActor or GodotCopActor or GodotCarnageActor or GodotPunchObActor
+            or GodotScorpionEncounterActor { State: ScorpionState }))
             throw new NotSupportedException($"Source web contact actor family {actor.GetType().Name} is not ported.");
         if (targets.TryGetValue(actor, out Target? existing)) return existing;
         IReadOnlyList<ActorPartBox>? boxes = actor switch
@@ -148,6 +150,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             GodotThugActor thug => thugBoxes(thug),
             GodotCarnageActor carnage => carnage.CollisionBoxes(),
             GodotPunchObActor punch => punch.CollisionBoxes(),
+            GodotScorpionEncounterActor scorpion => scorpion.Model.CollisionBoxes,
             _ => null
         };
         var target = new Target(actor, boxes);
@@ -156,6 +159,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
         observer.Destroyed = () =>
         {
             // Actual CSuper destructor deletes both recovered attached effects before freeing the actor.
+            if (actor is GodotScorpionEncounterActor { State: ScorpionState } scorpion) scorpion.ReleaseAttachedWebs();
             foreach (byte type in new byte[] { 0, 1 })
                 if (contacts.TryGetValue((actor, type), out WeakReference<TrapWebEffect>? pointer) &&
                     pointer.TryGetTarget(out TrapWebEffect? effect)) effect.Dispose();
@@ -170,8 +174,22 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
     public ITrapWebEffectTarget? RecoverTarget(ref PlayerKickHandle handle) =>
         directory.Recover(ref handle) is { } actor ? TargetFor(actor) : null;
     public bool ContactExists(ITrapWebEffectTarget target, byte type) => Contact((GodotScriptActor)target.Identity, type) is not null;
-    public void BindContact(ITrapWebEffectTarget target, byte type, TrapWebEffect effect) => contacts[( (GodotScriptActor)target.Identity, type)] = new(effect);
-    public void ClearContact(ITrapWebEffectTarget target, byte type) => contacts.Remove(((GodotScriptActor)target.Identity, type));
+    public void BindContact(ITrapWebEffectTarget target, byte type, TrapWebEffect effect)
+    {
+        var actor = (GodotScriptActor)target.Identity;
+        contacts[(actor, type)] = new(effect);
+        // CTrapWebEffect constructor stores Mem_MakeHandle(this) on the baddy. Scorpion AI recovers that handle.
+        if (actor is GodotScorpionEncounterActor { State: ScorpionState } scorpion)
+            scorpion.RequireScorpionAi().InstallWeb(type, effect);
+    }
+    public void ClearContact(ITrapWebEffectTarget target, byte type)
+    {
+        var actor = (GodotScriptActor)target.Identity;
+        contacts.Remove((actor, type));
+        // CTrapWebEffect::Burst replaces the slot with Mem_MakeHandle(NULL).
+        if (actor is GodotScorpionEncounterActor { State: ScorpionState } scorpion)
+            scorpion.ReleaseWebSlot(type);
+    }
     public void AttachEffect(TrapWebEffect effect)
     {
         effects.Insert(0, effect);
@@ -280,6 +298,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
         GodotCopActor cop => cop.Actor.BehaviorFlags,
         GodotCarnageActor carnage => carnage.Actor.BehaviorFlags,
         GodotPunchObActor punch => punch.State.CombatFlags,
+        GodotScorpionEncounterActor { State: ScorpionState } scorpion => scorpion.State.BehaviorFlags,
         _ => throw new NotSupportedException("Web acceptance requires an actual CBaddy actor family.")
     };
     private static short Health(GodotScriptActor actor) => actor switch
@@ -289,6 +308,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
         GodotCopActor cop => cop.State.Health,
         GodotCarnageActor carnage => carnage.State.Health,
         GodotPunchObActor punch => punch.Health,
+        GodotScorpionEncounterActor { State: ScorpionState } scorpion => scorpion.State.Health,
         _ => throw new NotSupportedException("Web acceptance requires actual source health.")
     };
     private sealed class ReactionHost(GodotActorWebContacts owner, GodotScriptActor actor) : IActorWebReactionHost
@@ -300,6 +320,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             else if (actor is GodotCopActor cop) cop.ReceiveMessage(code, null);
             else if (actor is GodotCarnageActor carnage) carnage.ReceiveMessage(code, null);
             else if (actor is GodotPunchObActor punch) punch.ReceiveMessage(code, null);
+            else if (actor is GodotScorpionEncounterActor { State: ScorpionState } scorpion) scorpion.ReceiveMessage(code, null);
             else throw new NotSupportedException("Web message recipient has no source message queue.");
             return true;
         }
@@ -321,6 +342,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 GodotCopActor cop => cop.ItemFlags,
                 GodotCarnageActor carnage => carnage.ItemFlags,
                 GodotPunchObActor punch => punch.ItemFlags,
+                GodotScorpionEncounterActor scorpion => scorpion.State.ItemFlags,
                 _ => ((GodotHostageActor)actor).ItemFlags
             };
             set
@@ -329,6 +351,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 else if (actor is GodotCopActor cop) cop.ItemFlags = value;
                 else if (actor is GodotCarnageActor carnage) carnage.ItemFlags = value;
                 else if (actor is GodotPunchObActor punch) punch.ItemFlags = value;
+                else if (actor is GodotScorpionEncounterActor scorpion) scorpion.State.ItemFlags = value;
                 else ((GodotHostageActor)actor).ItemFlags = value;
             }
         }
@@ -340,6 +363,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 GodotCopActor cop => cop.State.TintColor,
                 GodotCarnageActor carnage => carnage.State.TintColor,
                 GodotPunchObActor punch => punch.TintColor,
+                GodotScorpionEncounterActor scorpion => scorpion.TintColor,
                 _ => ((GodotHostageActor)actor).State.TintColor
             };
             set
@@ -348,6 +372,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
                 else if (actor is GodotCopActor cop) cop.State.TintColor = value;
                 else if (actor is GodotCarnageActor carnage) carnage.State.TintColor = value;
                 else if (actor is GodotPunchObActor punch) punch.TintColor = value;
+                else if (actor is GodotScorpionEncounterActor scorpion) scorpion.TintColor = value;
                 else ((GodotHostageActor)actor).State.TintColor = value;
             }
         }
@@ -357,6 +382,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             if (actor is GodotCopActor cop) return cop.CollideWithPartBoxes(start, end, scale, out hook);
             if (actor is GodotCarnageActor carnage) return carnage.CollideWithPartBoxes(start, end, scale, out hook);
             if (actor is GodotPunchObActor punch) return punch.CollideWithPartBoxes(start, end, scale, out hook);
+            if (actor is GodotScorpionEncounterActor scorpion) return scorpion.CollideWithPartBoxes(start, end, scale, out hook);
             var thug = (GodotThugActor)actor;
             for (int part = 0; part < pose.Length; part++) pose[part] = thug.Model.GetSourceAnimationPartPose(part);
             ActorAngles angles = thug.Actor.Body.Angles;
@@ -369,6 +395,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             GodotCopActor cop => cop.GetDynamicHookPosition(hook),
             GodotCarnageActor carnage => carnage.GetDynamicHookPosition(hook),
             GodotPunchObActor punch => punch.GetDynamicHookPosition(hook),
+            GodotScorpionEncounterActor scorpion => scorpion.DynamicHookPosition(hook),
             _ => ((GodotHostageActor)actor).GetDynamicHookPosition(hook)
         };
         public void BuildTransform()
@@ -377,6 +404,7 @@ public partial class GodotActorWebContacts : Node3D, ITrapWebEffectHost, IGodotP
             else if (actor is GodotCopActor cop) cop.BuildTransform();
             else if (actor is GodotCarnageActor carnage) carnage.BuildTransform();
             else if (actor is GodotPunchObActor punch) punch.BuildTransform();
+            else if (actor is GodotScorpionEncounterActor scorpion) scorpion.BuildTransform();
             else ((GodotHostageActor)actor).BuildTransform();
         }
     }

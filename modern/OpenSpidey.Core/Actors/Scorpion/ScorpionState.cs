@@ -6,6 +6,8 @@ namespace OpenSpidey.Core.Actors.Scorpion;
 public sealed class ScorpionState(int constructionOrdinal) : ScorpionEncounterBodyState(constructionOrdinal)
 {
     public const short ActorType = 310;
+    /// <summary>CItem mRGB. A burning CTrapWebEffect writes it while the web is attached.</summary>
+    public uint TintColor { get; set; }
     public uint CollisionPartMask { get; internal set; }
     public byte TailGeometryRegion { get; set; }
     public byte TailGlowRegion { get; set; }

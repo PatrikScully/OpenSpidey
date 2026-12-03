@@ -26,6 +26,8 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
     private readonly ActorPathController path;
     private readonly ActorBodyMotion playerBody = new();
     private GodotCinematicFootprintShadow? shadow;
+    private uint nextWebValidation;
+    private readonly Dictionary<TrapWebEffect, uint> webGenerations = new();
 
     public GodotScorpionAi(GodotScorpionEncounterActor actor, ScorpionDamageState damage)
     {
@@ -106,21 +108,43 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
         ScorpionTargetHandle target => RecoverHandle(ref target.Value),
         _ => throw new NotSupportedException($"CScorpion handle recovery has no adapter for {handle.GetType().Name}.")
     };
-    /// <summary>Mem_RecoverPointer on CScorpion 0x104/0x10C. Target is the CTrapWebEffect from Mem_MakeHandle(this) in the effect ctor — not an actor-keyed contacts lookup.</summary>
+    /// <summary>Mem_RecoverPointer on the CTrapWebEffect stored at 0x104 or 0x10C. A null, stale or freed web returns null.</summary>
     public object? RecoverWeb(PlayerKickHandle handle)
     {
-        if (handle.Target is null) return null;
-        if (handle.Target is TrapWebEffect { IsDisposed: false } effect) return effect;
-        if (handle.Target is TrapWebEffect) return null;
-        throw new NotSupportedException(
-            $"CScorpion trap/tug handle must name a CTrapWebEffect, got {handle.Target.GetType().Name}.");
+        if (handle.Target is not TrapWebEffect effect) return null;
+        if (effect.IsDisposed) { webGenerations.Remove(effect); return null; }
+        return webGenerations.TryGetValue(effect, out uint generation) && generation == handle.Validation ? effect : null;
     }
-    /// <summary>CTrapWebEffect::Burst at 0x4F8600. Fragments, ClearContact, and Die are owned by the Core effect.</summary>
+    /// <summary>CTrapWebEffect::Burst at 0x4F8600. A missing effect is a no-op; Burst itself writes Mem_MakeHandle(NULL) into the slot.</summary>
     public void BurstWeb(object web)
     {
-        if (web is TrapWebEffect effect) { effect.Burst(); return; }
-        throw new NotSupportedException(
-            $"CTrapWebEffect::Burst requires a CTrapWebEffect, got {web.GetType().Name}.");
+        if (web is TrapWebEffect { IsDisposed: false } effect) effect.Burst();
+    }
+    /// <summary>CTrapWebEffect constructor stores Mem_MakeHandle(this) in field 0x104 (type 0) or 0x10C (type 1).</summary>
+    internal void InstallWeb(byte type, TrapWebEffect effect)
+    {
+        ArgumentNullException.ThrowIfNull(effect);
+        if (type > 1) throw new ArgumentOutOfRangeException(nameof(type));
+        PlayerKickHandle previous = type == 0 ? targets.Brain.TrapWeb : targets.Brain.TugWeb;
+        if (previous.Target is TrapWebEffect previousEffect && !ReferenceEquals(previousEffect, effect)) webGenerations.Remove(previousEffect);
+        if (++nextWebValidation == 0) throw new InvalidOperationException("Scorpion trap-web handle validation counter exhausted.");
+        webGenerations[effect] = nextWebValidation;
+        PlayerKickHandle handle = new(effect, nextWebValidation);
+        if (type == 0) targets.Brain.TrapWeb = handle;
+        else targets.Brain.TugWeb = handle;
+    }
+    /// <summary>Mem_MakeHandle(NULL) returns a null pointer. Its high dword is an uninitialized stack slot, so the port stores a zero handle.</summary>
+    internal void ReleaseWeb(byte type)
+    {
+        PlayerKickHandle slot = type switch
+        {
+            0 => targets.Brain.TrapWeb,
+            1 => targets.Brain.TugWeb,
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+        if (slot.Target is TrapWebEffect effect) webGenerations.Remove(effect);
+        if (type == 0) targets.Brain.TrapWeb = default;
+        else targets.Brain.TugWeb = default;
     }
     public void CycleAnimation(ushort clip, sbyte direction) => actor.CycleAnimation(clip, direction);
     public int GroundHeight(FixedVector3 position, int above, int below, int flags)
