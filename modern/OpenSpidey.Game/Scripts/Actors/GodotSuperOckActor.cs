@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Godot;
 using OpenSpidey.Assets.Animation;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.DocOck;
@@ -30,6 +31,8 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     private GodotOckArmRibbons? armRibbons;
     private GodotOckClaws? claws;
     private GodotCinematicFootprintShadow? shadow;
+    private SkinGooEmitter? electrified;
+    private GodotSkinGoo? goo;
     private bool begun, destroyed, deathPulseSent, grabLatch;
     public SuperOckState State { get; private set; } = null!;
     public ActorBodyMotion Body { get; private set; } = null!;
@@ -107,6 +110,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         if (!State.IsDead)
         {
             brain.Advance();
+            TickElectrified();
             Model.PlaybackSpeed = Variables.AnimationSpeed = State.AnimationSpeed;
         }
         SyncScriptStorage();
@@ -120,6 +124,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
             armRibbons?.Sync(State.ArmPoints);
             SyncClaws();
         }
+        if (goo is not null && electrified is not null) goo.Sync(electrified.Particles);
         if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
@@ -174,9 +179,14 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
 
     public FixedVector3 DynamicHookPosition(int part)
     {
+        FillHookPose();
+        return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, OckArms.Hook(part));
+    }
+
+    private void FillHookPose()
+    {
         if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
         for (int index = 0; index < hookPose.Length; index++) hookPose[index] = Model.GetSourcePartPose(index);
-        return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, OckArms.Hook(part));
     }
 
     /// <summary>CSuperDocOck footprint: hooks 3, 6, 16 and 13 on ShadowY, one subtractive Shadow2 quad.</summary>
@@ -195,8 +205,6 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         shadow.SetCorners(corners);
     }
 
-    // The electrified CNonRenderedBit (vtable 0x53C4C8, Move 0x4CBE80) is not rendered yet.
-    // Its Move spawns CSkinGoo (0x43A9F0) from the 19 name sources at 0x557408; CSkinGoo::Move (0x43AD30) is still unported.
     /// <summary>CSuperDocOck_BuildArms creates the claw meshes once; RenderClaws draws the chain from claw 0.</summary>
     private void SyncClaws()
     {
@@ -208,7 +216,43 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         }
         claws.Sync(State.Claws);
     }
-    public void CreateElectrifiedEffect() { }
+
+    /// <summary>
+    /// CSuperDocOckElectrified Move at 0x4CBE80. The brain calls this once; every later tick spawns one
+    /// CSkinGoo from the 19 name sources at 0x557408 and runs CSkinGoo::Move (0x43AD30).
+    /// </summary>
+    public void CreateElectrifiedEffect()
+    {
+        if (electrified is not null) return;
+        electrified = new SkinGooEmitter(SuperOckSkinGoo.Sources, SuperOckSkinGoo.Parameters);
+        goo = GodotSkinGoo.Create("Electrified", configuration.GooTexture);
+        AddChild(goo);
+    }
+
+    private void TickElectrified()
+    {
+        if (electrified is null) return;
+        FillHookPose();
+        bool tinted = (State.BodyFlags & 0x800) != 0;
+        byte tint = (byte)State.Rgb;
+        electrified.Tick(Random, SourceVertex, Body.Position, tinted, tint, particle =>
+        {
+            FixedVector3 a = ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose,
+                new ActorHook(particle.LocalA.X, particle.LocalA.Y, particle.LocalA.Z, particle.Part));
+            FixedVector3 b = ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose,
+                new ActorHook(particle.LocalB.X, particle.LocalB.Y, particle.LocalB.Z, particle.Part));
+            return (a, b);
+        });
+    }
+
+    private SkinGooVertex SourceVertex(int part, int index)
+    {
+        var vertices = Model.SourceScene.Models[part].Vertices;
+        if ((uint)index >= (uint)vertices.Count)
+            throw new InvalidDataException($"Super Ock part {part} has no vertex {index} for CSkinGoo.");
+        var position = vertices[index].Position;
+        return new((short)position.X, (short)position.Y, (short)position.Z);
+    }
 
     /// <summary>Grab states 16/64/256: PriorToVenomDistanceAttack, PlaySingleAnim(183), MechList field_554.</summary>
     public void BeginPlayerGrab(FixedVector3 direction, bool singleClaw)
@@ -279,6 +323,8 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         }
         State.BodyFlags |= 0x40;
         ItemFlags |= 1;
+        electrified?.Clear();
+        goo?.Clear();
         Lifecycle.Kill();
     }
 
@@ -322,6 +368,8 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         if (shadow is { } quad) { quad.DestroySourceBit(); configuration.SourceShadowRemoved(quad); }
         armRibbons?.Release();
         claws?.Release();
+        electrified?.Clear();
+        goo?.Clear();
         State.CommandBlocks.Clear();
         Messages.Cleanup(all: true);
     }

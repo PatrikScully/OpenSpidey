@@ -277,6 +277,7 @@ OckAiTests.Run(Assert);
 OckArmRibbonTests.Run(Assert);
 OckClawBodyTests.Run(Assert);
 SuperOckShadowTests.Run(Assert);
+SkinGooTests.Run(Assert);
 PlayerAiOverrideTests.Run(Assert);
 PlayerCrawlKnockoffTests.Run(Assert);
 VenomTests.Run(Assert);

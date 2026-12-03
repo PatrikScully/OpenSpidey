@@ -18,6 +18,8 @@ public sealed class GodotSuperOckConfiguration
     public required Func<GodotSuperOckActor, bool> IsSourceCulled { get; init; }
     /// <summary>Spool texture named doc_arms2 from the loaded mission bank. Null keeps the grey vertex colour.</summary>
     public Func<string, DecodedTexture?> ArmTexture { get; init; } = _ => null;
+    /// <summary>CSkinGoo texture name (carnage_bit0n_32). Null keeps the quad's grey vertex colour.</summary>
+    public Func<string, DecodedTexture?> GooTexture { get; init; } = _ => null;
     /// <summary>Spool_GetModel(0xCAB96557, gObjFileRegion): the four claw bodies posed from ribbon point 18.</summary>
     public Func<string, GodotOckClaws> CreateClaws { get; init; } =
         name => throw new InvalidOperationException($"CSuperDocOck claw bodies ({name}) need the scene object library.");

@@ -20,6 +20,8 @@ public sealed class SuperOckState(int node, int levelId, int sourceConstructionO
     public ushort MinorRadius { get; set; }
     /// <summary>CBody 0x46.</summary>
     public uint BodyFlags { get; set; } = 0x206;
+    /// <summary>CItem mRGB at 0x24. Bit 0x800 of the body flags tints each goo quad with the low byte.</summary>
+    public uint Rgb { get; set; }
     /// <summary>CBaddy 0x218: 1 attacking, 0x10 gloat, 0x20/0x40/0x80 hit side, 0x100 steering, 0x200/0x400 node flags.</summary>
     public uint CombatFlags { get; set; }
     /// <summary>CBaddy 0x31C.</summary>

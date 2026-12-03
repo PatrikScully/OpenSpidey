@@ -468,6 +468,7 @@ public partial class GodotEnemyRuntime : Node3D
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 PlayerBinding = runtime.RequirePlayerBinding,
                 ArmTexture = name => FindLoadedLevelTexture(context, name),
+                GooTexture = name => FindLoadedLevelTexture(context, name),
                 CreateClaws = name => GodotOckClaws.Create(name, context.Registry.ObjectLibrary(), context.Registry.ObjectTextures()),
                 ShadowTexture = context.Repository.RequireLoaded("shell_dc").Textures.Single(texture => texture.Checksum == 0x9F6CA828),
                 SourceShadowCreated = runtime.AttachQuadBit, SourceShadowRemoved = runtime.DetachBit

@@ -1,0 +1,90 @@
+using System.Text.Json;
+using OpenSpidey.Core.Actors.SuperOck;
+using OpenSpidey.Core.Effects;
+using OpenSpidey.Core.Mathematics;
+
+internal static class SkinGooTests
+{
+    public static void Run(Action<bool, string> assert)
+    {
+        SkinGooParams parameters = SuperOckSkinGoo.Parameters;
+        assert(SuperOckSkinGoo.Sources.Length == SkinGoo.SourceCount && parameters.StepBase == 0x3C && parameters.StepRange == 0x8C &&
+            parameters.AmplitudeBase == 0x46 && parameters.AmplitudeRange == 0x64 && parameters.VelocityRange == 0x46 &&
+            SuperOckSkinGoo.Sources.All(source => source.InitialFlip == 0) &&
+            SuperOckSkinGoo.Sources[0].TextureA == "carnage_bit04_32" && SuperOckSkinGoo.Sources[18].Part == 1,
+            "Super Ock electrified goo uses the 19 name sources at 0x557408 and params 60, 140, 70, 100, 70.");
+        using Stream stream = typeof(SkinGooTests).Assembly.GetManifestResourceStream("OpenSpidey.Tests.Fixtures.superock-skingoo.json")!;
+        using JsonDocument document = JsonDocument.Parse(stream);
+        int caseIndex = 0;
+        foreach (JsonElement test in document.RootElement.EnumerateArray())
+        {
+            byte[] flips = SuperOckSkinGoo.Sources.Select(source => source.InitialFlip).ToArray();
+            int spawnIndex = 0;
+            foreach (JsonElement spawn in test.GetProperty("spawns").EnumerateArray())
+            {
+                int[] rolls = spawn.GetProperty("rolls").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+                JsonElement first = spawn.GetProperty("frames")[0];
+                int cursor = 0;
+                SkinGooParticle particle = SkinGoo.Create(SuperOckSkinGoo.Sources, flips, parameters, _ => rolls[cursor++], Vertex,
+                    (first[0].GetInt32() & 0x800) != 0, (byte)first[1].GetInt32());
+                JsonElement local = spawn.GetProperty("local");
+                JsonElement step = spawn.GetProperty("step");
+                JsonElement velocity = spawn.GetProperty("vel");
+                string? mismatch = null;
+                void Fail(string detail) => mismatch ??= detail;
+                if (cursor != spawn.GetProperty("rollsUsed").GetInt32()) Fail($"rolls {cursor}");
+                if (particle.Part != spawn.GetProperty("part").GetInt32()) Fail($"part {particle.Part}");
+                if (particle.LocalA.X != local[0].GetInt32() || particle.LocalA.Y != local[1].GetInt32() || particle.LocalA.Z != local[2].GetInt32() ||
+                    particle.LocalB.X != local[3].GetInt32() || particle.LocalB.Y != local[4].GetInt32() || particle.LocalB.Z != local[5].GetInt32())
+                    Fail($"local {particle.LocalA}/{particle.LocalB}");
+                if (particle.Texture != spawn.GetProperty("texture").GetString()) Fail($"texture {particle.Texture}");
+                if (particle.StepA != step[0].GetInt32() || particle.StepB != step[1].GetInt32() || particle.Amplitude != spawn.GetProperty("amp").GetInt32())
+                    Fail($"step {particle.StepA},{particle.StepB} amp {particle.Amplitude}");
+                if (particle.Velocity.X != velocity[0].GetInt32() || particle.Velocity.Y != velocity[1].GetInt32() || particle.Velocity.Z != velocity[2].GetInt32())
+                    Fail($"vel {particle.Velocity}");
+                if (particle.CodeBgr != spawn.GetProperty("code").GetUInt32() || particle.Tint != spawn.GetProperty("tint").GetUInt32())
+                    Fail($"code {particle.CodeBgr:X} tint {particle.Tint:X}");
+                int frameIndex = 0;
+                foreach (JsonElement frame in spawn.GetProperty("frames").EnumerateArray())
+                {
+                    if (particle.Alive)
+                        SkinGoo.Advance(particle, Vector(frame, 5), Vector(frame, 8), Vector(frame, 2),
+                            (frame[0].GetInt32() & 0x800) != 0, (byte)frame[1].GetInt32());
+                    JsonElement motion = spawn.GetProperty("motion")[frameIndex];
+                    JsonElement accumulator = motion.GetProperty("acc");
+                    JsonElement corners = motion.GetProperty("corners");
+                    if (particle.AccumulatorA != accumulator[0].GetInt32() || particle.AccumulatorB != accumulator[1].GetInt32() ||
+                        particle.Age != motion.GetProperty("age").GetInt32() || particle.Alive != (motion.GetProperty("alive").GetInt32() != 0) ||
+                        particle.CodeBgr != motion.GetProperty("code").GetUInt32() || particle.Tint != motion.GetProperty("tint").GetUInt32() ||
+                        !Same(particle.Position, corners[0]) || !Same(particle.PositionB, corners[1]) ||
+                        !Same(particle.PositionC, corners[2]) || !Same(particle.PositionD, corners[3]))
+                        Fail($"frame {frameIndex} acc {particle.AccumulatorA},{particle.AccumulatorB} age {particle.Age} alive {particle.Alive} " +
+                            $"code {particle.CodeBgr:X} tint {particle.Tint:X} pos {particle.Position} {particle.PositionB} {particle.PositionC} {particle.PositionD}");
+                    frameIndex++;
+                }
+                assert(mismatch is null, $"Actual PC SkinGoo case {caseIndex} spawn {spawnIndex}: {mismatch ?? "source, launch and every flared quad."}");
+                spawnIndex++;
+            }
+            caseIndex++;
+        }
+        SkinGooEmitter emitter = new(SuperOckSkinGoo.Sources, parameters);
+        int[] script = [0, 0, 0, 0, 0, 70, 70, 70];
+        for (int tick = 0; tick < 3; tick++)
+        {
+            int used = 0;
+            emitter.Tick(_ => script[used++], Vertex, default, false, 0, _ => (default, default));
+        }
+        assert(emitter.Particles.Count == 3 && emitter.Particles[0].AccumulatorA == 180 && emitter.Particles[2].AccumulatorA == 60 &&
+            emitter.Particles.All(particle => particle.Alive && particle.CodeBgr == 0x1C0281 && particle.Tint == 0x808080),
+            "The electrified bit spawns one opaque grey CSkinGoo per tick and moves it on that same tick.");
+    }
+
+    private static SkinGooVertex Vertex(int part, int index) =>
+        new((short)(part * 3 + index), (short)(index * 5 - 20), (short)(100 - part));
+
+    private static FixedVector3 Vector(JsonElement frame, int offset) =>
+        new(frame[offset].GetInt32(), frame[offset + 1].GetInt32(), frame[offset + 2].GetInt32());
+
+    private static bool Same(FixedVector3 value, JsonElement row) =>
+        value.X == row[0].GetInt32() && value.Y == row[1].GetInt32() && value.Z == row[2].GetInt32();
+}
