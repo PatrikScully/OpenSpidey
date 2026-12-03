@@ -56,8 +56,11 @@ public partial class GodotLevelLifecycle : CanvasLayer
     public void RequestExit(int sourceValue)
     {
         var reason = (LevelExitReason)sourceValue;
+        // Front_Update / script aliases: 10/11 → shell; 6 (skip-to-restart) → checkpoint reload until named restart UI exists.
         if (reason is LevelExitReason.ReturnToMenu or LevelExitReason.MenuStatusRequest)
             reason = LevelExitReason.QuitLevel;
+        else if (reason == LevelExitReason.ActivateLevel)
+            reason = LevelExitReason.RetryRequested;
         if (reason is not (LevelExitReason.PlayerDied or LevelExitReason.RestartFromBeginning or
             LevelExitReason.RetryRequested or LevelExitReason.LevelCompleted or LevelExitReason.QuitLevel))
             throw new NotSupportedException($"Level exit {sourceValue} requires the remaining application flow.");
