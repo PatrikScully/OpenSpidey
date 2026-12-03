@@ -39,6 +39,8 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
     public bool Flag380 { get; private set; } = true;
     /// <summary>CChopper::field_3B4; cycles 2..9 for M3dUtils_GetHookPosition missile launches.</summary>
     public int MissileLaunchIndex { get; private set; } = 2;
+    /// <summary>field_33C, realRegisterArr[0], field_31C and dumbAssPad armed by FireMachineGunAtWaypoint.</summary>
+    private readonly ChopperMachineGunOrder machineGunOrder = new();
     private FixedVector3 sourceTransformTranslation;
     private FixedJointTransform sourceTransformBasis;
 
@@ -108,7 +110,7 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
         return ActorHookPosition.Evaluate(Body.Position, sourceTransformTranslation, sourceTransformBasis, pose, hook);
     }
     public void FireMachineGunAtWaypoint(uint waypoint, uint count) =>
-        throw new NotSupportedException("CChopper::FireMachineGunAtWaypoint is not ported to Godot combat yet.");
+        ChopperMachineGun.FireAtWaypoint(machineGunOrder, registry.Triggers, waypoint, count);
     public void SetFlag(ushort flag, short value)
     {
         if (flag != 0) throw new InvalidOperationException("CChopper::SetFlag (0x425990) only accepts flag selector 0.");

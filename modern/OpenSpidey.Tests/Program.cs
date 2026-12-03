@@ -58,6 +58,7 @@ MissionEnvironmentPlanTests.Run(Assert, args.Length == 0 ? null : args[0]);
 MissionRenderCompatibilityTests.Run(Assert);
 MissionPaletteTests.Run(Assert);
 MissionStoryCommandTests.Run(Assert);
+ChopperMachineGunTests.Run(Assert);
 ActorSpeechCommandTests.Run(Assert);
 ActorPlayerScriptCommandTests.Run(Assert);
 MissionActorDeathTests.Run(Assert);
