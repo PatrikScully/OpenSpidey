@@ -302,6 +302,7 @@ public partial class GodotEnemyRuntime : Node3D
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 RecoverWeb = (actor, tug) => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, tug),
                 PlayerBinding = runtime.RequirePlayerBinding,
+                GooTexture = name => FindLoadedLevelTexture(context, name),
                 EnumerateControlSwitches = () => ownership.Directory.SourceControls
                     .Select(control => new VenomControlSwitch(control, control.SourcePosition)).ToArray()
             };

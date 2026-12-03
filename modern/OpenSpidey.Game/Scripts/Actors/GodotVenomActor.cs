@@ -128,6 +128,7 @@ public partial class GodotVenomActor : GodotScriptActor, IVenomHost, IGodotSourc
         if (registry.PlayerPosition is { } player) PrimaryAimTarget = SecondaryAimTarget = player;
         brain.SnapToGround(position => World.GroundHeight(position, 0, 0x1000));
         brain.Advance();
+        TickElectrified();
         Variables.Position = Body.Position;
         Variables.CollisionRadius = State.MinorRadius;
         Variables.GroundOffset = State.SurfaceClearance;
@@ -137,7 +138,9 @@ public partial class GodotVenomActor : GodotScriptActor, IVenomHost, IGodotSourc
 
     public override void _Process(double delta)
     {
-        if (!begun || destroyed || registry.Player is null) return;
+        if (!begun || destroyed) return;
+        SyncElectrified();
+        if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
     }

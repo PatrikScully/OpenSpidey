@@ -44,8 +44,8 @@ public sealed class SkinGooParticle
 }
 
 /// <summary>
-/// CSkinGoo construction and Move, shared by the Super Ock electrified bit and the same particle
-/// Venom and Carnage still spawn from their own tables.
+/// CSkinGoo construction and Move. Super Ock and Venom both spawn through the name-string
+/// constructor; each actor supplies its own source table.
 /// </summary>
 public static class SkinGoo
 {
@@ -160,8 +160,9 @@ public static class SkinGoo
 }
 
 /// <summary>
-/// CNonRenderedBit Move (0x4CBE80): every tick, while the owner is alive, spawn one goo and let it move.
-/// The gate increments and clears because the threshold is only <c>&gt; 0</c>.
+/// CNonRenderedBit Move (0x4CBE80 and 0x4E9540): every tick, while the owner is alive, spawn one
+/// goo and let it move. The gate increments and clears because the threshold is only <c>&gt; 0</c>.
+/// <see cref="Spawning"/> clear is the bit's delete: quads already born keep moving until they die.
 /// </summary>
 public sealed class SkinGooEmitter
 {
@@ -181,15 +182,21 @@ public sealed class SkinGooEmitter
 
     public IReadOnlyList<SkinGooParticle> Particles => particles;
 
+    /// <summary>False after CVenomElectrified is deleted. Flip bytes stay on this emitter, matching the global table.</summary>
+    public bool Spawning { get; set; } = true;
+
     public void Tick(Func<int, int> random, Func<int, int, SkinGooVertex> vertex, FixedVector3 bodyPosition,
         bool ownerTinted, byte ownerTint, Func<SkinGooParticle, (FixedVector3 A, FixedVector3 B)> world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        gate++;
-        if (gate > 0)
+        if (Spawning)
         {
-            particles.Add(SkinGoo.Create(sources, flips, parameters, random, vertex, ownerTinted, ownerTint));
-            gate = 0;
+            gate++;
+            if (gate > 0)
+            {
+                particles.Add(SkinGoo.Create(sources, flips, parameters, random, vertex, ownerTinted, ownerTint));
+                gate = 0;
+            }
         }
         foreach (SkinGooParticle particle in particles)
         {

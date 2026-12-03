@@ -8,6 +8,7 @@ using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
+using OpenSpidey.Game.Effects;
 using OpenSpidey.Game.Player;
 
 namespace OpenSpidey.Game.Actors;
@@ -17,6 +18,8 @@ public partial class GodotVenomActor : IVenomCombatHost, IActorAttackMonitorHost
 {
     private FixedJointTransform[] hookPose = [];
     private VenomPlayerAi heldAi;
+    private SkinGooEmitter? electrified;
+    private GodotSkinGoo? goo;
     public IVenomCombatHost? Combat => this;
     private GodotPlayer RequirePlayer() =>
         registry.Player ?? throw new InvalidOperationException("CVenom combat states require MechList.");
@@ -59,8 +62,68 @@ public partial class GodotVenomActor : IVenomCombatHost, IActorAttackMonitorHost
         return new VenomLineHit(FixedVectorMath.OriginalDistance(start, hit.Position), length);
     }
 
-    // CVenomElectrified spawns CSkinGoo particles (0x4E9540, 0x43A690); only the existence flag is tracked here.
-    public void SetElectrified(bool present) { }
+    /// <summary>
+    /// CVenomElectrified::Move (0x4E9540) births one CSkinGoo per tick through the name-string
+    /// constructor 0x43A9F0 (sources 0x559E98, params 0x55A3A8). Present creates that spawner;
+    /// absent deletes it. Quads already born keep moving until they die.
+    /// </summary>
+    public void SetElectrified(bool present)
+    {
+        if (!present)
+        {
+            if (electrified is not null) electrified.Spawning = false;
+            return;
+        }
+        if (electrified is null)
+        {
+            electrified = new SkinGooEmitter(VenomSkinGoo.Sources, VenomSkinGoo.Parameters);
+            goo = GodotSkinGoo.Create("Electrified", configuration.GooTexture);
+            AddChild(goo);
+        }
+        electrified.Spawning = true;
+    }
+
+    /// <summary>Runs after AI so a spawner created this tick births its first quad on the current pose.</summary>
+    internal void TickElectrified()
+    {
+        if (electrified is null || goo is null) return;
+        if (!electrified.Spawning && electrified.Particles.Count == 0)
+        {
+            goo.Clear();
+            return;
+        }
+        EnsureHookPose();
+        bool tinted = (ItemFlags & 0x800) != 0;
+        byte tint = (byte)State.ItemColor;
+        electrified.Tick(Random, SourceVertex, Body.Position, tinted, tint, particle =>
+        {
+            FixedVector3 a = ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose,
+                new ActorHook(particle.LocalA.X, particle.LocalA.Y, particle.LocalA.Z, particle.Part));
+            FixedVector3 b = ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose,
+                new ActorHook(particle.LocalB.X, particle.LocalB.Y, particle.LocalB.Z, particle.Part));
+            return (a, b);
+        });
+    }
+
+    internal void SyncElectrified()
+    {
+        if (goo is not null && electrified is not null) goo.Sync(electrified.Particles);
+    }
+
+    private void EnsureHookPose()
+    {
+        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
+        for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourcePartPose(part);
+    }
+
+    private SkinGooVertex SourceVertex(int part, int index)
+    {
+        var vertices = Model.SourceScene.Models[part].Vertices;
+        if ((uint)index >= (uint)vertices.Count)
+            throw new InvalidDataException($"Venom part {part} has no vertex {index} for CSkinGoo.");
+        var position = vertices[index].Position;
+        return new((short)position.X, (short)position.Y, (short)position.Z);
+    }
 
     // CWeb (0x4F5DA0) and CVenomWrap (0x4E8D90) are visual; WebHeld/WrapHeld on VenomState still advance the AI.
     public void DeleteWeb() { }
@@ -68,8 +131,7 @@ public partial class GodotVenomActor : IVenomCombatHost, IActorAttackMonitorHost
     public FixedVector3 DynamicHookPosition(ActorHook hook)
     {
         if (hook.PartIndex >= Model.SourcePartCount) return Body.Position;
-        if (hookPose.Length != Model.SourcePartCount) hookPose = new FixedJointTransform[Model.SourcePartCount];
-        for (int part = 0; part < hookPose.Length; part++) hookPose[part] = Model.GetSourcePartPose(part);
+        EnsureHookPose();
         return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, hook);
     }
 

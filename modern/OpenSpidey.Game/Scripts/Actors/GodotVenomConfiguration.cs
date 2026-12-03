@@ -1,5 +1,6 @@
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
+using OpenSpidey.Assets.Textures;
 using OpenSpidey.Core.Actors.Venom;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
@@ -21,6 +22,8 @@ public sealed class GodotVenomConfiguration
     public Func<GodotVenomActor, bool, OpenSpidey.Core.Actors.Thugs.IThugTrapWeb?> RecoverWeb { get; init; } = (_, _) => null;
     /// <summary>Bound after the player is composed; grab states need PriorToVenomDistanceAttack and field_554.</summary>
     public Func<GodotEnemyPlayerBinding>? PlayerBinding { get; set; }
+    /// <summary>CSkinGoo texture name (venom_bit0n_32). Null keeps the quad's grey vertex colour.</summary>
+    public Func<string, DecodedTexture?> GooTexture { get; init; } = _ => null;
     public Func<IReadOnlyList<VenomControlSwitch>> EnumerateControlSwitches { get; init; } =
         () => throw new NotSupportedException("Venom switch resolution requires the source control list.");
 }

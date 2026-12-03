@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OpenSpidey.Core.Actors.SuperOck;
+using OpenSpidey.Core.Actors.Venom;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 
@@ -13,19 +14,60 @@ internal static class SkinGooTests
             SuperOckSkinGoo.Sources.All(source => source.InitialFlip == 0) &&
             SuperOckSkinGoo.Sources[0].TextureA == "carnage_bit04_32" && SuperOckSkinGoo.Sources[18].Part == 1,
             "Super Ock electrified goo uses the 19 name sources at 0x557408 and params 60, 140, 70, 100, 70.");
-        using Stream stream = typeof(SkinGooTests).Assembly.GetManifestResourceStream("OpenSpidey.Tests.Fixtures.superock-skingoo.json")!;
+        Replay(assert, SuperOckSkinGoo.Sources, parameters, "OpenSpidey.Tests.Fixtures.superock-skingoo.json", "Super Ock");
+
+        SkinGooParams venomParameters = VenomSkinGoo.Parameters;
+        assert(VenomSkinGoo.Sources.Length == SkinGoo.SourceCount && venomParameters == parameters &&
+            VenomSkinGoo.Sources.All(source => source.InitialFlip == 0) &&
+            VenomSkinGoo.Sources[0].Part == 16 && VenomSkinGoo.Sources[0].VertexA == 14 && VenomSkinGoo.Sources[0].VertexB == 15 &&
+            VenomSkinGoo.Sources[0].TextureA == "venom_bit04_32" && VenomSkinGoo.Sources[0].TextureB == "venom_bit04_32" &&
+            VenomSkinGoo.Sources[2].Part == 11 && VenomSkinGoo.Sources[7].VertexA == 17 && VenomSkinGoo.Sources[8].VertexA == 34 &&
+            VenomSkinGoo.Sources[18].Part == 4 && VenomSkinGoo.Sources[18].VertexA == 7 && VenomSkinGoo.Sources[18].VertexB == 4 &&
+            VenomSkinGoo.Sources[18].TextureA == "venom_bit01_32" && VenomSkinGoo.Sources[18].TextureB == "venom_bit03_32",
+            "Venom electrified goo uses the 19 name sources at 0x559E98 and the same params at 0x55A3A8.");
+        Replay(assert, VenomSkinGoo.Sources, venomParameters, "OpenSpidey.Tests.Fixtures.venom-skingoo.json", "Venom");
+
+        SkinGooEmitter emitter = new(SuperOckSkinGoo.Sources, parameters);
+        int[] script = [0, 0, 0, 0, 0, 70, 70, 70];
+        for (int tick = 0; tick < 3; tick++)
+        {
+            int used = 0;
+            emitter.Tick(_ => script[used++], Vertex, default, false, 0, _ => (default, default));
+        }
+        assert(emitter.Particles.Count == 3 && emitter.Particles[0].AccumulatorA == 180 && emitter.Particles[2].AccumulatorA == 60 &&
+            emitter.Particles.All(particle => particle.Alive && particle.CodeBgr == 0x1C0281 && particle.Tint == 0x808080),
+            "The electrified bit spawns one opaque grey CSkinGoo per tick and moves it on that same tick.");
+
+        SkinGooEmitter venom = new(VenomSkinGoo.Sources, venomParameters);
+        int venomRolls = 0;
+        venom.Tick(_ => script[venomRolls++], Vertex, default, false, 0, _ => (new(100, 0, 0), new(0, 0, 100)));
+        SkinGooParticle born = venom.Particles[0];
+        int step = born.StepA;
+        int before = born.AccumulatorA;
+        venom.Spawning = false;
+        venomRolls = 0;
+        venom.Tick(_ => script[venomRolls++], Vertex, default, false, 0, _ => (new(100, 0, 0), new(0, 0, 100)));
+        assert(venom.Particles.Count == 1 && venomRolls == 0 && born.Part == 16 && born.Texture == "venom_bit04_32" &&
+            born.Alive && born.AccumulatorA == before + step,
+            "Deleting CVenomElectrified stops new quads; the one already born keeps moving.");
+    }
+
+    private static void Replay(Action<bool, string> assert, IReadOnlyList<SkinGooSource> sources, SkinGooParams parameters,
+        string fixture, string label)
+    {
+        using Stream stream = typeof(SkinGooTests).Assembly.GetManifestResourceStream(fixture)!;
         using JsonDocument document = JsonDocument.Parse(stream);
         int caseIndex = 0;
         foreach (JsonElement test in document.RootElement.EnumerateArray())
         {
-            byte[] flips = SuperOckSkinGoo.Sources.Select(source => source.InitialFlip).ToArray();
+            byte[] flips = sources.Select(source => source.InitialFlip).ToArray();
             int spawnIndex = 0;
             foreach (JsonElement spawn in test.GetProperty("spawns").EnumerateArray())
             {
                 int[] rolls = spawn.GetProperty("rolls").EnumerateArray().Select(value => value.GetInt32()).ToArray();
                 JsonElement first = spawn.GetProperty("frames")[0];
                 int cursor = 0;
-                SkinGooParticle particle = SkinGoo.Create(SuperOckSkinGoo.Sources, flips, parameters, _ => rolls[cursor++], Vertex,
+                SkinGooParticle particle = SkinGoo.Create(sources.ToArray(), flips, parameters, _ => rolls[cursor++], Vertex,
                     (first[0].GetInt32() & 0x800) != 0, (byte)first[1].GetInt32());
                 JsonElement local = spawn.GetProperty("local");
                 JsonElement step = spawn.GetProperty("step");
@@ -62,21 +104,11 @@ internal static class SkinGooTests
                             $"code {particle.CodeBgr:X} tint {particle.Tint:X} pos {particle.Position} {particle.PositionB} {particle.PositionC} {particle.PositionD}");
                     frameIndex++;
                 }
-                assert(mismatch is null, $"Actual PC SkinGoo case {caseIndex} spawn {spawnIndex}: {mismatch ?? "source, launch and every flared quad."}");
+                assert(mismatch is null, $"Actual PC {label} SkinGoo case {caseIndex} spawn {spawnIndex}: {mismatch ?? "source, launch and every flared quad."}");
                 spawnIndex++;
             }
             caseIndex++;
         }
-        SkinGooEmitter emitter = new(SuperOckSkinGoo.Sources, parameters);
-        int[] script = [0, 0, 0, 0, 0, 70, 70, 70];
-        for (int tick = 0; tick < 3; tick++)
-        {
-            int used = 0;
-            emitter.Tick(_ => script[used++], Vertex, default, false, 0, _ => (default, default));
-        }
-        assert(emitter.Particles.Count == 3 && emitter.Particles[0].AccumulatorA == 180 && emitter.Particles[2].AccumulatorA == 60 &&
-            emitter.Particles.All(particle => particle.Alive && particle.CodeBgr == 0x1C0281 && particle.Tint == 0x808080),
-            "The electrified bit spawns one opaque grey CSkinGoo per tick and moves it on that same tick.");
     }
 
     private static SkinGooVertex Vertex(int part, int index) =>
