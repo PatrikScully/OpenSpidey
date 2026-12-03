@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Godot;
 using OpenSpidey.Assets.Animation;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Cinematics;
@@ -208,11 +209,59 @@ public partial class GodotVenomActor : GodotScriptActor, IVenomHost, IGodotSourc
     }
     public void CreateCompass(FixedVector3 position) => registry.RequireControlServices().CreateCompass(position);
     public void SendPulseToNode(int node) => registry.ReceivePulse(checked((ushort)node));
+    /// <summary>Latched EnvironmentalObjectList body at CVenom +0x340 and its captured mPos.vy at +0x348.</summary>
+    private GodotScriptActor? waterBody;
+    private int waterBaseY;
     public void AdjustWaterModel(int waterLevel)
     {
-        // At level 0 the original writes the captured base Y back unchanged.
-        if (waterLevel != 0)
-            throw new NotSupportedException("CVenom::AdjustWaterModel (0x4F0FB0) needs the l6a4 object-region water body (model 0x26D2DBB7).");
+        // 0x4F0FC8: a live handle rewrites Y from the latched origin and does not walk the list.
+        if (waterBody is { } latched && GodotObject.IsInstanceValid(latched))
+        {
+            SetWaterBodyY(latched, VenomWater.Height(waterBaseY, waterLevel));
+            return;
+        }
+        waterBody = null;
+        int modelIndex = WaterModelIndex();
+        var actors = new List<GodotScriptActor>();
+        var bodies = new List<VenomWaterBody>();
+        foreach (object identity in registry.SourceList(ActorUpdateGroup.Environment).SourceOrder)
+        {
+            if (ReadWaterBody(identity) is not { } candidate) continue;
+            actors.Add(candidate.Actor);
+            // InitItem(G_OBJ_FILE) gives every environmental body the same region, which is this object library.
+            bodies.Add(new(0, candidate.Model, candidate.PositionY));
+        }
+        VenomWaterDecision decision = VenomWater.Adjust(-1, waterBaseY, waterLevel, 0, modelIndex, bodies.ToArray());
+        if (!decision.Adjusted) return;
+        GodotScriptActor chosen = actors[decision.BodyIndex];
+        waterBody = chosen;
+        waterBaseY = decision.BaseY;
+        SetWaterBodyY(chosen, decision.PositionY);
+    }
+    /// <summary>Spool_GetModel returns 0 after its missing-checksum assert.</summary>
+    private int WaterModelIndex()
+    {
+        PsxAssetLibrary library = registry.ObjectLibrary();
+        for (int index = 0; index < library.Scene.Models.Count; index++)
+            if (library.Scene.Models[index].Checksum == VenomWater.ModelChecksum) return index;
+        return 0;
+    }
+    private readonly record struct WaterCandidate(GodotScriptActor Actor, int Model, int PositionY);
+    /// <summary>Unselected platforms keep CItem::mModel at 0 from InitItem.</summary>
+    private static WaterCandidate? ReadWaterBody(object identity) => identity switch
+    {
+        GodotPlatformActor platform => new(platform, platform.ModelIndex < 0 ? 0 : platform.ModelIndex, platform.Motion.Position.Y),
+        GodotManipulationActor manip => new(manip, manip.ModelIndex < 0 ? 0 : manip.ModelIndex, manip.Body.Position.Y),
+        _ => null
+    };
+    private static void SetWaterBodyY(GodotScriptActor actor, int y)
+    {
+        switch (actor)
+        {
+            case GodotPlatformActor platform: platform.SetSourcePositionY(y); break;
+            case GodotManipulationActor manip: manip.SetSourcePositionY(y); break;
+            default: throw new InvalidOperationException("Venom's water body left the environmental object list.");
+        }
     }
     private GodotBaddyDeathHost? death;
     private GodotBaddyDeathHost Death => death ??= new(registry, this)

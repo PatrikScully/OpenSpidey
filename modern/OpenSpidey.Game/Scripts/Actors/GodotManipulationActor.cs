@@ -101,6 +101,12 @@ public partial class GodotManipulationActor : GodotScriptActor, IGodotEnvironmen
     { bool result = ManipulationBehavior.TugImpulse(State, point, velocity, registry.RandomSource); Synchronize(); return result; }
     public FixedVector3 GetAttachPoint() => ManipulationBehavior.GetAttachPoint(State);
     public void SetHeldTransform(FixedVector3 position, ActorAngles angles) { Body.Position = position; Body.Angles = angles; Synchronize(); }
+    /// <summary>CItem::mPos.vy write used by CVenom::AdjustWaterModel. X and Z stay put.</summary>
+    public void SetSourcePositionY(int y)
+    {
+        Body.Position = new(Body.Position.X, y, Body.Position.Z);
+        Synchronize();
+    }
     public void Smash()
     { if (LevelOneBomb is { } bomb) bomb.Smash(); else ManipulationBehavior.Smash(State, this); Synchronize(); }
     public void Die()

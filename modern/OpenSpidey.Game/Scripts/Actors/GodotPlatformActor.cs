@@ -292,6 +292,14 @@ public partial class GodotPlatformActor : GodotScriptActor, IActorScriptHost, IP
         }
     }
 
+    /// <summary>CItem::mPos.vy write used by CVenom::AdjustWaterModel. X and Z stay put.</summary>
+    public void SetSourcePositionY(int y)
+    {
+        Motion.Position = new(Motion.Position.X, y, Motion.Position.Z);
+        Variables.Position = Motion.Position;
+        ApplyTransform();
+    }
+
     private void ApplyTransform()
     {
         FixedJointTransform rotation = FixedJointTransform.FromJoint(new(Motion.Angles.X, Motion.Angles.Y, Motion.Angles.Z, 0, 0, 0));

@@ -233,6 +233,7 @@
     <EmbeddedResource Include="Fixtures/venom.json" />
     <EmbeddedResource Include="Fixtures/venom-ai.json" />
     <EmbeddedResource Include="Fixtures/venom-combat.json" />
+    <EmbeddedResource Include="Fixtures/venom-water.json" />
     <EmbeddedResource Include="Fixtures/turret.json" />
     <EmbeddedResource Include="Fixtures/baddy-death.json" />
     <EmbeddedResource Include="Fixtures/cop-web-tug.json" />

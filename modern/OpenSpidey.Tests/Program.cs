@@ -279,6 +279,7 @@ VenomTests.Run(Assert);
 VenomAiTests.Run(Assert);
 VenomCombatTests.Run(Assert);
 VenomAttackTests.Run(Assert);
+VenomWaterTests.Run(Assert);
 RhinoPlayXAPleaseTests.Run(Assert);
 VertexWobbleTests.Run(Assert);
 ElectroLineTests.Run(Assert);
@@ -409,6 +410,7 @@ try
     OriginalPlayerDataTests.Run(Assert, assetDirectory);
     if (assetDirectory is not null)
     {
+        bool sawVenomWaterObject = false;
         foreach (string name in new[] { "data.pkr", "media.pkr" })
         {
             using var archive = new PkrArchive(Path.Combine(assetDirectory, name));
@@ -508,6 +510,11 @@ try
                 {
                     PsxScene scene = PsxSceneReader.Read(bytes);
                     Assert(scene.Models.All(model => model.Checksum is not null), $"{entry.Path}: every original model retains its script checksum.");
+                    if (entry.Path.EndsWith("L6A4_O.psx", StringComparison.OrdinalIgnoreCase))
+                    {
+                        VenomWaterTests.VerifyOriginalObjectRegion(scene.Models.Select(model => model.Checksum), Assert);
+                        sawVenomWaterObject = true;
+                    }
                     IReadOnlyList<SpriteAnimation> sprites = SpriteAnimationReader.Read(bytes);
                     if (sprites.Count != 0)
                     {
@@ -580,6 +587,7 @@ try
             Console.WriteLine($"{quaternionCameras} original quaternion camera commands resolved.");
             Console.WriteLine($"{soundBanks} SFX banks, {soundDefinitions} sound definitions decoded.");
         }
+        Assert(sawVenomWaterObject, "data.pkr includes L6A4_O.psx for the Venom water body.");
     }
     Console.WriteLine($"Passed {assertions} assertions in {IntPtr.Size * 8}-bit .NET.");
 }

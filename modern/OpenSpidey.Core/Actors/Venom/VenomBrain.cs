@@ -45,7 +45,7 @@ public interface IVenomHost : ICinematicActorScriptHost
     void CreateCompass(FixedVector3 position);
     /// <summary>Trig_SendPulseToNode.</summary>
     void SendPulseToNode(int node);
-    /// <summary>CVenom::AdjustWaterModel (0x4F0FB0) for the l6a4 water level at field_338.</summary>
+    /// <summary>CVenom::AdjustWaterModel (0x4F0FB0). Moves the latched l6a4 water body for field_338.</summary>
     void AdjustWaterModel(int waterLevel);
     /// <summary>CBaddy::Die(0) (0x404320).</summary>
     void Die();
