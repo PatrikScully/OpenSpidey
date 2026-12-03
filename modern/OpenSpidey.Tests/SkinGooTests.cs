@@ -1,4 +1,5 @@
 using System.Text.Json;
+using OpenSpidey.Core.Actors.Carnage;
 using OpenSpidey.Core.Actors.SuperOck;
 using OpenSpidey.Core.Actors.Venom;
 using OpenSpidey.Core.Effects;
@@ -27,6 +28,24 @@ internal static class SkinGooTests
             "Venom electrified goo uses the 19 name sources at 0x559E98 and the same params at 0x55A3A8.");
         Replay(assert, VenomSkinGoo.Sources, venomParameters, "OpenSpidey.Tests.Fixtures.venom-skingoo.json", "Venom");
 
+        SkinGooParams carnageParameters = CarnageSkinGoo.Parameters;
+        assert(CarnageSkinGoo.Sources.Length == SkinGoo.SourceCount && carnageParameters == venomParameters &&
+            CarnageSkinGoo.Sources.All(source => source.InitialFlip == 0) &&
+            CarnageSkinGoo.TextureName(CarnageSkinGoo.Bit04) == "carnage_bit04_32" &&
+            CarnageSkinGoo.TextureName(CarnageSkinGoo.Bit03) == "carnage_bit03_32" &&
+            CarnageSkinGoo.TextureName(CarnageSkinGoo.Bit01) == "carnage_bit01_32" &&
+            CarnageSkinGoo.Sources[0].Part == 10 && CarnageSkinGoo.Sources[0].VertexA == 14 && CarnageSkinGoo.Sources[0].VertexB == 15 &&
+            CarnageSkinGoo.Sources[0].TextureA == "carnage_bit04_32" && CarnageSkinGoo.Sources[0].TextureB == "carnage_bit04_32" &&
+            CarnageSkinGoo.Sources[2].Part == 13 && CarnageSkinGoo.Sources[2].VertexA == 0 && CarnageSkinGoo.Sources[2].VertexB == 10 &&
+            CarnageSkinGoo.Sources[2].TextureA == "carnage_bit03_32" && CarnageSkinGoo.Sources[2].TextureB == "carnage_bit01_32" &&
+            CarnageSkinGoo.Sources[6].Part == 12 && CarnageSkinGoo.Sources[6].VertexA == 28 && CarnageSkinGoo.Sources[6].VertexB == 19 &&
+            CarnageSkinGoo.Sources[7].Part == 8 && CarnageSkinGoo.Sources[7].VertexA == 17 &&
+            CarnageSkinGoo.Sources[12].Part == 17 && CarnageSkinGoo.Sources[18].Part == 1 &&
+            CarnageSkinGoo.Sources[18].VertexA == 7 && CarnageSkinGoo.Sources[18].VertexB == 4,
+            "Carnage electrified goo uses the 19 checksum sources at 0x548CC8 and params 60, 140, 70, 100, 70.");
+        Replay(assert, CarnageSkinGoo.Sources, carnageParameters, "OpenSpidey.Tests.Fixtures.carnage-skingoo.json", "Carnage",
+            spawn => CarnageSkinGoo.TextureName(spawn.GetProperty("checksum").GetUInt32()));
+
         SkinGooEmitter emitter = new(SuperOckSkinGoo.Sources, parameters);
         int[] script = [0, 0, 0, 0, 0, 70, 70, 70];
         for (int tick = 0; tick < 3; tick++)
@@ -50,10 +69,23 @@ internal static class SkinGooTests
         assert(venom.Particles.Count == 1 && venomRolls == 0 && born.Part == 16 && born.Texture == "venom_bit04_32" &&
             born.Alive && born.AccumulatorA == before + step,
             "Deleting CVenomElectrified stops new quads; the one already born keeps moving.");
+
+        SkinGooEmitter carnage = new(CarnageSkinGoo.Sources, carnageParameters);
+        int carnageRolls = 0;
+        carnage.Tick(_ => script[carnageRolls++], Vertex, default, false, 0, _ => (new(100, 0, 0), new(0, 0, 100)));
+        SkinGooParticle carnageBorn = carnage.Particles[0];
+        int carnageStep = carnageBorn.StepA;
+        int carnageBefore = carnageBorn.AccumulatorA;
+        carnage.Spawning = false;
+        carnageRolls = 0;
+        carnage.Tick(_ => script[carnageRolls++], Vertex, default, false, 0, _ => (new(100, 0, 0), new(0, 0, 100)));
+        assert(carnage.Particles.Count == 1 && carnageRolls == 0 && carnageBorn.Part == 10 && carnageBorn.Texture == "carnage_bit04_32" &&
+            carnageBorn.Alive && carnageBorn.AccumulatorA == carnageBefore + carnageStep,
+            "Deleting CCarnageElectrified stops new quads; the one already born keeps moving.");
     }
 
     private static void Replay(Action<bool, string> assert, IReadOnlyList<SkinGooSource> sources, SkinGooParams parameters,
-        string fixture, string label)
+        string fixture, string label, Func<JsonElement, string>? texture = null)
     {
         using Stream stream = typeof(SkinGooTests).Assembly.GetManifestResourceStream(fixture)!;
         using JsonDocument document = JsonDocument.Parse(stream);
@@ -79,7 +111,8 @@ internal static class SkinGooTests
                 if (particle.LocalA.X != local[0].GetInt32() || particle.LocalA.Y != local[1].GetInt32() || particle.LocalA.Z != local[2].GetInt32() ||
                     particle.LocalB.X != local[3].GetInt32() || particle.LocalB.Y != local[4].GetInt32() || particle.LocalB.Z != local[5].GetInt32())
                     Fail($"local {particle.LocalA}/{particle.LocalB}");
-                if (particle.Texture != spawn.GetProperty("texture").GetString()) Fail($"texture {particle.Texture}");
+                string expectedTexture = texture?.Invoke(spawn) ?? spawn.GetProperty("texture").GetString()!;
+                if (particle.Texture != expectedTexture) Fail($"texture {particle.Texture}");
                 if (particle.StepA != step[0].GetInt32() || particle.StepB != step[1].GetInt32() || particle.Amplitude != spawn.GetProperty("amp").GetInt32())
                     Fail($"step {particle.StepA},{particle.StepB} amp {particle.Amplitude}");
                 if (particle.Velocity.X != velocity[0].GetInt32() || particle.Velocity.Y != velocity[1].GetInt32() || particle.Velocity.Z != velocity[2].GetInt32())

@@ -43,6 +43,8 @@ public sealed class GodotCarnageConfiguration
     /// <summary>Redbook_XAPlayPos (0x479D30: XAPlay 0x479EE0 plus the retained bank/slot/vblank) at the given position and priority.</summary>
     public Func<int, int, FixedVector3, int, bool> TryPlayPositionSpeech { get; set; } =
         (_, _, _, _) => throw new InvalidOperationException("CCarnage::PlayXA needs the session speech host.");
+    /// <summary>CSkinGoo texture name (carnage_bit0n_32) from the loaded level bank. Null keeps the quad's grey vertex colour.</summary>
+    public Func<string, DecodedTexture?> GooTexture { get; init; } = _ => null;
     /// <summary>gCarnageXaRelated (0x550D81) is set while no XA plays; gCarnageXaRelatedTwo (0x68276C) is the post-XA countdown.</summary>
     public Func<bool> XaIdle { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");
     public Func<int> XaCooldown { get; set; } = () => throw new InvalidOperationException("CCarnage XA gating needs the session speech host.");

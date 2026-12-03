@@ -458,6 +458,7 @@ public partial class GodotEnemyRuntime : Node3D
                 ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(context.Registry.ObjectLibrary(),
                     context.Registry.ObjectTextures(), checksum),
                 CreateHealthBar = state => CreateBossHealthBar(context, carnageHealthBars, state, CarnageState.Type, "carnage/carnage_wounded"),
+                GooTexture = name => FindLoadedLevelTexture(context, name),
                 PlayerBinding = runtime.RequirePlayerBinding, Camera = () => runtime.RequirePlayerBinding().Camera,
                 RecoverWeb = (actor, tug) => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, tug)
             };

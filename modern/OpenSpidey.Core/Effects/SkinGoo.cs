@@ -44,8 +44,9 @@ public sealed class SkinGooParticle
 }
 
 /// <summary>
-/// CSkinGoo construction and Move. Super Ock and Venom both spawn through the name-string
-/// constructor; each actor supplies its own source table.
+/// CSkinGoo construction and Move. Super Ock and Venom spawn through the name-string constructor.
+/// Carnage uses the checksum constructor; its rows are resolved to the same part, vertex, flip and
+/// texture-name fields before they reach <see cref="Create"/>.
 /// </summary>
 public static class SkinGoo
 {
@@ -160,7 +161,7 @@ public static class SkinGoo
 }
 
 /// <summary>
-/// CNonRenderedBit Move (0x4CBE80 and 0x4E9540): every tick, while the owner is alive, spawn one
+/// CNonRenderedBit Move (0x4CBE80, 0x4E9540 and 0x41B910): every tick, while the owner is alive, spawn one
 /// goo and let it move. The gate increments and clears because the threshold is only <c>&gt; 0</c>.
 /// <see cref="Spawning"/> clear is the bit's delete: quads already born keep moving until they die.
 /// </summary>

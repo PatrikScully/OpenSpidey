@@ -233,6 +233,7 @@
     <EmbeddedResource Include="Fixtures/superock-shadow.json" />
     <EmbeddedResource Include="Fixtures/superock-skingoo.json" />
     <EmbeddedResource Include="Fixtures/venom-skingoo.json" />
+    <EmbeddedResource Include="Fixtures/carnage-skingoo.json" />
     <EmbeddedResource Include="Fixtures/player-crawl-knockoff.json" />
     <EmbeddedResource Include="Fixtures/venom.json" />
     <EmbeddedResource Include="Fixtures/venom-ai.json" />

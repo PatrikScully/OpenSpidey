@@ -11,6 +11,7 @@ using OpenSpidey.Core.Cameras;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
+using OpenSpidey.Game.Effects;
 using OpenSpidey.Game.Import;
 using OpenSpidey.Game.Player;
 using OpenSpidey.Game.World;
@@ -24,6 +25,8 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     private GodotCarnageConfiguration configuration = null!;
     private CarnageBrain brain = null!;
     private MeshInstance3D? sonicBubble;
+    private SkinGooEmitter? electrified;
+    private GodotSkinGoo? goo;
     private FixedJointTransform[] hookPose = [];
     private bool begun, destroyed, publishedBoss;
     public CarnageState State { get; private set; } = null!;
@@ -104,6 +107,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         if ((ItemFlags & 2) != 0) FrameTiming.RecordAnimationElapsed(Model.AdvanceSourceTicks(FrameTiming.ElapsedTicks));
         State.InputFlags = ScriptState.PendingSignals;
         brain.Advance();
+        TickElectrified();
         ScriptState.PendingSignals = State.InputFlags;
         SyncScriptStorage();
         Model.SetSourceHiddenParts(State.HiddenParts);
@@ -112,7 +116,9 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
 
     public override void _Process(double delta)
     {
-        if (!begun || destroyed || registry.Player is null) return;
+        if (!begun || destroyed) return;
+        if (goo is not null && electrified is not null) goo.Sync(electrified.Particles);
+        if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
     }
@@ -276,9 +282,57 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     public void ThrowBlade(FixedVector3 start, FixedVector3 target) =>
         GodotSymbioteBlade.Spawn(start, target, registry, configuration.ObjectMesh, configuration.Clock,
             () => configuration.PlayerBinding().Combat.Session.IgnoreSphereRadius);
-    // CCarnageElectrified skin goo (0x41B910), the MGS shadow quad (0x420010) and the bubble's CVertexWobble are not
-    // rendered yet; the brain keeps their timers and guards.
-    public void SetElectrified(bool present) { }
+    /// <summary>
+    /// CCarnageElectrified::Move (0x41B910) births one CSkinGoo per tick through the checksum
+    /// constructor (sources 0x548CC8, params 0x548DB0). Present creates that spawner; absent
+    /// deletes it. Quads already born keep moving until they die.
+    /// </summary>
+    public void SetElectrified(bool present)
+    {
+        if (!present)
+        {
+            if (electrified is not null) electrified.Spawning = false;
+            return;
+        }
+        if (electrified is null)
+        {
+            electrified = new SkinGooEmitter(CarnageSkinGoo.Sources, CarnageSkinGoo.Parameters);
+            goo = GodotSkinGoo.Create("Electrified", configuration.GooTexture);
+            AddChild(goo);
+        }
+        electrified.Spawning = true;
+    }
+
+    /// <summary>Runs after AI so a spawner created this tick births its first quad on the current pose.</summary>
+    private void TickElectrified()
+    {
+        if (electrified is null || goo is null) return;
+        if (!electrified.Spawning && electrified.Particles.Count == 0)
+        {
+            goo.Clear();
+            return;
+        }
+        // CItem mFlags bit 0x800 and the low byte of mRGB at 0x24. A wider colour still tints from that low byte.
+        bool tinted = (ItemFlags & 0x800) != 0;
+        byte tint = (byte)State.TintColor
+        electrified.Tick(Random, SourceVertex, Body.Position, tinted, tint, particle =>
+        {
+            FixedVector3 a = GetDynamicHookPosition(new ActorHook(particle.LocalA.X, particle.LocalA.Y, particle.LocalA.Z, particle.Part));
+            FixedVector3 b = GetDynamicHookPosition(new ActorHook(particle.LocalB.X, particle.LocalB.Y, particle.LocalB.Z, particle.Part));
+            return (a, b);
+        });
+    }
+
+    private SkinGooVertex SourceVertex(int part, int index)
+    {
+        var vertices = Model.SourceScene.Models[part].Vertices;
+        if ((uint)index >= (uint)vertices.Count)
+            throw new InvalidDataException($"Carnage part {part} has no vertex {index} for CSkinGoo.");
+        var position = vertices[index].Position;
+        return new((short)position.X, (short)position.Y, (short)position.Z);
+    }
+
+    // The MGS shadow quad (0x420010) and the bubble's CVertexWobble are not rendered yet.
     public void UpdateShadow(int? groundY) { }
 
     // CAIProc_MonitorAttack hooks against the player.
