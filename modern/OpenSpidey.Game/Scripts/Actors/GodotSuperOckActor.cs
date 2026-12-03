@@ -25,6 +25,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     private GodotSuperOckConfiguration configuration = null!;
     private SuperOckBrain brain = null!;
     private FixedJointTransform[] hookPose = [];
+    private GodotOckArmRibbons? armRibbons;
     private bool begun, destroyed, deathPulseSent, grabLatch;
     public SuperOckState State { get; private set; } = null!;
     public ActorBodyMotion Body { get; private set; } = null!;
@@ -72,6 +73,8 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
             actor.Model = configuration.ModelFactory();
             actor.Model.AdvanceAutomatically = false;
             actor.AddChild(actor.Model);
+            actor.armRibbons = GodotOckArmRibbons.Create("SuperOckArmRibbons", configuration.ArmTexture(OckArmRibbons.SuperOckTextureName));
+            actor.AddChild(actor.armRibbons);
             actor.Lighting = new(actor.Model, configuration.Light(), configuration.LightingState);
             actor.World = new(actor, registry.Triggers);
             // CSuperDocOck keeps SquirtAngles' return (0x344) as its own command script; it never runs CBaddy::ParseScript.
@@ -107,7 +110,9 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     }
     public override void _Process(double delta)
     {
-        if (!begun || destroyed || registry.Player is null) return;
+        if (!begun || destroyed) return;
+        if (State.ArmsBuilt) armRibbons?.Sync(State.ArmPoints);
+        if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
     }
@@ -166,8 +171,8 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, OckArms.Hook(part));
     }
 
-    // The 0x4D0BA0 subtractive CQuadBit shadow, the 0x53C4C8 electrified CSkinGoo emitter, the tentacle ribbons
-    // (CSimpleTexturedRibbon) and the claw bodies are not rendered yet; the AI still computes State.ArmPoints/Claws.
+    // The 0x4D0BA0 subtractive CQuadBit shadow, the 0x53C4C8 electrified CSkinGoo emitter and the claw bodies
+    // are not rendered yet. Tentacle ribbons are GodotOckArmRibbons. The AI still computes State.ArmPoints/Claws.
     public void UpdateShadow() { }
     public void CreateElectrifiedEffect() { }
 
@@ -280,6 +285,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         if (destroyed) return;
         destroyed = true;
         registry.ActorRemoved -= OnSourceRemoved;
+        armRibbons?.Release();
         State.CommandBlocks.Clear();
         Messages.Cleanup(all: true);
     }

@@ -1,5 +1,6 @@
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
+using OpenSpidey.Assets.Textures;
 using OpenSpidey.Core.Actors.SuperOck;
 using OpenSpidey.Core.Gameplay;
 using OpenSpidey.Core.Rendering;
@@ -14,6 +15,8 @@ public sealed class GodotSuperOckConfiguration
     public required SourceVertexLightingState LightingState { get; init; }
     public required Func<uint> Clock { get; init; }
     public required Func<GodotSuperOckActor, bool> IsSourceCulled { get; init; }
+    /// <summary>Spool texture named doc_arms2 from the loaded mission bank. Null keeps the grey vertex colour.</summary>
+    public Func<string, DecodedTexture?> ArmTexture { get; init; } = _ => null;
     /// <summary>The panel countdown the CSuperDocOck constructor arms through the gBomb* globals.</summary>
     public MissionCountdown? Countdown { get; init; }
     /// <summary>Bound after the player is composed; grab states need PriorToVenomDistanceAttack and field_554.</summary>

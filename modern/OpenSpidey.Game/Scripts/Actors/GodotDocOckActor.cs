@@ -22,6 +22,7 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
     private GodotDocOckConfiguration configuration = null!;
     private DocOckBrain brain = null!;
     private FixedJointTransform[] hookPose = [];
+    private GodotOckArmRibbons? armRibbons;
     private bool begun;
     private bool deathPulseSent;
     private bool destroyed;
@@ -77,6 +78,8 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
             actor.Model = configuration.ModelFactory();
             actor.Model.AdvanceAutomatically = false;
             actor.AddChild(actor.Model);
+            actor.armRibbons = GodotOckArmRibbons.Create("DocOckArmRibbons", configuration.ArmTexture(OckArmRibbons.DocOckTextureName));
+            actor.AddChild(actor.armRibbons);
             actor.Lighting = new(actor.Model, configuration.Light(), configuration.LightingState);
             actor.World = new(actor, registry.Triggers);
             // CDocOc keeps SquirtAngles' return (field_4A8) as its own command script; it never runs CBaddy::ParseScript.
@@ -123,7 +126,9 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
 
     public override void _Process(double delta)
     {
-        if (!begun || destroyed || registry.Player is null) return;
+        if (!begun || destroyed) return;
+        if (State.ArmsBuilt) armRibbons?.Sync(State.ArmPoints);
+        if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
     }
@@ -240,8 +245,8 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
         return accepted;
     }
 
-    // The tentacle ribbons (CSimpleTexturedRibbon 0x40A460) and claw bodies (model 0xCAB96557) are computed in
-    // State.ArmPoints/Claws every update but are not rendered: the ribbon display (0x40AA00) is not ported yet.
+    // Claw bodies (model 0xCAB96557 at +0x570) are posed from ribbon point 18 but their meshes are not drawn.
+    // The four tentacle ribbons are GodotOckArmRibbons.
 
     private void SyncScriptStorage()
     {
@@ -283,6 +288,7 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
         registry.ActorRemoved -= OnSourceRemoved;
         configuration.BossGlobal?.Set(null, null);
         configuration.DestroyHealthBar();
+        armRibbons?.Release();
         State.CommandBlocks.Clear();
         Messages.Cleanup(all: true);
     }

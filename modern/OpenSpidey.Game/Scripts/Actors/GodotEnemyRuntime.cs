@@ -418,7 +418,8 @@ public partial class GodotEnemyRuntime : Node3D
                 ControlSwitches = () => ownership.Directory.SourceControls.ToArray(),
                 Camera = () => runtime.IsPlayerBound ? runtime.RequirePlayerBinding().Camera : null,
                 PlayerBinding = runtime.RequirePlayerBinding,
-                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags)
+                IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
+                ArmTexture = name => FindLoadedLevelTexture(context, name)
             };
             var spCloneResources = new GodotSpCloneResources(context.Repository, context.OriginalExecutable);
             runtime.SpClone = new()
@@ -464,7 +465,8 @@ public partial class GodotEnemyRuntime : Node3D
                 ModelFactory = superOckResources.CreateModel, Light = superOckResources.ReadLight,
                 LightingState = context.LightingState, Clock = context.Clock, Countdown = context.Countdown,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
-                PlayerBinding = runtime.RequirePlayerBinding
+                PlayerBinding = runtime.RequirePlayerBinding,
+                ArmTexture = name => FindLoadedLevelTexture(context, name)
             };
             runtime.Modules = new(registry, runtime.Thugs, runtime.BlackCat, runtime.Hostages, runtime.IdleNpcs, runtime.Torch,
                 runtime.LizMan, runtime.Simby, runtime.Rhino, runtime.Venom, runtime.Cop, runtime.Chopper, runtime.Turret,
@@ -546,6 +548,29 @@ public partial class GodotEnemyRuntime : Node3D
     }
 
     private SoundListener Listener() => new(RequirePlayerBinding().Camera.SourcePosition >> 12);
+    /// <summary>The global texture-name table (0x4C94B0) for doc_arms1 / doc_arms2, from the loaded mission G bank.</summary>
+    private static DecodedTexture? FindLoadedLevelTexture(GodotEnemyPreparationContext context, string name)
+    {
+        foreach (PsxAssetLibrary bank in context.Repository.Loaded.Values)
+        {
+            string path = bank.AssetPath.Replace('\\', '/');
+            int slash = path.LastIndexOf('/');
+            string file = slash < 0 ? path : path[(slash + 1)..];
+            if (!file.EndsWith("_G.psx", StringComparison.OrdinalIgnoreCase)) continue;
+            byte[] manifest;
+            try { manifest = context.Archive.Read($"data/{file[..^4].ToLowerInvariant()}.tex"); }
+            catch (FileNotFoundException) { continue; }
+            catch (InvalidDataException) { continue; }
+            uint checksum;
+            try { checksum = NamedTextureTable.FindFirst(manifest, name); }
+            catch (KeyNotFoundException) { continue; }
+            catch (InvalidDataException) { continue; }
+            DecodedTexture? texture = bank.Textures.FirstOrDefault(item => item.Checksum == checksum);
+            if (texture is not null) return texture;
+        }
+        return null;
+    }
+
     private static void CreateDocOckHealthBar(GodotEnemyPreparationContext context, BossHealthBars<DocOckState, object> bars, DocOckState state)
     {
         foreach (PsxAssetLibrary bank in context.Repository.Loaded.Values)

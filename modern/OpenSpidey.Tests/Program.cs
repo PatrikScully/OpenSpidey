@@ -274,6 +274,7 @@ RhinoAiTests.Run(Assert);
 MysterioAiTests.Run(Assert);
 CarnageAiTests.Run(Assert);
 OckAiTests.Run(Assert);
+OckArmRibbonTests.Run(Assert);
 PlayerAiOverrideTests.Run(Assert);
 PlayerCrawlKnockoffTests.Run(Assert);
 VenomTests.Run(Assert);

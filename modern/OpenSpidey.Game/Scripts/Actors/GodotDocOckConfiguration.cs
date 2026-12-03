@@ -1,5 +1,6 @@
 using OpenSpidey.Assets.Executables;
 using OpenSpidey.Assets.Models;
+using OpenSpidey.Assets.Textures;
 using OpenSpidey.Core.Actors.DocOck;
 using OpenSpidey.Core.Rendering;
 using OpenSpidey.Game.Import;
@@ -15,6 +16,8 @@ public sealed class GodotDocOckConfiguration
     public required Func<bool> WhatIf { get; init; }
     public required Action<DocOckState> CreateHealthBar { get; init; }
     public required Func<GodotDocOckActor, bool> IsSourceCulled { get; init; }
+    /// <summary>Spool texture named doc_arms1 from the loaded mission bank. Null keeps the grey vertex colour.</summary>
+    public Func<string, DecodedTexture?> ArmTexture { get; init; } = _ => null;
     /// <summary>Panel_DestroyHealthBar, called by the CDocOc destructor (0x4346F0).</summary>
     public Action DestroyHealthBar { get; init; } = () => { };
     /// <summary>gBossRelated (0x56E998), shared with the other bosses.</summary>
