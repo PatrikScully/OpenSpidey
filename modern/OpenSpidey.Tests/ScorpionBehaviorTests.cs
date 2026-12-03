@@ -273,6 +273,20 @@ internal static class ScorpionBehaviorTests
         public object? TryCreateTailLaser() => throw new InvalidOperationException("No tail laser.");
         public PlayerKickHandle MakeTailLaserHandle(object? laser) => throw new InvalidOperationException("No tail laser.");
         public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) => throw new InvalidOperationException("No tail laser.");
+        public Memory<FixedVector3> TailTrail => throw new InvalidOperationException("No tail trail.");
+        public void TryAttachYawLookAt(int yaw, uint completionMask, int rate, int tolerance) => throw new InvalidOperationException("No yaw look.");
+        public void TryAttachMonitorAttack(int startFrame, uint hookMask, int frameCount, uint completionMask) => throw new InvalidOperationException("No attack monitor.");
+        public void OrBodySignalFlags(object body, uint bits) => throw new InvalidOperationException("No body signals.");
+        public ushort BodyItemFlags(object body) => throw new InvalidOperationException("No item flags.");
+        public short BodyHealth(object body) => throw new InvalidOperationException("No body health.");
+        public void HitBody(object body, ActorHit hit) => throw new InvalidOperationException("No body hit.");
+        public void KnockPlayer(FixedVector3 position) => throw new InvalidOperationException("No player knock.");
+        public object? PlayerHeldItemIdentity => throw new InvalidOperationException("No held item.");
+        public void DestroyEnvironment(object body) => throw new InvalidOperationException("No environment destruction.");
+        public uint CallJonahRelocate(object jonah) => throw new InvalidOperationException("No jonah relocate.");
+        public bool CollideTail(object body, FixedVector3 from, FixedVector3 to, int scale, out ScorpionTailContact contact)
+        { contact = default; throw new InvalidOperationException("No tail collision."); }
+        public object? LineStrikeItem(object body, FixedVector3 from, FixedVector3 to) => throw new InvalidOperationException("No line strike.");
 
         private void Event(int kind, params long[] arguments) => Events.Add(new long[] { kind }.Concat(arguments).Concat(Snapshot()).ToArray());
         public long[] Snapshot()

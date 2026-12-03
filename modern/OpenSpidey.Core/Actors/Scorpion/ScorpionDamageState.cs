@@ -16,6 +16,8 @@ public sealed class ScorpionDamageState
     public int HitFlashUpdates { get; set; } // 0x3EC, also selects the health-bar portrait.
     public int TargetKind { get; set; } // 0xBF8: 2 is the player.
     public int PlayerTargetUpdates { get; set; } // 0xC10.
+    public int CachedPlayerDistance { get; set; } // 0x204.
+    public int DistanceSampleClock { get; set; } // 0x208. Zero forces a fresh sample.
     public object? CurrentTargetHandle { get; set; } // Weak source handle 0xBF0.
     public object? CachedJonah { get; set; } // Raw source identity 0xBEC, not the weak current-target handle.
     public int LastFireQuip { get; set; } // 0xBE0.

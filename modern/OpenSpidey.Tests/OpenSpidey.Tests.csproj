@@ -5,6 +5,7 @@
     <EmbeddedResource Include="Fixtures/scorpion-behavior.json" />
     <EmbeddedResource Include="Fixtures/scorpion-get-trapped.json" />
     <EmbeddedResource Include="Fixtures/scorpion-fire-tail-laser.json" />
+    <EmbeddedResource Include="Fixtures/scorpion-attack-environmental-object.json" />
     <EmbeddedResource Include="Fixtures/command-point.json" />
     <EmbeddedResource Include="Fixtures/mission-transition.json" />
     <EmbeddedResource Include="Fixtures/campaign-completion.json" />

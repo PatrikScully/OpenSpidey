@@ -56,7 +56,23 @@ public interface IScorpionBehaviorHost : IScorpionIdleHost
     object? TryCreateTailLaser(); // 100-byte beam allocation and constructor; null when the allocation is rejected.
     PlayerKickHandle MakeTailLaserHandle(object? laser); // Mem_MakeHandle458360. A null beam stores a zero handle.
     void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck); // Beam updater. Visual work may be a no-op.
+    Memory<FixedVector3> TailTrail { get; } // The six global tail samples shared with the brain host.
+    void TryAttachYawLookAt(int yaw, uint completionMask, int rate, int tolerance); // Yaw-only LookAt. Allocation rejection attaches nothing.
+    void TryAttachMonitorAttack(int startFrame, uint hookMask, int frameCount, uint completionMask); // Melee monitor. Allocation rejection attaches nothing.
+    void OrBodySignalFlags(object body, uint bits);
+    ushort BodyItemFlags(object body);
+    short BodyHealth(object body);
+    void HitBody(object body, ActorHit hit);
+    void KnockPlayer(FixedVector3 position); // Player reaction whose first argument is the adjusted position.
+    object? PlayerHeldItemIdentity { get; }
+    void DestroyEnvironment(object body);
+    uint CallJonahRelocate(object jonah); // Relocatable module "jonah", slot 2.
+    bool CollideTail(object body, FixedVector3 from, FixedVector3 to, int scale, out ScorpionTailContact contact);
+    object? LineStrikeItem(object body, FixedVector3 from, FixedVector3 to);
 }
+
+/// <summary>Web-collide contact: three signed offsets and the part byte at offset 6.</summary>
+public readonly record struct ScorpionTailContact(short X, short Y, short Z, byte Part);
 
 /// <summary>SLineInfo pItem0x68 and pFace0x80 after the zone query.</summary>
 public readonly record struct ScorpionLineHit(object? Item, bool Face);
@@ -83,7 +99,7 @@ public sealed class ScorpionTailLaser
 public readonly record struct ScorpionBreakWall(ushort Tag, uint Checksum);
 
 /// <summary>Whole shipped Scorpion behavior leaves dispatched by488590.</summary>
-public static class ScorpionBehavior
+public static partial class ScorpionBehavior
 {
     /// <summary>PC486C00: web tug reaction and the deferred source tug-web burst.</summary>
     public static void GetTugged(ScorpionTargetState state, IScorpionBehaviorHost host)

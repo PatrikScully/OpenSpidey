@@ -185,6 +185,20 @@ internal static class ScorpionGetTrappedTests
         public object? TryCreateTailLaser() => throw Unused();
         public PlayerKickHandle MakeTailLaserHandle(object? laser) => throw Unused();
         public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) => throw Unused();
+        public Memory<FixedVector3> TailTrail => throw Unused();
+        public void TryAttachYawLookAt(int yaw, uint completionMask, int rate, int tolerance) => throw Unused();
+        public void TryAttachMonitorAttack(int startFrame, uint hookMask, int frameCount, uint completionMask) => throw Unused();
+        public void OrBodySignalFlags(object body, uint bits) => throw Unused();
+        public ushort BodyItemFlags(object body) => throw Unused();
+        public short BodyHealth(object body) => throw Unused();
+        public void HitBody(object body, ActorHit hit) => throw Unused();
+        public void KnockPlayer(FixedVector3 position) => throw Unused();
+        public object? PlayerHeldItemIdentity => throw Unused();
+        public void DestroyEnvironment(object body) => throw Unused();
+        public uint CallJonahRelocate(object jonah) => throw Unused();
+        public bool CollideTail(object body, FixedVector3 from, FixedVector3 to, int scale, out ScorpionTailContact contact)
+        { contact = default; throw Unused(); }
+        public object? LineStrikeItem(object body, FixedVector3 from, FixedVector3 to) => throw Unused();
 
         private void Event(int kind, params long[] arguments) => Events.Add([.. new long[] { kind }.Concat(arguments).Concat(Snapshot())]);
         public long[] Snapshot()

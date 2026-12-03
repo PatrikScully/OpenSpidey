@@ -82,8 +82,7 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
         actor.Procedures.Attach(ActorLookAtProcedure.ForBody(actor.Motion, RecoverPlayerBody, completionMask, rate, tolerance));
     public void ReportUnknownRecoverySubstate(int substate) =>
         throw new InvalidOperationException($"Original CScorpion print_if_false: unknown recovery substate {substate}.");
-    public void DetermineTarget() =>
-        throw new InvalidOperationException("ScorpionEncounterBehavior owns CScorpion_DetermineTarget488140.");
+    public void DetermineTarget() => ScorpionTargetSelection.DetermineTarget(targets, this, Encounter.Registry.RandomSource);
 
     public PlayerCombatState Player => Encounter.Player.Combat.State;
     public bool PlayerIsCrawling => Encounter.Player.Combat.State.IsCrawling;
@@ -204,8 +203,12 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
         }
         return found ? null : throw new InvalidOperationException("The source EnvironmentList walk lost its current body.");
     }
-    public ushort BodyType(object identity) => identity is GodotScriptActor body ? checked((ushort)body.SourceActorType)
-        : throw new NotSupportedException($"Source body type has no adapter for {identity.GetType().Name}.");
+    public ushort BodyType(object identity) => identity switch
+    {
+        GodotPlayer => 50,
+        GodotScriptActor body => checked((ushort)body.SourceActorType),
+        _ => throw new NotSupportedException($"Source body type has no adapter for {identity.GetType().Name}.")
+    };
     public FixedVector3 BodyPosition(object identity) => identity switch
     {
         GodotPlayer => PlayerPosition,
@@ -214,9 +217,10 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
     };
     public bool LineOfSight(FixedVector3 from, FixedVector3 to, int flags, int argument)
     {
-        if (argument != 0) throw new NotSupportedException("CScorpion line-of-sight with a hit out-pointer is not established.");
+        // The third argument is the optional hit position. The fourth is zero when the query also tests environmental objects.
+        if (flags != 0) throw new NotSupportedException("CScorpion line-of-sight with a hit out-pointer is not established.");
         FixedVector3 hit = default;
-        return World.LineOfSight(from, to, flags, ref hit);
+        return World.LineOfSight(from, to, argument == 0 ? 0 : 1, ref hit);
     }
     public void TryAttachTargetLookAt(object? target, uint completionMask, int rate, int tolerance)
     {

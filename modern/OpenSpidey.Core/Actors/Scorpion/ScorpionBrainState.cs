@@ -37,6 +37,8 @@ public sealed class ScorpionBrainState
     public FixedVector3 ChargeTarget { get; set; } // 0x36C.
     public FixedVector3 ChargeStart { get; set; } // 0x378.
     public int ChargeIndex { get; set; } // 0x384, row of the PC0x552108 charge table.
+    public int EnvironmentAttackIndex { get; set; } // 0x3A4, row of the three-entry environmental swing table.
+    public ScorpionEnvironmentStrike[] EnvironmentStrikes { get; } = [new(), new(), new(), new(), new()]; // 0x3B0, five 12-byte slots.
     public int ChargeAttempts { get; set; } // 0x3A8.
     public uint BreakWallChecksum { get; set; } // 0xBFC.
     public int LaserSweep { get; set; } // 0x388. Case 3 consumes the value, then stores it plus one.
@@ -51,4 +53,11 @@ public sealed class ScorpionBrainState
         Damage = damage;
         Messages = messages;
     }
+}
+
+/// <summary>One environmental strike slot: weak handle at +0 and status dword at +8. Status 666 terminates the list.</summary>
+public sealed class ScorpionEnvironmentStrike
+{
+    public PlayerKickHandle Target { get; set; }
+    public int Status { get; set; }
 }

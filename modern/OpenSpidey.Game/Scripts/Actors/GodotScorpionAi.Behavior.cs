@@ -38,6 +38,8 @@ partial class GodotScorpionAi
             case ScorpionBehaviorRoutine.GetTrapped: ScorpionBehavior.GetTrapped(targets, this, actor.FrameTiming.ElapsedTicks); break;
             case ScorpionBehaviorRoutine.FireTailLaser: ScorpionBehavior.FireTailLaser(targets, this, Encounter.Registry.RandomSource); break;
             case ScorpionBehaviorRoutine.AttackEnvironmentalObject:
+                ScorpionBehavior.AttackEnvironmentalObject(targets, this, target ?? throw new InvalidOperationException("AttackEnvironmentalObject requires a recovered target."), actor.FrameTiming.ElapsedTicks, Encounter.Registry.RandomSource);
+                break;
             case ScorpionBehaviorRoutine.Gloat:
                 throw new NotSupportedException($"CScorpion behavior leaf {routine} (0x{(int)routine:X6}) is not ported.");
             default:
@@ -195,6 +197,103 @@ partial class GodotScorpionAi
     public object? TryCreateTailLaser() => new ScorpionTailLaser();
     public PlayerKickHandle MakeTailLaserHandle(object? laser) => laser is null ? default : new(laser, 1);
     public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) { }
+    public void TryAttachYawLookAt(int yaw, uint completionMask, int rate, int tolerance) =>
+        actor.Procedures.Attach(ActorLookAtProcedure.ForYaw(actor.Motion, yaw, completionMask, rate, tolerance));
+    public void TryAttachMonitorAttack(int startFrame, uint hookMask, int frameCount, uint completionMask) =>
+        actor.Procedures.Attach(new ActorAttackMonitorProcedure(actor.Motion, new EnvironmentalAttackMonitor(this), startFrame, hookMask, frameCount, completionMask));
+    public void OrBodySignalFlags(object body, uint bits)
+    {
+        if (body is not GodotScorpionEncounterActor { State: JonahState jonah })
+            throw new NotSupportedException($"CScorpion signal flag update has no adapter for {body.GetType().Name}.");
+        jonah.SignalFlags |= bits;
+    }
+    public ushort BodyItemFlags(object body) => body switch
+    {
+        GodotPlayer player => player.ActorState.ItemFlags,
+        GodotScorpionEncounterActor encounter => encounter.State.ItemFlags,
+        GodotScriptActor script => script.Variables.ItemFlags,
+        _ => throw new NotSupportedException($"Source item flags have no adapter for {body.GetType().Name}.")
+    };
+    public short BodyHealth(object body) => body switch
+    {
+        GodotPlayer player => player.Combat.State.Health,
+        GodotScorpionEncounterActor encounter => encounter.State.Health,
+        GodotScriptActor script => script.Variables.Health,
+        _ => throw new NotSupportedException($"Source body health has no adapter for {body.GetType().Name}.")
+    };
+    public void HitBody(object body, ActorHit hit)
+    {
+        switch (body)
+        {
+            case GodotPlayer:
+                Encounter.Player.Combat.Hit(hit);
+                return;
+            case GodotScorpionEncounterActor encounter:
+                encounter.Hit(hit);
+                return;
+            case GodotScriptActor script:
+                script.Variables.Health = (short)Math.Max(0, script.Variables.Health - hit.Damage);
+                return;
+            default:
+                throw new NotSupportedException($"Source body hit has no adapter for {body.GetType().Name}.");
+        }
+    }
+    public void KnockPlayer(FixedVector3 position) => Encounter.Player.Controller.SetScriptPosition(position);
+    public void DestroyEnvironment(object body)
+    {
+        if (body is not GodotScriptActor script)
+            throw new NotSupportedException($"Source environment destruction has no adapter for {body.GetType().Name}.");
+        script.Lifecycle.Kill();
+    }
+    public uint CallJonahRelocate(object jonah) =>
+        Encounter.Modules.CallTypedUserFunction<GodotScorpionEncounterActor, uint>("jonah", 2, RequireJonah(jonah));
+    public bool CollideTail(object body, FixedVector3 from, FixedVector3 to, int scale, out ScorpionTailContact contact)
+    {
+        contact = default;
+        bool struck = body switch
+        {
+            GodotPlayer => Encounter.Player.Combat.CollideWithPlayer(from, to, scale, out ActorHook playerHit) && Taken(playerHit, ref contact),
+            GodotScorpionEncounterActor encounter => encounter.CollideWithPartBoxes(from, to, scale, out ActorHook hook) && Taken(hook, ref contact),
+            _ => false
+        };
+        return struck;
+    }
+    public object? LineStrikeItem(object body, FixedVector3 from, FixedVector3 to)
+    {
+        int saved = World.CollisionCheckMode;
+        try
+        {
+            World.CollisionCheckMode = 1;
+            GodotActorWorldHit? hit = World.Trace(from, to);
+            if (hit is null) return null;
+            if (body is Node node && Owns(hit.Collider, node)) return body;
+            return ResolveLineItem(hit);
+        }
+        finally { World.CollisionCheckMode = saved; }
+    }
+
+    private static bool Taken(ActorHook hook, ref ScorpionTailContact contact)
+    {
+        contact = new(hook.X, hook.Y, hook.Z, unchecked((byte)hook.PartIndex));
+        return true;
+    }
+
+    private sealed class EnvironmentalAttackMonitor(GodotScorpionAi ai) : IActorAttackMonitorHost
+    {
+        public int AnimationId => ai.Body.Animation.ClipId;
+        public int AnimationFrame => ai.Body.Animation.Frame;
+        public int DomeCount => 0;
+        public ushort AttackDamage => unchecked((ushort)ai.Body.PushValue);
+        public FixedVector3 PlayerPosition => ai.PlayerPosition;
+        public short PlayerHealth => ai.Encounter.Player.Combat.State.Health;
+        public FixedVector3 GetActorHookPosition(ActorHook hook) => ai.actor.DynamicHookPosition(hook);
+        public bool CollideWithPlayer(FixedVector3 from, FixedVector3 to, int scale, out ActorHook hit) =>
+            ai.Encounter.Player.Combat.CollideWithPlayer(from, to, scale, out hit);
+        public void CreateCombatImpactEffect(FixedVector3 position, int flags) { }
+        public void PlayPositionSound(ushort sound, FixedVector3 position, int volume) => ai.PlayPositionSound(sound, position, volume);
+        public void HitPlayer(ActorHit hit) => ai.HitPlayer(hit);
+        public void Victorious() => ai.PlayPositionSound(0x8024, ai.PlayerPosition, 0);
+    }
 
     private bool IgnorePlayerSphereRadius()
     {
