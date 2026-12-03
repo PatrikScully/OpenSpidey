@@ -39,6 +39,10 @@ public sealed class ScorpionBrainState
     public int ChargeIndex { get; set; } // 0x384, row of the PC0x552108 charge table.
     public int ChargeAttempts { get; set; } // 0x3A8.
     public uint BreakWallChecksum { get; set; } // 0xBFC.
+    public int LaserSweep { get; set; } // 0x388. Case 3 consumes the value, then stores it plus one.
+    public FixedVector3 LaserBase { get; set; } // 0x38C.
+    public FixedVector3 LaserStep { get; set; } // 0x398.
+    public PlayerKickHandle LaserEffect { get; set; } // 0x3F0. Clearing the pointer preserves its validation word.
 
     public ScorpionBrainState(ScorpionDamageState damage, ThugMessageQueue messages)
     {

@@ -1,4 +1,5 @@
 using Godot;
+using OpenSpidey.Assets.Models;
 using OpenSpidey.Assets.Scripting;
 using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Procedures;
@@ -6,10 +7,12 @@ using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Actors.Scorpion;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Audio;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Missions;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Game.Import;
+using OpenSpidey.Game.Player;
 using OpenSpidey.Game.World;
 
 namespace OpenSpidey.Game.Actors;
@@ -33,8 +36,8 @@ partial class GodotScorpionAi
             case ScorpionBehaviorRoutine.PursueTarget: ScorpionBehavior.PursueTarget(targets, this, target ?? throw new InvalidOperationException("PursueTarget requires a recovered target.")); break;
             case ScorpionBehaviorRoutine.FollowWaypoints: ScorpionBehavior.FollowWaypoints(targets, this); break;
             case ScorpionBehaviorRoutine.GetTrapped: ScorpionBehavior.GetTrapped(targets, this, actor.FrameTiming.ElapsedTicks); break;
+            case ScorpionBehaviorRoutine.FireTailLaser: ScorpionBehavior.FireTailLaser(targets, this, Encounter.Registry.RandomSource); break;
             case ScorpionBehaviorRoutine.AttackEnvironmentalObject:
-            case ScorpionBehaviorRoutine.FireTailLaser:
             case ScorpionBehaviorRoutine.Gloat:
                 throw new NotSupportedException($"CScorpion behavior leaf {routine} (0x{(int)routine:X6}) is not ported.");
             default:
@@ -161,4 +164,45 @@ partial class GodotScorpionAi
         }
         return null;
     }
+
+    public FixedVector3 TailHookPosition() => actor.DynamicHookPosition(new ActorHook(0, 0, 0, 23));
+    public ScorpionLaserTrace TraceTailLaser(FixedVector3 start, FixedVector3 end)
+    {
+        int saved = World.CollisionCheckMode;
+        try
+        {
+            World.CollisionCheckMode = 1;
+            GodotActorWorldHit? hit = World.Trace(start, end);
+            if (hit is null) return new(null, default);
+            if (Owns(hit.Collider, Encounter.Player)) return new(Encounter.Player, hit.Position);
+            if (Owns(hit.Collider, actor)) return new(Body, hit.Position);
+            return new(ResolveLineItem(hit), hit.Position);
+        }
+        finally { World.CollisionCheckMode = saved; }
+    }
+    public bool CheckTailLaserCollision(FixedVector3 start, FixedVector3 end)
+    {
+        GodotPlayer player = Encounter.Player;
+        var body = new ActorLaserBody(player, player.Controller.Position, player.ActorState.MinorRadius, player.ActorState.BodyFlags);
+        if (ActorLaserCollision.CheckBodies(start, end, [body], null, 4096, IgnorePlayerSphereRadius()) is not null) return true;
+        bool saved = World.LineOfSightCheck;
+        World.LineOfSightCheck = true;
+        try { return World.TraceEnvironmental(start, end) is not null; }
+        finally { World.LineOfSightCheck = saved; }
+    }
+    public void HitPlayer(ActorHit hit) => Encounter.Player.Combat.Hit(hit);
+    public object? RecoverTailLaser() => targets.Brain.LaserEffect.Target as ScorpionTailLaser;
+    public object? TryCreateTailLaser() => new ScorpionTailLaser();
+    public PlayerKickHandle MakeTailLaserHandle(object? laser) => laser is null ? default : new(laser, 1);
+    public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) { }
+
+    private bool IgnorePlayerSphereRadius()
+    {
+        for (Node? node = actor; node is not null; node = node.GetParent())
+            foreach (Node child in node.GetChildren())
+                if (child is GodotPlayerCombatRuntime combat) return combat.Session.IgnoreSphereRadius;
+        return false;
+    }
+    private static bool Owns(Node? collider, Node body) =>
+        collider is not null && (collider == body || body.IsAncestorOf(collider) || collider.IsAncestorOf(body));
 }

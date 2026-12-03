@@ -3,6 +3,7 @@ using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Procedures;
 using OpenSpidey.Core.Actors.Scorpion;
 using OpenSpidey.Core.Animation;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 
@@ -175,6 +176,15 @@ internal static class ScorpionGetTrappedTests
         public FixedVector3 JonahPosition(object jonah) => throw Unused();
         public ushort JonahRadius(object jonah) => throw Unused();
         public void StorePathDestination(FixedVector3 point) => throw Unused();
+        public int GroundHeight(FixedVector3 position, int above, int below, int flags) => throw Unused();
+        public FixedVector3 TailHookPosition() => throw Unused();
+        public ScorpionLaserTrace TraceTailLaser(FixedVector3 start, FixedVector3 end) => throw Unused();
+        public bool CheckTailLaserCollision(FixedVector3 start, FixedVector3 end) => throw Unused();
+        public void HitPlayer(ActorHit hit) => throw Unused();
+        public object? RecoverTailLaser() => throw Unused();
+        public object? TryCreateTailLaser() => throw Unused();
+        public PlayerKickHandle MakeTailLaserHandle(object? laser) => throw Unused();
+        public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) => throw Unused();
 
         private void Event(int kind, params long[] arguments) => Events.Add([.. new long[] { kind }.Concat(arguments).Concat(Snapshot())]);
         public long[] Snapshot()

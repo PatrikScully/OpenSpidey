@@ -3,6 +3,7 @@ using OpenSpidey.Core.Actors;
 using OpenSpidey.Core.Actors.Procedures;
 using OpenSpidey.Core.Actors.Scorpion;
 using OpenSpidey.Core.Animation;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 
@@ -263,6 +264,15 @@ internal static class ScorpionBehaviorTests
         public void AttachPlayerSpeech(int bank, int slot) => throw new InvalidOperationException("No player speech.");
         public void TryAttachPlayerLookAt(uint mask, int rate, int tolerance) => throw new InvalidOperationException("No player LookAt.");
         public void ReportUnknownRecoverySubstate(int substate) => throw new InvalidOperationException("No recovery.");
+        public int GroundHeight(FixedVector3 position, int above, int below, int flags) => throw new InvalidOperationException("No tail laser.");
+        public FixedVector3 TailHookPosition() => throw new InvalidOperationException("No tail laser.");
+        public ScorpionLaserTrace TraceTailLaser(FixedVector3 start, FixedVector3 end) => throw new InvalidOperationException("No tail laser.");
+        public bool CheckTailLaserCollision(FixedVector3 start, FixedVector3 end) => throw new InvalidOperationException("No tail laser.");
+        public void HitPlayer(ActorHit hit) => throw new InvalidOperationException("No tail laser.");
+        public object? RecoverTailLaser() => throw new InvalidOperationException("No tail laser.");
+        public object? TryCreateTailLaser() => throw new InvalidOperationException("No tail laser.");
+        public PlayerKickHandle MakeTailLaserHandle(object? laser) => throw new InvalidOperationException("No tail laser.");
+        public void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck) => throw new InvalidOperationException("No tail laser.");
 
         private void Event(int kind, params long[] arguments) => Events.Add(new long[] { kind }.Concat(arguments).Concat(Snapshot()).ToArray());
         public long[] Snapshot()

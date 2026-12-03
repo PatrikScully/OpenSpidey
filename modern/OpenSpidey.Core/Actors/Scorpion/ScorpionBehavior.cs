@@ -1,4 +1,5 @@
 using OpenSpidey.Core.Actors.Thugs;
+using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 
@@ -46,10 +47,37 @@ public interface IScorpionBehaviorHost : IScorpionIdleHost
     // gTrigNodes type1002/5 check, then Trig_GetPosition and SquirtAngles with the angles restored; null for other nodes.
     ScorpionBreakWall? ReadBreakWall(int node);
     void ChunkItemByChecksum(uint checksum); // Chunk_ChunkItemByChecksum4273D0.
+    int GroundHeight(FixedVector3 position, int above, int below, int flags); // Utils_GetGroundHeight4E6840.
+    FixedVector3 TailHookPosition(); // M3dUtils_GetDynamicHookPosition453EE0 with zero angles and part 23.
+    ScorpionLaserTrace TraceTailLaser(FixedVector3 start, FixedVector3 end); // InitLineInfo4524C0 then LineToItem4549A0 mode 1.
+    bool CheckTailLaserCollision(FixedVector3 start, FixedVector3 end); // Utils_CheckObjectCollision4E6470; a sphere or an environment item both count.
+    void HitPlayer(ActorHit hit); // CPlayer::Hit.
+    object? RecoverTailLaser(); // Mem_RecoverPointer4583F0 on the tail-beam handle.
+    object? TryCreateTailLaser(); // 100-byte beam allocation and constructor; null when the allocation is rejected.
+    PlayerKickHandle MakeTailLaserHandle(object? laser); // Mem_MakeHandle458360. A null beam stores a zero handle.
+    void UpdateTailLaser(object? laser, FixedVector3 origin, FixedVector3 end, int struck); // Beam updater. Visual work may be a no-op.
 }
 
 /// <summary>SLineInfo pItem0x68 and pFace0x80 after the zone query.</summary>
 public readonly record struct ScorpionLineHit(object? Item, bool Face);
+
+/// <summary>SLineInfo pItem0x68 and the intersection at 0x6C for the tail beam.</summary>
+public readonly record struct ScorpionLaserTrace(object? Item, FixedVector3 Position);
+
+/// <summary>The 100-byte tail beam. FireTailLaser writes its lifetime and the twelve tint bytes after a successful allocation.</summary>
+public sealed class ScorpionTailLaser
+{
+    public int Lifetime;
+    public readonly byte[] Color = new byte[12];
+
+    public void ApplyBeamTint()
+    {
+        Lifetime = 380;
+        Color[0] = 0x80; Color[1] = 0x80; Color[2] = 0; Color[3] = 0xFF;
+        Color[4] = 0xFF; Color[5] = 0x80; Color[6] = 0x80; Color[7] = 0x80;
+        Color[8] = 0; Color[9] = 0xFF; Color[10] = 0xFF; Color[11] = 0xFF;
+    }
+}
 
 /// <summary>The word at the SquirtAngles result and the aligned dword the PC reads as the chunk checksum.</summary>
 public readonly record struct ScorpionBreakWall(ushort Tag, uint Checksum);
@@ -703,6 +731,128 @@ public static class ScorpionBehavior
         host.TryAttachPointLookAt(brain.ChargeTarget + travel, 2, 50, 56);
         brain.ChargeIndex = 2;
         return true;
+    }
+
+    /// <summary>PC487230: arm the tail, then sweep a part-23 beam while the consumed counter is 0 through 60. Other substates return.</summary>
+    public static void FireTailLaser(ScorpionTargetState state, IScorpionBehaviorHost host, Func<int, int> random)
+    {
+        ScorpionBrainState brain = state.Brain;
+        ScorpionDamageState damage = brain.Damage;
+        ScorpionState body = damage.Body;
+        switch (body.Substate)
+        {
+            case 0:
+                damage.Actor.Neutralize(damage.Procedures);
+                host.TryAttachTargetLookAt(host.PlayerIdentity, 2, 50, 170);
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 1:
+                if ((damage.Actor.CompletionFlags & 2) == 0) break;
+                damage.Actor.CompletionFlags &= ~2u;
+                host.RunAnimation(16, 0, -1);
+                if (random(3) == 0 && damage.FireQuipSuppressionUpdates == 0)
+                    host.PlayPositionSpeech(14, 0, damage.Actor.Body.Position, 0);
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 2:
+                if (body.Animation.Finished == 0) break;
+                host.CycleAnimation(17, 1);
+                AimTailLaser(brain, host);
+                body.Substate = unchecked(body.Substate + 1);
+                break;
+            case 3:
+                SweepTailLaser(state, host);
+                break;
+        }
+    }
+
+    /// <summary>PC487100: lock the beam to the player's XZ and a ground-adjusted Y, 200 units below, stepped by one thirtieth.</summary>
+    private static void AimTailLaser(ScorpionBrainState brain, IScorpionBehaviorHost host)
+    {
+        ScorpionDamageState damage = brain.Damage;
+        short yaw = unchecked((short)(damage.Actor.Body.Angles.Y + 900));
+        FixedVector3 direction = (DirectionFromPitchYaw(4096, 0, yaw) >> 12) * 200;
+        FixedVector3 aim = host.PlayerPosition;
+        if (!host.PlayerIsCrawling)
+        {
+            int ground = host.GroundHeight(aim, 300, 300, 0);
+            if (ground != -1) aim = aim with { Y = ground };
+        }
+        brain.LaserBase = aim - direction;
+        brain.LaserStep = direction / 30;
+        brain.LaserSweep = 0;
+    }
+
+    private static void SweepTailLaser(ScorpionTargetState state, IScorpionBehaviorHost host)
+    {
+        ScorpionBrainState brain = state.Brain;
+        ScorpionDamageState damage = brain.Damage;
+        ScorpionState body = damage.Body;
+        int previous = brain.LaserSweep;
+        brain.LaserSweep = unchecked(previous + 1);
+        if (previous > 60)
+        {
+            body.State = 2;
+            body.Substate = 0;
+            return;
+        }
+        FixedVector3 hook = host.TailHookPosition();
+        FixedVector3 aim = brain.LaserBase + brain.LaserStep * brain.LaserSweep;
+        FixedVector3 delta = aim - hook;
+        FixedVector3 end = aim + delta;
+        ScorpionLaserTrace trace = host.TraceTailLaser(hook, end);
+        int struck = 0;
+        if (trace.Item is not null && !ReferenceEquals(trace.Item, body) && ReferenceEquals(trace.Item, host.PlayerIdentity))
+        {
+            end = trace.Position;
+            struck = 1;
+        }
+        if (host.CheckTailLaserCollision(hook, end))
+        {
+            int scale = unchecked(VectorLength(host.PlayerPosition - hook) << 12) / VectorLength(delta);
+            end = hook + ((delta >> 12) * scale);
+            struck = 1;
+            host.HitPlayer(new(6, 0, 15, 20, default));
+            damage.PlayerTargetUpdates = 0;
+            object? jonah = damage.CachedJonah;
+            if (jonah is null)
+            {
+                jonah = host.FindJonah();
+                if (jonah is not null) damage.CachedJonah = jonah;
+            }
+            if (jonah is not null)
+            {
+                state.CurrentTarget = host.MakeHandle(jonah);
+                damage.TargetKind = 1;
+            }
+            body.State = 2;
+            body.Substate = 0;
+        }
+        object? beam = host.RecoverTailLaser();
+        if (beam is null)
+        {
+            beam = host.TryCreateTailLaser();
+            if (beam is ScorpionTailLaser created) created.ApplyBeamTint();
+            brain.LaserEffect = host.MakeTailLaserHandle(beam);
+            host.PlayPositionSound(0x80B8, damage.Actor.Body.Position, 0);
+        }
+        host.UpdateTailLaser(beam, hook, end, struck);
+    }
+
+    /// <summary>PC4E60C0. Pitch and yaw are masked to 12 bits; Y is the unshifted cosine product.</summary>
+    private static FixedVector3 DirectionFromPitchYaw(int magnitude, short pitch, short yaw)
+    {
+        (short pitchSine, short pitchCosine) = GameAngle.Heading(pitch);
+        (short yawSine, short yawCosine) = GameAngle.Heading(yaw);
+        int horizontal = unchecked(pitchSine * magnitude) >> 12;
+        return new(unchecked(-(horizontal * yawCosine)), unchecked(pitchCosine * magnitude), unchecked(-(horizontal * yawSine)));
+    }
+
+    /// <summary>PC4E74A0: square the 12-bit components, then the original square root.</summary>
+    private static int VectorLength(FixedVector3 vector)
+    {
+        FixedVector3 shifted = vector >> 12;
+        return FixedVectorMath.OriginalSquareRoot(unchecked(shifted.X * shifted.X + shifted.Y * shifted.Y + shifted.Z * shifted.Z));
     }
 
     private readonly record struct ChargeRow(ushort Clip, int Scale, int StartFrame, int EndFrame, int Heading, int MinimumDistance, int MaximumDistance);
