@@ -8,10 +8,12 @@ using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Actors.SuperOck;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Missions;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Core.Rendering;
+using OpenSpidey.Game.Effects;
 using OpenSpidey.Game.Import;
 using OpenSpidey.Game.Player;
 using OpenSpidey.Game.World;
@@ -27,6 +29,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     private FixedJointTransform[] hookPose = [];
     private GodotOckArmRibbons? armRibbons;
     private GodotOckClaws? claws;
+    private GodotCinematicFootprintShadow? shadow;
     private bool begun, destroyed, deathPulseSent, grabLatch;
     public SuperOckState State { get; private set; } = null!;
     public ActorBodyMotion Body { get; private set; } = null!;
@@ -176,7 +179,24 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, OckArms.Hook(part));
     }
 
-    // The 0x4D0BA0 subtractive CQuadBit shadow and the 0x53C4C8 electrified CSkinGoo emitter are not rendered yet.
+    /// <summary>CSuperDocOck footprint: hooks 3, 6, 16 and 13 on ShadowY, one subtractive Shadow2 quad.</summary>
+    public void UpdateShadow()
+    {
+        Span<FixedVector3> hooks = stackalloc FixedVector3[SuperOckShadow.HookParts.Length];
+        for (int index = 0; index < hooks.Length; index++) hooks[index] = DynamicHookPosition(SuperOckShadow.HookParts[index]);
+        FixedVector3[] corners = SuperOckShadow.Corners(Body.Position, SourceTransformBasis, State.ShadowY, hooks);
+        if (shadow is null)
+        {
+            shadow = GodotCinematicFootprintShadow.Create(configuration.ShadowTexture);
+            AddChild(shadow);
+            GodotCinematicFootprintShadow captured = shadow;
+            configuration.SourceShadowCreated(new(captured, _ => { }, () => captured.IsAlive, captured.DestroySourceBit));
+        }
+        shadow.SetCorners(corners);
+    }
+
+    // The electrified CNonRenderedBit (vtable 0x53C4C8, Move 0x4CBE80) is not rendered yet.
+    // Its Move spawns CSkinGoo (0x43A9F0) from the 19 name sources at 0x557408; CSkinGoo::Move (0x43AD30) is still unported.
     /// <summary>CSuperDocOck_BuildArms creates the claw meshes once; RenderClaws draws the chain from claw 0.</summary>
     private void SyncClaws()
     {
@@ -188,7 +208,6 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         }
         claws.Sync(State.Claws);
     }
-    public void UpdateShadow() { }
     public void CreateElectrifiedEffect() { }
 
     /// <summary>Grab states 16/64/256: PriorToVenomDistanceAttack, PlaySingleAnim(183), MechList field_554.</summary>
@@ -300,6 +319,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         if (destroyed) return;
         destroyed = true;
         registry.ActorRemoved -= OnSourceRemoved;
+        if (shadow is { } quad) { quad.DestroySourceBit(); configuration.SourceShadowRemoved(quad); }
         armRibbons?.Release();
         claws?.Release();
         State.CommandBlocks.Clear();

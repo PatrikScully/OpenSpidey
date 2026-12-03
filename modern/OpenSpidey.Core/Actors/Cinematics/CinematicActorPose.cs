@@ -18,11 +18,18 @@ public static class CinematicActorPose
     }
 
     public static FixedVector3[] ShadowCorners(FixedVector3 position, FixedJointTransform rotation,
-        short groundY, ReadOnlySpan<FixedVector3> limbHooks)
+        short groundY, ReadOnlySpan<FixedVector3> limbHooks) =>
+        ShadowCorners(position, rotation, groundY << 12, limbHooks, -32, 32, -64, 64);
+
+    /// <summary>
+    /// Limb footprint. <paramref name="groundYFixed"/> is written as each corner's Y with no further shift.
+    /// The four floor values are the extents used before any hook expands them.
+    /// </summary>
+    public static FixedVector3[] ShadowCorners(FixedVector3 position, FixedJointTransform rotation,
+        int groundYFixed, ReadOnlySpan<FixedVector3> limbHooks, int minX, int maxX, int minZ, int maxZ)
     {
         if (limbHooks.Length != 4) throw new ArgumentException("Source MGS shadow needs exactly four limb hooks.", nameof(limbHooks));
         FixedJointTransform inverse = Transpose(rotation);
-        int minX = -32, maxX = 32, minZ = -64, maxZ = 64;
         foreach (FixedVector3 hook in limbHooks)
         {
             FixedVector3 local = FixedRotation.Transform(inverse, (hook - position) >> 12);
@@ -35,7 +42,7 @@ public static class CinematicActorPose
         for (int index = 0; index < corners.Length; index++)
         {
             FixedVector3 world = FixedRotation.Transform(rotation, corners[index]) << 12;
-            corners[index] = new(unchecked(position.X + world.X), groundY << 12, unchecked(position.Z + world.Z));
+            corners[index] = new(unchecked(position.X + world.X), groundYFixed, unchecked(position.Z + world.Z));
         }
         return corners;
     }
