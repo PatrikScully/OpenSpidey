@@ -8,6 +8,7 @@ using OpenSpidey.Core.Actors.Procedures;
 using OpenSpidey.Core.Actors.Scripting;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Game.Import;
@@ -18,7 +19,7 @@ namespace OpenSpidey.Game.Actors;
 
 /// <summary>Source306/320 CCop AI through CopBrain and the thug-family path/waypoint controllers.</summary>
 public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBaddyBody, IActorScriptHost,
-    IActorScriptVariableWorld, IActorHeightHost, ICopMessageHost, ICopWebTugHost
+    IActorScriptVariableWorld, IActorHeightHost, IActorSpriteRingHost, ICopMessageHost, ICopWebTugHost
 {
     private GodotActorRegistry registry = null!;
     private GodotCopConfiguration configuration = null!;
@@ -219,6 +220,7 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
     }
     public int GroundHeight(FixedVector3 position, int above, int below, int flags) =>
         flags == 0 ? World.GroundHeight(position, above, below) : throw new NotSupportedException("Cop ground queries use flags0.");
+    public int GroundHeight(FixedVector3 position, int above, int below) => GroundHeight(position, above, below, 0);
     public bool GetNextWaypoint() => Route.Advance();
     public FixedVector3 WaypointPosition() => Route.Position();
     /// <summary>CBaddy 0x1A8 slot 0 is the last-seen player position written by PlayerIsVisible.</summary>
@@ -248,8 +250,8 @@ public partial class GodotCopActor : GodotScriptActor, ICopHost, IGodotSourceBad
     }
     public void PlayPositionSound(ushort sound, FixedVector3 position, int pitch) =>
         configuration.PlayPositionSound(sound, position, pitch);
-    public void MakeSpriteRing(FixedVector3 offset) =>
-        throw new NotSupportedException("CCop::MakeSpriteRing (0x403FC0) is not ported to Godot effects yet.");
+    public void MakeSpriteRing(FixedVector3 offset) => ActorSpriteRing.Create(Actor.Body, offset, this);
+    public void EmitSprite(ActorSpriteRingParticle particle) => configuration.SpriteRings.Emit(particle);
     public int DrawLaserSite(bool checkPlayer)
     {
         // Full CCop::DrawLaserSiteThingie (0x42BB50) waits on hooks/tracers; smoke and idle AI use a miss.

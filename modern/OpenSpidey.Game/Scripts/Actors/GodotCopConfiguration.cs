@@ -3,6 +3,7 @@ using OpenSpidey.Assets.Models;
 using OpenSpidey.Core.Actors.Cops;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Mathematics;
+using OpenSpidey.Game.Effects;
 using OpenSpidey.Game.Import;
 using OpenSpidey.Game.Player;
 
@@ -22,6 +23,8 @@ public sealed class GodotCopConfiguration
     public required GodotActorSessionServices Session { get; init; }
     public required Action<ushort, FixedVector3, int> PlayPositionSound { get; init; }
     public required GodotThugNativeServices Effects { get; init; }
+    /// <summary>CBaddy::MakeSpriteRing flat bits, the same SMOKE ring owner the thug path uses.</summary>
+    public required GodotActorSpriteRing SpriteRings { get; init; }
     /// <summary>Mem_RecoverPointer on CCop 0x104, the trap web stuck to this cop.</summary>
     public required Func<GodotCopActor, IThugTrapWeb?> RecoverTrapWeb { get; init; }
     public required GodotPlayerGrabUpdate GrabUpdate { get; init; }

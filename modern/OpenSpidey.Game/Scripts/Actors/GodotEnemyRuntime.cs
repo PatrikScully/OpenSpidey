@@ -315,7 +315,7 @@ public partial class GodotEnemyRuntime : Node3D
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 Session = runtime.Session,
                 PlayPositionSound = (sound, position, pitch) => runtime.NativeServices.PlayPositionSound(sound, position, pitch),
-                Effects = runtime.NativeServices,
+                Effects = runtime.NativeServices, SpriteRings = runtime.Visuals.SpriteRings,
                 RecoverTrapWeb = actor => runtime.RequirePlayerBinding().Web.Contacts.RecoverContact(actor, false),
                 CollisionBoxes = copResources.CollisionBoxes,
                 ShadowTexture = context.Repository.RequireLoaded("shell_dc").Textures.Single(texture => texture.Checksum == 0x9F6CA828),

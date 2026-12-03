@@ -4,6 +4,7 @@ using OpenSpidey.Core.Actors.Cops;
 using OpenSpidey.Core.Actors.Procedures;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Combat;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 
 internal static class CopTests
@@ -25,6 +26,66 @@ internal static class CopTests
         }
         assert(index == 2709 && frames > 6000 && stopped > 50,
             $"Actual PC CCop fixture keeps constructor, parameter, mode and AI cases ({index} cases, {frames} frames, {stopped} stops).");
+        SpriteRingFrames(assert);
+    }
+
+    /// <summary>CCop::PlaySounds (0x42ED60) calls the shared CBaddy::MakeSpriteRing (0x403FC0) on the death clips.</summary>
+    private static void SpriteRingFrames(Action<bool, string> assert)
+    {
+        (int Type, int Anim, int Frame, int Z)[] cues =
+        [
+            (306, 22, 15, 409600), (306, 24, 23, -122880), (320, 24, 28, -204800), (320, 22, 15, 204800)
+        ];
+        foreach ((int type, int anim, int frame, int z) in cues) Play(type, anim, frame, new(0, 0, z));
+        Play(306, 22, 14, null);
+        Play(306, 24, 28, null);
+        Play(320, 22, 23, null);
+        Play(320, 24, 27, null);
+
+        void Play(int type, int anim, int frame, FixedVector3? offset)
+        {
+            CopState state = new(1, 0x301, 0, 0) { State = 10, Substate = 1 };
+            state.SetCopType(type);
+            var actor = new ActorProcedureState(new ActorBodyMotion
+            {
+                Position = new(120000, -80000, 64000), Angles = new(0, 1024, 0)
+            });
+            var procedures = new ActorProcedureList();
+            var host = new Host(state, actor, procedures)
+            {
+                AnimationId = anim, AnimationFrame = frame, AnimationFinished = 0, ItemFlags = 4, CaptureRing = true
+            };
+            var brain = new CopBrain(state, actor, procedures, new(new ThugCombatCoordinator()), host, _ => 0);
+            Exception? thrown = null;
+            try { brain.Advance(1); }
+            catch (Exception exception) { thrown = exception; }
+            bool called = host.RingOffset is not null;
+            assert(thrown is null && host.Events.Count == (offset is null ? 0 : 1) && called == offset.HasValue &&
+                (offset is null || host.RingOffset == offset),
+                $"CCop PlaySounds type {type} anim {anim} frame {frame} sprite ring threw {thrown?.GetType().Name}: {thrown?.Message}");
+            if (offset is null) return;
+            var placement = new RingPlacement(-50000);
+            int result = ActorSpriteRing.Create(new ActorBodyMotion { Position = host.RingPosition, Angles = host.RingAngles }, offset, placement);
+            assert(result == 0 && placement.Queries == 1 && placement.Above == 300 && placement.Below == 600 &&
+                placement.Query == host.RingPosition && placement.Particles.Count == 24 &&
+                placement.Particles.All(particle => particle.Position.Y == unchecked(-50000 - 0xA000) && particle.AnimationIndex == 1 &&
+                    particle.Scale == 512 && particle.ScaleDecay == 32 && particle.ColorDecay == 16 && particle.FrigDeltaZ == 0 &&
+                    particle.Velocity.Y == 0),
+                $"CBaddy MakeSpriteRing placement for cop type {type} anim {anim} frame {frame}.");
+        }
+    }
+
+    private sealed class RingPlacement(int ground) : IActorSpriteRingHost
+    {
+        public int Queries, Above, Below;
+        public FixedVector3 Query;
+        public List<ActorSpriteRingParticle> Particles { get; } = [];
+        public int GroundHeight(FixedVector3 position, int above, int below)
+        {
+            Queries++; Above = above; Below = below; Query = position;
+            return ground;
+        }
+        public void EmitSprite(ActorSpriteRingParticle particle) => Particles.Add(particle);
     }
 
     private static void Construct(Action<bool, string> assert, int index, int[] input, JsonElement expected)
@@ -302,7 +363,18 @@ internal static class CopTests
         public void ApplyHit(byte flags, short damage) => Event(19, flags, damage, 0, 0, 0);
         public void WarnOtherCops() => Event(20);
         public void PlayPositionSound(ushort sound, FixedVector3 p, int pitch) => Event(11, sound, p.X, p.Y, p.Z, pitch);
-        public void MakeSpriteRing(FixedVector3 o) => Event(22, o.X, o.Y, o.Z);
+        public bool CaptureRing;
+        public FixedVector3? RingOffset;
+        public FixedVector3 RingPosition;
+        public ActorAngles RingAngles;
+        public void MakeSpriteRing(FixedVector3 o)
+        {
+            Event(22, o.X, o.Y, o.Z);
+            if (!CaptureRing) return;
+            RingOffset = o;
+            RingPosition = actor.Body.Position;
+            RingAngles = actor.Body.Angles;
+        }
         public int DrawLaserSite(bool checkPlayer)
         {
             int result = (Laser >> LaserCalls++) & 1;
