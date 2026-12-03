@@ -40,8 +40,7 @@ partial class GodotScorpionAi
             case ScorpionBehaviorRoutine.AttackEnvironmentalObject:
                 ScorpionBehavior.AttackEnvironmentalObject(targets, this, target ?? throw new InvalidOperationException("AttackEnvironmentalObject requires a recovered target."), actor.FrameTiming.ElapsedTicks, Encounter.Registry.RandomSource);
                 break;
-            case ScorpionBehaviorRoutine.Gloat:
-                throw new NotSupportedException($"CScorpion behavior leaf {routine} (0x{(int)routine:X6}) is not ported.");
+            case ScorpionBehaviorRoutine.Gloat: ScorpionBehavior.Gloat(targets, this, actor.FrameTiming.ElapsedTicks); break;
             default:
                 throw new NotSupportedException($"CScorpion behavior leaf {routine} (0x{(int)routine:X6}) is not dispatched.");
         }

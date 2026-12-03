@@ -88,6 +88,7 @@ ScorpionBehaviorTests.Run(Assert);
 ScorpionGetTrappedTests.Run(Assert);
 ScorpionFireTailLaserTests.Run(Assert);
 ScorpionAttackEnvironmentalObjectTests.Run(Assert);
+ScorpionGloatTests.Run(Assert);
 LevelWaterMonitorTests.Run(Assert);
 JonahBrainTests.Run(Assert);
 JonahLocomotionTests.Run(Assert);
