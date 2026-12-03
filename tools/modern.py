@@ -122,6 +122,8 @@ def main():
     parser.add_argument("--media-cache", type=Path, default=Path.home() / ".local/share/openspidey/media")
     parser.add_argument("--cinema", type=int, default=11, help="Original Cinema_Run ID (11 opens the first level)")
     parser.add_argument("--finish-cinema", action="store_true", help="Verify natural movie completion instead of a permitted skip")
+    parser.add_argument("--menus", action="store_true",
+                        help="For shell-smoke: walk High Scores/Options/Gallery/Special/Training before New Game (High Scores ≠ quit)")
     args = parser.parse_args()
     if args.capture and (args.command not in ("play-smoke", "cinema-smoke", "shell-smoke") or not args.rendered):
         parser.error("--capture requires play-smoke, cinema-smoke or shell-smoke with --rendered")
@@ -129,6 +131,8 @@ def main():
         parser.error("--capture-dir requires smoke --rendered --physics-checks --assets")
     if args.rendered and args.command not in ("smoke", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "cinema-smoke"):
         parser.error("--rendered applies to smoke checks")
+    if args.menus and args.command != "shell-smoke":
+        parser.error("--menus applies to shell-smoke")
     if args.command == "shell-smoke" and not args.assets:
         parser.error("shell-smoke boots the original legal/title/menu flow into L1A1 and requires --assets")
     if args.command in ("story-smoke", "story-transition-smoke"):
@@ -194,7 +198,8 @@ def main():
                  args.media_cache.resolve(), "all", ffmpeg])
         if args.command == "shell-smoke":
             args.scene = "data/L1A1_G.psx"
-        if args.command in ("play", "shell-smoke", "story-smoke", "story-transition-smoke"):
+        if args.command in ("play", "shell-smoke", "story-smoke", "story-transition-smoke") and not (
+                args.command == "shell-smoke" and args.menus):
             scene_name = Path(args.scene).stem
             mission = (scene_name[:-2] if scene_name.lower().endswith("_g") else scene_name) + "_T"
             run([dotnet, "run", "--project", "OpenSpidey.MediaImporter", "--", args.assets.resolve(),
@@ -232,11 +237,12 @@ def main():
         command.extend(["res://Scenes/AssetWorkbench.tscn", "--", "--workbench"])
     elif args.command == "shell-smoke":
         # Legal, title, main menu, new game, difficulty, then the shell-selected L1A1 reaching gameplay.
+        # With --menus: walk High Scores/Options/Gallery/Special/Training (back each), then New Game→difficulty and quit.
         command.append("res://Scenes/ShellSession.tscn")
         command.extend(["--audio-driver", "Dummy"])
         if not args.rendered:
             command.append("--headless")
-        command.extend(["--", "--smoke-shell"])
+        command.extend(["--", "--smoke-shell-menus" if args.menus else "--smoke-shell"])
     elif args.command in ("play", "play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke"):
         command.append("res://Scenes/LevelSession.tscn")
         if args.command in ("play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke"):

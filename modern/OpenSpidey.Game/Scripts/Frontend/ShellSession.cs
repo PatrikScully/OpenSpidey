@@ -31,7 +31,9 @@ public partial class ShellSession : Node
             Callable.From(() => GetTree().ChangeSceneToFile(WorkbenchScene)).CallDeferred();
             return;
         }
-        if (args.Contains("--smoke-shell")) smoke = new(args.Contains("--smoke-shell-menu-only"));
+        if (args.Contains("--smoke-shell") || args.Contains("--smoke-shell-menus"))
+            smoke = new(args.Contains("--smoke-shell-menu-only") || args.Contains("--smoke-shell-menus"),
+                menuCoverage: args.Contains("--smoke-shell-menus"));
         try
         {
             if (!System.Environment.Is64BitProcess) throw new PlatformNotSupportedException("OpenSpidey requires a 64-bit runtime.");
@@ -118,30 +120,55 @@ public partial class ShellSession : Node
             await MainMenuLoopAsync(mainMenu, save);
             int type = mainMenu.Selected.Type;
             smoke?.MainMenuAccepted(type);
-            if (type == 1)
+            switch (type)
             {
-                if (!await DifficultyLoopAsync(newGame: true)) continue;
-                if (smoke is { MenuOnly: true })
-                {
-                    smoke.Finish(FrontendState.Save);
+                case ShellResult.NewGame:
+                    if (!await DifficultyLoopAsync(newGame: true)) continue;
+                    if (smoke is { MenuOnly: true })
+                    {
+                        smoke.Finish(FrontendState.Save);
+                        GetTree().Quit();
+                        return;
+                    }
+                    EnterGameplay();
+                    return;
+                case ShellResult.Continue when save.HasGame != 0:
+                    EnterGameplay();
+                    return;
+                case ShellResult.Options:
+                    await OptionsLoopAsync();
+                    continue;
+                case ShellResult.Training:
+                    if (await TrainingChooserLoopAsync(highScores: false) is { } trainingMission)
+                    {
+                        FrontendState.Save.LevelName = trainingMission;
+                        FrontendState.Save.RestartPointName = "";
+                        FrontendState.Save.HasGame = 1;
+                        EnterGameplay();
+                        return;
+                    }
+                    continue;
+                case ShellResult.HighScores:
+                    await TrainingChooserLoopAsync(highScores: true);
+                    continue;
+                case ShellResult.Gallery:
+                    await GalleryLoopAsync();
+                    continue;
+                case ShellResult.Special:
+                    if (await SpecialLoopAsync())
+                    {
+                        EnterGameplay();
+                        return;
+                    }
+                    continue;
+                case ShellResult.Quit:
                     GetTree().Quit();
                     return;
-                }
-                EnterGameplay();
-                return;
+                default:
+                    GD.PushWarning($"Shell menu type {type} is not wired yet.");
+                    await frames.Next();
+                    continue;
             }
-            if (type == 2 && save.HasGame != 0)
-            {
-                EnterGameplay();
-                return;
-            }
-            if (type == 6)
-            {
-                GetTree().Quit();
-                return;
-            }
-            GD.PushWarning($"Shell menu type {type} is not wired yet.");
-            await frames.Next();
         }
     }
 
@@ -207,11 +234,9 @@ public partial class ShellSession : Node
         while (true)
         {
             MainMenuFrame(menu, save);
-            if (smoke is not null && smoke.MenuFrames++ == 1)
-            {
+            if (smoke is not null && smoke.MenuFrames == 0)
                 await CaptureAsync("menu");
-                Pad.Inject(ShellTriggers.Accept);
-            }
+            if (smoke is not null) smoke.DriveMainMenu(menu, Pad);
             Pad.Poll();
             if (audio is { XaFinished: true })
             {

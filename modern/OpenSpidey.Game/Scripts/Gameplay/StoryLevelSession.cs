@@ -11,6 +11,7 @@ using OpenSpidey.Core.Audio;
 using OpenSpidey.Core.Combat;
 using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
+using OpenSpidey.Core.Frontend;
 using OpenSpidey.Core.Missions;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Core.Player.Scripting;
@@ -65,6 +66,7 @@ public partial class StoryLevelSession : Node3D
     private GodotLevelSceneObjects? sceneObjects;
     private GodotMissionLevelTransitions? transitions;
     private CanvasLayer? hudLayer;
+    private GodotPauseMenu? pauseMenu;
     private Label status = null!;
     private DeferredMissionCommands playerCommands = null!;
     private TriggerFile triggers = null!;
@@ -259,19 +261,25 @@ public partial class StoryLevelSession : Node3D
             PlayerHook = application.PlayerModuleHook, SendPulse = node => Mission.ReceivePulse(node)
         });
         AddChild(CampaignWaterLevel); CampaignWaterLevel.Register(codeModules.Modules);
+        Cinema = new() { Name = "MissionCinema", CacheDirectory = speech.CacheDirectory, PauseGameplay = true }; AddChild(Cinema);
+        lifecycle = new() { Name = "LevelLifecycle", ProcessMode = ProcessModeEnum.Always }; AddChild(lifecycle);
+        lifecycle.Exited += _ => StopGameplay();
+        lifecycle.Restarting += reason => { if (reason == LevelExitReason.RestartFromBeginning) application.RestartFromBeginning(); };
         Training = GodotTrainingModule.Create(new()
         {
             Archive = archive, Registry = Registry, Countdown = application.Countdown, Results = application.TrainingResults,
             PlayerHook = application.PlayerModuleHook, Progress = application.Campaign, Clock = () => SourceClock,
             ScreenOffsetY = () => application.CinematicScreen.WideScreenShadow,
             KillCount = () => (combat ?? throw new InvalidOperationException("Training kill count requires the player combat owner.")).KillQuips.Rules.History.NotificationCount,
-            SendPulse = node => Mission.ReceivePulse(node)
+            SendPulse = node => Mission.ReceivePulse(node),
+            // Until PShell_EndTrainingInit's record box/name entry is ported, seal and return to the shell.
+            EndTraining = () =>
+            {
+                application.EndTrainingFlag = 1;
+                lifecycle.RequestExit((int)LevelExitReason.QuitLevel);
+            }
         });
         AddChild(Training); Training.Register(codeModules.Modules);
-        Cinema = new() { Name = "MissionCinema", CacheDirectory = speech.CacheDirectory, PauseGameplay = true }; AddChild(Cinema);
-        lifecycle = new() { Name = "LevelLifecycle" }; AddChild(lifecycle);
-        lifecycle.Exited += _ => StopGameplay();
-        lifecycle.Restarting += reason => { if (reason == LevelExitReason.RestartFromBeginning) application.RestartFromBeginning(); };
         playerCommands = new(new ushort[] { 130, 152, 158, 160, 163, 167, 180, 181, 182, 183, 184, 185, 186, 187, 188, 195, 196, 197, 199, 213, 215, 216, 217, 222, 223, 305 });
         var visibilityLists = new GodotVisibilityBoxHost(Registry, visibility, libraries.Repository);
         var actorDeath = new GodotMissionActorDeath(Registry, visibility);
@@ -413,6 +421,12 @@ public partial class StoryLevelSession : Node3D
             Registry.ProcessMode = enemies.ProcessMode = ProcessModeEnum.Inherit;
             combat!.ProcessMode = web!.ProcessMode = objects!.ProcessMode = ProcessModeEnum.Inherit;
             hudLayer!.Show(); status.Text = "";
+            if (pauseMenu is null)
+            {
+                pauseMenu = new GodotPauseMenu(application, lifecycle, OriginalFrontendData.Read(executable).Text,
+                    () => !Cinema.IsPlaying);
+                AddChild(pauseMenu);
+            }
             GD.Print($"Started story mission {application.MissionName}, restart {Checkpoints.Current!.Name}, {Startup.InitialActorsCreated} authored initial actors.");
             GameplayStarted?.Invoke();
         }

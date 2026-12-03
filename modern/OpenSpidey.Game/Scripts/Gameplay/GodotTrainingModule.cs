@@ -27,6 +27,8 @@ public sealed class GodotTrainingConfiguration
     public required Func<int> ScreenOffsetY { get; init; }
     public required Func<int> KillCount { get; init; }
     public required Action<ushort> SendPulse { get; init; }
+    /// <summary>PShell_EndTrainingInit until the record box/name entry is ported: seal the session and leave the level.</summary>
+    public Action? EndTraining { get; init; }
 }
 
 /// <summary>Genuine training module (0x4DDC60): post-AI monitor slot0, SpideyDied slot1 and the shared panel countdown.</summary>
@@ -125,8 +127,16 @@ public partial class GodotTrainingModule : Node, ITrainingMonitorHost
     public void SetTextJustification(byte justification) => textJustification = justification;
     public void DrawText(int x, int y, ReadOnlyMemory<byte> text, int argument, uint depth)
         => draws.Add(new(x, y, text.ToArray(), textScale, textJustification));
-    public void EndTraining() => throw new NotSupportedException(
-        "PShell_EndTrainingInit (0x47B720) needs the training record box, name entry and score tables of the shell port.");
+    public void EndTraining()
+    {
+        if (configuration.EndTraining is { } end)
+        {
+            end();
+            return;
+        }
+        throw new NotSupportedException(
+            "PShell_EndTrainingInit (0x47B720) needs the training record box, name entry and score tables of the shell port.");
+    }
 
     private void ClearSourceModule()
     {

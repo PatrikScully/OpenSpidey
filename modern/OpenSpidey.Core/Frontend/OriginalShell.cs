@@ -104,10 +104,22 @@ public sealed class OriginalMainMenu
     }
 }
 
+/// <summary>EShellResult values returned by Shell_MainMenu / nested shell menus (Shell_DoShell 0x4A1A80).</summary>
+public static class ShellResult
+{
+    public const int Back = 0, NewGame = 1, Continue = 2, FileSystem = 3, Options = 4, Training = 5, HighScores = 6,
+        Gallery = 7, Characters = 8, Movies = 9, Comics = 10, Covers = 11, Storyboards = 12, Special = 13,
+        JoystickConfig = 14, KeyboardConfig = 15, Sound = 16, Display = 17, Quit = 18, ScreenAdjust = 19,
+        LoadGame = 20, SaveGame = 21, Costumes = 22, Cheats = 23, Credits = 24, LevelSelect = 25;
+}
+
 public static class OriginalShellRules
 {
     public const int AcceptSound = 0x1F, DenySound = 0x1B, BackSound = 0x23, CheatSound = 0x1D;
     public static readonly string[] DifficultyEntries = ["kid mode", "easy", "normal", "hard"];
+    public static readonly string[] GalleryEntries =
+        ["character viewer", "movie viewer", "comic collection", "game covers", "storyboards"];
+    public static readonly string[] TrainingOpponentEntries = ["henchmen", "thugs", "lizardmen", "symbiote"];
 
     /// <summary>Shell_Difficulty 0x4A0F40 menu: CMenu(256,0,0,256,256,16), centred then forced to y93, normal selected.</summary>
     public static OriginalMenu DifficultyMenu(Func<string, int>? measure)
@@ -151,6 +163,76 @@ public static class OriginalShellRules
             menu.Add(entry);
         if (!controllerButtons) menu.EntryOff("joystick configuration");
         return menu;
+    }
+
+    /// <summary>Shell_Options accept: maps the selected line onto the Shell_DoShell nested codes.</summary>
+    public static int OptionsResult(OriginalMenu menu) => menu.Selected.Name switch
+    {
+        "keyboard configuration" => ShellResult.KeyboardConfig,
+        "joystick configuration" => ShellResult.JoystickConfig,
+        "music and sound" => ShellResult.Sound,
+        "display options" => ShellResult.Display,
+        "file system" => ShellResult.FileSystem,
+        _ => ShellResult.Back
+    };
+
+    /// <summary>Shell_Special accept: costumes / credits / cheats / level select.</summary>
+    public static int SpecialResult(OriginalMenu menu) => menu.Selected.Name switch
+    {
+        "costumes" => ShellResult.Costumes,
+        "view credits" => ShellResult.Credits,
+        "cheats" => ShellResult.Cheats,
+        "level select" => ShellResult.LevelSelect,
+        _ => ShellResult.Back
+    };
+
+    /// <summary>Shell_Gallery 0x49xxxx entries opened from the main gallery choice.</summary>
+    public static OriginalMenu GalleryMenu(Func<string, int>? measure)
+    {
+        var menu = new OriginalMenu(256, 0, 0, 256, 256, 16) { MeasureText = measure };
+        foreach (string entry in GalleryEntries) menu.Add(entry);
+        menu.CentreY();
+        return menu;
+    }
+
+    public static int GalleryResult(OriginalMenu menu) => menu.Line switch
+    {
+        0 => ShellResult.Characters,
+        1 => ShellResult.Movies,
+        2 => ShellResult.Comics,
+        3 => ShellResult.Covers,
+        4 => ShellResult.Storyboards,
+        _ => ShellResult.Back
+    };
+
+    /// <summary>Shell_MemoryCard accept: load vs save.</summary>
+    public static int FileSystemResult(OriginalMenu menu) => menu.Line == 0 ? ShellResult.LoadGame : ShellResult.SaveGame;
+
+    /// <summary>
+    /// DoShell_TrainingChooser opponent list (a1=0 training, a1=1 high-score browse). Locked rows stay "? ? ? ?" until
+    /// the matching challenge has a nonempty top score in the global table.
+    /// </summary>
+    public static OriginalMenu TrainingChooserMenu(bool highScores, OriginalHighScores records,
+        IReadOnlyList<OriginalChallenge> challenges, Func<string, int>? measure)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(challenges);
+        var menu = new OriginalMenu(256, 0, 0, 256, 256, 16) { MeasureText = measure };
+        for (int index = 0; index < TrainingOpponentEntries.Length; index++)
+        {
+            bool unlocked = index < 2 || ChallengeUnlocked(records, challenges, index);
+            menu.Add(unlocked ? TrainingOpponentEntries[index] : "? ? ? ?");
+        }
+        menu.CentreY();
+        return menu;
+    }
+
+    private static bool ChallengeUnlocked(OriginalHighScores records, IReadOnlyList<OriginalChallenge> challenges, int opponent)
+    {
+        // Rows 0/1 (henchmen/thugs) are always offered; later opponents unlock once any matching score exists.
+        for (int index = 0; index < challenges.Count; index++)
+            if (challenges[index].AreaId == opponent && records.Row(index, 0) is not null) return true;
+        return false;
     }
 
     /// <summary>Shell_MemoryCard 0x49EBA0.</summary>

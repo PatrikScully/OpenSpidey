@@ -203,6 +203,7 @@ public partial class LevelSession : Node3D
                 if (reason == LevelExitReason.RestartFromBeginning) application.RestartFromBeginning();
             };
             AddChild(lifecycle);
+            player.Scripts.MenuExit = () => lifecycle.RequestExit((int)LevelExitReason.QuitLevel);
             ConnectPlayerCombat(sounds, speech, camera, lifecycle);
             combatRuntime = GodotPlayerCombatRuntime.Create(archive, libraries.Repository, originalPlayerData, player, actors,
                 () => libraries.World ?? throw new InvalidOperationException("No level world is loaded."),
@@ -262,7 +263,8 @@ public partial class LevelSession : Node3D
             {
                 Archive = archive, Player = () => player,
                 KillAllSceneObjects = sceneObjects.KillAllSceneObjects,
-                CompleteLevel = completion.CompleteAsync
+                CompleteLevel = completion.CompleteAsync,
+                MenuScenePath = OpenSpidey.Game.Frontend.ShellSession.ScenePath
             });
             var missionHandlers = SceneLibraryCommandHandler.CreateHandlers(libraries)
                 .Concat(RenderEnvironmentCommandHandler.CreateHandlers(renderEnvironment)).Concat(new IMissionCommandHandler[] {

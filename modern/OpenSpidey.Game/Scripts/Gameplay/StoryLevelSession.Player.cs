@@ -38,6 +38,7 @@ public partial class StoryLevelSession
         player.Scripts = new(player, triggers, () => new PlayerScriptEnvironment(false, false,
             MissionLevelId.FromAssetName(geometryAsset), player.Controller.Position));
         player.Scripts.VoicePlayback = (bank, slot, priority) => speech.Play(bank, slot, priority);
+        player.Scripts.MenuExit = () => lifecycle.RequestExit((int)LevelExitReason.QuitLevel);
         cutsceneSkip = new(player, triggers, Registry, camera, speech, () => application.ForceEarlyLevelExit != 0,
             direction => (web?.DistanceAttackPreparation ?? throw new InvalidOperationException("Source distance-attack preparation is not composed.")).Prepare(direction));
         flash = new() { Name = "ScreenFlash" }; AddChild(flash);
