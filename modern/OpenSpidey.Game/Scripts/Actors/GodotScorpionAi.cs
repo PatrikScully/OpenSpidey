@@ -6,6 +6,7 @@ using OpenSpidey.Core.Actors.Scorpion;
 using OpenSpidey.Core.Actors.Thugs;
 using OpenSpidey.Core.Audio;
 using OpenSpidey.Core.Combat;
+using OpenSpidey.Core.Effects;
 using OpenSpidey.Core.Mathematics;
 using OpenSpidey.Core.Player;
 using OpenSpidey.Game.Effects;
@@ -105,9 +106,22 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
         ScorpionTargetHandle target => RecoverHandle(ref target.Value),
         _ => throw new NotSupportedException($"CScorpion handle recovery has no adapter for {handle.GetType().Name}.")
     };
-    public object? RecoverWeb(PlayerKickHandle handle) =>
-        throw new NotSupportedException("CScorpion trap/tug CTrapWebEffect recovery is not ported.");
-    public void BurstWeb(object web) => throw new NotSupportedException("CTrapWebEffect::Burst4F8600 is not ported.");
+    /// <summary>Mem_RecoverPointer on CScorpion 0x104/0x10C. Target is the CTrapWebEffect from Mem_MakeHandle(this) in the effect ctor — not an actor-keyed contacts lookup.</summary>
+    public object? RecoverWeb(PlayerKickHandle handle)
+    {
+        if (handle.Target is null) return null;
+        if (handle.Target is TrapWebEffect { IsDisposed: false } effect) return effect;
+        if (handle.Target is TrapWebEffect) return null;
+        throw new NotSupportedException(
+            $"CScorpion trap/tug handle must name a CTrapWebEffect, got {handle.Target.GetType().Name}.");
+    }
+    /// <summary>CTrapWebEffect::Burst at 0x4F8600. Fragments, ClearContact, and Die are owned by the Core effect.</summary>
+    public void BurstWeb(object web)
+    {
+        if (web is TrapWebEffect effect) { effect.Burst(); return; }
+        throw new NotSupportedException(
+            $"CTrapWebEffect::Burst requires a CTrapWebEffect, got {web.GetType().Name}.");
+    }
     public void CycleAnimation(ushort clip, sbyte direction) => actor.CycleAnimation(clip, direction);
     public int GroundHeight(FixedVector3 position, int above, int below, int flags)
     {
