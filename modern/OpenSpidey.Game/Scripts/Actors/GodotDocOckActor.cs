@@ -23,6 +23,7 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
     private DocOckBrain brain = null!;
     private FixedJointTransform[] hookPose = [];
     private GodotOckArmRibbons? armRibbons;
+    private GodotOckClaws? claws;
     private bool begun;
     private bool deathPulseSent;
     private bool destroyed;
@@ -127,7 +128,11 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
     public override void _Process(double delta)
     {
         if (!begun || destroyed) return;
-        if (State.ArmsBuilt) armRibbons?.Sync(State.ArmPoints);
+        if (State.ArmsBuilt)
+        {
+            armRibbons?.Sync(State.ArmPoints);
+            SyncClaws();
+        }
         if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
@@ -245,8 +250,17 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
         return accepted;
     }
 
-    // Claw bodies (model 0xCAB96557 at +0x570) are posed from ribbon point 18 but their meshes are not drawn.
-    // The four tentacle ribbons are GodotOckArmRibbons.
+    /// <summary>CDocOc_BuildArms creates the claw meshes once; each later call only reposes them. RenderClaws draws the chain.</summary>
+    private void SyncClaws()
+    {
+        if (claws is null)
+        {
+            GodotOckClaws created = configuration.CreateClaws("DocOckClaws");
+            AddChild(created);
+            claws = created;
+        }
+        claws.Sync(State.Claws);
+    }
 
     private void SyncScriptStorage()
     {
@@ -289,6 +303,7 @@ public partial class GodotDocOckActor : GodotScriptActor, IActorScriptHost, IGod
         configuration.BossGlobal?.Set(null, null);
         configuration.DestroyHealthBar();
         armRibbons?.Release();
+        claws?.Release();
         State.CommandBlocks.Clear();
         Messages.Cleanup(all: true);
     }

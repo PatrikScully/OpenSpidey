@@ -419,7 +419,8 @@ public partial class GodotEnemyRuntime : Node3D
                 Camera = () => runtime.IsPlayerBound ? runtime.RequirePlayerBinding().Camera : null,
                 PlayerBinding = runtime.RequirePlayerBinding,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
-                ArmTexture = name => FindLoadedLevelTexture(context, name)
+                ArmTexture = name => FindLoadedLevelTexture(context, name),
+                CreateClaws = name => GodotOckClaws.Create(name, context.Registry.ObjectLibrary(), context.Registry.ObjectTextures())
             };
             var spCloneResources = new GodotSpCloneResources(context.Repository, context.OriginalExecutable);
             runtime.SpClone = new()
@@ -466,7 +467,8 @@ public partial class GodotEnemyRuntime : Node3D
                 LightingState = context.LightingState, Clock = context.Clock, Countdown = context.Countdown,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 PlayerBinding = runtime.RequirePlayerBinding,
-                ArmTexture = name => FindLoadedLevelTexture(context, name)
+                ArmTexture = name => FindLoadedLevelTexture(context, name),
+                CreateClaws = name => GodotOckClaws.Create(name, context.Registry.ObjectLibrary(), context.Registry.ObjectTextures())
             };
             runtime.Modules = new(registry, runtime.Thugs, runtime.BlackCat, runtime.Hostages, runtime.IdleNpcs, runtime.Torch,
                 runtime.LizMan, runtime.Simby, runtime.Rhino, runtime.Venom, runtime.Cop, runtime.Chopper, runtime.Turret,

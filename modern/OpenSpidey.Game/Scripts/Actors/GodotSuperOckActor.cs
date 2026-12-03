@@ -26,6 +26,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     private SuperOckBrain brain = null!;
     private FixedJointTransform[] hookPose = [];
     private GodotOckArmRibbons? armRibbons;
+    private GodotOckClaws? claws;
     private bool begun, destroyed, deathPulseSent, grabLatch;
     public SuperOckState State { get; private set; } = null!;
     public ActorBodyMotion Body { get; private set; } = null!;
@@ -111,7 +112,11 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
     public override void _Process(double delta)
     {
         if (!begun || destroyed) return;
-        if (State.ArmsBuilt) armRibbons?.Sync(State.ArmPoints);
+        if (State.ArmsBuilt)
+        {
+            armRibbons?.Sync(State.ArmPoints);
+            SyncClaws();
+        }
         if (registry.Player is null) return;
         ItemFlags = configuration.IsSourceCulled(this) ? (ushort)(ItemFlags | 0x8000) : (ushort)(ItemFlags & 0x7FFF);
         Model.Visible = (ItemFlags & 0x8001) == 0;
@@ -171,8 +176,18 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         return ActorHookPosition.Evaluate(Body.Position, Body.Position >> 12, SourceTransformBasis, hookPose, OckArms.Hook(part));
     }
 
-    // The 0x4D0BA0 subtractive CQuadBit shadow, the 0x53C4C8 electrified CSkinGoo emitter and the claw bodies
-    // are not rendered yet. Tentacle ribbons are GodotOckArmRibbons. The AI still computes State.ArmPoints/Claws.
+    // The 0x4D0BA0 subtractive CQuadBit shadow and the 0x53C4C8 electrified CSkinGoo emitter are not rendered yet.
+    /// <summary>CSuperDocOck_BuildArms creates the claw meshes once; RenderClaws draws the chain from claw 0.</summary>
+    private void SyncClaws()
+    {
+        if (claws is null)
+        {
+            GodotOckClaws created = configuration.CreateClaws("SuperOckClaws");
+            AddChild(created);
+            claws = created;
+        }
+        claws.Sync(State.Claws);
+    }
     public void UpdateShadow() { }
     public void CreateElectrifiedEffect() { }
 
@@ -286,6 +301,7 @@ public partial class GodotSuperOckActor : GodotScriptActor, IActorScriptHost, IG
         destroyed = true;
         registry.ActorRemoved -= OnSourceRemoved;
         armRibbons?.Release();
+        claws?.Release();
         State.CommandBlocks.Clear();
         Messages.Cleanup(all: true);
     }

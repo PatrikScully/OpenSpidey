@@ -17,6 +17,9 @@ public sealed class GodotSuperOckConfiguration
     public required Func<GodotSuperOckActor, bool> IsSourceCulled { get; init; }
     /// <summary>Spool texture named doc_arms2 from the loaded mission bank. Null keeps the grey vertex colour.</summary>
     public Func<string, DecodedTexture?> ArmTexture { get; init; } = _ => null;
+    /// <summary>Spool_GetModel(0xCAB96557, gObjFileRegion): the four claw bodies posed from ribbon point 18.</summary>
+    public Func<string, GodotOckClaws> CreateClaws { get; init; } =
+        name => throw new InvalidOperationException($"CSuperDocOck claw bodies ({name}) need the scene object library.");
     /// <summary>The panel countdown the CSuperDocOck constructor arms through the gBomb* globals.</summary>
     public MissionCountdown? Countdown { get; init; }
     /// <summary>Bound after the player is composed; grab states need PriorToVenomDistanceAttack and field_554.</summary>

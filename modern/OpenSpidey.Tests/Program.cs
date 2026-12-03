@@ -275,6 +275,7 @@ MysterioAiTests.Run(Assert);
 CarnageAiTests.Run(Assert);
 OckAiTests.Run(Assert);
 OckArmRibbonTests.Run(Assert);
+OckClawBodyTests.Run(Assert);
 PlayerAiOverrideTests.Run(Assert);
 PlayerCrawlKnockoffTests.Run(Assert);
 VenomTests.Run(Assert);
@@ -413,6 +414,7 @@ try
     if (assetDirectory is not null)
     {
         bool sawVenomWaterObject = false;
+        int clawBanks = 0;
         foreach (string name in new[] { "data.pkr", "media.pkr" })
         {
             using var archive = new PkrArchive(Path.Combine(assetDirectory, name));
@@ -517,6 +519,11 @@ try
                         VenomWaterTests.VerifyOriginalObjectRegion(scene.Models.Select(model => model.Checksum), Assert);
                         sawVenomWaterObject = true;
                     }
+                    if (OckClawBodyTests.MatchesBank(entry.Path))
+                    {
+                        OckClawBodyTests.VerifyOriginalBank(entry.Path, scene, Assert);
+                        clawBanks++;
+                    }
                     IReadOnlyList<SpriteAnimation> sprites = SpriteAnimationReader.Read(bytes);
                     if (sprites.Count != 0)
                     {
@@ -590,6 +597,7 @@ try
             Console.WriteLine($"{soundBanks} SFX banks, {soundDefinitions} sound definitions decoded.");
         }
         Assert(sawVenomWaterObject, "data.pkr includes L6A4_O.psx for the Venom water body.");
+        Assert(clawBanks == 4, "data.pkr claw body 0xCAB96557 is in claw.psx and the L8A4, L8A5 and L8A6 object banks.");
     }
     Console.WriteLine($"Passed {assertions} assertions in {IntPtr.Size * 8}-bit .NET.");
 }

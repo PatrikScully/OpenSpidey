@@ -108,5 +108,5 @@ public sealed class DocOckState(int node, int levelId, int sourceConstructionOrd
     public bool IsDead => (BodyFlags & 0x40) != 0;
 }
 
-/// <summary>A claw CBody (model 0xCAB96557): position and the CalcAim angles from ribbon point 17 to 18.</summary>
+/// <summary>A claw CBody (<see cref="OckClawBodies.ModelChecksum"/>): position and the CalcAim angles from ribbon point 17 to 18.</summary>
 public readonly record struct OckClaw(FixedVector3 Position, ActorAngles Angles);

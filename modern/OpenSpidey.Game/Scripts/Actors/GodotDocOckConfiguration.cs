@@ -18,6 +18,9 @@ public sealed class GodotDocOckConfiguration
     public required Func<GodotDocOckActor, bool> IsSourceCulled { get; init; }
     /// <summary>Spool texture named doc_arms1 from the loaded mission bank. Null keeps the grey vertex colour.</summary>
     public Func<string, DecodedTexture?> ArmTexture { get; init; } = _ => null;
+    /// <summary>Spool_GetModel(0xCAB96557, gObjFileRegion): the four claw bodies posed from ribbon point 18.</summary>
+    public Func<string, GodotOckClaws> CreateClaws { get; init; } =
+        name => throw new InvalidOperationException($"CDocOc claw bodies ({name}) need the scene object library.");
     /// <summary>Panel_DestroyHealthBar, called by the CDocOc destructor (0x4346F0).</summary>
     public Action DestroyHealthBar { get; init; } = () => { };
     /// <summary>gBossRelated (0x56E998), shared with the other bosses.</summary>
