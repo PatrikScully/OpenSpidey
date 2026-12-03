@@ -328,6 +328,7 @@ public partial class GodotEnemyRuntime : Node3D
             runtime.Chopper = new()
             {
                 ModelFactory = chopperResources.CreateModel, PlayerProvider = () => registry.Player, Timer = context.Clock,
+                AttackClock = context.AttackClock,
                 SourceConstructionOrdinal = registry.BaddyConstruction.RequireCurrentOrdinal,
                 IsSourceCulled = actor => runtime.Visibility.IsCulled(actor, actor.Model, actor.ItemFlags),
                 Missiles = new()

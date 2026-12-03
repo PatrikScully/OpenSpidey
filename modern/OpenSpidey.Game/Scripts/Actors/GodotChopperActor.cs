@@ -13,7 +13,7 @@ using OpenSpidey.Game.World;
 
 namespace OpenSpidey.Game.Actors;
 
-/// <summary>CChopper type318 with story-command fields; flight AI remains unported.</summary>
+/// <summary>CChopper type 318. AI state 4 approaches a waypoint and fires along type-1002 links.</summary>
 public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGodotSourceBaddyBody, IActorScriptHost
 {
     private GodotActorRegistry registry = null!;
@@ -39,10 +39,26 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
     public bool Flag380 { get; private set; } = true;
     /// <summary>CChopper::field_3B4; cycles 2..9 for M3dUtils_GetHookPosition missile launches.</summary>
     public int MissileLaunchIndex { get; private set; } = 2;
-    /// <summary>field_33C, realRegisterArr[0], field_31C and dumbAssPad armed by FireMachineGunAtWaypoint.</summary>
+    /// <summary>field_33C, realRegisterArr, field_31C and dumbAssPad for FireMachineGunAtWaypoint and AI state 4.</summary>
     private readonly ChopperMachineGunOrder machineGunOrder = new();
+    private readonly ImmediateMesh gunMesh = new();
+    private readonly StandardMaterial3D gunMaterial = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+        DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+        VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true
+    };
+    private readonly List<GunTracer> gunTracers = [];
+    private readonly ActorFrameTiming flightTiming = new();
+    private ushort flightClockFlags = 4;
+    private uint gunSound;
     private FixedVector3 sourceTransformTranslation;
     private FixedJointTransform sourceTransformBasis;
+    private const int GunTracerFrames = 12;
 
     public static GodotChopperActor Create(TriggerNode node, GodotActorRegistry registry, GodotChopperConfiguration configuration)
     {
@@ -66,7 +82,15 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
             actor.Model = configuration.ModelFactory();
             actor.Model.AdvanceAutomatically = false; actor.AddChild(actor.Model);
             actor.AddChild(new GodotNativeDestructionObserver { Name = "SourceChopperDestructor", Destroyed = actor.DestroySourceOwnedState });
+            actor.AddChild(new MeshInstance3D
+            {
+                Name = "MachineGunTracers", Mesh = actor.gunMesh, TopLevel = true,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            });
             registry.ActorRemoved += actor.OnSourceRemoved;
+            actor.Velocity348 = ChopperMachineGun.InitialFlightSpeed;
+            actor.machineGunOrder.FlightPosition = actor.Body.Position;
+            actor.machineGunOrder.Speed = actor.Velocity348;
             actor.BuildTransform();
             return actor;
         }
@@ -78,6 +102,19 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
     {
         SourceUpdates++;
         if ((ItemFlags & 2) != 0) FrameTiming.RecordAnimationElapsed(Model.AdvanceSourceTicks(FrameTiming.ElapsedTicks));
+        flightClockFlags = flightTiming.PrepareClock(configuration.Timer(), flightClockFlags);
+        bool firing = machineGunOrder.AiState == ChopperMachineGun.FiringState;
+        if (firing)
+        {
+            machineGunOrder.Speed = Velocity348;
+            ChopperMachineGun.IntegrateApproach(machineGunOrder, flightTiming.ElapsedTicks);
+            Body.Position = machineGunOrder.FlightPosition;
+            Variables.Position = Body.Position;
+            BuildTransform();
+        }
+        if (firing || machineGunOrder.ShootingMode != 0 || gunSound != 0) MaintainMachineGun();
+        if (firing) ChopperMachineGun.Step(machineGunOrder, registry.Triggers, node => registry.ReceivePulse(checked((ushort)node)));
+        AgeGunTracers();
         SyncScriptStorage();
     }
     public override void _Process(double delta)
@@ -109,8 +146,12 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
         for (int part = 0; part < parts; part++) pose[part] = Model.GetSourcePartPose(part);
         return ActorHookPosition.Evaluate(Body.Position, sourceTransformTranslation, sourceTransformBasis, pose, hook);
     }
-    public void FireMachineGunAtWaypoint(uint waypoint, uint count) =>
+    public void FireMachineGunAtWaypoint(uint waypoint, uint count)
+    {
+        if (machineGunOrder.AiState != ChopperMachineGun.FiringState)
+            machineGunOrder.FlightPosition = Body.Position;
         ChopperMachineGun.FireAtWaypoint(machineGunOrder, registry.Triggers, waypoint, count);
+    }
     public void SetFlag(ushort flag, short value)
     {
         if (flag != 0) throw new InvalidOperationException("CChopper::SetFlag (0x425990) only accepts flag selector 0.");
@@ -141,10 +182,72 @@ public partial class GodotChopperActor : GodotScriptActor, IMissionChopper, IGod
         Variables.Position = Body.Position; Variables.Health = Health; Variables.CollisionRadius = MinorRadius;
     }
     private void OnSourceRemoved(GodotScriptActor actor) { if (ReferenceEquals(actor, this)) DestroySourceOwnedState(); }
+    private void MaintainMachineGun()
+    {
+        int clock = configuration.AttackClock();
+        if (machineGunOrder.ShootingMode == 0)
+        {
+            if (gunSound != 0 && (clock & 3) == 0)
+            {
+                registry.Sounds?.Stop(gunSound);
+                gunSound = 0;
+            }
+        }
+        else if (gunSound == 0)
+        {
+            uint started = registry.Sounds?.PlayAt(ChopperMachineGun.GunLoopSound, Body.Position, registry.SoundListener()) ?? 0;
+            if (started != 0 && started != uint.MaxValue) gunSound = started;
+        }
+        else if ((clock & 3) == 0)
+            registry.Sounds?.UpdatePosition(gunSound, Body.Position, registry.SoundListener());
+
+        if (machineGunOrder.ShootingMode == 2 && (clock & 3) == 0)
+        {
+            FixedVector3 muzzle = GetHookPosition(1);
+            if (ChopperMachineGun.PrepareShot(machineGunOrder, clock, out FixedVector3 aim))
+                gunTracers.Add(new(muzzle, aim));
+        }
+        else ChopperMachineGun.PrepareShot(machineGunOrder, clock, out _);
+    }
+
+    private void AgeGunTracers()
+    {
+        bool occupied = gunTracers.Count > 0;
+        for (int index = gunTracers.Count - 1; index >= 0; index--)
+            if (++gunTracers[index].Age >= GunTracerFrames) gunTracers.RemoveAt(index);
+        if (occupied || gunTracers.Count > 0) RebuildGunLines();
+    }
+
+    private void RebuildGunLines()
+    {
+        gunMesh.ClearSurfaces();
+        if (gunTracers.Count == 0) return;
+        gunMesh.SurfaceBegin(Mesh.PrimitiveType.Lines, gunMaterial);
+        foreach (GunTracer tracer in gunTracers)
+        {
+            float fade = 1f - tracer.Age / (float)GunTracerFrames;
+            var color = new Color(1f, 0.72f, 0.15f, fade);
+            gunMesh.SurfaceSetColor(color);
+            gunMesh.SurfaceAddVertex(PsxCoordinates.FixedWorldPosition(tracer.Muzzle));
+            gunMesh.SurfaceSetColor(color);
+            gunMesh.SurfaceAddVertex(PsxCoordinates.FixedWorldPosition(tracer.Aim));
+        }
+        gunMesh.SurfaceEnd();
+    }
+
     private void DestroySourceOwnedState()
     {
         if (destroyed) return;
         destroyed = true;
+        if (gunSound != 0) registry.Sounds?.Stop(gunSound);
+        gunSound = 0;
         registry.ActorRemoved -= OnSourceRemoved;
+    }
+
+    private sealed class GunTracer(FixedVector3 muzzle, FixedVector3 aim)
+    {
+        public FixedVector3 Muzzle { get; } = muzzle;
+        public FixedVector3 Aim { get; } = aim;
+        public int Age { get; set; }
     }
 }

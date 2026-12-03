@@ -63,6 +63,7 @@
     <EmbeddedResource Include="Fixtures/mission-palette.json" />
     <EmbeddedResource Include="Fixtures/mission-story-commands.json" />
     <EmbeddedResource Include="Fixtures/chopper-machine-gun.json" />
+    <EmbeddedResource Include="Fixtures/chopper-machine-gun-flight.json" />
     <EmbeddedResource Include="Fixtures/scorpion-targets.json" />
     <EmbeddedResource Include="Fixtures/scorpion-idle.json" />
     <EmbeddedResource Include="Fixtures/actor-visual-effects.json" />
