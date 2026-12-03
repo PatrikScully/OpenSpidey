@@ -40,6 +40,9 @@ internal static class CarnageImportChecks
                 ModelFactory = resources.CreateModel, Light = resources.ReadLight, LightingState = new SourceVertexLightingState(),
                 Clock = () => clock, IsSourceCulled = _ => false, CollisionBoxes = resources.CollisionBoxes,
                 ObjectMesh = checksum => GodotCarnageResources.CreateObjectMesh(objects, textures.Textures.Concat(objects.Textures).ToArray(), checksum),
+                CreateSonicBubbleWobble = random => GodotCarnageResources.CreateSonicBubbleWobble(objects, random),
+                CreateSonicBubbleMesh = wobble => GodotCarnageResources.CreateSonicBubble(objects,
+                    textures.Textures.Concat(objects.Textures).ToArray(), wobble),
                 CreateHealthBar = healthBars.Add, Camera = () => camera,
                 SetGlobalBoss = target => globalBoss = target, TryPlayPositionSpeech = (_, _, _, _) => false,
                 XaIdle = () => true, XaCooldown = () => 0,
@@ -74,9 +77,10 @@ internal static class CarnageImportChecks
             actor.Advance();
             MeshInstance3D? bubble = registry.GetChildren().OfType<MeshInstance3D>().SingleOrDefault(node => node.Name == "SonicBubble");
             Assert(actor.State.AiState == CarnageBrain.Initialising && actor.State.AiSubstate == 1 && actor.State.BubblePresent &&
-                bubble is not null && bubble.Mesh!.GetSurfaceCount() > 0 && actor.State.Field35C == 2 && actor.AnimationId == 4 &&
+                bubble is GodotSonicBubble && bubble.Mesh!.GetSurfaceCount() > 0 && actor.State.Field35C == 2 && actor.AnimationId == 4 &&
                 camera.Ai.Boss.StationaryRadius == 128,
                 "The first AI update opens the bubble cycle, builds the L8A5_O 0xE9DD4877 CSonicBubble and runs taunt animation4.");
+            Vector3[] wobbleStart = BubblePositions(bubble!);
             GodotCinematicFootprintShadow footprint = actor.GetChildren().OfType<GodotCinematicFootprintShadow>().Single();
             Assert(footprint.IsAlive && footprint.SourceCorners.Count == 4,
                 "CCarnage::DoMGSShadow (0x420010) builds one protected Shadow2 footprint from hooks 3, 6, 17 and 13.");
@@ -87,6 +91,9 @@ internal static class CarnageImportChecks
             for (int frame = 0; frame < 16; frame++) { clock += 2; actor.Advance(); }
             Assert(actor.State.Field35C == 4 && actor.State.Field350 == 600 && actor.State.Field354 == 0 && bubble!.Visible,
                 "The sonic bubble grows for thirty ticks to its full 600-unit radius.");
+            Vector3[] wobbleLater = BubblePositions(bubble!);
+            Assert(wobbleStart.Length > 0 && !wobbleStart.SequenceEqual(wobbleLater),
+                "CVertexWobble::Move (0x43BB30) rewrites the sonic-bubble SModel vertices the mesh is drawn from.");
 
             // Full-bubble updates read MechList's collision flags, and this proof scene has no player; park the cycle in phase1.
             actor.State.Field35C = 1;
@@ -135,5 +142,13 @@ internal static class CarnageImportChecks
 
         void Assert(bool condition, string evidence)
         { if (!condition) throw new InvalidDataException($"Native Carnage: {evidence}"); assertions++; }
+
+        static Vector3[] BubblePositions(MeshInstance3D node)
+        {
+            Mesh mesh = node.Mesh ?? throw new InvalidDataException("Sonic bubble has no mesh.");
+            return Enumerable.Range(0, mesh.GetSurfaceCount())
+                .SelectMany(surface => mesh.SurfaceGetArrays(surface)[(int)Mesh.ArrayType.Vertex].AsVector3Array())
+                .ToArray();
+        }
     }
 }

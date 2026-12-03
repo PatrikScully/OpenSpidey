@@ -25,9 +25,15 @@ public sealed class GodotCarnageConfiguration
     /// <summary>carnage.psx CSuper part boxes for melee and trap/yank web contacts.</summary>
     public Func<IReadOnlyList<ActorPartBox>> CollisionBoxes { get; init; } =
         () => throw new InvalidOperationException("CCarnage melee/web contacts need carnage.psx part boxes.");
-    /// <summary>The object-file region models: CSonicBubble 0xE9DD4877 and CSymbioteBlade 0x90581B70.</summary>
+    /// <summary>The object-file region models: CSymbioteBlade 0x90581B70. The sonic bubble uses the wobbling builder.</summary>
     public Func<uint, MeshInstance3D> ObjectMesh { get; init; } =
         checksum => throw new InvalidOperationException($"CCarnage object model {checksum:X8} needs the scene object library.");
+    /// <summary>CreateSonicBubbleVertexWobbler (0x41B9B0), called from the CCarnage constructor.</summary>
+    public Func<Func<int, int>, VertexWobbleState> CreateSonicBubbleWobble { get; init; } =
+        _ => throw new InvalidOperationException("CCarnage::CreateSonicBubbleVertexWobbler needs the object-region sonic bubble model.");
+    /// <summary>CSonicBubble drawn from the SModel vertices that wobbler is already moving.</summary>
+    public Func<VertexWobbleState, GodotSonicBubble> CreateSonicBubbleMesh { get; init; } =
+        _ => throw new InvalidOperationException("CSonicBubble needs the object-region sonic bubble model.");
     /// <summary>Panel_CreateHealthBar(this, 314) (0x463610).</summary>
     public Action<CarnageState> CreateHealthBar { get; init; } = _ => { };
     /// <summary>CPlayer, CCamera, web contacts and combat owners, available once the player is bound.</summary>
@@ -82,6 +88,35 @@ public sealed class GodotCarnageResources(PkrArchive archive, PsxLibraryReposito
 
     public SourceModelLight ReadLight() =>
         SourceModelLight.Read(new OriginalExecutableData(originalImage).Slice(CarnageState.LightAddress, 52).Span);
+
+    /// <summary>CreateSonicBubbleVertexWobbler (0x41B9B0) against every vertex of model 0xE9DD4877. Indices are 0..36.</summary>
+    public static VertexWobbleState CreateSonicBubbleWobble(PsxAssetLibrary objects, Func<int, int> random)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(random);
+        PsxModel model = objects.Scene.Models[objects.FindModel(CarnageState.SonicBubbleModelChecksum)];
+        if (model.Vertices.Count < SonicBubbleVertexWobble.VertexCount)
+            throw new InvalidDataException(
+                $"Sonic bubble model {CarnageState.SonicBubbleModelChecksum:X8} has {model.Vertices.Count} vertices; CVertexWobble indexes 0..36.");
+        var positions = new (short X, short Y, short Z)[model.Vertices.Count];
+        for (int index = 0; index < positions.Length; index++)
+        {
+            System.Numerics.Vector3 position = model.Vertices[index].Position;
+            positions[index] = ((short)position.X, (short)position.Y, (short)position.Z);
+        }
+        return SonicBubbleVertexWobble.Create(new VertexWobbleModel(positions), random);
+    }
+
+    /// <summary>CSonicBubble mesh for the vertices CreateSonicBubbleWobble is mutating.</summary>
+    public static GodotSonicBubble CreateSonicBubble(PsxAssetLibrary objects, IReadOnlyList<DecodedTexture> textures,
+        VertexWobbleState wobble)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(textures);
+        ArgumentNullException.ThrowIfNull(wobble);
+        PsxModel model = objects.Scene.Models[objects.FindModel(CarnageState.SonicBubbleModelChecksum)];
+        return GodotSonicBubble.Create(model, objects.Scene.ColorTable, textures, wobble);
+    }
 
     /// <summary>Spool_GetModel(checksum, gObjFileRegion) built with the region's textures.</summary>
     public static MeshInstance3D CreateObjectMesh(PsxAssetLibrary objects, IReadOnlyList<DecodedTexture> textures, uint checksum)

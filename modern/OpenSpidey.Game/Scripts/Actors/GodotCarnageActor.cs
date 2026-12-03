@@ -24,7 +24,8 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     private GodotActorRegistry registry = null!;
     private GodotCarnageConfiguration configuration = null!;
     private CarnageBrain brain = null!;
-    private MeshInstance3D? sonicBubble;
+    private GodotSonicBubble? sonicBubble;
+    private VertexWobbleState bubbleWobble = null!;
     private SkinGooEmitter? electrified;
     private GodotSkinGoo? goo;
     private GodotCinematicFootprintShadow? shadow;
@@ -90,6 +91,8 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
             actor.ItemFlags |= 0x480;
             CarnageBrain.Construct(actor.State, definition.Links[0]);
             configuration.CreateHealthBar(actor.State);
+            // CCarnage::CCarnage calls CreateSonicBubbleVertexWobbler after the health bar, before the first AI tick.
+            actor.bubbleWobble = configuration.CreateSonicBubbleWobble(actor.Random);
             actor.Model.SetSourceHiddenParts(actor.State.HiddenParts);
             actor.Model.RunClip(0);
             actor.BuildSourceTransform();
@@ -107,6 +110,9 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
             new(Model.Playback.Frame, Model.Playback.ClipId, Model.Playback.Direction));
         if ((ItemFlags & 2) != 0) FrameTiming.RecordAnimationElapsed(Model.AdvanceSourceTicks(FrameTiming.ElapsedTicks));
         State.InputFlags = ScriptState.PendingSignals;
+        // The bit is on the global list from construction, including frames before CSonicBubble exists.
+        if (sonicBubble is not null) sonicBubble.Step();
+        else bubbleWobble.Move();
         brain.Advance();
         TickElectrified();
         ScriptState.PendingSignals = State.InputFlags;
@@ -237,8 +243,8 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
     {
         if (sonicBubble is not null) throw new InvalidOperationException("CCarnage::Initialise builds one CSonicBubble.");
         // CSonicBubble stays on BaddyList at the origin after Carnage itself is gone; only the level teardown frees it.
-        // The bubble's CVertexWobble is not rendered yet.
-        sonicBubble = configuration.ObjectMesh(CarnageState.SonicBubbleModelChecksum);
+        // The mesh is the object-region SModel whose vertices CreateSonicBubbleVertexWobbler has been moving.
+        sonicBubble = configuration.CreateSonicBubbleMesh(bubbleWobble);
         sonicBubble.Name = "SonicBubble";
         registry.AddChild(sonicBubble);
         SetSonicBubbleScale(0);
@@ -427,6 +433,7 @@ public partial class GodotCarnageActor : GodotScriptActor, ICarnageHost, IActorS
         if (destroyed) return;
         destroyed = true;
         registry.ActorRemoved -= OnSourceRemoved;
+        if (sonicBubble is { } bubble && GodotObject.IsInstanceValid(bubble)) bubble.ContinueAfterActor();
         ReleaseShadow();
         // The original leaves gBossRelated dangling; release it rather than publishing a freed body.
         if (publishedBoss) configuration.SetGlobalBoss(null);

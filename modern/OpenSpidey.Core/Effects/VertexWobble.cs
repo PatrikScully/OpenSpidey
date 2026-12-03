@@ -74,6 +74,8 @@ public sealed class VertexWobbleState
     public static readonly byte[] SimbyIndicesB = [0xB, 0xA, 0, 1, 6, 5];
 
     private readonly VertexWobbleModel model;
+    /// <summary>The SModel vertex buffer Move writes. Callers draw this, not a separate Display.</summary>
+    public VertexWobbleModel Model => model;
     public IReadOnlyList<VertexWobbleEntry> Entries { get; }
     public short CentreX { get; }
     public short CentreY { get; }
