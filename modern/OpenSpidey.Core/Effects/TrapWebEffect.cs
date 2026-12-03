@@ -167,7 +167,9 @@ public sealed class TrapWebEffect : IThugTrapWeb, IDisposable
     {
         CheckAllocated();
         if (!Alive || HookCount == 0) return;
-        ITrapWebEffectTarget target = RequireTarget();
+        // Mem_RecoverPointer null on the target handle ends the bit the same way Burst does.
+        ITrapWebEffectTarget? target = host.RecoverTarget(ref targetHandle);
+        if (target is null) { Alive = false; return; }
         for (int index = 0; index <= HookCount; index++) points[index] = target.HookPosition(hooks[index]);
         Start = points[0];
         if (FireVariant != 0)
@@ -244,6 +246,7 @@ public sealed class TrapWebEffect : IThugTrapWeb, IDisposable
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        Alive = false;
         host.DeleteLine(Line);
         foreach (TrapWebTriangle strand in triangles) host.DeleteStrand(strand);
         triangles.Clear(); host.DetachEffect(this);
