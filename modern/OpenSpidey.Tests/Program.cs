@@ -80,6 +80,7 @@ NamedTextureSourceNameTests.Run(Assert);
 ScorpionTailSweepLayoutTests.Run(Assert);
 ScorpionDamageTests.Run(Assert);
 ScorpionBrainTests.Run(Assert);
+ScorpExplosionTests.Run(Assert);
 ScorpionTargetTests.Run(Assert);
 ScorpionIdleTests.Run(Assert);
 ScorpionBehaviorTests.Run(Assert);

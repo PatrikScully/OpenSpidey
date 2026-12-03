@@ -143,8 +143,9 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
     /// <summary>CScorpion_BuildTail488370.</summary>
     public void UpdateTailPath() => ScorpionTailPath.Update(Body.TailControlPoints, Body.TailNodes, Body.TailHistory,
         part => actor.DynamicHookPosition(new ActorHook(0, 0, 0, part)));
+    /// <summary>CScorpExplosion at 0x482F20. TailRing / GrenadeWave / PingLine visuals are construction-side no-ops until those effects are hosted.</summary>
     public void TryCreateTailImpact(Func<FixedVector3> readPosition) =>
-        throw new NotSupportedException("CScorpExplosion482F20 is not ported.");
+        ScorpExplosion.Create(readPosition(), new TailImpactHost(this), Encounter.Registry.RandomSource);
     public void SourceDiagnostic(string message) => throw new InvalidOperationException("Original CScorpion print_if_false: " + message);
 
     public object PlayerIdentity => Encounter.Player;
@@ -219,4 +220,13 @@ internal sealed partial class GodotScorpionAi : IScorpionBrainHost, IScorpionTar
         throw new ArgumentException("The Scorpion's Jonah identity must be a live source CJonah.", nameof(jonah));
 
     private sealed record PlayerTarget(GodotPlayer Player);
+
+    private sealed class TailImpactHost(GodotScorpionAi owner) : IScorpExplosionHost
+    {
+        public int WebGroundY(FixedVector3 position) => GodotBouncingRocks.GetGroundY(owner.World, position);
+        // CTailRing / CGrenadeWave / CPingLine Move/draw paths are not ported; construction must still complete.
+        public void CreateTailRing(ScorpTailRingRequest request) { }
+        public void CreateGrenadeWave(ScorpGrenadeWaveRequest request) { }
+        public void CreatePingLine(ScorpPingLineRequest request) { }
+    }
 }
