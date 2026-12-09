@@ -22,26 +22,30 @@ anywhere in O's history.
 
 ## What the siblings add over O
 
-Compared against the merge base, the checkpoint touches 161 files: 114 that O
-also changed and 47 that O never touched. The parallel baseline adds four more
-(51 unique files). The O-untouched files are edits to files O still holds at
-their 10-13 state, for example:
+Compared against the merge base with a correctly sorted set comparison
+(`LC_ALL=C`, an earlier unsorted `comm` pass wrongly reported 47/51 files that O
+never touched): **zero**. Every file the checkpoint touches (161) and every file
+the baseline touches (198) O also touches (724). At file-set level B is a
+superset of A (37 files more, none of A's missing from B).
 
-- `Scripts/Actors/GodotActorPlayerScriptCommands.cs`, `GodotActorPlayerScriptHost.cs`,
-  `GodotActorSpeechCommands.cs`, `GodotActorRegistry.cs`, `GodotControlActor.cs`,
-  `GodotHostageActor.cs`, `GodotPlatformActor.cs`, `GodotThugActor.cs`,
-  `GodotThugScriptCommands.cs`, `GodotLevelObjectRuntime.cs`
-- `Scripts/Actors/GodotScorpionEncounterModel.cs`, `GodotScorpionEncounterResources.cs`,
-  `GodotScorpionTailModel.cs`
-- `Scripts/Audio/GodotSpeechPlayer.cs`, `Scripts/Effects/GodotJonahFootprintShadow.cs`,
-  `Scripts/Gameplay/GameSessionState.cs`, `GodotMissionLevelTransitions.cs`,
-  `GodotMissionLibraries.cs`, `GodotScorpionApproachModule.cs`, `LevelSession.cs`,
-  `StoryLevelSession.cs`, `StoryLevelSession.Player.cs`,
-  `Scripts/Import/ImportedAnimatedModel.cs`, `PsxMaterialLibrary.cs`,
-  `Scripts/Player/GodotPlayer.cs`
+So the parallel lines are not missing features or untouched files: they are a
+second, older implementation of subsystems O rewrote. Their only remaining value
+is hunk-level, as reference for what O's rewrites dropped (option 2 material).
 
-So this is not missing features under new names; O has its own versions of all
-of these. It is a second, older implementation of the same subsystems.
+## The merges that were run
+
+On scratch branch `godot-merge-parallel`, both siblings were merged into
+`godot-rewrite` with the O-wins policy (`-X ours`, never `-X theirs`):
+
+- `0dd69a49` merges `a80e17b8` (the 10-14 checkpoint).
+- `995cb187` merges `57221d2f` (the parallel baseline, which subsumes A).
+
+Both merges are content-empty: the resolved tree is byte-identical to
+`godot-rewrite` before them (`git diff --stat` between the two refs is empty),
+because every conflicting hunk resolved to O and the siblings had no file O lacks.
+The commits exist to record the lineage, so the sibling refs can be deleted
+without orphaning anything. The gates already verified `godot-rewrite`'s tree;
+the merges do not change it.
 
 ## Conflict surface
 
@@ -69,7 +73,7 @@ Concentrations: `Scripts/Actors` (12+), `Core/Actors/Scorpion` (9), `Scripts/Pla
 ## Merge options
 
 1. **Hand merge on a scratch branch (recommended).** Branch
-   `godot-rewrite-merge-parallel` from `godot-rewrite`, merge B (it subsumes A),
+   `godot-merge-parallel` from `godot-rewrite`, merge B (it subsumes A),
    and resolve with a written policy per category:
    - O-untouched files (51): take the sibling side as the starting point, then
      re-apply whatever O's later subsystem work requires to compile; compile and
@@ -88,11 +92,17 @@ Concentrations: `Scripts/Actors` (12+), `Core/Actors/Scorpion` (9), `Scripts/Pla
 
 Option 1 recovers the parallel line's work but costs a large manual resolution
 and carries regression risk. Option 2 costs time and loses nothing. Option 3 is
-what the repo does today.
+what the repo does today. Option 1 was run on 2026-12-09 and came back
+content-empty, which is recorded above; options 2 and 3 remain the only ways to
+gain anything further from the siblings.
 
 ## Current state
 
 - `godot-rewrite` is the single Godot branch, pushed, gates green.
-- 113 fully-merged branches and their redundant worktrees were deleted earlier
-  this session; unmerged branches, including A, B and `wip/web-swing`, are kept.
-- No merge from A or B has been attempted on `godot-rewrite`.
+- The 10-14 checkpoint and the six `par/*` baseline refs were merged into
+  `godot-rewrite` as content-empty lineage commits and then deleted; their
+  worktrees were detached at the same commit so any uncommitted parallel work in
+  those directories survives. `wip/web-swing` (merged, real uncommitted work in
+  its worktree) was detached and deleted the same way.
+- 113 fully-merged branches and their redundant clean worktrees were deleted
+  earlier this session. Other unmerged branches are kept.
