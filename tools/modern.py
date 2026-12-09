@@ -106,7 +106,7 @@ def bootstrap(godot_only):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("bootstrap", "build", "test", "run", "game", "workbench", "play", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "smoke", "editor", "media", "voices", "cinema", "cinema-smoke"))
+    parser.add_argument("command", choices=("bootstrap", "build", "test", "run", "game", "workbench", "play", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "pause-smoke", "smoke", "editor", "media", "voices", "cinema", "cinema-smoke"))
     parser.add_argument("--assets", type=Path, help="Original game folder (never copied into the repository)")
     parser.add_argument("--scene", default="data/L1A1_G.psx")
     parser.add_argument("--animation", type=int, default=0, help="Original clip ID for an animated model")
@@ -129,7 +129,7 @@ def main():
         parser.error("--capture requires play-smoke, cinema-smoke or shell-smoke with --rendered")
     if args.capture_dir and (args.command != "smoke" or not args.rendered or not args.physics_checks or not args.assets):
         parser.error("--capture-dir requires smoke --rendered --physics-checks --assets")
-    if args.rendered and args.command not in ("smoke", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "cinema-smoke"):
+    if args.rendered and args.command not in ("smoke", "play-smoke", "shell-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "pause-smoke", "cinema-smoke"):
         parser.error("--rendered applies to smoke checks")
     if args.menus and args.command != "shell-smoke":
         parser.error("--menus applies to shell-smoke")
@@ -243,15 +243,17 @@ def main():
         if not args.rendered:
             command.append("--headless")
         command.extend(["--", "--smoke-shell-menus" if args.menus else "--smoke-shell"])
-    elif args.command in ("play", "play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke"):
+    elif args.command in ("play", "play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "pause-smoke"):
         command.append("res://Scenes/LevelSession.tscn")
-        if args.command in ("play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke"):
+        if args.command in ("play-smoke", "story-smoke", "story-transition-smoke", "checkpoint-smoke", "pause-smoke"):
             command.extend(["--audio-driver", "Dummy"])
             if not args.rendered:
                 command.append("--headless")
             check = "--smoke-player"
             if args.command == "checkpoint-smoke":
                 check = "--smoke-checkpoint"
+            elif args.command == "pause-smoke":
+                check = "--smoke-pause-menu"
             elif args.command == "story-smoke":
                 check = {
                     "data/l1a1_g.psx": "--smoke-mission-startup",

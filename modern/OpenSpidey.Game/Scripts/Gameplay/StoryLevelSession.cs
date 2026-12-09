@@ -35,7 +35,7 @@ public partial class StoryLevelSession : Node3D
         "--smoke-mission-three-startup", "--smoke-mission-four-startup", "--smoke-mission-five-startup",
         "--smoke-mission-six-startup",
         "--smoke-story-transition", "--smoke-story-two-transition", "--smoke-story-four-transition",
-        "--smoke-mission-generic-startup"];
+        "--smoke-mission-generic-startup", "--smoke-pause-menu"];
     private PkrArchive? archive;
     private ReadOnlyMemory<byte> executable;
     private OriginalPlayerData playerData = null!;
@@ -101,6 +101,7 @@ public partial class StoryLevelSession : Node3D
     public int LogicFrame => sourceTicks / 2;
     public Exception? Failure { get; private set; }
     public event Action? GameplayStarted;
+    internal GodotPauseMenu? PauseMenu => pauseMenu;
     public event Action? PlayerConstructed;
     private ImportedLevelWorld World => libraries.World ?? throw new InvalidOperationException("The authored environment is not loaded.");
 
@@ -333,6 +334,11 @@ public partial class StoryLevelSession : Node3D
         SceneTree tree = GetTree();
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--smoke-pause-menu"))
+            {
+                await PauseMenuImportChecks.VerifyAsync(this, tree);
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--smoke-story-four-transition"))
             {
                 await StoryFourthMissionTransitionImportChecks.VerifyAsync(this);
