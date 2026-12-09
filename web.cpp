@@ -16,6 +16,7 @@
 #include "exp.h"
 #include "switch.h"
 #include "ps2lowsfx.h"
+#include "reloc.h"
 
 #include "validate.h"
 
@@ -814,6 +815,167 @@ void CTrapWebEffect::AddAnotherStrand(void)
 
 	this->field_378[this->field_374].mpBit = pBit;
 	this->field_374++;
+}
+
+// Hook positions for the frame, filled by CTrapWebEffect::Move (0x4F8860) from
+// M3dUtils_GetDynamicHookPosition, one 16-byte VECTOR slot per hook, up to 81 of
+// them (0x6B5180 .. 0x6B5550). Unnamed in idb_globals.txt (sits between gVramRect
+// 0x6B4FF4 and gFireDomes 0x6B55A4, not inside either); dedicated scratch, only
+// this one function writes or reads it, so it stays file-local per repo convention.
+static VECTOR * const gTrapWebHookPositions = (VECTOR*)0x6B5180;
+
+// @NotOk
+// 0x4F8860, 1195 bytes. The trap web's per-frame update. Recomputes every hook
+// position from the baddy's current pose, rebuilds the hook polyline (mStart plus
+// one segment end per hook), then recolours the segments, the start vertex and
+// every strand quad. Two looks: the normal grey web (field_418 == 0) and the
+// burning web (field_418 != 0), which spins an angle, drives a 0..256 ramp, tints
+// everything warm and asks the "simby" relocatable module to spawn an ember on a
+// random segment. field_42C ends up holding the hook count it last drew (read back
+// by CWeb::SetFirePos).
+//
+// Reverse engineered 2026-12-09 from the original bytes at 0x4F8860 with REA/IDA
+// (SpideyPC.exe) plus a hand disassembly. Functional decompile, not byte-matched.
+// Residue that a byte match would still need:
+//  - the burning mRGB blend (pSuper->mRGB) is reproduced with the exact fixed-point
+//    operations but not proven register-identical;
+//  - the original's loop counters live in [esp+10h]/[esp+14h] stack slots that MSVC6
+//    reuses across the two mSegs loops; the source-level counters below are the
+//    straightforward equivalent.
+void CTrapWebEffect::Move(void)
+{
+	CGPolyLine *pLine = this->field_44;
+
+	if (pLine->mNumSegs == 0)
+		return;
+
+	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
+	print_if_false(pSuper != 0, "pSuper NULL??");
+
+	// One hook position per hook, plus the extra hook 0 AddAnotherStrand lays down.
+	for (i32 i = 0; i < pLine->mNumSegs + 1; i++)
+		M3dUtils_GetDynamicHookPosition(&gTrapWebHookPositions[i], pSuper, &this->field_48[i]);
+
+	// The polyline's start vertex is hook 0.
+	pLine->mStart = CVector(gTrapWebHookPositions[0].vx, gTrapWebHookPositions[0].vy, gTrapWebHookPositions[0].vz);
+
+	if (this->field_418 != 0)
+	{
+		// Burning web.
+
+		// A sine of a free-running angle, scaled to a 0..255 brightness.
+		i32 Angle = this->field_41A;
+		this->field_41A = static_cast<u16>(Angle + 80);
+
+		i32 Sin = G_RCOSSIN_TBL[Angle & 0xFFF].sin;
+		i32 Bright = (Sin * 100) >> 12;
+		Bright += 206;
+		if (Bright > 255)
+			Bright = 255;
+
+		pSuper->mFlags |= 0x400;
+
+		// Blend the brightness against the 0..256 ramp into the baddy's RGB.
+		i32 Ramp = static_cast<i16>(this->field_41C);
+		i32 RampEighth = static_cast<i16>(this->field_41C >> 3);
+
+		i32 Color = 0x200000 - (RampEighth << 16);
+		i32 Term = (((Bright * 135) >> 8) - 32);
+		Term = ((Term * Ramp) >> 8) + 32;
+		Color |= Term << 8;
+		Term = (((Bright - 32) * Ramp) >> 8) + 32;
+		Color |= Term;
+		pSuper->mRGB = static_cast<u32>(Color);
+
+		this->field_41C = static_cast<i16>(this->field_41C + 8);
+		if (this->field_41C > 256)
+			this->field_41C = 256;
+
+		// Every segment end is the next hook position, tinted warm.
+		for (i32 i = 0; i < pLine->mNumSegs; i++)
+		{
+			pLine->mSegs[i].End = CVector(gTrapWebHookPositions[i + 1].vx, gTrapWebHookPositions[i + 1].vy, gTrapWebHookPositions[i + 1].vz);
+
+			i32 Tint = Rnd(192);
+			pLine->mSegs[i].r = static_cast<u8>((Tint * 255) >> 8) + 63;
+			pLine->mSegs[i].g = static_cast<u8>((Tint * 123) >> 8) + 30;
+			pLine->mSegs[i].b = 0;
+		}
+
+		// The start vertex gets the same warm tint.
+		i32 Tint = Rnd(192);
+		pLine->mStartR = static_cast<u8>((Tint * 255) >> 8) + 63;
+		pLine->mStartG = static_cast<u8>((Tint * 123) >> 8) + 30;
+		pLine->mStartB = 0;
+
+		// Ask the simby module to spawn an ember on a random segment.
+		u32 *pSeg = reinterpret_cast<u32*>(&pLine->mSegs[Rnd(pLine->mNumSegs)]);
+		u32 Args[2] = { reinterpret_cast<u32>(pSeg), 0x100 };
+		u32 Result;
+		Reloc_CallUserFunction("simby", 5, Args, &Result);
+
+		// Every strand quad spans its three hooks and is tinted warm.
+		for (i32 j = 0; j < this->field_374; j++)
+		{
+			SWebStrand *pStrand = &this->field_378[j];
+			CQuadBit *pBit = pStrand->mpBit;
+
+			pBit->mPos = CVector(gTrapWebHookPositions[pStrand->mHookA].vx, gTrapWebHookPositions[pStrand->mHookA].vy, gTrapWebHookPositions[pStrand->mHookA].vz);
+			pBit->mPosB = CVector(gTrapWebHookPositions[pStrand->mHookB].vx, gTrapWebHookPositions[pStrand->mHookB].vy, gTrapWebHookPositions[pStrand->mHookB].vz);
+			pBit->mPosC = CVector(gTrapWebHookPositions[pStrand->mHookC].vx, gTrapWebHookPositions[pStrand->mHookC].vy, gTrapWebHookPositions[pStrand->mHookC].vz);
+			pBit->mPosD = pBit->mPosC;
+
+			i32 StrandTint = Rnd(192);
+			pBit->SetTint(
+				static_cast<u8>((StrandTint * 255) >> 8) + 63,
+				static_cast<u8>((StrandTint * 123) >> 8) + 30,
+				0);
+		}
+	}
+	else
+	{
+		// Normal grey web. A baddy with mFlags bit 10 set and bit 7 clear tints the
+		// web by twice its low RGB byte instead of the full range; everyone else gets
+		// the plain 0..256 grey. (Original defect kept: the mFlags/mRGB test reads the
+		// position-adjacent bytes, reproduced as the flag test it is.)
+		i32 Grey = 256;
+		if ((pSuper->mFlags >> 8 & 4) != 0 && (pSuper->mFlags & 0x80) == 0)
+		{
+			Grey = (pSuper->mRGB & 0xFF) * 2;
+			if (Grey > 256)
+				Grey = 256;
+		}
+
+		for (i32 i = 0; i < pLine->mNumSegs; i++)
+		{
+			pLine->mSegs[i].End = CVector(gTrapWebHookPositions[i + 1].vx, gTrapWebHookPositions[i + 1].vy, gTrapWebHookPositions[i + 1].vz);
+
+			u8 Shade = static_cast<u8>(Rnd(Grey));
+			pLine->mSegs[i].r = Shade;
+			pLine->mSegs[i].g = Shade;
+			pLine->mSegs[i].b = Shade;
+		}
+
+		u8 Shade = static_cast<u8>(Rnd(Grey));
+		pLine->mStartR = Shade;
+		pLine->mStartG = Shade;
+		pLine->mStartB = Shade;
+
+		for (i32 j = 0; j < this->field_374; j++)
+		{
+			SWebStrand *pStrand = &this->field_378[j];
+			CQuadBit *pBit = pStrand->mpBit;
+
+			pBit->mPos = CVector(gTrapWebHookPositions[pStrand->mHookA].vx, gTrapWebHookPositions[pStrand->mHookA].vy, gTrapWebHookPositions[pStrand->mHookA].vz);
+			pBit->mPosB = CVector(gTrapWebHookPositions[pStrand->mHookB].vx, gTrapWebHookPositions[pStrand->mHookB].vy, gTrapWebHookPositions[pStrand->mHookB].vz);
+			pBit->mPosC = CVector(gTrapWebHookPositions[pStrand->mHookC].vx, gTrapWebHookPositions[pStrand->mHookC].vy, gTrapWebHookPositions[pStrand->mHookC].vz);
+			pBit->mPosD = pBit->mPosC;
+
+			pBit->SetTint(static_cast<u8>(Grey), static_cast<u8>(Grey), static_cast<u8>(Grey));
+		}
+	}
+
+	this->field_42C = pLine->mNumSegs;
 }
 
 // @Ok

@@ -392,6 +392,10 @@ class CTrapWebEffect : public CNonRenderedBit
 		EXPORT i32 CalcHook(i32 HookIndex);
 
 		EXPORT void Burst(void);
+		// 0x4F8860. Per-frame update: recompute hook positions, rebuild the hook
+		// polyline and recolour the segments and strand quads (grey, or warm and
+		// ember-spawning while field_418 is set). See the definition in web.cpp.
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		SHandle field_3C;
 
