@@ -2206,6 +2206,83 @@ done:
 		this->field_398 = ((Rnd(600) - 1200) >> 2) + 1200;
 }
 
+// @NotOk
+// Behaviour follows the original (0x45E700), 60 mnemonic diffs left.
+// Mysterio shrinks into the floor and fires his death trigger.
+void CMysterio::DieMyst(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			this->RunAnim(0x10, 0, -1);
+
+			i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 5000, 0);
+			this->field_3C4 = this->mPos.vy;
+			this->field_308 = ground;
+
+			if (this->field_324)
+				delete this->field_324;
+			this->field_324 = 0;
+
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			if (this->mAnimFinished)
+			{
+				this->CycleAnim(17, 1);
+				this->mFlags |= 0x200;
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+		{
+			i32 angle = (100 * gAttackRelated) & 0xFFF;
+			i32 shrink = (((160 * this->mScale.vx) >> 12) * Sine(angle)) >> 12;
+
+			if (shrink < 0)
+				shrink = -shrink;
+
+			this->mScale.vz = static_cast<i16>(this->mScale.vz - shrink);
+			this->mScale.vy = this->mScale.vz;
+			this->mScale.vx = this->mScale.vz;
+
+			this->mPos.vy = this->field_308 +
+				this->mScale.vz * ((this->field_3C4 - this->field_308) >> 12);
+
+			if (this->mScale.vz <= 310)
+			{
+				this->mScale.vz = 310;
+				this->mScale.vy = 310;
+				this->mScale.vx = 310;
+				this->RunAnim(0x11, this->mFrame, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		}
+
+		case 3:
+			if (this->mAnimFinished)
+			{
+				Trig_SendPulse(reinterpret_cast<u16*>(Trig_GetLinksPointer(this->field_3A8)));
+				this->dumbAssPad++;
+				Redbook_XASetVol(0);
+			}
+			break;
+
+		case 4:
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
