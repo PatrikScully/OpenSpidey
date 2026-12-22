@@ -15,6 +15,11 @@
 #include "SpideyDX.h"
 #include "m3dinit.h"
 #include "spidey.h"
+#include "ai.h"
+#include "effects.h"
+#include "physics.h"
+#include "ps2redbook.h"
+#include "bit2.h"
 
 
 
@@ -502,31 +507,10 @@ EXPORT SLight M3d_VenomLight =
 static u8 * const gSubmarinerDieRelated = (u8*)0x60CFC4;
 
 // @Ok
-// @AlmostMatching: 2 mnemonic diffs (one store/push swap around the SquirtPos call setup,
-// field_3EC store vs the SquirtPos arg push exchange position). Everything else, including
-// every level-ID branch and the difficulty-level ternaries, matches exactly. 15 hypotheses
-// tried, see ~/Documents/spidey-work/wt/CVenom_CVenom.attempts.md.
+// @Matching
+// The vector zeroing at the start comes from the CVector members.
 CVenom::CVenom(i32 *a2, i32)
 {
-	this->field_37C = 0;
-	this->field_380 = 0;
-	this->field_384 = 0;
-	this->field_3A0 = 0;
-	this->field_3A4 = 0;
-	this->field_3A8 = 0;
-	this->field_3E8 = 0;
-	this->field_3EC = 0;
-	this->field_3F0 = 0;
-	this->field_400 = 0;
-	this->field_404 = 0;
-	this->field_408 = 0;
-	this->field_40C = 0;
-	this->field_410 = 0;
-	this->field_414 = 0;
-	this->field_418 = 0;
-	this->field_41C = 0;
-	this->field_420 = 0;
-
 	i16 *pos = this->SquirtPos(reinterpret_cast<i16*>(a2));
 	i16 *angles = this->SquirtAngles(pos);
 
@@ -602,7 +586,7 @@ CVenom::CVenom(i32 *a2, i32)
 		case 0x506:
 			this->field_31C.bothFlags = 0x4000;
 			this->dumbAssPad = 0;
-			this->field_358 = reinterpret_cast<i32>(angles);
+			this->field_358 = angles;
 
 			if (levelId == 0x501)
 			{
@@ -1042,66 +1026,65 @@ void CVenom::VenomDie(void)
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
+	VALIDATE(CVenom, mFootstepFlags, 0x324);
 	VALIDATE(CVenom, field_328, 0x328);
 	VALIDATE(CVenom, field_32C, 0x32C);
-
 	VALIDATE(CVenom, field_330, 0x330);
 	VALIDATE(CVenom, field_334, 0x334);
 	VALIDATE(CVenom, field_338, 0x338);
-
 	VALIDATE(CVenom, field_33C, 0x33C);
 	VALIDATE(CVenom, field_33D, 0x33D);
-
 	VALIDATE(CVenom, field_340, 0x340);
 	VALIDATE(CVenom, field_348, 0x348);
+	VALIDATE(CVenom, field_34C, 0x34C);
 	VALIDATE(CVenom, field_34D, 0x34D);
-
+	VALIDATE(CVenom, field_350, 0x350);
+	VALIDATE(CVenom, field_354, 0x354);
 	VALIDATE(CVenom, field_358, 0x358);
 	VALIDATE(CVenom, field_35C, 0x35C);
-
+	VALIDATE(CVenom, field_360, 0x360);
+	VALIDATE(CVenom, field_364, 0x364);
+	VALIDATE(CVenom, field_368, 0x368);
+	VALIDATE(CVenom, field_36C, 0x36C);
+	VALIDATE(CVenom, field_370, 0x370);
+	VALIDATE(CVenom, field_374, 0x374);
+	VALIDATE(CVenom, field_378, 0x378);
 	VALIDATE(CVenom, field_37C, 0x37C);
-	VALIDATE(CVenom, field_380, 0x380);
-	VALIDATE(CVenom, field_384, 0x384);
 	VALIDATE(CVenom, field_388, 0x388);
-
+	VALIDATE(CVenom, field_38C, 0x38C);
 	VALIDATE(CVenom, field_390, 0x390);
-
+	VALIDATE(CVenom, field_394, 0x394);
 	VALIDATE(CVenom, field_398, 0x398);
 	VALIDATE(CVenom, field_39C, 0x39C);
-
 	VALIDATE(CVenom, field_3A0, 0x3A0);
-	VALIDATE(CVenom, field_3A4, 0x3A4);
-	VALIDATE(CVenom, field_3A8, 0x3A8);
-
+	VALIDATE(CVenom, field_3AC, 0x3AC);
 	VALIDATE(CVenom, field_3B0, 0x3B0);
 	VALIDATE(CVenom, field_3B4, 0x3B4);
-
 	VALIDATE(CVenom, field_3B8, 0x3B8);
 	VALIDATE(CVenom, field_3BC, 0x3BC);
 	VALIDATE(CVenom, field_3CC, 0x3CC);
 	VALIDATE(CVenom, field_3D0, 0x3D0);
-
+	VALIDATE(CVenom, field_3E0, 0x3E0);
 	VALIDATE(CVenom, field_3E4, 0x3E4);
-
 	VALIDATE(CVenom, field_3E8, 0x3E8);
-	VALIDATE(CVenom, field_3EC, 0x3EC);
-	VALIDATE(CVenom, field_3F0, 0x3F0);
+	VALIDATE(CVenom, field_3F4, 0x3F4);
+	VALIDATE(CVenom, field_3F8, 0x3F8);
+	VALIDATE(CVenom, field_3FC, 0x3FC);
 	VALIDATE(CVenom, field_400, 0x400);
-	VALIDATE(CVenom, field_404, 0x404);
-	VALIDATE(CVenom, field_408, 0x408);
 	VALIDATE(CVenom, field_40C, 0x40C);
-	VALIDATE(CVenom, field_410, 0x410);
-	VALIDATE(CVenom, field_414, 0x414);
 	VALIDATE(CVenom, field_418, 0x418);
-	VALIDATE(CVenom, field_41C, 0x41C);
-	VALIDATE(CVenom, field_420, 0x420);
-
+	VALIDATE(CVenom, field_424, 0x424);
 	VALIDATE(CVenom, field_428, 0x428);
-
+	VALIDATE(CVenom, field_42C, 0x42C);
 	VALIDATE(CVenom, field_430, 0x430);
 	VALIDATE(CVenom, field_434, 0x434);
-
-
+	VALIDATE(CVenom, field_438, 0x438);
+	VALIDATE(CVenom, field_43C, 0x43C);
+	VALIDATE(CVenom, field_440, 0x440);
+	VALIDATE(CVenom, field_444, 0x444);
+	VALIDATE(CVenom, field_448, 0x448);
+	VALIDATE(CVenom, field_44C, 0x44C);
+	VALIDATE(CVenom, field_450, 0x450);
 	VALIDATE(CVenom, field_454, 0x454);
 	VALIDATE(CVenom, field_458, 0x458);
 	VALIDATE(CVenom, field_45C, 0x45C);
@@ -1115,6 +1098,11 @@ void validate_CVenom(void){
 void validate_CVenomWrap(void)
 {
 	VALIDATE_SIZE(CVenomWrap, 0x5C);
+
+	VALIDATE(CVenomWrap, field_3C, 0x3C);
+	VALIDATE(CVenomWrap, mpQuads, 0x44);
+	VALIDATE(CVenomWrap, mpHooks, 0x54);
+	VALIDATE(CVenomWrap, mRadius, 0x58);
 }
 
 void validate_CVenomElectrified(void)
@@ -1122,6 +1110,7 @@ void validate_CVenomElectrified(void)
 	VALIDATE_SIZE(CVenomElectrified, 0x48);
 
 	VALIDATE(CVenomElectrified, field_3C, 0x3C);
+	VALIDATE(CVenomElectrified, field_44, 0x44);
 }
 
 void validate_CVenomHitSpark(void)

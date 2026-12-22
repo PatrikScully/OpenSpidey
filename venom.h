@@ -7,6 +7,11 @@
 #include "baddy.h"
 #include "reloc.h"
 
+class CSwinger;
+class CWeb;
+class CPlayer;
+struct SHook;
+
 class CVenomHitSpark : public CQuadBit
 {
 	public:
@@ -16,6 +21,29 @@ class CVenomHitSpark : public CQuadBit
 		EXPORT virtual void Move(void) OVERRIDE;
 };
 
+// Vtable 0x53C6A8. The web-like goo CVenom wraps around Spidey in the close
+// grab (CVenom::ImmediateAttack).
+class CVenomWrap : public CNonRenderedBit
+{
+	public:
+		EXPORT void Die(void);
+
+		SHandle field_3C;
+		CQuadBit *mpQuads[4];
+		SHook *mpHooks;
+		i32 mRadius;
+};
+
+// Vtable 0x53C6B0. Goo sparks on Venom while he is hit by electricity.
+class CVenomElectrified : public CNonRenderedBit
+{
+	public:
+		EXPORT CVenomElectrified(CSuper*);
+
+		SHandle field_3C;
+		i32 field_44;
+};
+
 class CVenom : public CBaddy 
 {
 
@@ -23,6 +51,27 @@ class CVenom : public CBaddy
 
 		EXPORT CVenom(i32*, i32);
 		EXPORT virtual ~CVenom(void) OVERRIDE;
+
+		EXPORT void FollowDirections(void);
+		EXPORT void SynthesizeAnalogueInput(void);
+		EXPORT void CheckSlideParams(void);
+		EXPORT i32 ScanNodesForJumpTarget(void);
+		EXPORT void CalculateJumpPositionArray(CVector *, i32);
+
+		EXPORT void GetTrapped(void);
+		EXPORT void TakeHit(void);
+		EXPORT void Jump(void);
+		EXPORT void Wait(void);
+		EXPORT void LookingToAttack(void);
+		EXPORT void Walkabout(void);
+		EXPORT void GoToSwitch(void);
+		EXPORT void EnterFightMode(void);
+		EXPORT void ImmediateAttack(void);
+		EXPORT u32 CalculateGetWithinAttackRangePoint(void);
+		EXPORT void GetWithinAttackRange(void);
+		EXPORT void WebYankAndPunchAttack(void);
+		EXPORT void StretchGrabChokeDropAttack(void);
+		EXPORT void DoMGSShadow(void);
 
 		EXPORT void Shouldnt_DoPhysics_Be_Virtual(void);
 		EXPORT void DoPhysics(void);
@@ -46,7 +95,8 @@ class CVenom : public CBaddy
 		EXPORT virtual void EnterWaitState(void);
 		EXPORT virtual void ExitWaitState(u32, u32);
 
-		PADDING(4);
+		// footstep sounds already played in the walk anim
+		i32 mFootstepFlags;
 
 		// Chase-bar animation frame index (0-5), selects one of the six
 		// "VenomChase_Bar_0X" textures. Read (never written) by
@@ -66,8 +116,7 @@ class CVenom : public CBaddy
 
 		i32 field_330;
 
-		// @FIXME
-		CClass *field_334;
+		CVenomElectrified *field_334;
 
 		i32 field_338;
 		u8 field_33C;
@@ -76,82 +125,104 @@ class CVenom : public CBaddy
 		SHandle field_340;
 		i32 field_348;
 
-		PADDING(1);
-
+		// set when the level script respawned Venom (submariner die path)
+		u8 field_34C;
+		// set while the chase script (SynthesizeAnalogueInput) drives him
 		u8 field_34D;
 
-		PADDING(0x358 - 0x34D - 1);
+		// frame counter of the current script command
+		i32 field_350;
+		// set while the script reader may read the next command
+		u8 field_354;
 
-		i32 field_358;
-		i32* field_35C;
+		// cursor into the command list in the trigger data
+		i16 *field_358;
+		// linked list of running commands, the last dword is the next pointer
+		i32 *field_35C;
 
-		PADDING(0x37C-0x35C-4);
+		// node the head looks at
+		i32 field_360;
+		// node to restart from
+		i32 field_364;
 
-		i32 field_37C;
-		i32 field_380;
-		i32 field_384;
+		// damage taken since the last stagger
+		u32 field_368;
+		// state and substate to go back to after TakeHit
+		i32 field_36C;
+		i32 field_370;
+		// G_TIMER_RELATED of the last hit
+		i32 field_374;
+
+		// knockback time and velocity
+		i32 field_378;
+		CVector field_37C;
 
 		// read (!= 0 check) by Panel_DisplayHealthBar (panel.cpp, offset 0x388
 		// relative to a CBody* boss pointer) to pick between the default and
-		// an alternate health-bar icon texture; meaning otherwise unknown.
+		// an alternate health-bar icon texture. Hit sets it to 30.
 		i32 field_388;
 
-		PADDING(4);
+		// jump path: length, points and current index
+		u32 field_38C;
+		CVector *field_390;
+		u32 field_394;
 
-		// @FIXME
-		void *field_390;
+		CSwinger *field_398;
 
-		PADDING(4);
-
-		// @FIXME
-		CClass *field_398;
-
+		// chance (percent) to jump away instead of attacking
 		i32 field_39C;
-		i32 field_3A0;
-		i32 field_3A4;
-		i32 field_3A8;
-		
-		PADDING(0x3B0-0x3A8-4);
+		// jump target
+		CVector field_3A0;
+		// outline brightness of the fade effect
+		i32 field_3AC;
 
+		// request from the level script, see EnterWaitState
 		i32 field_3B0;
 		i32 field_3B4;
 
+		// bit mask and nodes of the switches in l6a4
 		i32 field_3B8;
 		i32 field_3BC[4];
 		u32 field_3CC;
-		CItem *field_3D0[5];
+		CItem *field_3D0[4];
 
-		// @FIXME
-		CClass *field_3E4;
+		// G_TIMER_RELATED when fight mode started
+		i32 field_3E0;
 
-		i32 field_3E8;
-		i32 field_3EC;
-		i32 field_3F0;
+		CVenomWrap *field_3E4;
+		// where Spidey is held by the wrap
+		CVector field_3E8;
+		// a wall is close behind the throw
+		u8 field_3F4;
+		// Spidey's spin angle during the throw
+		i32 field_3F8;
+		// stretch attack timer
+		i32 field_3FC;
+		// stretched hand offset
+		CVector field_400;
+		// hand or web hook position
+		CVector field_40C;
+		// where Spidey is held in the choke
+		CVector field_418;
 
-		PADDING(0xC);
+		// Spidey's AI override before we replaced it
+		void (*field_424)(CPlayer*);
 
-		i32 field_400;
-		i32 field_404;
-		i32 field_408;
-		i32 field_40C;
-		i32 field_410;
-		i32 field_414;
-		i32 field_418;
-		i32 field_41C;
-		i32 field_420;
+		CWeb *field_428;
+		i32 field_42C;
 
-		PADDING(4);
-
-		// @FIXME
-		CClass *field_428;
-
-		PADDING(4);
-
+		// ground height under Venom, used by the shadow
 		i32 field_430;
 		CQuadBit *field_434;
 
-		PADDING(0x20-4);
-
+		// last voice line of each kind, so it is not repeated
+		u32 field_438;
+		u32 field_43C;
+		u32 field_440;
+		u32 field_444;
+		u32 field_448;
+		u32 field_44C;
+		u32 field_450;
 
 		i32 field_454;
 		i32 field_458;
@@ -160,22 +231,6 @@ class CVenom : public CBaddy
 		i32 field_464;
 		
 		// @TODO venom has two secret virtual fucnctions
-};
-
-class CVenomWrap : public CNonRenderedBit
-{
-	public:
-		EXPORT void Die(void);
-		PADDING(0x20);
-};
-
-class CVenomElectrified : public CNonRenderedBit
-{
-	public:
-		EXPORT CVenomElectrified(CSuper*);
-		SHandle field_3C;
-
-		PADDING(4);
 };
 
 void validate_CVenom(void);
@@ -188,6 +243,11 @@ EXPORT void Venom_DisplayProgressBar(const u32*, u32*);
 
 EXPORT void Venom_RelocatableModuleInit(reloc_mod *);
 EXPORT void Venom_RelocatableModuleClear(void);
+
+// installed in CPlayer::field_554 while Venom holds Spidey
+EXPORT void SpideyGrabLickThrowAI(CPlayer *);
+EXPORT void SpideyStretchGrabChokeDropAttackAI(CPlayer *);
+EXPORT void SpideyWebYankPunchAI(CPlayer *);
 void patch_venom(void);
 
 
