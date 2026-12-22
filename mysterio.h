@@ -174,6 +174,7 @@ class CMysterioLaserSpark : public CGLine
 	public:
 		EXPORT CMysterioLaserSpark(CVector*, CSVector*);
 		EXPORT virtual ~CMysterioLaserSpark(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		i32 mGroundY; // 0x5C
 };

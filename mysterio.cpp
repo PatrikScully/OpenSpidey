@@ -1350,6 +1350,36 @@ CMysterioLaserSpark::~CMysterioLaserSpark(void)
 {
 }
 
+// @Ok
+// @Matching
+// Original at 0x45B330.
+void CMysterioLaserSpark::Move(void)
+{
+	this->mEnd = this->mStart;
+	this->mStart += this->mVel;
+
+	// bounce on the ground under the hit point
+	if (this->mStart.vy > this->mGroundY)
+	{
+		this->mVel.vx >>= 1;
+		this->mVel.vy = (-this->mVel.vy) >> 1;
+		this->mVel.vz >>= 1;
+
+		this->mEnd.vx = (this->mEnd.vx + this->mStart.vx) >> 1;
+		this->mEnd.vy = (this->mEnd.vy + this->mStart.vy) >> 1;
+		this->mEnd.vz = (this->mStart.vz + this->mEnd.vz) >> 1;
+
+		this->mStart.vy = 2 * this->mGroundY - this->mStart.vy;
+	}
+
+	this->mVel.vy += 29584;
+
+	if (this->mLifetime)
+		this->mLifetime--;
+	else
+		this->Die();
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
