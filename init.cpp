@@ -76,6 +76,12 @@ INLINE void DeleteList(CBody *pLst)
 	while (pCur)
 	{
 		CBody *pNext = reinterpret_cast<CBody*>(pCur->mNextItem);
+#ifdef SPIDEY_STANDALONE
+		// original defect: the destructor of pCur can delete protected members
+		// (CDome deletes its pieces), do not walk into freed memory
+		while (pNext && (pNext->mCBodyFlags & 0x20))
+			pNext = reinterpret_cast<CBody*>(pNext->mNextItem);
+#endif
 
 		// 0x20 is the "protected" bit: Init_KillAll (0x4437E0) inlines this
 		// loop eleven times and every copy deletes the member only when
