@@ -1083,7 +1083,7 @@ void INLINE CMysterio::ShakePad(void)
 // @Validate: when inlined
 i32 INLINE CMysterio::CheckforCameraShake(i32 a2)
 {
-	if (this->field_218 & 8 || this->field_218 < a2)
+	if (this->field_218 & 8 || this->mFrame < a2)
 		return 0;
 
 	G_CAMERA_LIST->Shake(this->mPos, CAMERASHAKE_BIG);
