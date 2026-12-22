@@ -1084,6 +1084,7 @@ void Front_Update(void)
 			if (primaryConfirm != 0)
 			{
 				Pad_ClearTriggers(&G_SCONTROL[0]);
+				closeMenu = 1;
 				gFrontSfxHandle = SFX_Play(30, 0x2000, 0);
 				goto sharedExit;
 			}
@@ -1208,6 +1209,11 @@ void Front_Update(void)
 				closeMenu = 1;
 				gLevelStatus = 7;
 				SFX_Play(31, 0x2000, 0);
+			}
+			else
+			{
+				// "no" goes back to the pause menu, same as cancel
+				cancelTrigger = 1;
 			}
 		}
 
