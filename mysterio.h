@@ -205,12 +205,17 @@ class CGoldFish : public CBody
 
 		EXPORT void AngryMode(void);
 		EXPORT void NormalMode(void);
+		EXPORT void Update(CSuper*);
 
 		PADDING(0xF8-0xF4);
 
 		i32 field_F8;
 
-		PADDING(0x110-0xF8-4);
+		i32 mBobAngle; // 0xFC
+		i32 mRadiusAngle; // 0x100
+		i32 mReverseTimer; // 0x104
+		i32 mSpeedTimer; // 0x108
+		i32 mOrbitAngle; // 0x10C
 
 };
 

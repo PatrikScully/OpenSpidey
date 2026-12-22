@@ -1624,6 +1624,66 @@ void CMysterioHeadCircle::Move(void)
 {
 }
 
+// @NotOk
+// Behaviour follows the original (0x45A610), 61 mnemonic diffs left.
+// Moves the fish along its swim circle inside the dome.
+void CGoldFish::Update(CSuper* pHost)
+{
+	print_if_false(pHost != 0, "NULL pHost");
+
+	if (this->mReverseTimer)
+		--this->mReverseTimer;
+
+	if (!this->mReverseTimer)
+	{
+		i32 r = Rnd(400);
+		this->mAngVel.vy = -this->mAngVel.vy;
+		this->mReverseTimer = r + 20;
+	}
+
+	if (this->mSpeedTimer)
+		--this->mSpeedTimer;
+
+	if (!this->mSpeedTimer)
+	{
+		this->mSpeedTimer = 20;
+
+		if (this->mAngVel.vy < 0)
+			this->mAngVel.vy = static_cast<i16>(-40 - Rnd(90));
+		else
+			this->mAngVel.vy = static_cast<i16>(Rnd(90) + 40);
+
+		if (this->field_F8)
+			this->mAngVel.vy <<= 1;
+	}
+
+	this->mOrbitAngle += this->mAngVel.vy;
+	i32 s = Sine(this->mOrbitAngle & 0xFFF);
+	i32 c = Cosine(this->mOrbitAngle & 0xFFF);
+
+	i32 t = Sine(this->mRadiusAngle & 0xFFF);
+	this->mRadiusAngle += 10;
+	i32 radius = (500 * t) / 4096 + 2300;
+
+	i32 w = Sine(this->mBobAngle & 0xFFF);
+	i32 bobNext = this->mBobAngle + 80;
+
+	SHook hook;
+	hook.Offset = 1;
+	hook.Part.vx = static_cast<i16>((radius * s) >> 12);
+	hook.Part.vy = static_cast<i16>((600 * w) / 4096 - 1500 - 9700);
+	hook.Part.vz = static_cast<i16>(((radius * c) >> 12) - 2500);
+
+	this->mBobAngle = bobNext;
+
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPos), pHost, &hook);
+
+	if (this->mAngVel.vy > 0)
+		this->mAngles.vy = static_cast<i16>(this->mOrbitAngle);
+	else
+		this->mAngles.vy = static_cast<i16>(this->mOrbitAngle + 2048);
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
@@ -1687,6 +1747,8 @@ void validate_CMysterioLaser(void)
 
 void validate_CGoldFish(void)
 {
+	VALIDATE(CGoldFish, mBobAngle, 0xFC);
+	VALIDATE(CGoldFish, mOrbitAngle, 0x10C);
 	VALIDATE_SIZE(CGoldFish, 0x110);
 
 	VALIDATE(CGoldFish, field_F8, 0xF8);
