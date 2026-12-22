@@ -8705,9 +8705,10 @@ CShellGoldFish::CShellGoldFish(CDummy *pDummy)
 	this->mScale.vx = 10000;
 }
 
-// @Ok
-// Functional decompile (session-wide bar 2026-08-30: correctness, not byte
-// match). Verified against IDA decompile of 0x4908E0 (517 bytes). CDummy
+// @NotOk
+// Behaviour follows the original (0x4908E0), 61 mnemonic diffs left.
+// It also starts the fire on the ground and saves the Y position.
+// CDummy
 // field offsets confirmed against VALIDATE entries: mExtraFlags 0x12C
 // (CSuper), mFlags 0x4/mPos 0x8/mRGB 0x24/mRegion 0x1F/mType 0x38 (CItem).
 // offset 0x156 has no declared field yet (it sits in the PADDING(2) gap
@@ -8757,6 +8758,106 @@ CShellSimbyFireDeath::CShellSimbyFireDeath(CDummy *pDummy)
 			reinterpret_cast<VECTOR*>(&this->field_44[i]),
 			reinterpret_cast<CSuper*>(pDummy),
 			&hook);
+	}
+
+	CVector pos = pDummy->mPos;
+	pos.vy = pDummy->mPos.vy + 0x64000;
+	new CShellSymBurn(&pos);
+
+	this->field_4C = pDummy->mPos.vy;
+
+	SFX_Play(0x8157, 0x2000, 0);
+}
+
+// @Ok
+// @Matching
+CShellSimbyFireDeath::~CShellSimbyFireDeath(void)
+{
+	if (this->field_44)
+		Mem_Delete(this->field_44);
+}
+
+// @NotOk
+// Behaviour follows the original (0x490B70), 30 mnemonic diffs left.
+// Burns for 30 frames, then the body sinks and leaves a splat where
+// each part goes below the floor.
+void CShellSimbyFireDeath::Move(void)
+{
+	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	if (this->field_50)
+		return;
+
+	i32 floor = *reinterpret_cast<i16*>(reinterpret_cast<u8*>(pSuper) + 0x156) << 12;
+
+	i32 sinVal = G_RCOSSIN_TBL[this->field_48 & 0xFFF].sin;
+	this->field_48 += 80;
+
+	i32 bright = ((100 * sinVal) >> 12) + 206;
+	if (bright > 255)
+		bright = 255;
+
+	pSuper->mFlags |= 0x400;
+	pSuper->mRGB = bright | ((123 * bright) & 0xFFFFFF00);
+
+	for (i32 n = 2; n != 0; n--)
+	{
+		CVector pos;
+		pos.vx = 0;
+		pos.vy = 0;
+		pos.vz = 0;
+
+		i32 part = Rnd(word_6B2478[34 * pSuper->mRegion]);
+		u8 *pModel = reinterpret_cast<u8*>(CItemRelatedList[pSuper->mRegion * 17][part]);
+		i32 idx = Rnd(*reinterpret_cast<u16*>(pModel + 2));
+
+		SHook hook;
+		hook.Part = *reinterpret_cast<CSVector*>(pModel + 8 * idx + 28);
+		hook.Offset = static_cast<i16>(part);
+
+		M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&pos),
+			pSuper,
+			&hook);
+
+		pos.vy = floor;
+		new CShellEmber(&pos, 256);
+	}
+
+	if (++this->mAge > 30)
+	{
+		pSuper->mPos.vy += 0x4000;
+
+		CVector *pPart = this->field_44;
+		i32 count = word_6B2478[34 * pSuper->mRegion];
+		for (i32 i = 0; i < count; i++, pPart++)
+		{
+			i32 oldY = pPart->vy;
+			pPart->vy = oldY + 0x4000;
+
+			if (oldY <= floor && pPart->vy > floor)
+			{
+				CVector splat;
+				splat.vx = pPart->vx;
+				splat.vy = floor;
+				splat.vz = pPart->vz;
+
+				new CShellSimbyMeltSplat(&splat);
+			}
+		}
+	}
+
+	if (pSuper->mPos.vy > (*reinterpret_cast<i16*>(reinterpret_cast<u8*>(pSuper) + 0x156) + 100) << 12)
+	{
+		pSuper->mExtraFlags &= ~8;
+		pSuper->mFlags &= 0xFBF7;
+		pSuper->mPos.vy = this->field_4C;
+		this->field_50 = 1;
 	}
 }
 
@@ -12105,6 +12206,9 @@ void validate_CShellSimbyFireDeath(void)
 
 	VALIDATE(CShellSimbyFireDeath, field_3C, 0x3C);
 	VALIDATE(CShellSimbyFireDeath, field_44, 0x44);
+	VALIDATE(CShellSimbyFireDeath, field_48, 0x48);
+	VALIDATE(CShellSimbyFireDeath, field_4C, 0x4C);
+	VALIDATE(CShellSimbyFireDeath, field_50, 0x50);
 }
 
 void validate_CShellGoldFish(void)

@@ -572,15 +572,19 @@ class CShellSimbyFireDeath : public CNonRenderedBit
 {
 	public:
 		EXPORT CShellSimbyFireDeath(CDummy*);
+		EXPORT virtual ~CShellSimbyFireDeath(void);
+		EXPORT virtual void Move(void);
 
 		SHandle field_3C;
+		// one position for each body part
 		CVector *field_44;
 
-		PADDING(8);
+		// flicker phase
+		i32 field_48;
+		// Y position of the dummy before it sank
+		i32 field_4C;
 
-		// "finished" flag. The constructor at 0x4908E0 never touches it (so its Move, which is
-		// not decompiled yet, must set it); CDummy::AI polls it every frame and deletes the
-		// effect as soon as it goes nonzero. Was the tail of a blanket PADDING(0xC).
+		// set by Move when the body is gone, CDummy::AI then deletes the effect
 		i32 field_50;
 };
 
