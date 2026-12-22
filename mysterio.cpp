@@ -2621,6 +2621,103 @@ void CMysterio::GrabAttack(void)
 	}
 }
 
+static i32 * const gMystSwipeHook = reinterpret_cast<i32*>(0x0054E0C0);
+
+// @NotOk
+// Behaviour follows the original (0x45D8E0), 107 mnemonic diffs left.
+void CMysterio::SwipeAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_218 &= ~8;
+
+			if (Rnd(2))
+			{
+				this->RunAnim(5, 0, -1);
+				this->field_1F8 = 8;
+				this->RotateToOptimalAttackAngle(-185, 50);
+			}
+			else
+			{
+				this->RunAnim(4, 0, -1);
+				this->field_1F8 = 5;
+				this->RotateToOptimalAttackAngle(185, 50);
+			}
+
+			this->dumbAssPad++;
+			return;
+
+		case 1:
+			if (this->mFrame < 40)
+				return;
+
+			if (this->MonitorAttack(this->field_1F8, reinterpret_cast<VECTOR*>(gMystSwipeHook), 75))
+			{
+				this->field_390 = 150;
+
+				SHitInfo info;
+				info.field_C.vx = 0;
+				info.field_C.vy = 0;
+				info.field_C.vz = 0;
+				info.field_0 = 6;
+				info.field_4 = 9;
+				info.field_8 = 20;
+				G_MECHLIST_PLAYER->Hit(&info);
+
+				if (!this->field_39C)
+				{
+					if (Redbook_XAPlay(57, Rnd(2) ? 4 : 5, 120))
+					{
+						this->field_3A0 = 0;
+						this->field_39C = 480;
+					}
+				}
+
+				this->dumbAssPad++;
+			}
+			else if (this->mFrame - 40 > 8)
+			{
+				this->dumbAssPad++;
+			}
+			// fall through
+		case 2:
+			if (!(this->field_218 & 8) && this->mFrame >= 47)
+			{
+				G_CAMERA_LIST->Shake(this->mPos, CAMERASHAKE_BIG);
+				this->ShakePad();
+				this->field_218 |= 8;
+
+				SHook hook;
+				hook.Part.vx = static_cast<i16>(gMystSwipeHook[0]);
+				hook.Part.vy = static_cast<i16>(gMystSwipeHook[1]);
+				hook.Part.vz = static_cast<i16>(gMystSwipeHook[2]);
+				hook.Offset = static_cast<i16>(this->field_1F8);
+
+				CVector pos;
+				pos.vx = 0;
+				pos.vy = 0;
+				pos.vz = 0;
+				M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), this, &hook);
+
+				Mysterio_Stomp(&pos);
+				SFX_PlayPos(0x8000 | (Rnd(2) ? 311 : 312), &pos, 0);
+			}
+
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			return;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			return;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
