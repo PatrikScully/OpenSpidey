@@ -32,7 +32,8 @@
 #define gDbBusyFlagOne (*reinterpret_cast<u8*>(0x0056FB78))
 #define gDbBusyFlagTwo (*reinterpret_cast<u8*>(0x0056FBF4))
 
-// @Ok
+// @NotOk
+// 57 mnemonic diffs left.
 // 0x0047D830, 768 bytes. The "game over - retry or quit" prompt. SpideyMain
 // runs it for end codes 2 and 9 (the player died or asked to leave) and takes
 // a 1 back as "reload the level", a 0 as "give up and go back to the shell".
@@ -58,7 +59,7 @@ i32 Front_ContinueExit(void)
 	pMenu->AddEntry(gContinueQuitText);
 
 	pMenu->scrollbar_zero = 0;
-	pMenu->field_1E = 1;
+	*reinterpret_cast<u8*>(&pMenu->field_1E) = 1;
 
 	i32 frame = 0;
 
@@ -108,13 +109,13 @@ i32 Front_ContinueExit(void)
 		if (PCSHELL_CheckTriggers(256, 1, 1))
 		{
 			const char *pText = pMenu->mEntry[pMenu->mLine].name;
-			u8 scale = pMenu->field_16;
+			u8 justification = pMenu->mJustification;
 
 			i32 textX;
 			i32 textY;
 			pMenu->GetEntryXY(pText, &textX, &textY);
 
-			if (PCSHELL_IsMouseOverText(pText, textX, textY, scale))
+			if (PCSHELL_IsMouseOverText(pText, textX, textY, justification))
 				clicked = 1;
 		}
 
