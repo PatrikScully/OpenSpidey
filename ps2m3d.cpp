@@ -2314,7 +2314,8 @@ struct SColourPulseInfo
 	SRGBI RGBs[1];
 };
 
-// @Ok
+// @NotOk
+// 118 mnemonic diffs against 0x476790.
 // (0x00476790). Advances the per-record colour-pulse phase by the frame
 // delta (from the xblank counters) and wraps the list position. Logic
 // verified against the IDB. The build is 11 bytes longer than the original
