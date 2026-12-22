@@ -537,8 +537,137 @@ void CTurret::PointAtTarget(void)
 	this->mpJoints[1].Angles.vx = this->field_35C;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E5200), 161 mnemonic diffs left.
+// realRegisterArr[0] is the timer, realRegisterArr[1] counts bursts.
+void CTurret::ProcessPattern(void)
+{
+	if (this->field_31C.bothFlags)
+	{
+		if (this->field_31C.bothFlags != 1)
+			print_if_false(0, "Bad pattern");
+		return;
+	}
+
+	i32 v;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			i32 height = Utils_GetGroundHeight(&this->mPos, 0, 4096, 0);
+			if (height != -1)
+				this->mPos.vy = height - 901120;
+
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = 0;
+			this->dumbAssPad++;
+		}
+		// fall through
+
+		case 1:
+			// wait until Spidey is close for a while
+			if (G_MECHLIST_PLAYER && this->mPlayerDist < 0x1194 && !G_MECHLIST_PLAYER->field_57C)
+			{
+				CPlayer *pPlayer = G_MECHLIST_PLAYER;
+				if (!pPlayer->IsDead())
+				{
+					this->field_378 = pPlayer;
+					this->field_218 |= 0x10;
+				}
+
+				print_if_false(1, "Bad register index");
+				v = this->realRegisterArr[0] + this->field_80;
+				if (v <= 120)
+				{
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = static_cast<i16>(v);
+				}
+				else
+				{
+					this->CalculateBurstCharacteristics();
+					this->field_344 = this->field_324;
+					this->field_218 = (this->field_218 & ~0x1C) | 4;
+					this->dumbAssPad++;
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = 30;
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[1] = 0;
+				}
+			}
+			else
+			{
+				this->field_218 &= ~0x1C;
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = 0;
+			}
+			break;
+
+		case 2:
+			// hold on the start of the sweep, then turn the laser on
+			this->field_344 = this->field_324;
+			this->field_218 |= 4;
+			print_if_false(1, "Bad register index");
+			v = this->realRegisterArr[0] - this->field_80;
+			if (v > 0)
+			{
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = static_cast<i16>(v);
+			}
+			else
+			{
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = 0;
+				this->dumbAssPad++;
+				this->field_33C = 1;
+			}
+			break;
+
+		case 3:
+			print_if_false(1, "Bad register index");
+			v = this->realRegisterArr[0] + this->field_80;
+			if (v <= 90)
+			{
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = static_cast<i16>(v);
+				this->field_344 = this->field_324 + (v * this->field_330);
+				this->field_218 |= 4;
+			}
+			else
+			{
+				this->field_33C = 0;
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = 0;
+				print_if_false(1, "Bad register index");
+				i32 bursts = this->realRegisterArr[1] + 1;
+				print_if_false(1, "Bad register index");
+				if (bursts >= 1)
+				{
+					this->realRegisterArr[0] = 0;
+					this->dumbAssPad -= 2;
+				}
+				else
+				{
+					this->realRegisterArr[1] = static_cast<i16>(bursts);
+					this->CalculateBurstCharacteristics();
+					this->field_344 = this->field_324;
+					this->field_218 = (this->field_218 & ~0x1C) | 4;
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = 30;
+					this->dumbAssPad--;
+				}
+			}
+			break;
+
+		default:
+			print_if_false(0, "Bad subpattern");
+			break;
+	}
+}
+
 void validate_CTurret(void)
 {
+	VALIDATE(CTurret, field_33C, 0x33C);
 	VALIDATE_SIZE(CTurret, 0x37C);
 
 	VALIDATE(CTurret, field_324, 0x324);

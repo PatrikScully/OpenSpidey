@@ -24,11 +24,14 @@ class CTurret : public CBaddy
 
 		EXPORT void CalculateBurstCharacteristics(void);
 		EXPORT void PointAtTarget(void);
+		EXPORT void ProcessPattern(void);
 
 		CVector field_324; // burst start
 		CVector field_330; // burst step per tick
 
-		PADDING(0x340 - 0x33C);
+		u8 field_33C; // the laser is on
+
+		PADDING(0x340 - 0x33D);
 
 		// looping sound handle, stopped by ~CTurret
 		u32 field_340;
