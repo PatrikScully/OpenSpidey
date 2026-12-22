@@ -364,6 +364,45 @@ void CJonah::PlayXA_NoRepeat(i32 group, i32 base, i32 range, i32* pLast)
 		Redbook_XAPlayPos(group, line, &this->mPos, 0);
 }
 
+// @NotOk
+// 0x444590. Behaviour follows the original.
+// Sends Scorpion to the wall that is linked to Jonah's node.
+// 79 mnemonic diffs left.
+void CJonah::TellScorpToSmashWall(void)
+{
+	SLinkInfo links[4];
+
+	i32 num = reinterpret_cast<i32>(Trig_GetLinkInfoList(this->field_1F4, links, 4));
+	if (!num)
+	{
+		print_if_false(0, "No linked nodes to TO_NEXT_ROOM IDSCRIPTPOINT...");
+		return;
+	}
+
+	i32 i;
+	for (i = 0; i < num; i++)
+	{
+		if (links[i].field_8 == 5)
+			break;
+	}
+
+	if (i >= num)
+	{
+		print_if_false(0, "Can't find ID_BREAK_WALL IDSCRIPTPOINT attached to TO_NEXT_ROOM IDSCRIPTPOINT");
+		return;
+	}
+
+	CBaddy* pScorp = this->FindScorp();
+	if (pScorp)
+	{
+		SMessageData data;
+		data.mNumParams = 1;
+		data.mNumVects = 0;
+		data.mParams[0] = links[i].field_0;
+		new CMessage(this, pScorp, 8, &data);
+	}
+}
+
 // @Bogus
 // Inlined in the original (PleadForYourLife), Mac has it on its own.
 // Lines 7 to 10 when field_218 has 0x100, else lines 4 to 6.
