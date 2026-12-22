@@ -1085,42 +1085,11 @@ void CChopperMissile::Explode(void)
 	this->Die();
 }
 
-// @Ok
-// @Note: rewritten 2026-08-31 from a fresh Hex-Rays decompile of
-// tools/functions/4342784.bin (0x424400), cross-checked against names.json
-// for every call target. Corrects the prior schematic on every real point:
-// - sub_462BB0 IS Panel_DrawTexturedPoly(Texture*, int): its address
-//   (0x462BB0 = 4598704 decimal) is exactly names.json's entry for that
-//   function, and this file already uses the same "fill the returned raw
-//   POLY_FT4 by hand" idiom elsewhere (see panel.cpp's gHealthBarTextures
-//   draws). The old note's claim that the icon draw "does not go through
-//   Panel_DrawTexturedPoly at all" does not hold up under a fresh check.
-// - sub_509000 is PCGfx_DrawLine (already @Ok in PCGfx.cpp, same file): its
-//   call sites here pass exactly PCGfx_DrawLine's 9-float argument shape
-//   (x,y,z=6.0,color, x,y,z=6.0,color, width=2.0), not a digit/text
-//   renderer.
-// - There are two stacked icon quads (same texture; icon2's top edge is
-//   icon1's bottom edge), sized from the texture's own UV extents
-//   (tex->u1-tex->u0, tex->v0-tex->v2) scaled by a DEPTH-based factor
-//   (scale = max(4096-depth, 2048), so the reticle grows as the missile
-//   gets closer, floored once depth passes 2048), not the fixed
-//   halfW=halfH=12 box the old draft used.
-// - The color is not a flat grey: r0=0xFF and b0=0 are fixed, but g0 is the
-//   high byte of rcossin_tbl[(G_TIMER_RELATED<<6)&0xFFF].sin, a genuine
-//   per-frame shimmer between red and yellow (same "HIBYTE of a sin table
-//   entry" idiom, reproduced as-is including its sawtooth-at-wrap
-//   behaviour rather than "fixed" into a smooth ramp).
-// - The two bracket tick marks either side of the icon are real (unlike
-//   CSniperTarget's twin, see that function's note: it has no equivalent
-//   code at all). Each bracket is a closed 3-segment triangle A-B-C-A, at a
-//   gap of max(Utils_Dist(this->mPos, localPos) >> 4, 32) pixels either
-//   side of screen center, drawn with PCGfx_DrawLine.
-// - Screen-space scaling for every coordinate uses the same
-//   gGameResolutionX/Y over Xres/Yres idiom already established in
-//   CPlayer::DrawReticle and PCPanel_DrawTexturedPoly.
-// - The debug print gated by byte_54D341 ("stubbed out: setLineF4") is a
-//   pure trace marker for a PSX-only GTE macro with no PC effect; skipped
-//   rather than wiring up new globals for a guaranteed no-op.
+// @NotOk
+// Draw calls follow 0x424400. The bytes do not match.
+// 953 mnemonic diffs.
+// Two quarter icons (mirrored up and down) on the target, sized by depth,
+// and one triangle bracket on each side.
 void CChopperMissile::DrawTargetRecticle(void)
 {
 	if (!this->field_104 || this->field_120)
@@ -1155,8 +1124,9 @@ void CChopperMissile::DrawTargetRecticle(void)
 
 	Texture* tex = this->field_124;
 
-	u8 shimmer = static_cast<u8>(static_cast<u16>(
-			G_RCOSSIN_TBL[(static_cast<u16>(G_TIMER_RELATED) << 6) & 0xFFF].sin) >> 8);
+	// the low byte of sin, so the green pulses fast (0x42455F)
+	u8 shimmer = static_cast<u8>(
+			G_RCOSSIN_TBL[(static_cast<u16>(G_TIMER_RELATED) << 6) & 0xFFF].sin);
 	u32 color = 0xFF000000u | (0xFFu << 16) | (static_cast<u32>(shimmer) << 8);
 
 	i32 uWidth = tex->u1 - tex->u0;
@@ -1229,8 +1199,8 @@ void CChopperMissile::DrawTargetRecticle(void)
 
 		PCGfx_DrawQPoly2D(
 				x0 * scaleX, y0b * scaleY, 0.0f, 0.0f, color,
-				x1 * scaleX, y0b * scaleY, 1.0f, 0.0f, color,
 				x0 * scaleX, y2b * scaleY, 0.0f, 1.0f, color,
+				x1 * scaleX, y0b * scaleY, 1.0f, 0.0f, color,
 				x1 * scaleX, y2b * scaleY, 1.0f, 1.0f, color,
 				6.0f);
 	}
