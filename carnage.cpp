@@ -1005,10 +1005,7 @@ INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
 //   the exact same shape as the already-@Ok CCarnage::DieCarnage() (mVel/field_218 reset + RunAnim
 //   36 on dumbAssPad 0, PulseL8A5Node()+increment on dumbAssPad 1 once mAnimFinished), so this
 //   calls DieCarnage() directly instead of duplicating that state machine.
-// Residue: the wrap-bit tail (new CNonRenderedBit() path) is missing two field stores at offsets
-// 60/64 into the 72-byte CNonRenderedBit object (a call to an unidentified helper, result and an
-// unread local stored there) that this file has no declared struct for; left as-is, everything
-// else in that tail (the field_328/field_80 threshold, the delete path) already matched.
+// The tail creates a CCarnageElectrified. 272 mnemonic diffs left, so this is not a match.
 void CCarnage::AI(void)
 {
 	if (this->field_340)
