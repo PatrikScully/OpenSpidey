@@ -250,7 +250,7 @@ static void SpideyAI0_ApplyCheatScale(CBody *pBody, i32 stickmanHalves)
 }
 
 // @NotOk
-// 6501 mnemonic diffs against 0x4B13F0.
+// 6497 mnemonic diffs against 0x4B13F0.
 // Original at 0x4B13F0, 0x72DA bytes / 7655 instructions / 1482 basic blocks,
 // the largest function in the game. Identity confirmed: the maintainer's IDB
 // (idbs/spideypc_names.txt line 1652) and the Mac build
