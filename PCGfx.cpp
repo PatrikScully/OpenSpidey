@@ -1071,7 +1071,8 @@ void PCGfx_DrawQPoly2D(
 	gPcGfxSlotNumber = -1;
 }
 
-// @Ok
+// @NotOk
+// 296 mnemonic diffs against 0x508550.
 // A world space quad (4x (x,y,z,w,uv,color)), split into 2 triangles and
 // each clipped against the near plane before submitting. Confirmed from
 // IDA decompile of 0x508550: PCGfx_ClipTriToNearPlane (0x506E40) is called
@@ -1083,21 +1084,9 @@ void PCGfx_DrawQPoly2D(
 // also matches ClipSendIndexedVertList (not DrawTPoly3D): field_8 starts as
 // 1.0f/z (raw invZ, BEFORE the clip), and the color brighten step runs
 // before the clip with no fog blend yet.
-// Fixed this session (was wrong): the SECOND triangle is (v0, v3, v2), not
-// (v0, v2, v3), and v2 gets rebuilt fresh from its raw args for the second
-// triangle, same as v0 and v3. Confirmed via decompile of the two helpers:
-// sub_508B40(rawCornerStruct, dest) at 0x508B40 is called once with vertex3's
-// raw args and once with vertex2's raw args right before the second
-// PCGfx_ClipTriToNearPlane call; it builds a DXVERT the same way gsub_509400
-// does (x/y/invZ/w/uv/brightened color) but without the fog blend or low
-// graphics scale steps, i.e. exactly what temp[0]/temp[3]'s rebuild already
-// does inline here. The earlier version of this function reused triangle 1's
-// already post processed temp[2] (with field_8 already remapped and fog
-// blended) as the second triangle's v1, which is wrong: the original always
-// rebuilds all 3 second-triangle vertices from the untouched raw function
-// arguments. print_if_false is only called around the first triangle's
-// submit (confirmed, no calls to it appear around the second clip/submit in
-// the disasm).
+// The corners go in strip order, v1 and v2 are opposite. The first triangle
+// is (v0, v1, v3), the second one is (v0, v3, v2). Both are built from the
+// raw arguments (0x508B40 builds the vertices of the second one).
 void PCGfx_DrawQPoly3D(
 		f32 x0, f32 y0, f32 z0, f32 w0, f32 uv0, u32 color0,
 		f32 x1, f32 y1, f32 z1, f32 w1, f32 uv1, u32 color1,
@@ -1131,19 +1120,19 @@ void PCGfx_DrawQPoly3D(
 	else
 		temp[1].field_10 = (color1 & 0xFF000000) | (((color1 >> 1) & 0x7F7F7Fu) + 0x0F0F0Fu);
 
-	temp[2].field_0 = x2;
-	temp[2].field_4 = y2;
-	temp[2].field_8 = 1.0f / z2;
-	temp[2].field_14 = w2;
-	temp[2].field_18 = uv2;
-	if ((color2 & 0xFFFFFF) == 0)
-		temp[2].field_10 = color2;
+	temp[3].field_0 = x3;
+	temp[3].field_4 = y3;
+	temp[3].field_8 = 1.0f / z3;
+	temp[3].field_14 = w3;
+	temp[3].field_18 = uv3;
+	if ((color3 & 0xFFFFFF) == 0)
+		temp[3].field_10 = color3;
 	else
-		temp[2].field_10 = (color2 & 0xFF000000) | (((color2 >> 1) & 0x7F7F7Fu) + 0x0F0F0Fu);
+		temp[3].field_10 = (color3 & 0xFF000000) | (((color3 >> 1) & 0x7F7F7Fu) + 0x0F0F0Fu);
 
 	verts[0] = &temp[0];
 	verts[1] = &temp[1];
-	verts[2] = &temp[2];
+	verts[2] = &temp[3];
 
 	PCGfx_ClipTriToNearPlane(verts, out);
 
@@ -1176,11 +1165,8 @@ void PCGfx_DrawQPoly3D(
 		submitPoly(verts, count);
 	}
 
-	// second triangle (v0, v3, v2): all 3 vertices are rebuilt fresh from
-	// the raw function args (v0 and v3 were already overwritten in place by
-	// the first triangle's post clip loop above; v2 is rebuilt too even
-	// though nothing wrote over temp[2], because the original does not
-	// reuse it, see the function comment).
+	// second triangle (v0, v3, v2). v0 and v3 are rebuilt from the raw
+	// arguments, the loop above changed them in place.
 	temp[0].field_0 = x0;
 	temp[0].field_4 = y0;
 	temp[0].field_8 = 1.0f / z0;
@@ -1237,6 +1223,11 @@ void PCGfx_DrawQPoly3D(
 				v->field_18 *= v->field_C;
 			}
 		}
+
+		print_if_false(verts[1] != 0, "verts[1] is null!");
+		print_if_false(verts[2] != 0, "verts[2] is null!");
+
+		gPcGfxDrawRelated |= 4;
 
 		submitPoly(verts, count);
 	}
