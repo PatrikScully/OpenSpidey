@@ -837,7 +837,8 @@ static void PanelCompass_DrawNeedleHalf(POLY_FT4 *p, Texture *tex)
 // half) pointing along that heading. The needle brightens (gCompassFlashTimer)
 // right after Panel_CreateCompass and always has a small time-based pulse
 // (rcossin_tbl indexed by gTimerRelated) baked into the dial's alpha.
-// @Ok
+// @NotOk
+// 622 mnemonic diffs against 0x463860.
 void Panel_DisplayCompass(void)
 {
 	if (!G_COMPASS_STATUS)
@@ -899,7 +900,7 @@ void Panel_DisplayCompass(void)
 	}
 
 	// 0x463B6C: the PC port draws the two triangles above as one untextured
-	// quad (tip, side A, tip 2, side B) in the pulsing yellow, z offset 0.2
+	// quad (side A, tip 2, tip, side B) in the pulsing yellow, z offset 0.2
 	{
 		f32 xScale = G_GAME_RESOLUTION_X / (f32)G_XRES;
 		f32 yScale = G_GAME_RESOLUTION_Y / (f32)G_YRES;
@@ -907,9 +908,9 @@ void Panel_DisplayCompass(void)
 
 		PCGfx_UseTexture(1, DCGfx_BlendingMode_0);
 		PCGfx_DrawQPoly2D(
-				(xOff1 + 432) * xScale, (199 - tipY) * yScale, 0.0f, 0.0f, arrowColor,
 				(sideA + 432) * xScale, (199 - tailA) * yScale, 0.0f, 0.0f, arrowColor,
 				(xOff2 + 432) * xScale, (199 - tipY2) * yScale, 0.0f, 0.0f, arrowColor,
+				(xOff1 + 432) * xScale, (199 - tipY) * yScale, 0.0f, 0.0f, arrowColor,
 				(sideB + 432) * xScale, (199 - tailB) * yScale, 0.0f, 0.0f, arrowColor,
 				0.2f);
 	}
