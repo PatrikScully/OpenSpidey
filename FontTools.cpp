@@ -123,7 +123,8 @@ Font::Font(void)
 	this->Clut = 0xFFFFFFFF;
 }
 
-// @Ok
+// @NotOk
+// 115 mnemonic diffs left.
 Font::Font(
 		u8* a2,
 		const char* a3)
@@ -165,7 +166,7 @@ Font::Font(
 
 	_LoadImage();
 
-	this->Clut = GetClut(v26, v6);
+	this->Clut = static_cast<u16>(GetClut(v26, v6));
 
 	SDataGlyph* pGlyph = reinterpret_cast<SDataGlyph*>(&a2[4]);
 	void* pData = &a2[16 * this->NumChars + 36];
