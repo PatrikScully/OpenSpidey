@@ -3942,6 +3942,209 @@ void CSimby::ClimbToTarget(void)
 	}
 }
 
+// @NotOk
+// 0x4AC180. Lets go of the ceiling (or falls) and lands.
+// Behaviour follows the original, 441 mnemonic diffs left.
+void CSimby::DropDown(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+
+			if (this->field_3D8)
+			{
+				this->field_3D8->ScaleDownAndDie();
+				this->field_3D8 = 0;
+			}
+
+			if (this->field_298.Bytes[1])
+			{
+				this->field_294.Int = gSimbyStandAnims[0];
+				this->field_298.Int = gSimbyStandAnims[1];
+			}
+
+			if (!(this->field_218 & 0x80))
+			{
+				this->field_3A0 |= 2;
+
+				i32 groundY = Utils_GetGroundHeight(&this->mPos, 0, 2000, &this->field_2A4);
+				if (groundY == -1)
+				{
+					this->field_31C.bothFlags = 19;
+					this->dumbAssPad = 0;
+				}
+				else if (this->field_2A4)
+				{
+					this->field_230 = 0x1E000;
+					this->field_218 &= ~0x4000;
+					this->dumbAssPad = 5;
+				}
+				else
+				{
+					this->field_380 = this->mPos;
+					this->field_380.vy = groundY - (this->field_21E << 12);
+
+					if (this->field_31C.bothFlags == 20
+							|| my_abs(this->field_380.vy - this->mPos.vy) > 0x14000)
+					{
+						this->CycleAnim(36, 1);
+						this->field_230 = 0x1E000;
+						this->dumbAssPad++;
+					}
+					else
+					{
+						this->CycleAnim(this->field_298.Bytes[0], 1);
+						this->SetHeight(1, 5, 150);
+						this->dumbAssPad = 3;
+					}
+				}
+			}
+			else
+			{
+				this->field_218 &= ~0x80;
+				this->RunAnim(52, 0, -1);
+				SFX_PlayPos((345 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+				this->dumbAssPad = 15;
+			}
+			break;
+
+		case 1:
+			this->mPos.vy += this->field_230;
+			this->field_230 += 0x1E000;
+			this->field_3A0 |= 2;
+
+			if (this->mPos.vy > this->field_380.vy)
+			{
+				this->mPos = this->field_380;
+				new CAIProc_StateSwitchSendMessage(this, 17);
+
+				if (!this->field_338)
+				{
+					this->field_338 = new CSimbyBase(&this->mPos, &this->mAngles, this);
+					this->field_338->field_324 = 1;
+					this->field_338->field_328 = 300;
+				}
+
+				this->RunAnim(38, 0, -1);
+				this->field_3D4 = 0x1000u / static_cast<u16>(
+						G_PSXREGION[this->mRegion].pAnimFile[2 * this->mAnim + 2]);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+			if (this->field_338)
+			{
+				this->field_338->field_328 = this->mFrame * this->field_3D4;
+				print_if_false(this->field_338->field_328 != 0, "Fire matt");
+			}
+
+			if (this->mAnimFinished)
+			{
+#ifdef SPIDEY_STANDALONE
+				// the original writes through the pointer without a check
+				if (this->field_338)
+#endif
+				this->field_338->field_328 = 0;
+				this->field_338 = 0;
+				this->SetHeight(1, 100, 150);
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->field_3A0 |= 2;
+			}
+			break;
+
+		case 3:
+			this->field_350.vy = this->mPos.vy;
+			this->SetHeight(0, 100, 600);
+
+			if (!this->field_3D8)
+			{
+				CVector pos;
+				pos.vx = this->mPos.vx;
+				pos.vy = this->mPos.vy + (this->field_21E << 12);
+				pos.vz = this->mPos.vz;
+
+				this->field_3D8 = new CSimbySlimeBase(&pos, &this->mAngles, 0);
+				this->field_3D8->mProtected = 1;
+				this->field_3D8->ScaleUp();
+			}
+
+			// done when the body stops moving (or only rides what it stands on)
+			if (this->field_2A4
+					? my_abs(this->field_350.vy - this->mPos.vy)
+						<= ((my_abs(this->field_2A4->mVel.vy) + 10) << 12)
+					: my_abs(this->field_350.vy - this->mPos.vy) < 4096)
+			{
+				this->dumbAssPad = 0;
+				this->field_31C.bothFlags = 4;
+			}
+			break;
+
+		case 5:
+		{
+			i32 groundY = Utils_GetGroundHeight(&this->mPos, 0, 2000, &this->field_2A4);
+			if (groundY == -1)
+			{
+				this->field_31C.bothFlags = 19;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			i32 landY = groundY - (this->field_21E << 12);
+			if (this->mAnim != 36 && my_abs(landY - this->mPos.vy) > 0x14000)
+			{
+				this->CycleAnim(36, 1);
+				this->field_218 |= 0x4000;
+			}
+
+			this->mPos.vy += this->field_230;
+			this->field_3A0 |= 2;
+			this->field_230 += 0x1E000;
+
+			if (this->mPos.vy > landY)
+			{
+				this->mPos.vy = landY;
+				if (this->field_218 & 0x4000)
+					this->RunAnim(38, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		}
+
+		case 6:
+			this->SetHeight(0, 5, 150);
+
+			if (!(this->field_218 & 0x4000) || this->mAnimFinished)
+			{
+				if (!this->field_3D8)
+				{
+					this->field_3D8 = new CSimbySlimeBase(&this->mPos, &this->mAngles, 0);
+					this->field_3D8->mProtected = 1;
+					this->field_3D8->ScaleUp();
+				}
+
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 15:
+			if (this->mFrame >= 10)
+				this->field_3A0 |= 2;
+			if (this->mAnimFinished)
+				this->dumbAssPad = 0;
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.\n");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
