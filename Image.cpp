@@ -395,7 +395,7 @@ i32 Load8BitBMP2(
 	u16* pClut = PCTex_CreateClut(256);
 
 	u8* pPalette = reinterpret_cast<u8*>(&pBmp[1]);
-	char v18;
+	char v18 = 0;
 
 	for (i32 i = 0; i < num_colors; i++)
 	{
