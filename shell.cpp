@@ -2048,9 +2048,9 @@ void Shell_ComicCollection(void)
 							matrix4x4 savedCam = *gComicCamMatrix;
 							SViewport savedViewport = G_VIEWPORT;
 
-							u16 xL = *(u16*)((char*)&G_VIEWPORT + 0);
+							u16 xR = *(u16*)((char*)&G_VIEWPORT + 0);
 							u16 yB = *(u16*)((char*)&G_VIEWPORT + 2);
-							u16 xR = *(u16*)((char*)&G_VIEWPORT + 4);
+							u16 xL = *(u16*)((char*)&G_VIEWPORT + 4);
 							u16 yT = *(u16*)((char*)&G_VIEWPORT + 6);
 							u16 hither = *(u16*)((char*)&G_VIEWPORT + 8);
 							u16 yon = *(u16*)((char*)&G_VIEWPORT + 10);
@@ -2108,7 +2108,7 @@ void Shell_ComicCollection(void)
 		if (G_SCENE_RELATED)
 			PCGfx_EndScene(1);
 
-		gShellMenuEase = PShell_MoveTowards(gShellMenuEase, 160);
+		titleScrollX = PShell_MoveTowards(titleScrollX, 160);
 
 		for (i32 i = 0; i < 32; i++)
 		{
