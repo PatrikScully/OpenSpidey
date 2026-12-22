@@ -1,3 +1,4 @@
+#include "bullet.h"
 #include "carnage.h"
 #include "my_patch.h"
 #include "validate.h"
@@ -179,12 +180,12 @@ static CBody ** const gEffectBodyList = (CBody**)0x0056EFE4;
 // duplicated per the repo's static-global convention.
 static volatile u8 * const gM3dObjFileRegion = (u8*)0x006B3824;
 
-// @NotOk
-// 9 mnemonic diffs left.
+// @Ok
+// @Matching
 // 0x41AF90. Without it a deleted blade stays linked in BulletList.
 CSymbioteBlade::~CSymbioteBlade(void)
 {
-	this->DeleteFrom(gEffectBodyList);
+	this->DeleteFrom(&G_BULLET_LIST);
 }
 
 // @NotOk
