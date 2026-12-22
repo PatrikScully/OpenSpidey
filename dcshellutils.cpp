@@ -161,6 +161,7 @@ void SlicedImage2::draw(
 
 		f32 v35 = (f32)G_GAME_RESOLUTION_Y;
 		v10 = v34 * v25 / v35;
+		v7 = v10;
 	}
 	else if (v6 & 0x20)
 	{
@@ -171,8 +172,8 @@ void SlicedImage2::draw(
 		f32 v37 = (f32)v21;
 		f32 v27 = (f32)G_YRES;
 		v10 = v37 * v27 / 480.0f;
+		v7 = v10;
 	}
-	v7 = v10;
 
 	f32 v28;
 	if (!this->field_A)
