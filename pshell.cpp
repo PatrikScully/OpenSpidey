@@ -1120,7 +1120,7 @@ void PShell_MaybeSaveGame(void)
 
 			if (!ignoreTriggers)
 			{
-				if (PCSHELL_CheckTriggers(1, 1, 0x50010))
+				if (PCSHELL_CheckTriggers(0x50010, 1, 1))
 					break;
 			}
 
@@ -1161,12 +1161,13 @@ void PShell_MaybeSaveGame(void)
 			gsub_46CB90((void*)"stubbed out: DrawSync");
 
 		Pad_ClearTriggers(G_SCONTROL);
-		pYesNoMenu->Reset();
+		// 0x47C1FC calls CMenu::KillBox, Reset() would clear mLine
+		pYesNoMenu->KillBox();
 
 		if (pYesNoMenu->mLine != 1)
 			return;
 
-		saveBuf[2] = 1;
+		saveBuf[0] = 1;
 		Shell_SaveGame(reinterpret_cast<const u32*>(&saveBuf[0]), &saveBuf[1]);
 	} while (saveBuf[1] == 0);
 }
