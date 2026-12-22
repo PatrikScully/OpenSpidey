@@ -889,6 +889,103 @@ void CSuperDocOck::TrackArm(u32 arm, u32 count, i32 mask)
 	}
 }
 
+// @NotOk
+// 0x4D0BA0, behaviour follows the original, register diffs not checked.
+// Flat shadow quad around four model hooks, like CPlayer::DoMGSShadow.
+void CSuperDocOck::DoMGSShadow(void)
+{
+	CVector corners[4];
+	i32 i;
+	for (i = 0; i < 4; i++)
+	{
+		corners[i].vx = 0;
+		corners[i].vy = 0;
+		corners[i].vz = 0;
+	}
+
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	hook.Offset = 3;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&corners[0]), this, &hook);
+	hook.Offset = 6;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&corners[1]), this, &hook);
+	hook.Offset = 16;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&corners[2]), this, &hook);
+	hook.Offset = 13;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&corners[3]), this, &hook);
+
+	for (i = 0; i < 4; i++)
+		corners[i] -= this->mPos;
+
+	i32 minX = -64;
+	i32 minZ = -64;
+	i32 maxX = 64;
+	i32 maxZ = 64;
+
+	// bounds in model space
+	MATRIX inverse;
+	M3dMaths_TransposeMatrix1(&this->mTransform, &inverse);
+	gte_SetRotMatrix(&inverse);
+	for (i = 0; i < 4; i++)
+	{
+		corners[i] >>= 12;
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&corners[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&corners[i]));
+
+		if (corners[i].vx > maxX)
+			maxX = corners[i].vx;
+		else if (corners[i].vx < minX)
+			minX = corners[i].vx;
+
+		if (corners[i].vz > maxZ)
+			maxZ = corners[i].vz;
+		else if (corners[i].vz < minZ)
+			minZ = corners[i].vz;
+	}
+
+	corners[0].vx = minX;
+	corners[0].vy = 0;
+	corners[0].vz = maxZ;
+	corners[1].vx = minX;
+	corners[1].vy = 0;
+	corners[1].vz = minZ;
+	corners[2].vx = maxX;
+	corners[2].vy = 0;
+	corners[2].vz = maxZ;
+	corners[3].vx = maxX;
+	corners[3].vy = 0;
+	corners[3].vz = minZ;
+
+	// back to the world, flat on the ground
+	i32 ground = this->mShadowPos.vy;
+	gte_SetRotMatrix(&this->mTransform);
+	for (i = 0; i < 4; i++)
+	{
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&corners[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&corners[i]));
+		corners[i] <<= 12;
+		corners[i].vx += this->mPos.vx;
+		corners[i].vy = ground;
+		corners[i].vz += this->mPos.vz;
+	}
+
+	if (!this->field_3A0)
+	{
+		this->field_3A0 = new CQuadBit();
+		this->field_3A0->SetTexture(0, 0);
+		this->field_3A0->mFrigDeltaZ = 32;
+	}
+
+	this->field_3A0->SetTransparency(64);
+	this->field_3A0->SetSubtractiveTransparency();
+	this->field_3A0->SetCorners(corners[0], corners[1], corners[2], corners[3]);
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
