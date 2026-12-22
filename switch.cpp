@@ -201,7 +201,7 @@ void CSwitch::AI(void)
 			res = 0x808080;
 		}
 
-		this->mRGB = res;
+		this->field_108->mRGB = res;
 	}
 
 	if (this->field_100 == 5)
@@ -217,7 +217,7 @@ void CSwitch::AI(void)
 		else
 		{
 			this->field_108->mFlags |= 0x21;
-			reinterpret_cast<CBody*>(this->field_108)->Die();
+			this->Die();
 			this->field_108->mRGB = 0;
 		}
 	}
