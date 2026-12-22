@@ -3565,6 +3565,731 @@ i32 CVenom::Hit(SHitInfo* pInfo)
 	return 1;
 }
 
+// Same two compass globals as baddy.cpp uses.
+static u8 * const gCompassStatus = reinterpret_cast<u8*>(0x0060F77C);
+static i32 * const gCompassFlashTimer = reinterpret_cast<i32*>(0x0060F768);
+
+// @NotOk
+// Behaviour follows the original (0x4e9b00). 1298 mnemonic diffs left.
+// Runs the node script of the l5 chase. field_358 is the script stream (time,
+// opcode, arguments). Each opcode can queue a command block, and the queued
+// blocks are run every frame.
+void CVenom::SynthesizeAnalogueInput(void)
+{
+	i32 elapsed = this->field_80;
+	this->field_350 += elapsed;
+
+	if (G_SUBMARINER_DIE_RELATED)
+	{
+		this->field_354 = 0;
+		this->KillAllCommandBlocks();
+		this->field_34C = 1;
+
+		if (this->field_364)
+		{
+			Trig_GetPosition(&this->mPos, this->field_364);
+
+			u16* pLinks = Trig_GetLinksPointer(this->field_364);
+			if (*pLinks)
+			{
+				CVector next;
+				Trig_GetPosition(&next, pLinks[1]);
+				next.vy = this->mPos.vy;
+				Utils_CalcAim(&this->mAngles, &this->mPos, &next);
+			}
+		}
+	}
+
+	while (this->field_354)
+	{
+		i32 time = *this->field_358;
+		if (time != -1 && static_cast<u32>(time) > static_cast<u32>(this->field_350))
+			break;
+
+		this->field_350 = 0;
+		this->field_358++;
+
+		i32 op = *this->field_358++;
+		switch (op)
+		{
+			case 1:
+			{
+				i32 node = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+				i32 ground = Utils_GetGroundHeight(&pos, 0, 0x800, 0);
+				this->mPos.vx = pos.vx;
+				this->mPos.vy = ground - (this->field_21E << 12);
+				this->mPos.vz = pos.vz;
+				break;
+			}
+
+			case 2:
+			{
+				// drop queued animations
+				for (i32* pCur = this->field_35C; pCur;)
+				{
+					i32* pNext = reinterpret_cast<i32*>(pCur[pCur[1] - 1]);
+					if (pCur[0] == 6)
+						this->KillCommandBlock(pCur);
+					pCur = pNext;
+				}
+
+				i32 node = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+
+				i32* pBlock = this->GetNewCommandBlock(5);
+				pBlock[0] = 2;
+				pBlock[1] = 5;
+				pBlock[2] = pos.vx;
+				pBlock[3] = pos.vz;
+				this->field_354 = 0;
+				this->RunAnim(4, 0, -1);
+				break;
+			}
+
+			case 4:
+			{
+				i32 group = *this->field_358++;
+				i32 channel = *this->field_358++;
+				i32 priority = *this->field_358++;
+				Redbook_XAPlay(group, channel, priority);
+				break;
+			}
+
+			case 5:
+			{
+				i32 node = *this->field_358++;
+				i32 speed = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+
+				i32* pBlock = this->GetNewCommandBlock(7);
+				pBlock[0] = 5;
+				pBlock[1] = 7;
+				pBlock[2] = pos.vx;
+				pBlock[3] = pos.vy;
+				pBlock[4] = pos.vz;
+				pBlock[5] = speed;
+				this->field_354 = 0;
+				break;
+			}
+
+			case 6:
+			{
+				i32 anim = *this->field_358++;
+				i32 duration = *this->field_358++;
+
+				i32* pBlock = this->GetNewCommandBlock(5);
+				pBlock[0] = 6;
+				pBlock[1] = 5;
+				pBlock[2] = anim;
+				pBlock[3] = duration + this->field_80;
+				break;
+			}
+
+			case 8:
+			{
+				i32 node = *this->field_358++;
+				i32 duration = *this->field_358++;
+
+				i32* pBlock = this->GetNewCommandBlock(5);
+				pBlock[0] = 8;
+				pBlock[1] = 5;
+				pBlock[2] = node;
+				pBlock[3] = duration + this->field_80;
+				break;
+			}
+
+			case 10:
+			{
+				for (i32* pCur = this->field_35C; pCur;)
+				{
+					i32* pNext = reinterpret_cast<i32*>(pCur[pCur[1] - 1]);
+					if (pCur[0] == 6)
+						this->KillCommandBlock(pCur);
+					pCur = pNext;
+				}
+
+				i32 node = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+
+				i32* pBlock = this->GetNewCommandBlock(6);
+				pBlock[0] = 10;
+				pBlock[1] = 6;
+				pBlock[2] = pos.vx;
+				pBlock[3] = pos.vy;
+				pBlock[4] = pos.vz;
+				this->field_354 = 0;
+				break;
+			}
+
+			case 11:
+			{
+				// jump to a node
+				for (i32* pCur = this->field_35C; pCur;)
+				{
+					i32* pNext = reinterpret_cast<i32*>(pCur[pCur[1] - 1]);
+					if (pCur[0] == 6)
+						this->KillCommandBlock(pCur);
+					pCur = pNext;
+				}
+
+				i32 node = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+				i32 ground = Utils_GetGroundHeight(&pos, 0, 0x100, 0);
+				if (ground != -1)
+					pos.vy = ground - (this->field_21E << 12);
+
+				i32 steps = 48;
+				if (Trig_GetLevelID() == 0x501)
+				{
+					u32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST->mPos);
+					if (dist < 1000)
+						steps = 32;
+					else if (dist > 5000)
+						steps = 64;
+				}
+
+				this->CalculateJumpPositionArray(&pos, steps);
+
+				i32* pBlock = this->GetNewCommandBlock(6);
+				pBlock[0] = 11;
+				pBlock[1] = 6;
+				pBlock[2] = pos.vx;
+				pBlock[3] = pos.vz;
+				pBlock[4] = 0;
+				this->field_354 = 0;
+				this->RunAnim(7, 0, -1);
+				break;
+			}
+
+			case 12:
+			{
+				// swing to a node, around the node it is linked to
+				for (i32* pCur = this->field_35C; pCur;)
+				{
+					i32* pNext = reinterpret_cast<i32*>(pCur[pCur[1] - 1]);
+					if (pCur[0] == 6)
+						this->KillCommandBlock(pCur);
+					pCur = pNext;
+				}
+
+				i32* pBlock = this->GetNewCommandBlock(5);
+				i32 node = *this->field_358++;
+
+				CVector pos;
+				Trig_GetPosition(&pos, node);
+				i32 ground = Utils_GetGroundHeight(&pos, 0, 0x100, 0);
+				if (ground != -1)
+					pos.vy = ground - (this->field_21E << 12);
+
+				u16* pLinks = Trig_GetLinksPointer(node);
+				print_if_false(*pLinks == 1, "SWINGVENOMTO target node should be linked to pivot node");
+				i32 pivotNode = pLinks[1];
+
+				CVector pivot;
+				Trig_GetPosition(&pivot, pivotNode);
+
+				CVector target;
+				target.vx = 2 * pivot.vx - pos.vx;
+				target.vy = pos.vy;
+				target.vz = 2 * pivot.vz - pos.vz;
+				this->CalculateJumpPositionArray(&target, 48);
+				this->field_394 = 1;
+
+				pBlock[0] = 12;
+				pBlock[1] = 5;
+				pBlock[2] = node;
+				pBlock[3] = pivotNode;
+				this->field_354 = 0;
+				this->RunAnim(0xE, 0, -1);
+				break;
+			}
+
+			case 13:
+			{
+				i32* pBlock = this->GetNewCommandBlock(3);
+				pBlock[0] = 13;
+				pBlock[1] = 3;
+				this->field_218 |= 0x80;
+				SFX_PlayPos(0x80F0, &this->mPos, 0);
+				break;
+			}
+
+			case 14:
+			{
+				i32* pBlock = this->GetNewCommandBlock(3);
+				pBlock[0] = 14;
+				pBlock[1] = 3;
+				this->field_218 |= 0x100;
+				SFX_PlayPos(0x80F1, &this->mPos, 0);
+				if (Trig_GetLevelID() == 0x501)
+					this->field_218 |= 0x1000;
+				break;
+			}
+
+			case 15:
+			{
+				i32 anim = *this->field_358++;
+
+				i32* pBlock = this->GetNewCommandBlock(3);
+				pBlock[0] = 15;
+				pBlock[1] = 3;
+				this->field_354 = 0;
+				if (this->mAnim != anim)
+					this->RunAnim(8, 0, -1);
+				break;
+			}
+
+			case 16:
+				this->field_364 = *this->field_358++;
+				break;
+
+			case 255:
+				this->field_354 = 0;
+				break;
+		}
+	}
+
+	i32* pBlock = this->field_35C;
+	while (pBlock)
+	{
+		switch (pBlock[0])
+		{
+			case 2:
+			{
+				// run to a point on the ground
+				CVector target;
+				target.vx = pBlock[2];
+				target.vy = 0;
+				target.vz = pBlock[3];
+
+				if (Utils_XZDist(&target, &this->mPos) < 64)
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->mAngVel.vz = 0;
+					this->mAngVel.vy = 0;
+					this->mAngVel.vx = 0;
+					this->mAngAcc.vz = 0;
+					this->mAngAcc.vy = 0;
+					this->mAngAcc.vx = 0;
+					this->field_354 = 1;
+					this->RunAnim(6, 0, -1);
+				}
+				else
+				{
+					CVector from;
+					from.vx = this->mPos.vx;
+					from.vy = 0;
+					from.vz = this->mPos.vz;
+
+					CSVector aim;
+					aim.vx = 0;
+					aim.vy = 0;
+					aim.vz = 0;
+					Utils_CalcAim(&aim, &from, &target);
+
+					if (Trig_GetLevelID() == 0x501)
+					{
+						i32 speed = 14;
+						u32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST->mPos);
+						if (dist < 1000)
+							speed = 18;
+						else if (dist > 5000)
+							speed = 10;
+						Utils_GetVecFromMagDir(&this->mVel, speed, &aim);
+					}
+					else
+					{
+						Utils_GetVecFromMagDir(&this->mVel, 14, &aim);
+					}
+
+					Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+
+					if (this->mAnim == 4 && this->mAnimFinished)
+						this->CycleAnim(5, 1);
+
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			}
+
+			case 5:
+			{
+				// fly to a point
+				CVector target;
+				target.vx = pBlock[2];
+				target.vy = pBlock[3];
+				target.vz = pBlock[4];
+				i32 speed = pBlock[5];
+
+				if (static_cast<i32>(Utils_Dist(target, this->mPos)) < 64)
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+					this->field_354 = 1;
+				}
+				else
+				{
+					CVector dir = (target - this->mPos) >> 12;
+					VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&this->mVel));
+					this->mVel *= speed;
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			}
+
+			case 6:
+			{
+				// play an animation for a while
+				i32 anim = pBlock[2];
+				i32 left = pBlock[3] - this->field_80;
+				if (left >= 0)
+				{
+					pBlock[3] = left;
+					if (this->mAnimFinished || this->mAnim != anim)
+						this->RunAnim(anim, 0, -1);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				else
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+				}
+				break;
+			}
+
+			case 8:
+			{
+				// look at a node for a while
+				i32 left = pBlock[3] - this->field_80;
+				if (left >= 0)
+				{
+					this->mFlags |= 4;
+					pBlock[3] = left;
+					this->field_360 = pBlock[2];
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				else
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+					this->field_360 = 0;
+				}
+				break;
+			}
+
+			case 10:
+			{
+				CVector target;
+				target.vx = pBlock[2];
+				target.vy = pBlock[3];
+				target.vz = pBlock[4];
+
+				if (Utils_XZDist(&target, &this->mPos) < 64)
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->mAngVel.vz = 0;
+					this->mAngVel.vy = 0;
+					this->mAngVel.vx = 0;
+					this->mAngAcc.vz = 0;
+					this->mAngAcc.vy = 0;
+					this->mAngAcc.vx = 0;
+					this->field_354 = 1;
+				}
+				else
+				{
+					CVector from = this->mPos;
+
+					CSVector aim;
+					aim.vx = 0;
+					aim.vy = 0;
+					aim.vz = 0;
+					Utils_CalcAim(&aim, &from, &target);
+					Utils_GetVecFromMagDir(&this->mVel, 3, &aim);
+					Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			}
+
+			case 11:
+				// jumping along the position array
+				print_if_false(this->mAnim == 7, "Bad anim");
+
+				if (this->mFrame <= 3)
+				{
+					CVector from;
+					from.vx = this->mPos.vx;
+					from.vy = 0;
+					from.vz = this->mPos.vz;
+
+					CVector target;
+					target.vx = pBlock[2];
+					target.vy = 0;
+					target.vz = pBlock[3];
+
+					CSVector aim;
+					aim.vx = 0;
+					aim.vy = 0;
+					aim.vz = 0;
+					Utils_CalcAim(&aim, &from, &target);
+					Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				else if (pBlock[4])
+				{
+					// landed, wait for the end of the animation
+					if (this->mAnimFinished)
+					{
+						pBlock = this->KillCommandBlock(pBlock);
+						this->field_354 = 1;
+					}
+					else
+					{
+						pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+					}
+				}
+				else
+				{
+					u8 landed = 0;
+					this->field_394 += this->field_80;
+					if (this->field_394 >= static_cast<u32>(this->field_38C))
+					{
+						landed = 1;
+						this->field_394 = this->field_38C - 1;
+					}
+
+					this->mPos = this->field_390[this->field_394];
+
+					if (landed)
+					{
+						Mem_Delete(this->field_390);
+						this->field_390 = 0;
+						pBlock[4] = 1;
+						this->mVel.vz = 0;
+						this->mVel.vy = 0;
+						this->mVel.vx = 0;
+						this->mAngVel.vz = 0;
+						this->mAngVel.vy = 0;
+						this->mAngVel.vx = 0;
+						this->mAngAcc.vz = 0;
+						this->mAngAcc.vy = 0;
+						this->mAngAcc.vx = 0;
+					}
+					else
+					{
+						if (this->mFrame > 14)
+							this->mFrame = 14;
+
+						CVector from;
+						from.vx = this->mPos.vx;
+						from.vy = 0;
+						from.vz = this->mPos.vz;
+
+						CVector target;
+						target.vx = pBlock[2];
+						target.vy = 0;
+						target.vz = pBlock[3];
+
+						CSVector aim;
+						aim.vx = 0;
+						aim.vy = 0;
+						aim.vz = 0;
+						Utils_CalcAim(&aim, &from, &target);
+						Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+					}
+
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+
+			case 12:
+				// jump up to the web line, then swing
+				if (this->field_394)
+				{
+					u8 caught = 0;
+					u32 count = this->field_38C;
+					this->field_394 += this->field_80;
+					if (this->field_394 >= count)
+					{
+						caught = 1;
+						this->field_394 = count - 1;
+					}
+					else
+					{
+						CVector from;
+						from.vx = this->mPos.vx;
+						from.vy = 0;
+						from.vz = this->mPos.vz;
+
+						CVector end;
+						end.vx = this->field_390[count - 1].vx;
+						end.vy = 0;
+						end.vz = this->field_390[count - 1].vz;
+
+						CSVector aim;
+						aim.vx = 0;
+						aim.vy = 0;
+						aim.vz = 0;
+						Utils_CalcAim(&aim, &from, &end);
+						Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+					}
+
+					this->mPos = this->field_390[this->field_394];
+
+					if (caught)
+					{
+						this->field_394 = 0;
+						Mem_Delete(this->field_390);
+						this->field_390 = 0;
+
+						// not used, the original computes it too
+						CVector target;
+						Trig_GetPosition(&target, pBlock[2]);
+
+						CVector pivot;
+						Trig_GetPosition(&pivot, pBlock[3]);
+						i32 length = Utils_Dist(this->mPos, pivot);
+
+						CVector up;
+						up.vx = (this->mPos.vx - pivot.vx) >> 12;
+						up.vy = (this->mPos.vy - pivot.vy) >> 12;
+						up.vz = (this->mPos.vz - pivot.vz) >> 12;
+
+						CVector down;
+						down.vx = 0;
+						down.vy = -4096;
+						down.vz = 0;
+
+						CVector side;
+						CVector forward;
+						VectorNormal(reinterpret_cast<VECTOR*>(&up), reinterpret_cast<VECTOR*>(&up));
+						gte_ldopv1(reinterpret_cast<VECTOR*>(&up));
+						gte_ldopv2(reinterpret_cast<VECTOR*>(&down));
+						gte_op12();
+						gte_stlvnl(reinterpret_cast<VECTOR*>(&side));
+						VectorNormal(reinterpret_cast<VECTOR*>(&side), reinterpret_cast<VECTOR*>(&side));
+						gte_ldopv1(reinterpret_cast<VECTOR*>(&up));
+						gte_ldopv2(reinterpret_cast<VECTOR*>(&side));
+						gte_op12();
+						gte_stlvnl(reinterpret_cast<VECTOR*>(&forward));
+
+						MATRIX basis;
+						basis.m[0][0] = side.vx;
+						basis.m[1][0] = side.vy;
+						basis.m[2][0] = side.vz;
+						basis.m[0][1] = up.vx;
+						basis.m[1][1] = up.vy;
+						basis.m[2][1] = up.vz;
+						basis.m[0][2] = forward.vx;
+						basis.m[1][2] = forward.vy;
+						basis.m[2][2] = forward.vz;
+
+						delete this->field_398;
+						this->field_398 = new CSwinger(&pivot, length, &basis, &down);
+						this->RunAnim(0xF, 0, -1);
+					}
+				}
+				else
+				{
+					print_if_false(this->field_398 != 0, "No swinger for Venom");
+					CSwinger_GetCurrentParams(reinterpret_cast<i32*>(this->field_398), &this->mPos);
+
+					CVector hand;
+					SHook hook;
+					hook.Part.vx = 0;
+					hook.Part.vy = 0;
+					hook.Part.vz = 0;
+					hook.Offset = 14;
+					M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hand), this, &hook);
+					this->field_398->SetRenderEnd(hand);
+
+					if (this->field_398->IsOneTimeToDie())
+					{
+						Trig_GetPosition(&this->mPos, pBlock[2]);
+						delete this->field_398;
+						this->field_398 = 0;
+						pBlock = this->KillCommandBlock(pBlock);
+						this->field_354 = 1;
+						break;
+					}
+
+					CVector from;
+					from.vx = this->mPos.vx;
+					from.vy = 0;
+					from.vz = this->mPos.vz;
+
+					CVector target;
+					Trig_GetPosition(&target, pBlock[2]);
+
+					CSVector aim;
+					aim.vx = 0;
+					aim.vy = 0;
+					aim.vz = 0;
+					Utils_CalcAim(&aim, &from, &target);
+					Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+				}
+
+				pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				break;
+
+			case 13:
+				// wait for the fade in
+				if (this->field_218 & 0x80)
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				else
+					pBlock = this->KillCommandBlock(pBlock);
+				break;
+
+			case 14:
+				// wait for the fade out
+				if (this->field_218 & 0x100)
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				else
+					pBlock = this->KillCommandBlock(pBlock);
+				break;
+
+			case 15:
+				// wait for the script to be triggered
+				if (this->mInputFlags & 1)
+				{
+					this->mInputFlags &= ~1;
+					pBlock = this->KillCommandBlock(pBlock);
+					this->field_354 = 1;
+					if (*gCompassStatus)
+						*gCompassFlashTimer = 300;
+				}
+				else
+				{
+					if (this->mAnimFinished)
+						this->RunAnim(this->mAnim, 0, -1);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+
+			default:
+				print_if_false(0, "Bad command");
+				break;
+		}
+	}
+
+	if (!this->field_35C && !this->field_354)
+		this->field_34D = 0;
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
