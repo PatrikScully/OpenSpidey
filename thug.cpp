@@ -3444,13 +3444,13 @@ void CThug::PlaySounds(void)
 
 }
 
-// @Ok
+// @NotOk
+// 119 mnemonic diffs against 0x4D4F30.
 // Spit attack particles: 6 short-lived CGLineParticle spawned from a
 // mouth hook (SHook offset 13), heading roughly forward+90 degrees.
 // Fixed against IDA decompile of 0x4d4f30 (two real bugs, not scheduling):
-// (1) mFlags is a u16 at offset 4; "this+5" in the decompile is the HIGH
-// byte of mFlags, so the guard bit is 0x8000, not 0x80 (0x8000 is used the
-// same way elsewhere, e.g. spidey.cpp:314, PCTex.cpp). (2) the allocation
+// (1) bit 0x8000 of mFlags must be clear and the distance is measured to
+// the camera (0x56F3B8), not to the player. (2) the allocation
 // size passed to CBit::operator new is the constant sizeof(CGLineParticle)
 // (0x60, VALIDATE_SIZE'd in bit2.cpp), not a computed value; the two
 // Rnd(3)+4 calls the old code folded into a bogus size formula actually
@@ -3463,7 +3463,7 @@ i32 CThug::MonitorSpitPlease(void)
 		return 0;
 	}
 
-	if ((this->mFlags & 0x8000) && Utils_CrapDist(this->mPos, G_MECHLIST_PLAYER->mPos) < 0xFA0)
+	if (!(this->mFlags & 0x8000) && Utils_CrapDist(this->mPos, G_CAMERA_LIST->mPos) < 0xFA0)
 	{
 		SFX_PlayPos(0x8011, &this->mPos, 0);
 
