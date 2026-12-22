@@ -944,6 +944,19 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		const u32 action[] = { 1, 2, 4, 8, 0x10, 0x20, 0x100, 0x200, 0x400 };
 		for (i32 j = 0; j < 9; ++j)
 		{
+			// a key the player bound in the keyboard menu keeps only that
+			// meaning, or W bound to kick would also walk forward
+			u32 own = gDikTable[source[j]];
+			i32 bound = 0;
+			for (u32 i = 0; i < 11; ++i)
+			{
+				u32 used = 0x4000;
+				PCINPUT_GetKeyboardMappingForAction(1 << i, &used);
+				bound |= used == own;
+			}
+			if (bound)
+				continue;
+
 			u32 key;
 			PCINPUT_GetKeyboardMappingForAction(action[j], &key);
 			if (keys[source[j]] && key < 256)
