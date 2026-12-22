@@ -391,6 +391,7 @@ static char* FMT_DISPLAY_NUMBER = "%d";
 EXPORT u32 gPendingColorDepth;
 
 // pending resolution chosen in the display options menu, applied on Confirm.
+// SPIDEYDX_LoadSettings and SPIDEYDX_SaveSettings use these too.
 // addresses 0x2E096F8 / 0x2E0970C, tentative names. They fall between
 // idb_globals.txt's 0x2E096D8 gLowGraphicsRelated and 0x2E09710 "Data"
 // (our gDisplayModeContext), not inside either.

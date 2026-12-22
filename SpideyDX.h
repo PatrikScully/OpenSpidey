@@ -50,9 +50,6 @@ EXPORT extern HWND gHwnd;
 
 EXPORT extern i32 gBrightnessRelated;
 
-EXPORT extern u32 gSavedResolutionX;
-EXPORT extern u32 gSavedResolutionY;
-EXPORT extern u32 gSavedColorDepth;
 EXPORT extern char gDisplayDeviceName[128];
 
 EXPORT extern i32 gSavedSFXVolume;

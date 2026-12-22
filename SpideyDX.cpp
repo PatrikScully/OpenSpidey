@@ -9,6 +9,7 @@
 #include "PCInput.h"
 #include "tweak.h"
 #include "ps2lowsfx.h"
+#include "PCShell.h"
 
 #include "stdarg.h"
 #include <cstdio>
@@ -48,10 +49,9 @@ HWND gHwnd;
 
 i32 gBrightnessRelated = 4;
 
-// display settings kept in Spidey.cfg, PCSHELL_DoDisplayOptions and SpideyMain read them too
-u32 gSavedResolutionX;
-u32 gSavedResolutionY;
-u32 gSavedColorDepth;
+// The display settings kept in Spidey.cfg are gPendingResolutionX/Y and
+// gPendingColorDepth (PCShell.cpp). The original uses the same three globals
+// (0x2E096F8, 0x2E0970C, 0x2E098E4) here, in the display menu and in SpideyMain.
 char gDisplayDeviceName[128];
 
 // sound settings kept in Spidey.cfg, their low words land in
@@ -197,9 +197,9 @@ void SPIDEYDX_DisplayDeviceSettings(char* name)
 	{
 		if (!gLowGraphics)
 		{
-			gSavedResolutionX = 640;
-			gSavedResolutionY = 480;
-			gSavedColorDepth = 16;
+			gPendingResolutionX = 640;
+			gPendingResolutionY = 480;
+			gPendingColorDepth = 16;
 		}
 
 		SPIDEYDX_SaveSettings();
@@ -217,9 +217,9 @@ void SPIDEYDX_LoadSettings(void)
 	FILE* file = fopen("Spidey.cfg", "rb");
 	if (file)
 	{
-		fread(&gSavedResolutionX, 4, 1, file);
-		fread(&gSavedResolutionY, 4, 1, file);
-		fread(&gSavedColorDepth, 4, 1, file);
+		fread(&gPendingResolutionX, 4, 1, file);
+		fread(&gPendingResolutionY, 4, 1, file);
+		fread(&gPendingColorDepth, 4, 1, file);
 		fread(&gBrightnessRelated, 4, 1, file);
 		fread(&gLowGraphics, 4, 1, file);
 		gLowGraphics = 0;
@@ -248,9 +248,9 @@ void SPIDEYDX_LoadSettings(void)
 		gSavedSFXVolume = gDefaultSFXVolume;
 		gSavedMusicVolume = gDefaultMusicVolume;
 		gSavedXAVolume = gDefaultXAVolume;
-		gSavedResolutionX = 640;
-		gSavedResolutionY = 480;
-		gSavedColorDepth = 16;
+		gPendingResolutionX = 640;
+		gPendingResolutionY = 480;
+		gPendingColorDepth = 16;
 		gBrightnessRelated = 4;
 		gLowGraphics = 0;
 		gSavedSoundMode = gDefaultSoundMode;
@@ -278,9 +278,9 @@ void SPIDEYDX_SaveSettings(void)
 			PCINPUT_GetControllerMappingForAction(1 << i, &ctrlMappings[i]);
 		}
 
-		fwrite(&gSavedResolutionX, 4, 1, file);
-		fwrite(&gSavedResolutionY, 4, 1, file);
-		fwrite(&gSavedColorDepth, 4, 1, file);
+		fwrite(&gPendingResolutionX, 4, 1, file);
+		fwrite(&gPendingResolutionY, 4, 1, file);
+		fwrite(&gPendingColorDepth, 4, 1, file);
 		fwrite(&gBrightnessRelated, 4, 1, file);
 		fwrite(&gLowGraphics, 4, 1, file);
 		fwrite(kbdMappings, 4, 11, file);
