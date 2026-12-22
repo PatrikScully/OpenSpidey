@@ -208,6 +208,13 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 	this->field_350 = 0;
 }
 
+// @Ok
+// Vtable slot 3 (0x4B0D60) is a folded "return 0". The torch takes no hits.
+i32 CTorch::Hit(SHitInfo*)
+{
+	return 0;
+}
+
 // @NotOk
 // 0x4DCB60, follows the original behaviour. field_34C is the script stream,
 // field_350 the list of running command blocks (type, size, data, next).
