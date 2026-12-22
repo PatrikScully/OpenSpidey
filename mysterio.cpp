@@ -780,6 +780,13 @@ INLINE CMystFoot::CMystFoot(void)
 }
 
 // @Ok
+// 0x45C890. Without it a deleted foot stays linked in EnvironmentalObjectList.
+CMystFoot::~CMystFoot(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_ENVIRONMENTAL_OBJECT_LIST));
+}
+
+// @Ok
 // @AlmostMatching: 16 mnemonic diffs left (cmpsum against 0x45c910), all
 // inside the trigger-link (CSoftSpot) loop near the end: the
 // Trig_GetLinkInfoList call setup, the loop's entry guard (original has a

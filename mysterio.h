@@ -19,6 +19,7 @@ class CMystFoot : public CBaddy
 		// sites in CMysterio::CMysterio(i16*, i32), matches the CManipOb /
 		// CManipObChunk InitItem+AttachTo idiom (manipob.cpp).
 		INLINE CMystFoot(void);
+		EXPORT virtual ~CMystFoot(void);
 };
 
 class CSoftSpot : public CBaddy
