@@ -252,23 +252,24 @@ INLINE void Bit_CalculateSparkVelocity(CVector &a1, i32 a2)
 
 	if (G_SPARK_TRAJECTORY_CONE.vx)
 	{
-		v11.vx += Rnd(G_SPARK_TRAJECTORY_CONE.vx) - (G_SPARK_TRAJECTORY.vx >> 1);
+		v11.vx += Rnd(G_SPARK_TRAJECTORY_CONE.vx) - (G_SPARK_TRAJECTORY_CONE.vx >> 1);
 	}
 
 	if (G_SPARK_TRAJECTORY_CONE.vy)
 	{
-		v11.vy += Rnd(G_SPARK_TRAJECTORY_CONE.vy) - (G_SPARK_TRAJECTORY.vy >> 1);
+		v11.vy += Rnd(G_SPARK_TRAJECTORY_CONE.vy) - (G_SPARK_TRAJECTORY_CONE.vy >> 1);
 	}
 
 	if (G_SPARK_TRAJECTORY_CONE.vz)
 	{
-		v11.vz += Rnd(G_SPARK_TRAJECTORY_CONE.vz) - (G_SPARK_TRAJECTORY.vz >> 1);
+		v11.vz += Rnd(G_SPARK_TRAJECTORY_CONE.vz) - (G_SPARK_TRAJECTORY_CONE.vz >> 1);
 	}
 
 	Utils_GetVecFromMagDir(&a1, a2, &v11);
 }
 
-// @Ok
+// @NotOk
+// 18 mnemonic diffs against 0x40F480.
 // @NotMatching: different register alloc totally diff registers
 // the call to calculate spark velocity is lsight differnt but all good
 CSpark::CSpark(
