@@ -7877,7 +7877,7 @@ static i32 * const gPshellForceLevelExit = (i32*)0x68293C;
 static u8 * const gSynthInputScriptFlag = (u8*)0x60F770;
 
 // @NotOk
-// 1138 mnemonic diffs
+// 1142 mnemonic diffs against 0x4BC300.
 // Byte-code VM, same idiom as CSpClone::SynthesizeAnalogueInput
 // (spclone.cpp) and CBlackCat::SynthesizeAnalogueInput (blackcat.cpp),
 // reverse engineered from IDA decompile+disasm of 0x4BC300 (4109 bytes).
