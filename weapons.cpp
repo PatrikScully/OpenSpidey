@@ -691,7 +691,8 @@ static void CopySmokeRingTemplate(SSmokeRingGT4* pDst, const SSmokeRingGT4* pSrc
 static u32 * const gGsTexWindowTagLo = reinterpret_cast<u32*>(0x56E9D0);
 static u32 * const gGsTexWindowTagHi = reinterpret_cast<u32*>(0x56E9D4);
 
-// @Ok
+// @NotOk
+// 288 mnemonic diffs left against 0x4f4df0.
 void CSmokeRing::Display(void)
 {
 	for (i32 i = 0; i < this->mNumSectors; i++)
@@ -699,6 +700,7 @@ void CSmokeRing::Display(void)
 		SSmokeRingScreenPoint* pPoint = &gSmokeRingScreenPoints[i];
 		i32 depth;
 
+		pPoint->minDepth = 0;
 		depth = Transform(&this->mpSectors[i].field_80, &pPoint->xyA);
 		if (pPoint->xyA == 0x3FF03FF || pPoint->xyA == 0x3FFFC00 ||
 			pPoint->xyA == (i32)0xFC0003FF || pPoint->xyA == (i32)0xFC00FC00 ||
