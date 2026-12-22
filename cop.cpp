@@ -792,7 +792,8 @@ CCopLaserPing::CCopLaserPing(
 	this->mType = 34;
 }
 
-// @Ok
+// @NotOk
+// 43 mnemonic diffs left.
 // 0x428B90
 // Grows the spark quad from field_88 along field_A0 (width) and field_94
 // (length) for 4 frames, then kills it.
