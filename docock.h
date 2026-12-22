@@ -44,6 +44,7 @@ public:
 	EXPORT void TwoArmStandardAttack(void);
 	EXPORT void OneArmStandardAttack(void);
 	EXPORT void FourArmStandardAttack(void);
+	EXPORT virtual i32 Hit(SHitInfo*) OVERRIDE;
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;

@@ -1621,6 +1621,62 @@ void CDocOc::FourArmStandardAttack(void)
 	}
 }
 
+// @NotOk
+// 0x4389A0, behaviour follows the original, register diffs not checked.
+// Only hurt while a shock, stagger or hit reaction leaves him open (states
+// 0x400, 0x1000 and 0x2000) and mRMinor is set.
+i32 CDocOc::Hit(SHitInfo* pHit)
+{
+	if (this->mHealth < 0)
+		return 0;
+	if (!this->mRMinor)
+		return 0;
+	if (!(this->field_31C.bothFlags & 0x3400))
+		return 0;
+
+	this->field_4BC = 30;
+	this->mHealth -= pHit->field_8;
+
+	if (this->mHealth <= 0)
+	{
+		this->PlaySingleAnim(31, 0, -1);
+		this->field_31C.bothFlags = 0x4000;
+		this->dumbAssPad = 0;
+
+		if (Rnd(100) <= 100)
+			Redbook_XAPlayPos(38, 13, &this->mPos, 0);
+		return 1;
+	}
+
+	if (this->field_31C.bothFlags == 0x2000)
+		return 1;
+
+	this->field_218 &= 0xFFFFFF8F;
+
+	if (pHit->field_0 & 8)
+	{
+		CSVector aim;
+		Utils_CalcAim(&aim, &this->mPos, &(this->mPos + (pHit->field_C << 12)));
+
+		i32 delta = aim.vy - this->mAngles.vy;
+		if (delta < -2048)
+			delta += 4096;
+		else if (delta > 2048)
+			delta -= 4096;
+
+		if (my_abs(delta) >= 0x600)
+			this->field_218 |= 0x40;
+		else if (delta < -256)
+			this->field_218 |= 0x10;
+		else if (delta > 256)
+			this->field_218 |= 0x20;
+	}
+
+	this->field_31C.bothFlags = 0x2000;
+	this->dumbAssPad = 0;
+	return 1;
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
