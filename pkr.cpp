@@ -704,7 +704,8 @@ u8 PKR_UnlockFile(LIBPKR_HANDLE* hPkr)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 78 mnemonic diffs left.
 u8* decompressZLIB(u8* src, u32 srcLen, u32 dstLen)
 {
 	u8* dst = new u8[dstLen];
@@ -720,6 +721,7 @@ u8* decompressZLIB(u8* src, u32 srcLen, u32 dstLen)
 		{
 			delete[] dst;
 
+			dst = 0;
 			switch (rcode)
 			{
 				case Z_BUF_ERROR:
