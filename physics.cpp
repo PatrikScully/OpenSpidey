@@ -639,7 +639,8 @@ static float * const gGroundProbeSpread = (float*)0x0054EC84;
 // shipped build. Kept because the original still tests it. Tentative name.
 static i32 * const gUseWideGroundProbe = (i32*)0x0060F894;
 
-// @Ok
+// @NotOk
+// 896 mnemonic diffs
 // Original 0x466CE0. Spider-Man's per-frame physics while he is neither web
 // swinging nor crawling: integrate mVel/mAcc, sweep the movement against the
 // world (up to three times, sliding along whatever it hits), then drop a ray
@@ -959,24 +960,24 @@ void CPlayer::DoPhysics(void)
 	{
 		// bouncing state: keep skidding off walls, and pick a fresh random
 		// heading whenever there is no usable wall.
-		this->mLineInfo2.StartCoords.vx = this->mPos.vx;
-		this->mLineInfo2.StartCoords.vy = this->mPos.vy;
-		this->mLineInfo2.StartCoords.vz = this->mPos.vz;
-		this->mLineInfo2.EndCoords.vx = this->mPos.vx + this->field_E94.vx;
-		this->mLineInfo2.EndCoords.vy = this->mPos.vy;
-		this->mLineInfo2.EndCoords.vz = this->mPos.vz + this->field_E94.vz;
+		lineInfo.StartCoords.vx = this->mPos.vx;
+		lineInfo.StartCoords.vy = this->mPos.vy;
+		lineInfo.StartCoords.vz = this->mPos.vz;
+		lineInfo.EndCoords.vx = this->mPos.vx + this->field_E94.vx;
+		lineInfo.EndCoords.vy = this->mPos.vy;
+		lineInfo.EndCoords.vz = this->mPos.vz + this->field_E94.vz;
 
-		M3dColij_InitLineInfo(&this->mLineInfo2);
-		M3dZone_LineToItem(&this->mLineInfo2, 1);
+		M3dColij_InitLineInfo(&lineInfo);
+		M3dZone_LineToItem(&lineInfo, 1);
 
-		if (this->mLineInfo2.pItem != 0
-			&& this->mLineInfo2.Normal.vy >= -2600
-			&& this->mLineInfo2.Normal.vy <= 3400)
+		if (lineInfo.pItem != 0
+			&& lineInfo.Normal.vy >= -2600
+			&& lineInfo.Normal.vy <= 3400)
 		{
-			this->mVel.vx += 4 * this->mLineInfo2.Normal.vx;
-			this->mVel.vz += 4 * this->mLineInfo2.Normal.vz;
-			this->field_E94.vx = -32 * this->mLineInfo2.Normal.vx;
-			this->field_E94.vz = -32 * this->mLineInfo2.Normal.vz;
+			this->mVel.vx += 4 * lineInfo.Normal.vx;
+			this->mVel.vz += 4 * lineInfo.Normal.vz;
+			this->field_E94.vx = -32 * lineInfo.Normal.vx;
+			this->field_E94.vz = -32 * lineInfo.Normal.vz;
 		}
 		else
 		{
