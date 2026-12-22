@@ -4933,6 +4933,43 @@ void CSimby::DieWhileFalling(void)
 	}
 }
 
+// @NotOk
+// 0x4ADEA0. Falls apart into goo.
+// Behaviour follows the original, 55 mnemonic diffs left.
+void CSimby::DieSimby(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->SetHeight(1, 100, 600);
+			this->field_310 = 0;
+			this->Neutralize();
+			this->mCBodyFlags &= ~0x10;
+
+			if (this->field_3D8)
+			{
+				this->field_3D8->ScaleDownAndDie();
+				this->field_3D8 = 0;
+			}
+
+			this->field_2A8 |= 0x1000;
+			Simby_SplattyDeath(this);
+			SFX_PlayPos((347 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+			new CSimbyBase(&this->mPos, &this->mAngles, this);
+			G_MECHLIST_PLAYER->NotifyKill(this->mType);
+			this->Die(0);
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
