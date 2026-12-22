@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "validate.h"
+#include "platform/asan_heap.h"
 
 #define FALSE 0
 #define TRUE 1
@@ -64,6 +65,7 @@ void Mem_AlignedDelete(void *p)
 // @Ok
 // @Matching
 // @Leak
+HEAP_NOASAN
 void AddToFreeList(SBlockHeader *pNewFreeBlock, i32 Heap)
 {
 	register SBlockHeader *pAfter=FirstFreeBlock[Heap];
@@ -176,6 +178,7 @@ void AddToFreeList(SBlockHeader *pNewFreeBlock, i32 Heap)
 // @Ok
 // @Leak
 // @Matching
+HEAP_NOASAN
 void Mem_Init(void)
 {
 	// @FIXME: remove this when Init_AtStart is done
@@ -205,11 +208,14 @@ void Mem_Init(void)
 		FirstFreeBlock[i] = NULL;
 		Used[i] = 0;
 
+		HEAP_UNPOISON(reinterpret_cast<void*>(HeapDefs[i][HBOT]), HeapDefs[i][HTOP] - HeapDefs[i][HBOT]);
+
 		SBlockHeader *pAllFreeMem=(SBlockHeader*)HeapDefs[i][HBOT];
 
 		pAllFreeMem->Size=HeapDefs[i][HTOP]-HeapDefs[i][HBOT]-sizeof(SBlockHeader);
 
 		AddToFreeList(pAllFreeMem,i);
+		HEAP_POISON(pAllFreeMem, HeapDefs[i][HTOP] - HeapDefs[i][HBOT]);
 #if PRINTHEAPSIZES
 		printf_fancy("Heap %d: %ld bytes, ",i,HeapDefs[i][HTOP]-HeapDefs[i][HBOT]);
 #endif
@@ -226,6 +232,7 @@ void Mem_Init(void)
 // @Ok
 // @Leak
 // @Matching
+HEAP_NOASAN
 INLINE void Mem_DeleteX(void *p)
 {
 	print_if_false(p != 0, "NULL pointer sent to Mem_Delete");
@@ -241,6 +248,7 @@ INLINE void Mem_DeleteX(void *p)
 
 	Used[Heap]-=sizeof(SBlockHeader)+pBlock->Size;
 
+	HEAP_POISON(pBlock, sizeof(SBlockHeader) + pBlock->Size);
 	AddToFreeList(pBlock, Heap);
 
 	// Check if the LowMemory indicator needs to stay on or go off.
@@ -256,6 +264,7 @@ INLINE void Mem_DeleteX(void *p)
 // @Ok
 // @NoLeak
 // @Matching
+HEAP_NOASAN
 INLINE void Mem_CoreDelete(void* a1)
 {
 	Mem_DeleteX(a1);
@@ -264,6 +273,7 @@ INLINE void Mem_CoreDelete(void* a1)
 // @Ok
 // @NoLeak
 // @Matching
+HEAP_NOASAN
 void Mem_Delete(void* a1)
 {
 	Mem_CoreDelete((char *)a1 - *((char *)a1 - 1));
@@ -272,6 +282,7 @@ void Mem_Delete(void* a1)
 // @Ok
 // @Matching
 // @Leak
+HEAP_NOASAN
 void Mem_ShrinkX(void* p, size_t newsize)
 {
 	SBlockHeader* pBlock = GETBLOCKHEADER(p);
@@ -306,6 +317,7 @@ void Mem_ShrinkX(void* p, size_t newsize)
 
 // @Ok
 // @NoLeak
+HEAP_NOASAN
 INLINE void Mem_CoreShrink(void* p, u32 newsize)
 {
 	if ( newsize <= 4 )
@@ -317,16 +329,27 @@ INLINE void Mem_CoreShrink(void* p, u32 newsize)
 // @Ok
 // @AlmostMatching: weird logic, but close
 // @Leak
+HEAP_NOASAN
 void Mem_Shrink(void* p, size_t newsize)
 {
 	Mem_CoreShrink(
 			(char *)p - *((char *)p - 1),
 			newsize + MEMDIFF);
+
+#if defined(SPIDEY_STANDALONE) && defined(__SANITIZE_ADDRESS__)
+	{
+		char* pStart = (char *)p - *((char *)p - 1);
+		char* pEnd = pStart + GETBLOCKHEADER(pStart)->Size;
+		if ((char *)p + newsize < pEnd)
+			HEAP_POISON((char *)p + newsize, pEnd - ((char *)p + newsize));
+	}
+#endif
 }
 
 // Needed by DCClearRegion (m3dinit.cpp).
 // @Ok
 // @Matching
+HEAP_NOASAN
 void Mem_Delete2(void* p)
 {
 	i8 header = *((i8 *)p - 1);
@@ -345,6 +368,7 @@ void Mem_Delete2(void* p)
 
 	Used[Heap] -= sizeof(SBlockHeader) + pBlock->Size;
 
+	HEAP_POISON(pBlock, sizeof(SBlockHeader) + pBlock->Size);
 	AddToFreeList(pBlock, Heap);
 
 	if (Heap == BIGHEAP)
@@ -390,6 +414,7 @@ void Mem_Copy(void* dest, void* source, i32 bytes)
 // @Ok
 // @Matching
 // @Leak
+HEAP_NOASAN
 void *Mem_NewTop(size_t size)
 {
 	i32 Heap = 1;
@@ -467,6 +492,7 @@ void *Mem_NewTop(size_t size)
 		}
 
 
+		HEAP_UNPOISON(pBlock+1,size);
 		ClearMem(pBlock+1,size);
 
 		// Return the newly allocated block
@@ -506,6 +532,7 @@ void *Mem_NewTop(size_t size)
 		}
 
 		// Return the newly allocated block
+		HEAP_UNPOISON(pBlock+1,pBlock->Size);
 		ClearMem(pBlock+1,size);
 
 #if RECORDEVERYTHING
@@ -551,6 +578,7 @@ u32 dword_54D560 = 0x3039;
 // @Ok
 // @AlmostMatching - maybe missing some inline shit
 // @NoLeak
+HEAP_NOASAN
 void *DCMem_New(u32 a1, i32 a2, i32 a3, void* a4, bool a5)
 {
 	print_if_false(a4 == 0, "Bad Mem_new");
@@ -565,6 +593,15 @@ void *DCMem_New(u32 a1, i32 a2, i32 a3, void* a4, bool a5)
 
 	*(reinterpret_cast<i8*>(result) - 1) = v9;
 
+#if defined(SPIDEY_STANDALONE) && defined(__SANITIZE_ADDRESS__)
+	// only the a1 bytes that were asked for stay open
+	{
+		char* pEnd = (char *)v8 + GETBLOCKHEADER(v8)->Size;
+		HEAP_POISON(v8, v9);
+		HEAP_POISON((char *)result + a1, pEnd - ((char *)result + a1));
+	}
+#endif
+
 	return result;
 }
 
@@ -572,6 +609,7 @@ void *DCMem_New(u32 a1, i32 a2, i32 a3, void* a4, bool a5)
 // @Ok
 // @Matching
 // @NoLeak
+HEAP_NOASAN
 SHandle Mem_MakeHandle(void* a1)
 {
 	SHandle tmp;
@@ -618,6 +656,7 @@ SHandle Mem_MakeHandle(void* a1)
 // @Ok
 // @Matching
 // @NoLeak
+HEAP_NOASAN
 void *Mem_RecoverPointer(SHandle *a1)
 {
 	if (a1->pWhatever)
