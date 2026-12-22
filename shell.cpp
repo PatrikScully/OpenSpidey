@@ -3608,7 +3608,7 @@ static i32 DoShell_FindBioDesc(const char *pName)
 }
 
 // @NotOk
-// 645 mnemonic diffs against 0x4A1A80.
+// 648 mnemonic diffs against 0x4A1A80.
 void Shell_DoShell(const u32 *a1,u32 *)
 {
 	// The original takes a single pointer param which points to an array of
@@ -3827,7 +3827,7 @@ void Shell_DoShell(const u32 *a1,u32 *)
 			}
 			case 5:  // training
 			{
-				// Coming back from training skips the control type screen.
+				// "Quit to Training" goes to the mission list once (0x4A212C).
 				i32 v61 = fromGame;
 				while (v61 != 0 || Shell_ChooseTrainingControlType() != 0)
 				{
