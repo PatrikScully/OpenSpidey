@@ -5462,6 +5462,533 @@ void CSimby::AttackPlayer(void)
 	}
 }
 
+// @Ok
+// Inlined in CSimby::AI on PC. Tints the mound and its three other quads.
+void INLINE CSimbySlimeBase::SetTint(u8 r, u8 g, u8 b)
+{
+	CQuadBit::SetTint(r, g, b);
+	this->field_B8->SetTint(r, g, b);
+	this->field_BC->SetTint(r, g, b);
+	this->field_C0->SetTint(r, g, b);
+}
+
+// @NotOk
+// Behaviour follows the original, 770 mnemonic diffs left.
+void CSimby::AI(void)
+{
+	G_BADDY_COLLISION_CHECK = 1;
+
+	if (this->field_344 == 0x1104 && this->DistanceToPlayer(2) > 350)
+		this->field_324 += this->field_80;
+
+	if (this->field_328)
+		this->FlashUpdate();
+
+	if ((this->mFlags & 0x8000)
+			&& (my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) > 0x578000 || this->mPlayerDist > 2500))
+	{
+		if (this->field_3D8)
+		{
+			delete this->field_3D8;
+			this->field_3D8 = 0;
+		}
+		this->field_3F4 = 30;
+	}
+	else if (this->field_3F4)
+	{
+		if (!this->RunTimer(&this->field_3F4) && !this->field_3D8)
+		{
+			CVector pos = this->mPos;
+			pos.vy += this->field_21E << 12;
+			this->field_3D8 = new CSimbySlimeBase(&pos, &this->mAngles, 256);
+			this->field_3D8->mProtected = 1;
+		}
+	}
+
+	if (this->field_218 & 0x80)
+		this->mAngles.vx -= 2048;
+
+	this->RunTimer(&this->field_348);
+
+	if ((this->field_218 & 0x8000) && !(this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x4000))
+	{
+		this->field_31C.bothFlags = 23;
+		this->dumbAssPad = 0;
+		this->field_218 &= ~0x8000;
+	}
+
+	if (this->mHealth <= 0 && !(this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x100))
+	{
+		this->field_31C.bothFlags = 22;
+		this->dumbAssPad = 0;
+	}
+
+	if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x20)
+	{
+		this->field_2A8 |= 0x40000;
+		if (!this->SetHeight(this->field_3B4 == 0, 100, 150))
+		{
+			this->field_31C.bothFlags = 8;
+			this->dumbAssPad = 0;
+		}
+		this->field_3B4 = 1;
+	}
+	else
+	{
+		this->field_3B4 = 0;
+	}
+
+	if ((this->field_218 & 0x70000) && !(this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x8000))
+	{
+		if (this->field_218 & 0x10000)
+			this->ScaleUpFromSlinkPlease();
+
+		if (this->field_218 & 0x20000)
+		{
+			if (this->field_338)
+			{
+				this->field_338->field_328 = 0;
+				this->field_338->field_324 = 0;
+				this->field_338 = 0;
+			}
+			this->field_218 &= ~0x20000;
+		}
+
+		if (this->field_218 & 0x40000)
+		{
+			if (this->field_340)
+			{
+				delete this->field_340;
+				this->field_340 = 0;
+			}
+			this->field_218 &= ~0x40000;
+		}
+	}
+
+	if (this->field_3F0)
+	{
+		if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x80)
+		{
+			this->SetAlertModeTimer(2400);
+		}
+		else
+		{
+			*gSimbyAttackData &= ~this->field_3F0;
+			this->field_3F0 = 0;
+		}
+	}
+
+	if (!(this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 4))
+		this->DoPhysics(0);
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	if (this->pMessage)
+	{
+		for (CMessage* message = this->pMessage; message; message = message->mNext)
+		{
+			if (!(this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x200) || message->field_14 >= 11)
+			{
+				switch (message->field_14)
+				{
+					case 10:
+						this->SetAlertModeTimer(2400);
+						if ((this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0xC0) == 0x40)
+						{
+							this->field_35C = *reinterpret_cast<CVector*>(message->mVects[0]);
+							this->field_31C.bothFlags = 4;
+							this->dumbAssPad = 0;
+						}
+						break;
+
+					case 20:
+						if (this->field_31C.bothFlags != 22 && message->field_40++ < 8)
+						{
+							this->mFlags |= 4;
+							this->field_218 |= 0x2000;
+							if (message->field_40 < 4)
+							{
+								this->mpJoints[10].Angles.vz += 800 >> message->field_40;
+								this->mpJoints[7].Angles.vz -= 800 >> message->field_40;
+							}
+							else
+							{
+								this->mpJoints[10].Angles.vz >>= 1;
+								this->mpJoints[7].Angles.vz >>= 1;
+							}
+							this->ApplyPose(gSimbyLinks);
+							continue;
+						}
+
+						this->mpJoints[10].Angles.vz = 0;
+						this->mpJoints[7].Angles.vz = 0;
+						this->field_218 &= ~0x2000;
+						this->mFlags &= ~4;
+						break;
+
+					case 14:
+					{
+						CTrapWebEffect* pEffect = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+						if (pEffect)
+							pEffect->Burst();
+						break;
+					}
+
+					case 5:
+						if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x10)
+							continue;
+						if (this->field_31C.bothFlags != 12)
+						{
+							this->Neutralize();
+							this->field_31C.bothFlags = 12;
+							this->dumbAssPad = 0;
+						}
+						break;
+
+					case 17:
+						if (this->field_338)
+						{
+							this->field_338->field_328 = 0;
+							this->field_338->field_324 = 0;
+						}
+						this->field_338 = 0;
+						if (this->field_33C)
+						{
+							this->field_33C->field_328 = 0;
+							this->field_33C->field_324 = 0;
+						}
+						this->field_33C = 0;
+						if (this->field_340)
+						{
+							delete this->field_340;
+							this->field_340 = 0;
+						}
+						break;
+				}
+			}
+
+			message->field_10 |= 1;
+		}
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	this->field_3A0 = 0;
+	if (!this->dumbAssPad || (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x8000))
+	{
+		if ((this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x800) && this->mHealth > 0)
+			this->mCBodyFlags |= 0x10;
+		else
+			this->mCBodyFlags &= ~0x10;
+	}
+
+	if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x10)
+		this->field_2A8 |= 0x10000;
+	else
+		this->field_2A8 &= ~0x10000;
+
+	if (this->field_31C.bothFlags == 25)
+	{
+		this->mCBodyFlags |= 0x10;
+		this->field_31C.bothFlags = 4;
+		this->dumbAssPad = 0;
+	}
+	else if (this->mHealth > 0
+			&& G_MECHLIST_PLAYER->mHealth > 0
+			&& !G_MECHLIST_PLAYER->field_57C)
+	{
+		if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x40)
+		{
+			this->DetermineFightState();
+		}
+		else if (!(G_ATTACK_RELATED & 3)
+				&& (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x400)
+				&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 409600
+				&& this->DistanceToPlayer(4) < 350)
+		{
+			this->field_31C.bothFlags = 17;
+			this->dumbAssPad = 0;
+		}
+	}
+
+	this->PlayGruntSound();
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+				{
+					i32 ground = Utils_GetGroundHeight(&this->mPos, 300, 300, &this->field_2A4);
+					if (ground == -1)
+					{
+						this->field_31C.bothFlags = 8;
+						this->dumbAssPad = 0;
+					}
+					else
+					{
+						this->SetHeight(1, 100, 150);
+						this->mPos.vy = ground - (this->field_21E << 12);
+						this->field_29C = this->mPos.vy;
+						this->field_2A0 = ground;
+						this->dumbAssPad++;
+						this->RunAnim(this->field_298.Bytes[0], 0, -1);
+						if (this->field_218 & 0x100000)
+							this->field_3A0 |= 0x10;
+					}
+					break;
+				}
+
+				case 1:
+					if (this->field_218 & 0x100000)
+					{
+						this->field_31C.bothFlags = 1;
+						this->dumbAssPad = 0;
+						this->field_3A0 |= 0x10;
+					}
+					else
+					{
+						this->field_3F4 = 120;
+						if (this->field_1F0 || this->GetNextWaypoint())
+						{
+							this->field_31C.bothFlags = 2;
+							this->dumbAssPad = 0;
+						}
+						else
+						{
+							this->field_31C.bothFlags = 4;
+							this->dumbAssPad = 0;
+						}
+					}
+					break;
+
+				default:
+					print_if_false(0, "Unknown sub-state!");
+					break;
+			}
+			break;
+
+		case 1:
+			this->Emerge();
+			break;
+
+		case 2:
+			if (this->field_218 & 0x10000)
+				return;
+			this->FollowWaypoints();
+			break;
+
+		case 4:
+			if (this->field_218 & 0x10000)
+				return;
+			this->MoveFreely();
+			break;
+
+		case 5:
+			if (this->field_218 & 0x10000)
+				return;
+			this->WalkToTarget();
+			break;
+
+		case 6:
+		case 16:
+		case 24:
+			this->SlinkToTarget();
+			break;
+
+		case 7:
+			if (this->field_218 & 0x10000)
+				return;
+			this->ClimbToTarget();
+			break;
+
+		case 8:
+		case 20:
+			this->DropDown();
+			break;
+
+		case 9:
+			this->MoveInForAttack();
+			break;
+
+		case 10:
+			this->TakeHit();
+			this->field_3EC = G_ATTACK_RELATED;
+			break;
+
+		case 11:
+			this->GetLaunched();
+			break;
+
+		case 12:
+		case 13:
+			this->Trapped();
+			break;
+
+		case 14:
+			this->SetAlertModeTimer(2400);
+			this->field_2A8 |= 0x20;
+			if (this->field_2A8 & 0x40)
+			{
+				this->GettingGrabbed();
+			}
+			else
+			{
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 17:
+			this->AttackPlayer();
+			break;
+
+		case 18:
+			if (this->field_218 & 0x10000)
+				return;
+			this->Shoot();
+			break;
+
+		case 19:
+			this->DieWhileFalling();
+			break;
+
+		case 21:
+			this->SlideToAttack();
+			break;
+
+		case 22:
+			this->DieSimby();
+			break;
+
+		case 23:
+			this->DieFireyDeath();
+			break;
+
+		default:
+			print_if_false(0, "Unknown state!");
+			break;
+	}
+
+	// the player callback saved while the Simby held him
+	if (this->field_45C && this->field_31C.bothFlags != 14)
+	{
+		G_MECHLIST_PLAYER->field_E1C = 0x800000;
+		G_MECHLIST_PLAYER->PlaySingleAnim(0xB0, 0, -1);
+		G_MECHLIST_PLAYER->field_554 = this->field_45C;
+		this->field_45C = 0;
+	}
+
+	if (this->field_3A0 & 0x10)
+		this->mFlags |= 1;
+	else
+		this->mFlags &= ~1;
+
+	if (this->field_3A0 & 2)
+		this->field_194 = (this->field_194 & ~0x8000) | 7;
+	else
+		this->field_194 = (this->field_194 & ~7) | 0x8000;
+
+	if (this->field_218 & 0x80)
+		this->mAngles.vx += 2048;
+
+	if (this->field_3D8)
+	{
+		CVector pos = this->mPos;
+		i32 height = this->field_21E << 12;
+		if (this->field_218 & 0x80)
+			height = -height;
+		if (this->mFlags & 0x200)
+			height = (height >> 12) * this->mScale.vy;
+		pos.vy += height;
+
+		i32 hidden = !this->field_2A4 && (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 0x1000);
+		this->field_3D8->SetPos(&pos, &this->mAngles, hidden);
+
+		if (this->mFlags & 0x400)
+		{
+			i32 r = static_cast<u8>(this->mRGB) * 4;
+			i32 g = static_cast<u8>(this->mRGB >> 8) * 4;
+			i32 b = static_cast<u8>(this->mRGB >> 16) * 4;
+			if (r > 255)
+				r = 255;
+			if (g > 255)
+				g = 255;
+			if (b > 255)
+				b = 255;
+			this->field_3D8->SetTint(r, g, b);
+		}
+		else
+		{
+			this->field_3D8->SetTint(0x80, 0x80, 0x80);
+		}
+	}
+
+	if (!(this->mFlags & 4) || (this->field_218 & 0x2000))
+	{
+		M3d_BuildTransform(this);
+	}
+	else
+	{
+		// halve the arm stretch until it is gone
+		i32 done = 0;
+		if (!(this->field_3A0 & 1) && (this->field_218 & 0x700))
+		{
+			i32 jointA = 0;
+			i32 jointB = 0;
+			if (this->field_218 & 0x100)
+			{
+				jointA = 11;
+				jointB = 12;
+			}
+			else if (this->field_218 & 0x200)
+			{
+				jointA = 8;
+				jointB = 9;
+			}
+			else if (this->field_218 & 0x400)
+			{
+				jointA = 6;
+				jointB = 5;
+			}
+			else
+			{
+				print_if_false(0, "fire matt immediately please.");
+			}
+
+			this->mpJoints[jointA].Displacement.vx >>= 1;
+			i32 ax = this->mpJoints[jointA].Displacement.vx;
+			this->mpJoints[jointA].Displacement.vy >>= 1;
+			i32 ay = this->mpJoints[jointA].Displacement.vy;
+			this->mpJoints[jointA].Displacement.vz >>= 1;
+			i32 az = this->mpJoints[jointA].Displacement.vz;
+			this->mpJoints[jointB].Displacement.vx >>= 1;
+			i32 bx = this->mpJoints[jointB].Displacement.vx;
+			this->mpJoints[jointB].Displacement.vy >>= 1;
+			i32 by = this->mpJoints[jointB].Displacement.vy;
+			this->mpJoints[jointB].Displacement.vz >>= 1;
+			i32 bz = this->mpJoints[jointB].Displacement.vz;
+
+			if ((my_abs(ax) | my_abs(ay) | my_abs(az) | my_abs(bx) | my_abs(by) | my_abs(bz)) < 10)
+			{
+				done = 1;
+				this->field_218 &= ~0x700;
+			}
+		}
+
+		this->ApplyPose(gSimbyLinks);
+		if (done)
+			this->mFlags &= ~4;
+	}
+
+	G_BADDY_COLLISION_CHECK = 0;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
@@ -5480,6 +6007,7 @@ void validate_CSimbyDrop(void){
 
 void validate_CSimby(void){
 	VALIDATE_SIZE(CSimby, 0x460);
+	VALIDATE_VTABLE(CSimby, AI, 2);
 	VALIDATE_VTABLE(CSimby, Hit, 3);
 	VALIDATE_VTABLE(CSimby, Grab, 10);
 	VALIDATE_VTABLE(CSimby, Flash, 17);

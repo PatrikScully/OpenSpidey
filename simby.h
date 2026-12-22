@@ -85,6 +85,7 @@ public:
 	EXPORT virtual i32 Hit(SHitInfo*);
 	EXPORT void FollowWaypoints(void);
 	EXPORT void AttackPlayer(void);
+	EXPORT virtual void AI(void);
 
 
 	i32 field_324;
@@ -287,6 +288,7 @@ class CSimbySlimeBase : public CQuadBit
 		EXPORT void ScaleUp(void);
 		EXPORT void ScaleDown(void);
 		EXPORT void ScaleDownAndDie(void);
+		void SetTint(u8, u8, u8);
 
 		// frames until the next skid mark
 		i32 field_84;
