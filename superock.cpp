@@ -2144,6 +2144,27 @@ INLINE void CSuperDocOck::ChasePlayer(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, it has no address of its own.
+// Inline in AI (state 0x2000).
+INLINE void CSuperDocOck::TakeHit(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->PlaySingleAnim(this->field_354 ? 16 : 17, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 1;
+			}
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
