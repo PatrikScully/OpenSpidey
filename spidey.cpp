@@ -6383,8 +6383,9 @@ CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight
 // 0x253 = 595 bytes, matches the size noted below). cmpsum confirms the
 // documented 111 mnemonic diffs.
 // walks G_CONTROL_BADDY_LIST (CItem::mNextItem/mType, same walk idiom as
-// BuildOffscreenSpideySenseIndicatorList above), skipping mType 407 nodes,
-// looking for the CSwitch with the best score inside maxDist that also
+// BuildOffscreenSpideySenseIndicatorList above), only mType 407 nodes
+// (switches, cmp at 0x4C85A2), looking for the CSwitch
+// with the best score inside maxDist that also
 // passes a line-of-sight check to it. facingWeight doubles as a flag: 0
 // skips the facing/angle refinement entirely, nonzero also weights it.
 // residue: 111 mnemonic diffs, cascading from the prologue: original loads
@@ -6411,7 +6412,7 @@ CVector *CPlayer::SelectTargetSwitch(i32 maxDist, i32 minFacing, SHandle *out, i
 
 	for (CItem *node = G_CONTROL_BADDY_LIST; node; node = node->mNextItem)
 	{
-		if (node->mType == 407)
+		if (node->mType != 407)
 			continue;
 
 		CVector *target = reinterpret_cast<CSwitch*>(node)->GetAutoAimTargetPointer();
