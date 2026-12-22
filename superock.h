@@ -51,6 +51,7 @@ public:
 	EXPORT void ChasePlayer(void);
 	EXPORT void TakeHit(void);
 	EXPORT void DieDocOck(void);
+	EXPORT void FollowDirections(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);

@@ -2192,6 +2192,35 @@ INLINE void CSuperDocOck::DieDocOck(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, it has no address of its own.
+// Inline in AI (state 0x10000), plays the intro script.
+INLINE void CSuperDocOck::FollowDirections(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_338 = 1;
+			this->field_340 = 1;
+			this->dumbAssPad = 1;
+			// fall through
+		case 1:
+			if (this->field_338)
+			{
+				this->SynthesizeAnalogueInput();
+			}
+			else
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
