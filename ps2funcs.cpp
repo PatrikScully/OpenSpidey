@@ -123,6 +123,17 @@ extern VECTOR gOp12Result;
 
 static unsigned char stubGte = 1;
 
+// The original vector loaders (0x46D640, 0x46D670, 0x46D840, 0x46D870) copy
+// 16 bytes. Most callers pass a 12 byte CVector, so the pad is read past the
+// object. Nothing in the exe ever reads the stored pad back, so the
+// standalone build copies the three components only.
+#ifdef SPIDEY_STANDALONE
+#define GTE_LOAD_VECTOR(dst, src) \
+	do { (dst).vx = (src)->vx; (dst).vy = (src)->vy; (dst).vz = (src)->vz; } while (0)
+#else
+#define GTE_LOAD_VECTOR(dst, src) ((dst) = *(src))
+#endif
+
 #ifndef SPIDEY_STANDALONE
 u8 gPrintStubbed = 1;
 #else
@@ -542,7 +553,7 @@ void gte_op12(void)
 // @Ok
 void gte_ldlvl(VECTOR *a1)
 {
-  G_OP12_RESULT = *a1;
+  GTE_LOAD_VECTOR(G_OP12_RESULT, a1);
 }
 
 // @Ok
@@ -729,13 +740,13 @@ void gte_ldsvrtrow0(const SVECTOR *a1)
 // @Ok
 void gte_ldopv1(VECTOR *a1)
 {
-  G_WTF_OP12 = *a1;
+  GTE_LOAD_VECTOR(G_WTF_OP12, a1);
 }
 
 // @Ok
 void gte_ldopv2(VECTOR *a1)
 {
-  G_FTW_OP12 = *a1;
+  GTE_LOAD_VECTOR(G_FTW_OP12, a1);
 }
 
 
@@ -743,7 +754,7 @@ void gte_ldopv2(VECTOR *a1)
 // @Matching
 void gte_ldlv0(const VECTOR *a1)
 {
-  *(VECTOR *)vertexRegister = *a1;
+  GTE_LOAD_VECTOR(*(VECTOR *)vertexRegister, a1);
 }
 
 
