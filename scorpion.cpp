@@ -12,6 +12,9 @@
 #include "m3dutils.h"
 #include "spool.h"
 #include "ps2m3d.h"
+#include "exp.h"
+#include "effects.h"
+#include "my_assert.h"
 #include <cstring>
 
 
@@ -1076,6 +1079,17 @@ void CScorpion::TailRenderer(void)
 	*gM3dNoDcModelData = 1;
 	M3d_Render(&this->field_3F8);
 	*gM3dNoDcModelData = 0;
+}
+
+// @NotOk
+// 0x482D60. Behaviour follows the original, the base constructor is the
+// preview one. The original writes the whole thing out in one function.
+// 100 mnemonic diffs left because of that split.
+CGameTailRing::CGameTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
+		u8 a8, u8 a9, i32 a10, i32 a11)
+	: CTailRing(pPos, a3, a4, a5, a6, a7, a8, a9, a10, a11)
+{
+	this->mCBodyFlags &= ~2;
 }
 
 void validate_CScorpion(void){

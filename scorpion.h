@@ -6,6 +6,7 @@
 #include "export.h"
 #include "baddy.h"
 #include "reloc.h"
+#include "shell.h"
 
 
 // The tail geometry buffer CScorpion::InitialiseTailPSX (0x00489050) hangs off
@@ -165,6 +166,23 @@ EXPORT void Scorpion_GetCurrentTarget(const u32*, u32*);
 EXPORT void Scorpion_RelocatableModuleClear(void);
 EXPORT void Scorpion_RelocatableModuleInit(reloc_mod*);
 EXPORT void Scorpion_CreateScorpion(const u32*, u32*);
+
+// The stinger explosion ring as the fight uses it (vtable 0x53BE10). The costume
+// preview has its own copy in shell.cpp, both share CTailRing::AI (0x48EF40).
+class CGameTailRing : public CTailRing
+{
+	public:
+		EXPORT CGameTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
+				u8 a8, u8 a9, i32 a10, i32 a11);
+};
+
+// The stinger explosion as the fight uses it (vtable 0x53BE24), it sits on the
+// ground under the sting. Shares CScorpExplosion::Move with the preview.
+class CGameScorpExplosion : public CScorpExplosion
+{
+	public:
+		EXPORT CGameScorpExplosion(CVector* pPos);
+};
 
 void validate_CScorpion(void);
 void validate_CConstantLaser(void);
