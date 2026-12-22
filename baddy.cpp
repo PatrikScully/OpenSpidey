@@ -860,8 +860,9 @@ int CBaddy::MakeSpriteRing(CVector* arg0)
 	return Bit_MakeSpriteRing(&mPos, 24, 8, 1, 512, 32, 16, 0);
 }
 
-// @Ok
-// @AlmostMatching: vector assingment is different
+// @NotOk
+// Behaviour follows the original, 66 mnemonic diffs left (vector assignment
+// is different).
 int CBaddy::SetHeight(int a2, int a3, int a4)
 {
 	if (this->field_2A8 & 0x8000)
@@ -878,6 +879,7 @@ int CBaddy::SetHeight(int a2, int a3, int a4)
 
 		if (a2 || ( 
 					v9 = this->field_80, v9 += this->field_213,
+					this->field_213 = v9,
 				v9 >= this->field_212))
 		{
 			CVector v16;
