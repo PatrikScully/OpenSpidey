@@ -322,8 +322,8 @@ static void nullsub_38()
 {
 }
 
-// @Ok
-// @Matching
+// @NotOk
+// 21 mnemonic diffs
 void Pad_InitAtStart(void)
 {
 	DoAssert(1u, "NUMPADS defined as 0");
