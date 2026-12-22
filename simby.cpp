@@ -2075,10 +2075,8 @@ void MakeVertexWibbler(void)
 
 // @NotOk
 // 14 mnemonic diffs left against 0x4af3b0.
-// verified the BYTE0/1/2 color-blend formula against IDA decompile of
-// sub_4AF3B0 (0x4AF3B0) term by term, matches. The decompile shows the
-// per-byte adds masked/truncated explicitly (u8 cast, u16 cast, &0xFF0000),
-// this source relies on the same truncation via the BYTE0/1/2 macros.
+// Each colour byte wraps on its own, so G and B need the 0xFF00 and
+// 0xFF0000 masks (the original has them too).
 void CSimby::FlashUpdate(void)
 {
 	

@@ -287,8 +287,7 @@ void CBlackCat::AI(void)
 // byte at the right spots on both sides; the diffs are register/stack
 // layout residue from the original's SEH frame (this function does a
 // `new CQuadBit()`, see the `new T()` SEH note in CLAUDE.md) which our
-// build does not reproduce, not a logic difference. Per this session's
-// functional-only bar this is left @Ok without chasing a byte match.
+// build does not reproduce, not a logic difference.
 void CBlackCat::DoMGSShadow(void)
 {
 	SHook hook;
@@ -499,8 +498,7 @@ void CBlackCat::KillCommandBlockByID(i32 a2)
 // are register allocation and inlining-shape residue (this source calls
 // KillCommandBlock/GetNewCommandBlock as real member functions, the
 // original inlines that logic at each call site instead), not a logic
-// difference. Per this session's functional-only bar this is left @Ok
-// without chasing a byte match; a future matching pass could try hand
+// difference. A future matching pass could try hand
 // inlining KillCommandBlock at each site the way the original does.
 void CBlackCat::SynthesizeAnalogueInput(void)
 {

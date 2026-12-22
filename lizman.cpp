@@ -733,10 +733,8 @@ void CLizMan::FlyAcrossRoom(void)
 // rollFactor is a Q12 fixed-point "how much of mVel to apply this frame"
 // value: 4096 (1.0) normally, and a sin-table-derived value while playing
 // specific fly/roll anims (2, 8, 0x23) so the landing arc eases instead of
-// snapping. The two operator* + operator>> calls in the original
-// (((mVel * rollFactor) >> 12) * field_80) are the same expression on both
-// sides of the original's rollFactor==4096 shortcut branch, so this is
-// written as one expression without the branch.
+// snapping. A factor of 4096 skips the multiply and the shift, as in the
+// original (the product can overflow 32 bits).
 void CLizMan::DoLizmanPhysics(void)
 {
 	this->field_A8 = gTrajectoryVector;

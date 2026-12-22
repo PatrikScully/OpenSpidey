@@ -8652,10 +8652,7 @@ CShellMysterioHeadCircle::CShellMysterioHeadCircle(CDummy *pDummy)
 
 // @NotOk
 // 63 mnemonic diffs left against 0x492da0.
-// Functional-only bar (session override): logic verified correct against the
-// disassembly (sin/cos table lookups, both hook offsets, the field_110 Rnd
-// reset polarity, the CSuper* reuse for M3d_BuildTransform/GetDynamicHookPosition).
-// Previous session left this @NotOk chasing a pure register-allocation residue
+// What is left looks like register allocation
 // (63 mnemonic diffs, all downstream of one masked-index-read-twice pattern);
 // that is a byte-match concern only, not a functional one. See git history for
 // the register-allocation attempt log if resuming byte-match work later.
