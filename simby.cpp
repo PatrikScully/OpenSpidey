@@ -4145,6 +4145,190 @@ void CSimby::DropDown(void)
 	}
 }
 
+// @NotOk
+// 0x4AC980. Wanders on floor, walls and ceiling and picks the next move.
+// Behaviour follows the original, 330 mnemonic diffs left.
+void CSimby::MoveFreely(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+
+			if (this->field_324 > 600
+					|| (!G_MECHLIST_PLAYER->field_57C
+						&& G_MECHLIST_PLAYER->field_AD4
+						&& this->DistanceToPlayer(2) < 1500
+						&& Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0)
+						&& this->RegisterTargetPos(&this->mPos)))
+			{
+				this->field_31C.bothFlags = 18;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			if ((this->field_218 & 0x200000)
+					&& !Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+			{
+				this->dumbAssPad = 666;
+				this->field_1F8 = 100;
+				this->CycleAnim(this->field_298.Bytes[0], 1);
+				break;
+			}
+
+			if (G_MECHLIST_PLAYER->mHealth <= 0)
+				this->field_348 = 0;
+
+			i32 alert = this->field_348;
+			if (alert)
+			{
+				this->field_2A8 |= 0x20;
+				this->field_310 = 100;
+			}
+			else
+			{
+				this->field_2A8 &= ~0x20;
+				this->field_310 = 0;
+			}
+
+			if (this->field_298.Bytes[1])
+			{
+				this->RunAnim(6, 0, -1);
+				this->field_294.Int = gSimbyStandAnims[0];
+				this->field_298.Int = gSimbyStandAnims[1];
+				this->dumbAssPad = 10;
+				break;
+			}
+
+			if (!(this->field_218 & 8)
+					&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 409600
+					&& !G_MECHLIST_PLAYER->field_57C)
+			{
+				if (alert && this->DistanceToPlayer(0) < 350)
+				{
+					this->field_31C.bothFlags = 17;
+					this->dumbAssPad = 0;
+					break;
+				}
+
+				if (this->field_348 && this->DistanceToPlayer(0) < 1500)
+				{
+					this->field_31C.bothFlags = 9;
+					this->dumbAssPad = 0;
+					break;
+				}
+			}
+
+			this->field_218 &= ~8;
+
+			CSVector aim;
+			if (!G_MECHLIST_PLAYER->field_57C && this->field_348 && !(this->field_218 & 2))
+			{
+				aim.vx = 0;
+				aim.vy = 0;
+				aim.vz = 0;
+				Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST_PLAYER->mPos);
+				this->field_398 = aim.vy;
+			}
+
+			this->field_218 &= ~3;
+			this->CycleAnim(this->field_298.Bytes[0], 1);
+
+			aim.vx = 0;
+			aim.vy = static_cast<i16>(this->field_398);
+			aim.vz = 0;
+			Utils_GetVecFromMagDir(&this->field_368, 1, &aim);
+
+			if (Rnd(4))
+				this->dumbAssPad = 5;
+			else
+				this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			if (this->GetToTarget(0))
+			{
+				this->field_31C.bothFlags = 6;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+		case 5:
+			if (this->GetToTarget(1))
+			{
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 3:
+			if (this->GetToTarget(2))
+			{
+				this->field_31C.bothFlags = 7;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->field_230 = (this->field_218 & 0x400000) ? 30 : 15;
+				this->CycleAnim(this->field_298.Bytes[0], 1);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 4:
+			if (!this->field_230)
+			{
+				if (!(this->field_218 & 1))
+				{
+					if (this->field_348)
+						this->field_218 |= 2;
+					this->field_398 = (this->field_398 + 455) & 0xFFF;
+				}
+				this->dumbAssPad = 0;
+			}
+			this->RunTimer(&this->field_230);
+			break;
+
+		case 6:
+			if (this->GetToTarget(0))
+			{
+				this->field_31C.bothFlags = 6;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->dumbAssPad = 3;
+			}
+			break;
+
+		case 10:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 0;
+			break;
+
+		case 666:
+			this->RunTimer(&this->field_1F8);
+			if (!this->field_1F8)
+				this->dumbAssPad = 0;
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
