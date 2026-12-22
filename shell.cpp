@@ -3989,7 +3989,8 @@ void Shell_DrawTitleBar(
 		PShell_NormalFont();
 }
 
-// @Ok
+// @NotOk
+// 290 mnemonic diffs left against 0x49ccb0.
 i32 Shell_Gallery(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -4036,7 +4037,6 @@ i32 Shell_Gallery(EShellResult a1)
 
 	i32 v4 = 0;
 	i32 circleExit = 0;
-	*(i32*)0x005512EC = 0;
 
 	while (1)
 	{
