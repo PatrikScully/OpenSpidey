@@ -659,7 +659,8 @@ static u32 * const gSpideySenseListLastUpdateTime = (u32*)0x006A9084;
 // after gSpideySenseListLastUpdateTime (0x6A9084).
 static u32 * const gLastPlayedSfx = (u32*)0x006A908C;
 
-// @Ok
+// @NotOk
+// 13 mnemonic diffs
 // residue: 13 mnemonic diffs (down from an initial honest pass of 85),
 // accepted as functionally equivalent scheduling residue under this
 // session's relaxed matching bar (re-verified with cmpsum, 0x4C5250).
@@ -793,7 +794,7 @@ void CPlayer::BuildOffscreenSpideySenseIndicatorList(void)
 
 						VECTOR rotated;
 						gte_stlvnl(&rotated);
-						rotated.pad = 0;
+						rotated.vz = 0;
 
 						VectorNormal(
 								&rotated,
