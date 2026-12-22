@@ -373,10 +373,8 @@ void CManipOb::Smash(void)
 // was sub_403250 (0x403250). Sends a CBaddy-targeted CMessage (type 10, from
 // nullptr) to every BaddyList member within `radius` on the XZ plane
 // (Utils_CrapXZDist) and within 400 units (1638400 >> 12) vertically, that
-// has mCBodyFlags bit 0x200 set. mNumVects/mParams/pVects are never written
-// in the original either (only field_0=0 and mNumParams=1) -- left
-// uninitialized here too, matching the original's apparent defect rather
-// than "fixing" it.
+// has mCBodyFlags bit 0x200 set. The message has no params and one vector,
+// the explosion position.
 static void SendExplosionMessageToNearby(CVector *pos, i32 radius)
 {
 	for (CBaddy *pBaddy = BaddyList; pBaddy; pBaddy = static_cast<CBaddy*>(pBaddy->mNextItem))
@@ -395,8 +393,9 @@ static void SendExplosionMessageToNearby(CVector *pos, i32 radius)
 			continue;
 
 		SMessageData msgData;
-		msgData.field_0 = 0;
-		msgData.mNumParams = 1;
+		msgData.mNumParams = 0;
+		msgData.mNumVects = 1;
+		msgData.pVects[0] = reinterpret_cast<i32*>(pos);
 
 		new CMessage(0, pBaddy, 10, &msgData);
 	}
