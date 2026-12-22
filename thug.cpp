@@ -2269,6 +2269,7 @@ shoot:
 
 // @NotOk
 // 0x4D34A0. Native comparison passed 50000 cases.
+// 135 mnemonic diffs.
 // Instruction matching is pending.
 i32 CThug::SetAttackFlags(void)
 {
@@ -2289,6 +2290,11 @@ i32 CThug::SetAttackFlags(void)
 					if (G_GLOBAL_THUG->field_31C.bothFlags == 4
 						|| G_GLOBAL_THUG->field_31C.bothFlags == 5)
 						G_GLOBAL_THUG->DetermineFightState();
+#ifdef SPIDEY_STANDALONE
+					// DetermineFightState can clear the slot. The original
+					// writes to a null pointer then.
+					if (G_GLOBAL_THUG)
+#endif
 					G_GLOBAL_THUG->ClearAttackFlags();
 				}
 				attacker = G_GLOBAL_THUG;
