@@ -908,7 +908,7 @@ static i32 Front_MenuMouseConfirmsSelection(CMenu* pMenu)
 }
 
 // @NotOk
-// 936 mnemonic diffs at 0x440EF0.
+// 951 mnemonic diffs at 0x440EF0.
 // Decompiled 2026-08-31 from Hex-Rays at 0x440ef0 (the small
 // gFrontShowTrainingTip/gFrontUpdateBlocked guard) and 0x440f00 (the state
 // machine itself). This is the in-game pause menu controller: builds and
