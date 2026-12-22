@@ -105,7 +105,6 @@ extern i32 gShellInitialized;
 #endif
 
 
-EXPORT u8 gCurrentCostume;
 
 CBody *MiscList;
 
@@ -266,8 +265,8 @@ INLINE u32 Shell_CalculateGameChecksum(SSaveGame* pSave)
 	return checksum | 1;
 }
 
-// @Ok
-// @Note: at the end it does add esp 2 times instead of one time but it's the same
+// @NotOk
+// 3 mnemonic diffs at 0x49E5A0: two add esp at the end instead of one.
 void Shell_Cheats(void)
 {
 	const char *pDesc = 0;
@@ -296,9 +295,9 @@ void Shell_Cheats(void)
 
 	SFX_Play(0x23, 0x2000, 0);
 
-	if (gCurrentCostume != 5)
+	if (G_SAVE_GAME.field_7C != 5)
 	{
-		Spidey_BagHead(4096, gCurrentCostume != 9 ? 0 : 2);
+		Spidey_BagHead(4096, G_SAVE_GAME.field_7C != 9 ? 0 : 2);
 	}
 	else
 	{
