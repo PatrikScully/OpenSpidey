@@ -292,6 +292,7 @@ class CDamagedSoftSpotEffect : public CNonRenderedBit
 	public:
 		EXPORT CDamagedSoftSpotEffect(CBody*, i32);
 		EXPORT virtual ~CDamagedSoftSpotEffect(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		SHandle field_3C;
 		i32 field_44;

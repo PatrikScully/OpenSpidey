@@ -1728,6 +1728,31 @@ void CMysterioHeadGlow::Move(void)
 		new CAngrySpark(&this->mPos);
 }
 
+// @Ok
+// @Matching
+// Original at 0x45B050.
+// Keeps a smoke generator on a soft spot that was just hit.
+void CDamagedSoftSpotEffect::Move(void)
+{
+	CBody *pBody = reinterpret_cast<CBody*>(Mem_RecoverPointer(&this->field_3C));
+	if (pBody)
+	{
+		this->field_48->mPos.vx = ((Rnd(101) - 50) << 12) + pBody->mPos.vx;
+		this->field_48->mPos.vy = ((Rnd(101) - 50) << 12) + pBody->mPos.vy;
+		this->field_48->mPos.vz = ((Rnd(101) - 50) << 12) + pBody->mPos.vz;
+
+		if (this->field_44)
+		{
+			this->field_44 -= pBody->field_80;
+			if (this->field_44 < 0)
+				this->field_44 = 0;
+			return;
+		}
+	}
+
+	this->Die();
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
