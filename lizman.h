@@ -7,6 +7,11 @@
 #include "baddy.h"
 #include "mem.h"
 #include "reloc.h"
+#include "bit.h"
+#include "bit2.h"
+#include "m3dcolij.h"
+
+class CPlayer;
 
 class CMessage;
 
@@ -14,6 +19,7 @@ class CLizMan : public CBaddy {
 public:
 	EXPORT CLizMan(i16*, i32);
 	EXPORT virtual ~CLizMan(void);
+
 
 	EXPORT void PlaySingleAnim(i16, i32, i32);
 	EXPORT void StandStill(void);
@@ -32,54 +38,58 @@ public:
 	EXPORT void DoLizmanPhysics(void);
 	EXPORT void CheckFallBack(void);
 
-	PADDING(0x4);
-
-	i32 field_328;
+	i32 field_324;
+	i32 field_328;			// level id
 	i32 field_32C;
 
-	i16 field_330;
-	PADDING(2);
-	i16 field_334;
-	PADDING(2);
+	// yaw and pitch spin while flying, FlyAcrossRoom uses the low word
+	i32 field_330;
+	i32 field_334;
 
 	i32 field_338;
+	i32 field_33C;			// yank pull
+	i32 field_340;			// sound flags of the current anim
+	i32 field_344;			// footstep print timer
 
-	PADDING(0x340-0x338-4);
-
-	i32 field_340;
-	PADDING(0x348-0x340-4);
-
-	// owned bits, freed by ~CLizMan
-	CBit* field_348[8];
-
-	PADDING(0x36C-0x348-4*8);
+	CQuadBit* field_348[8];	// footstep prints
+	i32 field_368;			// next footstep slot
 
 	SHandle hLizHandle;
-	u32 field_374;
+	u32 field_374;			// time the player was last seen
 
-	PADDING(0x384-0x374-4);
+	i32 field_378;
+	i32 field_37C;
+	i32 field_380;			// frame mask for the next fight check
 
 	// owned by the lizard man, freed by ~CLizMan
 	CBit* field_384;
-	void* field_388;
+	CVector* field_388;		// throw points while whipped
 
-	PADDING(0x390-0x388-4);
+	i32 field_38C;
+	u8 field_390;			// climbing
+	u8 field_391;
+	PADDING(2);
+	i32 field_394;			// flags rebuilt every frame
 
-	u8 field_390;
-
-	PADDING(3);
-	i32 field_394;
-
-	i32 field_398;
-	u8 field_39C;
-	u8 field_39D;
-
-	PADDING(0x3AC - 0x39C - 4);
+	i32 field_398;			// highest safe fall
+	u8 field_39C;			// attack flags
+	u8 field_39D;			// attack slot bit
+	u8 field_39E;			// attack count
+	u8 field_39F;			// attack direction slot
+	u8 field_3A0;
+	u8 field_3A1;			// double swipe
+	u8 field_3A2;			// draw trail on hook 3
+	u8 field_3A3;			// draw trail on hook 2
+	CSmokeTrail* field_3A4;
+	CSmokeTrail* field_3A8;
 
 	i32 field_3AC;
 	i32 field_3B0;
 	CVector* field_3B4;
 };
+
+
+
 
 void validate_CLizMan(void);
 EXPORT void LizMan_RelocatableModuleInit(reloc_mod *);

@@ -21,6 +21,38 @@ EXPORT i32 gLizManSetup[2] = { 0x2020201, 0 };
 // zero bytes, so it looks like an empty string in a disassembler.
 static void* const gLizManHooksPacket = (void*)0x0054B654;
 
+// The pending follow-on animation id shared by every lizman, 0xFFFF when
+// there is none. CLizMan::HandleAnimationFollowOn (0x450B50, still in the
+// exe) is the only writer (mov word [5FBC0Ch],0FFFFh at 0x450B50 and
+// 0x450CA2, mov [5FBC0Ch],dx at 0x450B73), and about a dozen exe-side
+// CLizMan states read it, so ours has to be the same memory.
+#ifdef SPIDEY_STANDALONE
+#define gLizManFollowOnAnim (*reinterpret_cast<u16*>(0x005fbc0c))
+#else
+static u16 gLizManFollowOnAnim;
+#endif
+//#define G_LIZMAN_FOLLOW_ON_ANIM (gLizManFollowOnAnim)
+#define G_LIZMAN_FOLLOW_ON_ANIM (*reinterpret_cast<u16*>(0x005FBC0C))
+
+// addresses confirmed against the maintainer's IDB (idb_globals.txt):
+// gGlobalLizMan 0x682C44, gLizManAttackFlag 0x682B6E. Verified by walking
+// the inlined copy of this function inside CLizMan::FlyAcrossRoom's case 0
+// (0x44dec4-0x44df1b) instruction by instruction, both match exactly.
+#ifdef SPIDEY_STANDALONE
+#define gGlobalLizMan (*reinterpret_cast<CLizMan**>(0x00682c44))
+#else
+static CLizMan* gGlobalLizMan;
+#endif
+//#define G_GLOBAL_LIZ_MAN (gGlobalLizMan)
+#define G_GLOBAL_LIZ_MAN (*reinterpret_cast<CLizMan**>(0x00682C44))
+#ifdef SPIDEY_STANDALONE
+#define gLizManAttackFlag (*reinterpret_cast<unsigned char*>(0x00682b6e))
+#else
+static unsigned char gLizManAttackFlag;
+#endif
+//#define G_LIZ_MAN_ATTACK_FLAG (gLizManAttackFlag)
+#define G_LIZ_MAN_ATTACK_FLAG (*reinterpret_cast<unsigned char*>(0x00682B6E))
+
 // @Ok
 // Field offsets, branch conditions and every store verified against the
 // original disassembly (0x44aba0). Functional bar only this session: logic
@@ -264,19 +296,6 @@ i32 CLizMan::ScanNearbyNodesForJumpTarget(void)
 }
 
 extern CSVector gTrajectoryVector;
-
-// The pending follow-on animation id shared by every lizman, 0xFFFF when
-// there is none. CLizMan::HandleAnimationFollowOn (0x450B50, still in the
-// exe) is the only writer (mov word [5FBC0Ch],0FFFFh at 0x450B50 and
-// 0x450CA2, mov [5FBC0Ch],dx at 0x450B73), and about a dozen exe-side
-// CLizMan states read it, so ours has to be the same memory.
-#ifdef SPIDEY_STANDALONE
-#define gLizManFollowOnAnim (*reinterpret_cast<u16*>(0x005fbc0c))
-#else
-static u16 gLizManFollowOnAnim;
-#endif
-//#define G_LIZMAN_FOLLOW_ON_ANIM (gLizManFollowOnAnim)
-#define G_LIZMAN_FOLLOW_ON_ANIM (*reinterpret_cast<u16*>(0x005FBC0C))
 
 // @Ok
 void CLizMan::Guard(void)
@@ -653,8 +672,8 @@ void CLizMan::FlyAcrossRoom(void)
 			if (this->field_218 & 0x1000)
 			{
 				i16 speed = *reinterpret_cast<i16*>(&this->field_80);
-				this->mAngles.vx += this->field_330 * speed;
-				this->mAngles.vy += this->field_334 * speed;
+				this->mAngles.vx += *reinterpret_cast<i16*>(&this->field_330) * speed;
+				this->mAngles.vy += *reinterpret_cast<i16*>(&this->field_334) * speed;
 			}
 
 			if (this->field_1F8 > this->field_80)
@@ -808,25 +827,6 @@ i32 INLINE CLizMan::IsSafeToSwitchToFollowWaypoints(void)
 	return 0;
 }
 
-// addresses confirmed against the maintainer's IDB (idb_globals.txt):
-// gGlobalLizMan 0x682C44, gLizManAttackFlag 0x682B6E. Verified by walking
-// the inlined copy of this function inside CLizMan::FlyAcrossRoom's case 0
-// (0x44dec4-0x44df1b) instruction by instruction, both match exactly.
-#ifdef SPIDEY_STANDALONE
-#define gGlobalLizMan (*reinterpret_cast<CLizMan**>(0x00682c44))
-#else
-static CLizMan* gGlobalLizMan;
-#endif
-//#define G_GLOBAL_LIZ_MAN (gGlobalLizMan)
-#define G_GLOBAL_LIZ_MAN (*reinterpret_cast<CLizMan**>(0x00682C44))
-#ifdef SPIDEY_STANDALONE
-#define gLizManAttackFlag (*reinterpret_cast<unsigned char*>(0x00682b6e))
-#else
-static unsigned char gLizManAttackFlag;
-#endif
-//#define G_LIZ_MAN_ATTACK_FLAG (gLizManAttackFlag)
-#define G_LIZ_MAN_ATTACK_FLAG (*reinterpret_cast<unsigned char*>(0x00682B6E))
-
 // @Ok
 void INLINE CLizMan::ClearAttackFlags(void)
 {
@@ -846,24 +846,39 @@ void INLINE CLizMan::ClearAttackFlags(void)
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
-
+	VALIDATE(CLizMan, field_324, 0x324);
 	VALIDATE(CLizMan, field_328, 0x328);
 	VALIDATE(CLizMan, field_32C, 0x32C);
 	VALIDATE(CLizMan, field_330, 0x330);
 	VALIDATE(CLizMan, field_334, 0x334);
 	VALIDATE(CLizMan, field_338, 0x338);
+	VALIDATE(CLizMan, field_33C, 0x33C);
 	VALIDATE(CLizMan, field_340, 0x340);
-
+	VALIDATE(CLizMan, field_344, 0x344);
+	VALIDATE(CLizMan, field_348, 0x348);
+	VALIDATE(CLizMan, field_368, 0x368);
 	VALIDATE(CLizMan, hLizHandle, 0x36C);
-
 	VALIDATE(CLizMan, field_374, 0x374);
+	VALIDATE(CLizMan, field_378, 0x378);
+	VALIDATE(CLizMan, field_37C, 0x37C);
+	VALIDATE(CLizMan, field_380, 0x380);
+	VALIDATE(CLizMan, field_384, 0x384);
+	VALIDATE(CLizMan, field_388, 0x388);
+	VALIDATE(CLizMan, field_38C, 0x38C);
 	VALIDATE(CLizMan, field_390, 0x390);
+	VALIDATE(CLizMan, field_391, 0x391);
 	VALIDATE(CLizMan, field_394, 0x394);
 	VALIDATE(CLizMan, field_398, 0x398);
-
 	VALIDATE(CLizMan, field_39C, 0x39C);
 	VALIDATE(CLizMan, field_39D, 0x39D);
-
+	VALIDATE(CLizMan, field_39E, 0x39E);
+	VALIDATE(CLizMan, field_39F, 0x39F);
+	VALIDATE(CLizMan, field_3A0, 0x3A0);
+	VALIDATE(CLizMan, field_3A1, 0x3A1);
+	VALIDATE(CLizMan, field_3A2, 0x3A2);
+	VALIDATE(CLizMan, field_3A3, 0x3A3);
+	VALIDATE(CLizMan, field_3A4, 0x3A4);
+	VALIDATE(CLizMan, field_3A8, 0x3A8);
 	VALIDATE(CLizMan, field_3AC, 0x3AC);
 	VALIDATE(CLizMan, field_3B0, 0x3B0);
 	VALIDATE(CLizMan, field_3B4, 0x3B4);
