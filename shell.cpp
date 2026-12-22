@@ -9091,7 +9091,8 @@ CShellRhinoNasalSteam::CShellRhinoNasalSteam(
 	this->mAngle = Rnd(4096);
 }
 
-// @Ok
+// @NotOk
+// 23 mnemonic diffs left.
 // skin goo params are not okay
 void CShellSuperDocOckElectrified::Move(void)
 {
