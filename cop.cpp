@@ -2067,6 +2067,49 @@ i32 CCop::LaserCollision(SLineInfo* line, CVector* direction, i32 checkPlayer)
 	return hitPlayer;
 }
 
+// @NotOk
+// 0x42B760. The shotgun cop. Instruction matching is pending.
+i32 CCop::DrawLaserSiteThingieForAlternateModel(i32 checkPlayer)
+{
+	CVector direction;
+	SLineInfo line;
+	CVector hook0;
+	CVector hook1;
+	CVector hook2;
+	CVector hook3;
+
+	if ((this->field_218 & 0x1000) || this->mAnim != 11 || this->mFrame < 3)
+		return 0;
+
+	this->field_218 |= 0x1000;
+	SFX_PlayPos((Rnd(2) + 9) | 0x8000, &this->mPos, 100);
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook0), this, 0);
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook1), this, 1);
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook2), this, 2);
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook3), this, 3);
+	line.EndCoords = (hook3 >> 1) + (hook1 >> 1);
+	line.StartCoords = (hook2 >> 1) + (hook0 >> 1);
+	line.StartCoords.vy -= 12288;
+	direction = line.EndCoords - line.StartCoords;
+	line.StartCoords += direction << 1;
+	direction <<= 8;
+	line.EndCoords += direction;
+	this->AutoAimPlease(&line.StartCoords, &line.EndCoords, &direction, this->field_370);
+
+	i32 hit = this->LaserCollision(&line, &direction, checkPlayer);
+	if (hit == -1)
+		return 0;
+
+	if (hit)
+		new CCopBulletTracer(&line.StartCoords, &line.EndCoords, G_MECHLIST_PLAYER, 0, 255, 128, 0);
+	else
+		new CCopBulletTracer(&line.StartCoords, &line.EndCoords, 0, &line, 255, 128, 0);
+
+	if (!(this->mFlags & 0x8000))
+		this->DrawBarrelFlash(&line.StartCoords, &line.EndCoords, &line, 255, 128, 0);
+	return hit;
+}
+
 #include "my_patch.h"
 
 // @Bogus
