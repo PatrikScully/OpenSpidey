@@ -3251,7 +3251,8 @@ extern volatile i32 TTime;
 //#define G_TTIME (TTime)
 #define G_TTIME (*reinterpret_cast<volatile i32*>(0x0060CFA8))
 
-// @Ok
+// @NotOk
+// 148 mnemonic diffs against 0x4105F0.
 // Functional (session-wide functional-only bar, 2026-08-30). Address
 // 0x4105f0 (found via CWibbly's own vtable, off_53B3E4+4; the 0x29a=666
 // byte body matches prototypes.json's Mac size for CWibbly::Move, 660
@@ -3264,12 +3265,8 @@ extern volatile i32 TTime;
 // summed: field_70 modulated by (field_8C, field_90) and field_64
 // modulated by (field_80, field_84), both driven by the global clock
 // TTime and the shared random phase field_94 (rerolled about 1 time in 15
-// per point). The original first stores prevPoint + ((field_58>>6) *
-// Sine(angle))/64 into mpPoints[i], then immediately overwrites the same
-// slot with the wave sum before that first value is ever read anywhere;
-// that first store is dead (CLAUDE.md: reproduce source-level oddities,
-// but a provably unread store has no functional effect) and is not
-// reproduced here. Finally, if field_48 (the inner "core" ribbon set up by
+// per point). Both are added to the point on the straight line, which also
+// moves along field_58 by a third wave. Finally, if field_48 (the inner "core" ribbon set up by
 // SetCore) exists, every point's position (not its color/width) is copied
 // into field_48's own point array, so the core ribbon follows the same
 // wobble path as the outer one.
@@ -3280,10 +3277,14 @@ void CWibbly::Move(void)
 	this->mpPoints[0].Pos = this->field_4C;
 	this->mpPoints[numPoints - 1].Pos = this->field_4C + CVector(numPoints - 1) * this->field_58;
 
+	CVector base = this->field_4C + this->field_58;
+
 	for (i32 i = 1; i < numPoints - 1; i++)
 	{
 		if (Rnd(15) == 0)
 			this->field_94 = Rnd(4096);
+
+		this->mpPoints[i].Pos = base + ((this->field_58 >> 6) * Sine(this->field_94 + 130 * G_TTIME)) / 64;
 
 		i32 angleA = i * this->field_8C + this->field_94 + 2 * this->field_90 * G_TTIME;
 		i32 angleB = i * this->field_80 + this->field_94 + 2 * this->field_84 * G_TTIME;
@@ -3291,7 +3292,8 @@ void CWibbly::Move(void)
 		CVector waveA = (this->field_70 * Sine(angleA)) / 4096;
 		CVector waveB = (this->field_64 * Sine(angleB)) / 4096;
 
-		this->mpPoints[i].Pos = waveA + waveB;
+		this->mpPoints[i].Pos += waveB + waveA;
+		base += this->field_58;
 	}
 
 	if (this->field_48)
