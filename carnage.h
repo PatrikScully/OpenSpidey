@@ -117,6 +117,8 @@ class CSymbioteBlade : public CBody
 		EXPORT CSymbioteBlade(const CVector&, const CVector&);
 		EXPORT virtual ~CSymbioteBlade(void);
 
+		EXPORT void DerivePosition(i32, CVector&);
+
 		// see the long comment above the class for what this does and how it was verified.
 		EXPORT void GenerateControlPoints(void);
 

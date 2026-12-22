@@ -469,6 +469,44 @@ void CSymbioteBladeSpark::Move(void)
 		this->Die();
 }
 
+// @NotOk
+// Behaviour follows the original (0x41B280), 17 mnemonic diffs left.
+// Point of the Bezier curve at step * mCurveStepDelta (Q12).
+void CSymbioteBlade::DerivePosition(i32 step, CVector& pos)
+{
+	i32 t = step * this->mCurveStepDelta;
+	CVector res;
+
+	for (i32 i = 0; i < 4; i++)
+	{
+		i32 weight;
+		if (i == 0)
+			weight = (4096 - t) * (((4096 - t) * (4096 - t)) >> 12);
+		else if (i == 1)
+			weight = 3 * t * (((4096 - t) * (4096 - t)) >> 12);
+		else if (i == 2)
+			weight = t * ((3 * t * (4096 - t)) >> 12);
+		else
+			weight = t * ((t * t) >> 12);
+
+		CVector point;
+		point.vx = this->mCurvePts[i].vx >> 12;
+		point.vy = this->mCurvePts[i].vy >> 12;
+		point.vz = this->mCurvePts[i].vz >> 12;
+
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&point));
+		gte_lddp(weight >> 12);
+		gte_gpf0();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&point));
+
+		res.vx += point.vx;
+		res.vy += point.vy;
+		res.vz += point.vz;
+	}
+
+	pos = res;
+}
+
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
 // idb_globals.txt yet, but read straight out of the binary at 0x00548C34/0x00548C4C (IDA
 // get_bytes), right after gCarnageBurnInBubbleWhatIfXa (0x548AF4) and before gCarnageStretchJumpXa
