@@ -3867,7 +3867,7 @@ void Shell_DoShell(const u32 *a1,u32 *)
 				i32 v62 = Shell_Special((EShellResult)22);
 				if (v62 == 0)
 					continue;  // retry menu
-				while (1)
+				while (v62 != 0)
 				{
 					switch (v62)
 					{
