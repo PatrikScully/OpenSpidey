@@ -2054,7 +2054,8 @@ void PCGfx_RenderInit(f32 a1, f32 a2, f32 a3)
 	gRenderInitTwo[1] = gRenderInitTwo[0] / 4096.0f;
 }
 
-// @Ok
+// @NotOk
+// 5 mnemonic diffs against 0x509580.
 void PCGfx_RenderModelPreview(
 		CSuper* a1,
 		char const* a2,
@@ -2066,7 +2067,7 @@ void PCGfx_RenderModelPreview(
 	TransMatrix(&G_MIKE_CAMERA[0].Transform, &G_MIKE_CAMERA[0].Position);
 	PCGfx_BeginScene(1u, -1);
 
-	M3d_RenderSetup(&G_MIKE_CAMERA[0], &G_VIEWPORT, (u32*)&G_PDOUBLE_BUFFER[1].Draw.tpage);
+	M3d_RenderSetup(&G_MIKE_CAMERA[0], &G_VIEWPORT, G_PDOUBLE_BUFFER->OrderingTable);
 	M3d_Render(a1);
 	M3d_RenderCleanup();
 	Mess_SetSort(4095);
