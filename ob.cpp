@@ -481,8 +481,9 @@ void CBody::StopMyXA(void)
 	}
 }
 
-// @Ok
-// @AlmostMatching: vtable is moved later than expected for some reason
+// @NotOk
+// 2 mnemonic diffs left.
+// vtable is moved later than expected for some reason
 CBody::CBody(void)
 {
 	this->mFric.vx = 1;
@@ -499,6 +500,7 @@ CBody::CBody(void)
 	this->mNode = 0xFFFF;
 	this->mShadowScale = 32;
 	this->mShadowThreshold = 200;
+	this->mRMinor = 50;
 }
 
 // @Ok
