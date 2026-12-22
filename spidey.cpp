@@ -11133,7 +11133,8 @@ void CPlayer::OrientToNormal(bool useTarget, CVector *target)
 	}
 }
 
-// @Ok
+// @NotOk
+// 169 mnemonic diffs against 0x4B9420.
 // verified against the IDA disasm of 0x4B9420 (781 bytes). The "clean
 // everything up before the Venom distance attack" teardown: every object
 // the player owns is dropped or deleted, the physics state is reset and the
@@ -11156,8 +11157,7 @@ void CPlayer::PriorToVenomDistanceAttack(CVector a2)
 	{
 		pAutoAim->DeleteFrom(reinterpret_cast<CBody**>(&G_MISCELLANEOUS_RENDERING_LIST));
 
-		i32 *v = reinterpret_cast<i32*>(pAutoAim);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pAutoAim;
 
 		this->field_878 = 0;
 	}
@@ -11179,8 +11179,7 @@ void CPlayer::PriorToVenomDistanceAttack(CVector a2)
 	{
 		pPart->DeleteFrom(reinterpret_cast<CBody**>(&G_SPIDEY_ADDITIONAL_BODY_PARTS_LIST));
 
-		i32 *v = reinterpret_cast<i32*>(pPart);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pPart;
 
 		this->field_ED4 = Mem_MakeHandle(0);
 	}
@@ -11206,7 +11205,7 @@ void CPlayer::PriorToVenomDistanceAttack(CVector a2)
 	if (pSwinger != 0)
 	{
 		CSwinger_SwingBack(reinterpret_cast<CSwinger*>(pSwinger));
-		(*(void(**)(i32*, i32))*pSwinger)(pSwinger, 1);
+		delete reinterpret_cast<CSwinger*>(pSwinger);
 		this->field_E64 = 0;
 	}
 
@@ -11214,7 +11213,7 @@ void CPlayer::PriorToVenomDistanceAttack(CVector a2)
 
 	if (pWeb != 0)
 	{
-		(*(void(**)(i32*, i32))*pWeb)(pWeb, 1);
+		delete reinterpret_cast<CWeb*>(pWeb);
 		this->field_E6C = 0;
 	}
 
@@ -11228,8 +11227,7 @@ void CPlayer::PriorToVenomDistanceAttack(CVector a2)
 		{
 			pFist->DeleteFrom(reinterpret_cast<CBody**>(&G_SPIDEY_ADDITIONAL_BODY_PARTS_LIST));
 
-			i32 *v = reinterpret_cast<i32*>(pFist);
-			(*(void(**)(i32*, i32))*v)(v, 1);
+			delete pFist;
 
 			pHandle->pWhatever = 0;
 		}
