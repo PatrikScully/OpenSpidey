@@ -2348,6 +2348,73 @@ void CMysterio::ThrowSpidey(i32 a2)
 	G_MECHLIST_PLAYER->Hit(&info);
 }
 
+// hook offsets in Mysterio's model, exe data, one i32 per axis
+static i32 * const gMystHandHook = reinterpret_cast<i32*>(0x0054E0E0);
+
+// @NotOk
+// Behaviour follows the original (0x45DB60), 106 mnemonic diffs left.
+// Holds Spidey in Mysterio's hand. Returns 1 once he is snapped to it.
+i32 CMysterio::SnapSpideyToHand(void)
+{
+	SHook hook;
+	hook.Part.vx = static_cast<i16>(gMystHandHook[0]);
+	hook.Part.vy = static_cast<i16>(gMystHandHook[1]);
+	hook.Part.vz = static_cast<i16>(gMystHandHook[2]);
+	hook.Offset = 5;
+
+	CVector pos;
+	pos.vx = 0;
+	pos.vy = 0;
+	pos.vz = 0;
+
+	CVector axisX = pos;
+	CVector axisY = pos;
+	CVector axisZ = pos;
+
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), this, &hook);
+
+	hook.Part.vz += 1024;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&axisY), this, &hook);
+	hook.Part.vz -= 1024;
+	axisY -= pos;
+	axisY >>= 6;
+
+	hook.Part.vy -= 1024;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&axisX), this, &hook);
+	hook.Part.vy += 1024;
+	axisX -= pos;
+	axisX >>= 6;
+
+	hook.Part.vx -= 1024;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&axisZ), this, &hook);
+	hook.Part.vx += 1024;
+	axisZ -= pos;
+	axisZ >>= 6;
+
+	G_MECHLIST_PLAYER->mTransform.m[0][0] = static_cast<i16>(axisX.vx);
+	G_MECHLIST_PLAYER->mTransform.m[1][0] = static_cast<i16>(axisX.vy);
+	G_MECHLIST_PLAYER->mTransform.m[2][0] = static_cast<i16>(axisX.vz);
+	G_MECHLIST_PLAYER->mTransform.m[0][1] = static_cast<i16>(axisY.vx);
+	G_MECHLIST_PLAYER->mTransform.m[1][1] = static_cast<i16>(axisY.vy);
+	G_MECHLIST_PLAYER->mTransform.m[2][1] = static_cast<i16>(axisY.vz);
+	G_MECHLIST_PLAYER->mTransform.m[0][2] = static_cast<i16>(axisZ.vx);
+	G_MECHLIST_PLAYER->mTransform.m[1][2] = static_cast<i16>(axisZ.vy);
+	G_MECHLIST_PLAYER->mTransform.m[2][2] = static_cast<i16>(axisZ.vz);
+
+	if (this->field_1F8)
+	{
+		G_MECHLIST_PLAYER->mPos = pos;
+		return 1;
+	}
+
+	// move him half of the way each frame
+	G_MECHLIST_PLAYER->mPos.vx += (pos.vx - G_MECHLIST_PLAYER->mPos.vx) >> 1;
+	G_MECHLIST_PLAYER->mPos.vy += (pos.vy - G_MECHLIST_PLAYER->mPos.vy) >> 1;
+	G_MECHLIST_PLAYER->mPos.vz += (pos.vz - G_MECHLIST_PLAYER->mPos.vz) >> 1;
+
+	return Utils_CrapDist(G_MECHLIST_PLAYER->mPos, pos) < 30;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
