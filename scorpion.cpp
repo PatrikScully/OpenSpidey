@@ -792,6 +792,81 @@ void CScorpion::MoveAnywhere(void)
 	this->dumbAssPad = 0;
 }
 
+// @NotOk
+// 0x484C60. Behaviour follows the original. Jonah asked him to step aside: walk
+// sideways off the line from field_33C to field_348.
+// 88 mnemonic diffs left.
+void CScorpion::GetOutOfPath(void)
+{
+	CVector target;
+
+	if (this->mAnimFinished)
+		this->CycleAnim(this->field_298.Bytes[0], 1);
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->field_1F8 = 0;
+			this->dumbAssPad = 1;
+
+			this->field_360 = this->field_33C - this->field_348;
+			this->field_360 >>= 10;
+			VectorNormal(reinterpret_cast<VECTOR*>(&this->field_360),
+					reinterpret_cast<VECTOR*>(&this->field_360));
+			this->field_354 = this->field_360;
+
+			// turn the side step by a quarter
+			i32 x = this->field_360.vx;
+			this->field_360.vx = this->field_360.vz;
+			this->field_360.vz = x;
+			this->field_354.vy = 0;
+			this->field_360.vy = 0;
+			this->field_360.vz = -this->field_360.vz;
+
+			this->field_360 *= static_cast<u16>(this->mRMinor) + 40;
+			this->field_354 *= 100;
+		}
+		// fall through
+		case 1:
+			this->field_360.vz = -this->field_360.vz;
+			this->field_360.vx = -this->field_360.vx;
+
+			target = this->field_33C;
+			target -= this->field_354 * 4;
+			target += this->field_354 * ((this->field_1F8 >> 1) - 4);
+			target += this->field_360;
+
+			if (this->ScorpPathCheck(&this->mPos, &target, 0, 20))
+			{
+				this->field_1F8++;
+				if (this->field_1F8 >= 24)
+				{
+					this->field_1F8 = 0;
+					this->dumbAssPad++;
+				}
+			}
+			else
+			{
+				this->dumbAssPad = 0;
+				this->field_1A8[1].vx = target.vx;
+				this->field_1A8[1].vy = this->mPos.vy;
+				this->field_1A8[1].vz = target.vz;
+				this->field_1F0 = 1;
+				this->field_31C.bothFlags = 1;
+				this->field_218 |= 0x80;
+			}
+			break;
+		case 2:
+			this->MoveAnywhere();
+			print_if_false(this->field_1F8 < 666, "Stuck again. Emergency fix required.");
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
