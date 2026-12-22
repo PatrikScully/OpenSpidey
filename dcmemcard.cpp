@@ -17,6 +17,9 @@ extern i32 gAlarmFirst[4];
 #endif
 
 EXPORT u8 gCardData[8];
+
+// guess: work buffer for buInit, only MemCardInit passes this address.
+static void* const gCardWorkBuffer = reinterpret_cast<void*>(0x0057C44C);
 EXPORT u8 gCardInit;
 EXPORT u8 gCardInitTwo;
 
@@ -184,12 +187,13 @@ u8 DCCard_Wait(i32 a1,i32 a2)
 	return buGetLastError(a1) == 0;
 }
 
-// @Ok
+// @NotOk
+// 13 mnemonic diffs left.
 void MemCardInit(i32)
 {
 	print_if_false(gCardInit == 0, "card already initialized");
 	memset(gCardData, 0, sizeof(gCardData));
-	print_if_false(buInit(122, 255, NULL, DCCard_InitCallback) == 0, "bu init failed");
+	print_if_false(buInit(122, 255, gCardWorkBuffer, DCCard_InitCallback) == 0, "bu init failed");
 
 	gCardInit = 1;
 	gCardInitTwo = 1;
