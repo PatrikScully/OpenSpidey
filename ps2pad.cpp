@@ -84,7 +84,6 @@ void Pad_ActuatorOff(u8 a1, u8)
 
 // @Ok
 // @Matching
-// @Matching
 INLINE void Pad_SetDigitalMapping(SControl *pControl, i32 a2, i32 a3, i32 a4, i32 a5)
 {
 	pControl->DigitalMapping[0] = a2;
@@ -234,7 +233,6 @@ void Pad_Button(SButton* pBut, i32 state)
 
 // @Ok
 // @Matching
-// @Matching
 INLINE void Pad_Clear(SControl *pControl)
 {
 	if (!pControl)
@@ -364,7 +362,6 @@ void Pad_InitAtStart(void)
 }
 
 // @Ok
-// @Matching
 // @Matching
 INLINE void Pad_SetAnalogueMapping(
 		SControl *pControl,
