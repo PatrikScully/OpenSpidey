@@ -13,6 +13,7 @@ class CMessage;
 class CLizMan : public CBaddy {
 public:
 	EXPORT CLizMan(i16*, i32);
+	EXPORT virtual ~CLizMan(void);
 
 	EXPORT void PlaySingleAnim(i16, i32, i32);
 	EXPORT void StandStill(void);
@@ -46,12 +47,23 @@ public:
 	PADDING(0x340-0x338-4);
 
 	i32 field_340;
-	PADDING(0x36C-0x340-4);
+	PADDING(0x348-0x340-4);
+
+	// owned bits, freed by ~CLizMan
+	CBit* field_348[8];
+
+	PADDING(0x36C-0x348-4*8);
 
 	SHandle hLizHandle;
 	u32 field_374;
 
-	PADDING(0x390-0x374-4);
+	PADDING(0x384-0x374-4);
+
+	// owned by the lizard man, freed by ~CLizMan
+	CBit* field_384;
+	void* field_388;
+
+	PADDING(0x390-0x388-4);
 
 	u8 field_390;
 

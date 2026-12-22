@@ -86,6 +86,36 @@ CLizMan::CLizMan(i16* a1, i32 a2)
 }
 
 // @Ok
+// 0x44AD80. Without it a dead lizard man stays linked in BaddyList.
+CLizMan::~CLizMan(void)
+{
+	delete this->field_384;
+	this->field_384 = 0;
+
+	if (this->field_3B4)
+	{
+		Mem_Delete(this->field_3B4);
+		this->field_3B4 = 0;
+	}
+
+	if (this->field_388)
+		Mem_Delete(this->field_388);
+	this->field_388 = 0;
+
+	this->ClearAttackFlags();
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	for (i32 i = 0; i < 8; i++)
+	{
+		if (this->field_348[i])
+		{
+			delete this->field_348[i];
+			this->field_348[i] = 0;
+		}
+	}
+}
+
+// @Ok
 // @Matching
 void LizMan_CreateLizMan(const u32* stack, u32* result)
 {
