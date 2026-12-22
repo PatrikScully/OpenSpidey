@@ -137,7 +137,7 @@ extern CBody* gHealthBarTwo;
 // POLY_GT4 corner feeds them (colors/coords keep their own alpha,
 // 0xDF for corners 0/1, 0x60 for corners 2/3, tied to the source corner
 // not the argument slot, confirmed from the color-pack read order in each
-// block). cmpsum: 296 mnemonic diffs, diverges right at the prologue, at
+// block). cmpsum: 297 mnemonic diffs, diverges right at the prologue, at
 // the print_if_false call. Likely the same known repo-wide defect noted in
 // CLAUDE.md ("print_if_false inlining makes old @Ok tags go stale"):
 // export.h's print_if_false is static so our build always inlines it,
