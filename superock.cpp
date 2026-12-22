@@ -1763,6 +1763,86 @@ void CSuperDocOck::SynthesizeAnalogueInput(void)
 		this->field_338 = 0;
 }
 
+// @NotOk
+// 0x4CE180, behaviour follows the original, register diffs not checked.
+// Walks the links of the current chase node. Command points (type 1002) set
+// speeds, fire pulses and blow things up, the first one with flag 1 or 2 is
+// the next place to go.
+void CSuperDocOck::GetNextTargetNode(void)
+{
+	u16* pLinks = reinterpret_cast<u16*>(Trig_GetLinksPointer(this->field_368));
+	print_if_false(pLinks[0] != 0, "Error");
+	this->field_368 = -1;
+
+	for (i32 i = 0; i < pLinks[0]; i++)
+	{
+		i32 node = pLinks[1 + i];
+		i16* pNode = G_OFFSETLIST[node];
+		print_if_false(pNode[0] == 1002, "Error");
+
+		if (pNode[0] == 1002)
+		{
+			switch (pNode[1])
+			{
+				case 512:
+				{
+					CVector pos;
+					this->field_37C = reinterpret_cast<u16*>(Trig_GetPosition(&pos, node))[3];
+					this->field_218 |= 0x400;
+					break;
+				}
+				case 256:
+					this->field_358 = node;
+					break;
+				case 64:
+					this->CreateExplosion(node, 0);
+					break;
+				case 4:
+					Trig_SendPulse(reinterpret_cast<u16*>(Trig_GetLinksPointer(node)));
+					break;
+				case 8:
+				{
+					CVector pos;
+					this->field_36C = reinterpret_cast<u16*>(Trig_GetPosition(&pos, node))[3];
+					break;
+				}
+				case 16:
+				{
+					CVector pos;
+					this->field_370 = reinterpret_cast<u16*>(Trig_GetPosition(&pos, node))[3] << 12;
+					break;
+				}
+				case 32:
+				{
+					CVector pos;
+					this->field_378 = reinterpret_cast<u16*>(Trig_GetPosition(&pos, node))[3];
+					break;
+				}
+				default:
+					if (this->field_368 < 0 && (pNode[1] & 3))
+					{
+						this->field_368 = node;
+						Trig_GetPosition(&this->field_240, node);
+
+						if (pNode[1] & 1)
+						{
+							this->field_355 = 0;
+						}
+						else
+						{
+							this->field_355 = 1;
+							i32 height = Utils_GetGroundHeight(&this->field_240, 0, 4096, 0);
+							print_if_false(height != -1, "No ground");
+							if (height != -1)
+								this->field_240.vy = height - (this->field_21E << 12);
+						}
+					}
+					break;
+			}
+		}
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
