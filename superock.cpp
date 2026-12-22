@@ -2165,6 +2165,33 @@ INLINE void CSuperDocOck::TakeHit(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, it has no address of its own.
+// Inline in AI (state 0x4000).
+INLINE void CSuperDocOck::DieDocOck(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_218 &= ~1;
+			if (this->mAnimFinished)
+			{
+				this->realRegisterArr[0] = 120;
+				this->dumbAssPad++;
+			}
+			break;
+		case 1:
+		{
+			i32 left = this->realRegisterArr[0] - this->field_80;
+			if (left >= 0)
+				this->realRegisterArr[0] = left;
+			else
+				this->Die(0);
+			break;
+		}
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
