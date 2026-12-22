@@ -163,9 +163,8 @@ tag_S_Pal* Pal_LoadPalette(
 	return result;
 }
 
-// @Ok
-// @Note: got optimzied somehow?
-// @Validate
+// @NotOk
+// 63 mnemonic diffs (0x4618B0), register use in the first loop.
 void Pal_ProcessPalette(
 		u16* pData,
 		i32 bpp)
@@ -218,7 +217,7 @@ void Pal_ProcessPalette(
 		i32 nBpp = bpp >> 1;
 		while (nBpp != 0)
 		{
-			*nPdata++ = 0x80008000;
+			*nPdata++ |= 0x80008000;
 			nBpp--;
 		}
 	}
