@@ -629,6 +629,62 @@ static const SScorpionJump gScorpionJumps[3] =
 	{ 4, 227, 10, 28, 0, 500, 2000 }
 };
 
+// @NotOk
+// 0x483E80. Behaviour follows the original. Picks the jump that fits the
+// direction to field_36C best, clamps the target to its range and turns there.
+// 93 mnemonic diffs left.
+i32 CScorpion::SeeIfJumpIsPossible(void)
+{
+	i32 dist = Utils_CrapXZDist(this->field_36C, this->mPos);
+
+	CSVector aim;
+	Utils_CalcAim(&aim, &this->mPos, &this->field_36C);
+
+	i32 diff = aim.vy - this->mAngles.vy;
+	if (diff < -0x800)
+		diff += 0x1000;
+	else if (diff > 0x800)
+		diff -= 0x1000;
+
+	i32 best = 0x1000;
+	for (i32 i = 0; i < 3; i++)
+	{
+		if (my_abs(diff - gScorpionJumps[i].Angle) < my_abs(best))
+		{
+			best = diff - gScorpionJumps[i].Angle;
+			this->field_384 = i;
+		}
+	}
+
+	const SScorpionJump* pJump = &gScorpionJumps[this->field_384];
+	if (dist <= pJump->MinDist)
+		return 0;
+
+	if (dist > pJump->MaxDist)
+	{
+		CVector delta;
+		delta = this->field_36C - this->mPos;
+
+		i32 scale = (pJump->MaxDist << 12) / delta.Length();
+		delta.vx = (delta.vx >> 12) * scale;
+		delta.vz = (delta.vz >> 12) * scale;
+
+		this->field_36C = this->mPos + delta;
+		this->field_36C.vy = this->field_29C;
+		this->field_218 |= 0x100;
+	}
+	else
+	{
+		this->field_218 &= ~0x100;
+	}
+
+	this->Neutralize();
+	new CAIProc_RotY(this, best, my_abs(best) > 100 ? my_abs(best) / 100 : 1, 2);
+	this->dumbAssPad = 666;
+
+	return 1;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
