@@ -779,7 +779,7 @@ u8* PKRComp_DecompressFile(PKR_FILEINFO* pFile, u8* buf, i32 deleteBuf)
 	// on the original code there's a array of decompressors but we don't need those
 	u8* res = decompressZLIB(buf, pFile->compressedSize, pFile->uncompressedSize);
 	if (deleteBuf)
-		delete buf;
+		delete[] buf;
 
 	return res;
 }
