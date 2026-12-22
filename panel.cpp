@@ -1215,7 +1215,8 @@ static i32 * const gBombTimerAnimOnePos = (i32*)0x0060F66C;
 static i32 * const gBombTimerAnimTwoPos = (i32*)0x0060F74C;
 static i32 * const gBombTimerLastMinute = (i32*)0x0060F780;
 
-// @Ok
+// @NotOk
+// 504 mnemonic diffs against 0x461D00.
 void Panel_DisplayTimer(void)
 {
 	i32 LevelId = Trig_GetLevelId();
@@ -1289,9 +1290,9 @@ void Panel_DisplayTimer(void)
 				u32 col = v5->b0 | ((v5->g0 | ((v5->r0 | 0xFFFFFF00) << 8)) << 8);
 				PCGfx_DrawQPoly2D(
 					(float)v5->x0 * xScale, (float)v5->y0 * yScale, 0, 0, col,
-					(float)v5->x1 * xScale, (float)v5->y1 * yScale, 1065353216, 0, col,
-					(float)v5->x2 * xScale, (float)v5->y2 * yScale, 0, 1065353216, col,
-					(float)v5->x3 * xScale, (float)v5->y3 * yScale, 1065353216, 1065353216, col, 0.6f);
+					(float)v5->x1 * xScale, (float)v5->y1 * yScale, 1.0f, 0, col,
+					(float)v5->x2 * xScale, (float)v5->y2 * yScale, 0, 1.0f, col,
+					(float)v5->x3 * xScale, (float)v5->y3 * yScale, 1.0f, 1.0f, col, 0.6f);
 
 				POLY_FT4* v7 = (POLY_FT4*)Panel_DrawTexturedPoly(pTexture, 0);
 				Panel_SetStretchedScreenCoords(20 + 241, 0 + *gPanelScreenY + 19, v7, pTexture, 27, 24);
@@ -1302,10 +1303,10 @@ void Panel_DisplayTimer(void)
 				PCGfx_UseTexture(pTexture->clut, DCGfx_BlendingMode_1);
 				u32 col2 = v7->b0 | ((v7->g0 | ((v7->r0 | 0xFFFFFF00) << 8)) << 8);
 				PCGfx_DrawQPoly2D(
-					(float)v7->x0 * xScale, (float)v7->y0 * yScale, 1065353216, 0, col2,
+					(float)v7->x0 * xScale, (float)v7->y0 * yScale, 1.0f, 0, col2,
 					(float)v7->x1 * xScale, (float)v7->y1 * yScale, 0, 0, col2,
-					(float)v7->x2 * xScale, (float)v7->y2 * yScale, 1065353216, 1065353216, col2,
-					(float)v7->x3 * xScale, (float)v7->y3 * yScale, 0, 1065353216, col2, 0.6f);
+					(float)v7->x2 * xScale, (float)v7->y2 * yScale, 1.0f, 1.0f, col2,
+					(float)v7->x3 * xScale, (float)v7->y3 * yScale, 0, 1.0f, col2, 0.6f);
 			}
 
 			Mess_SetScale(256);
