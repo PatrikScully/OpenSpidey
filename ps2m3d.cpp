@@ -3390,6 +3390,12 @@ void RenderSuperItem(CItem *pItem, bool a2)
 	CSuper *pSuper = static_cast<CSuper*>(pItem);
 	u16 itemFlags = pItem->mFlags;
 	bool isMechList = (pItem == *gM3dMechList);
+#ifdef SPIDEY_STANDALONE
+	// original defect: a superitem made after the AI pass of this frame has no
+	// pose yet (the chopper in l3a5), skip it until its first ApplyPose
+	if ((itemFlags & 4) != 0 && pSuper->mpPoseBuffer == NULL)
+		return;
+#endif
 
 	f32 posX = static_cast<f32>(pItem->mPos.vx) * 0.00024414062f;
 	f32 posY = static_cast<f32>(pItem->mPos.vy) * 0.00024414062f;
