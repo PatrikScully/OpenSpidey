@@ -1843,6 +1843,79 @@ void CSuperDocOck::GetNextTargetNode(void)
 	}
 }
 
+// The player callbacks of the close attacks. They look for type 308, which
+// is CDocOc, not this boss (309). The attack states are never entered in the
+// original, so it never runs.
+static CSuperDocOck* SuperDocOck_FindForGrab(void)
+{
+	CBaddy* pBaddy = G_BADDY_LIST;
+	while (pBaddy && pBaddy->mType != 308)
+		pBaddy = reinterpret_cast<CBaddy*>(pBaddy->mNextItem);
+
+	print_if_false(pBaddy->mType == 308, "DocOck not found");
+	return static_cast<CSuperDocOck*>(pBaddy);
+}
+
+static void SuperDocOck_PlaceGrabbedPlayer(CPlayer* pPlayer)
+{
+	if (pPlayer->mFlags & 4)
+		pPlayer->ApplyPose(G_UNK_POSE);
+	else
+		M3d_BuildTransform(pPlayer);
+
+	i32 height = Utils_GetGroundHeight(&pPlayer->mPos, 0, 0x2000, 0);
+	if (height == -1)
+	{
+		pPlayer->field_158 = 0;
+	}
+	else
+	{
+		pPlayer->field_158 = 1;
+		pPlayer->mShadowPos.vz = pPlayer->mPos.vz;
+		pPlayer->mShadowPos.vx = pPlayer->mPos.vx;
+		pPlayer->mShadowPos.vy = height;
+	}
+
+	pPlayer->DoMGSShadow();
+}
+
+// @NotOk
+// 0x4CE7D0, behaviour follows the original, register diffs not checked.
+// Holds the player between the tips of the third and fourth arm, every
+// other call.
+void SpideyFourArmCloseAttackAI(CPlayer* pPlayer)
+{
+	CSuperDocOck* pOck = SuperDocOck_FindForGrab();
+
+	pOck->field_3E4 ^= 1;
+	if (pOck->field_3E4)
+	{
+		G_MECHLIST_PLAYER->mFlags &= ~0x800;
+
+		CVector a = pOck->field_404[2]->field_44[18].mPos;
+		CVector b = pOck->field_404[3]->field_44[18].mPos;
+		G_MECHLIST_PLAYER->mPos = a + (b - a) / 2;
+
+		SuperDocOck_PlaceGrabbedPlayer(pPlayer);
+	}
+}
+
+// @NotOk
+// 0x4CF270, behaviour follows the original, register diffs not checked.
+void SpideyThreeArmCloseAttackAI(CPlayer* pPlayer)
+{
+	CSuperDocOck* pOck = SuperDocOck_FindForGrab();
+
+	pOck->field_3E8 ^= 1;
+	if (pOck->field_3E8)
+	{
+		G_MECHLIST_PLAYER->mFlags &= ~0x800;
+		G_MECHLIST_PLAYER->mPos = pOck->field_404[3]->field_44[18].mPos;
+
+		SuperDocOck_PlaceGrabbedPlayer(pPlayer);
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
