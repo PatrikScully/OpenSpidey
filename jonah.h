@@ -28,6 +28,7 @@ public:
 	EXPORT void TellScorpToSmashWall(void);
 	EXPORT i32 GetNextWaypointPlease(void);
 	EXPORT i32 DoArrivalActionPlease(void);
+	EXPORT void FollowWaypoints(void);
 	INLINE void PleadOrBargain(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 

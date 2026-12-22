@@ -562,6 +562,148 @@ i32 CJonah::DoArrivalActionPlease(void)
 	return 0;
 }
 
+// @NotOk
+// 0x445330. Behaviour follows the original.
+// 242 mnemonic diffs left.
+void CJonah::FollowWaypoints(void)
+{
+	SMoveToInfo info;
+	info.field_0.vx = 0;
+	info.field_0.vy = 0;
+	info.field_0.vz = 0;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+
+			if (this->field_298.Bytes[1] && !(this->field_218 & 0x80))
+			{
+				this->field_218 &= ~0x40;
+				this->RunAnim(9, 0, -1);
+				this->dumbAssPad = 10;
+				return;
+			}
+
+			if (this->field_31C.bothFlags != 7 && (this->field_218 & 2))
+			{
+				this->field_218 &= ~0x80;
+				this->field_31C.bothFlags = 7;
+				this->dumbAssPad = 0;
+				return;
+			}
+
+			this->field_218 &= ~1;
+			this->field_310 = 0;
+
+			if (this->field_1F0)
+			{
+				this->field_2A8 &= ~0x10000000;
+				info.field_0 = this->field_1A8[this->field_1F0];
+			}
+			else
+			{
+				this->field_2A8 |= 0x10000000;
+				Trig_GetPosition(&info.field_0, this->field_1F4);
+			}
+
+			if (!(this->field_218 & 0x2000))
+			{
+				CBaddy* pScorp = this->FindScorp();
+				if (pScorp && Utils_CheckObjectCollision(&this->mPos, &info.field_0, pScorp, this) == pScorp)
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+					return;
+				}
+			}
+
+			if (this->field_298.Bytes[1] == 1)
+			{
+				info.field_C = 80;
+				info.field_10 = 100;
+				info.field_14 = 568;
+			}
+			else
+			{
+				info.field_C = 160;
+				info.field_10 = 140;
+				info.field_14 = 910;
+			}
+
+			this->CycleAnim(this->field_294.Bytes[1], 1);
+			new CAIProc_MoveTo(this, &info, 1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (!(this->field_288 & 1))
+			{
+				if (!(this->field_218 & 0x2000))
+				{
+					// the original checks towards (0,0,0) here, info is not set
+					CBaddy* pScorp = this->FindScorp();
+					if (pScorp && Utils_CheckObjectCollision(&this->mPos, &info.field_0, pScorp, this) == pScorp)
+					{
+						this->Neutralize();
+						this->field_31C.bothFlags = 4;
+						this->dumbAssPad = 0;
+					}
+				}
+				break;
+			}
+
+			this->field_288 &= ~1;
+			this->field_218 &= ~0x2000;
+			this->dumbAssPad = 2;
+
+			if (!this->field_1F0)
+			{
+				if (G_MECHLIST_PLAYER->mHealth <= 0)
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+					return;
+				}
+
+				this->RunCurrentScript();
+				if (this->DoArrivalActionPlease())
+					return;
+			}
+		case 2:
+			if (this->field_1F0)
+			{
+				this->dumbAssPad = 0;
+				this->field_1F0--;
+			}
+			else if (this->GetNextWaypointPlease())
+			{
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->CycleAnim(this->field_298.Bytes[0], 1);
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 5:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 2;
+			break;
+		case 10:
+			if (this->mAnimFinished)
+			{
+				this->field_294.Int = gJonahRunSetup[0];
+				this->field_298.Int = gJonahRunSetup[1];
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 // @Bogus
 // Inlined in the original (PleadForYourLife), Mac has it on its own.
 // Lines 7 to 10 when field_218 has 0x100, else lines 4 to 6.
