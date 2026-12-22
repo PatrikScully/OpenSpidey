@@ -136,35 +136,26 @@ void CTorch::Shouldnt_DoPhysics_Be_Virtual(void)
 	this->DoPhysics();
 }
 
-// @Ok
+// @NotOk
+// 66 mnemonic diffs left.
 void CTorch::DoPhysics(void)
 {
 	this->mAcc.vy = this->field_32C - (this->mVel.vy / 16);
 	this->mAcc.vx = 0;
 	this->mAcc.vz = 0;
 
-	CVector accStep = this->mAcc * 12;
-	accStep >>= this->field_338;
-	this->mVel += accStep;
+	this->mVel += (this->field_338 * this->mAcc) >> 12;
 
-	i32 dtSq = (this->field_338 * this->field_338) >> 12;
-	CVector accTerm = (this->mAcc * dtSq) / 12;
-	accTerm >>= this->field_338;
-
-	CVector velTerm = this->mVel * 12;
-	velTerm >>= this->field_338;
-
-	CVector posStep = accTerm + velTerm;
-	this->mPos += posStep;
+	i32 dt = this->field_338;
+	i32 dtSq = static_cast<u32>(dt * dt) >> 12;
+	this->mPos += ((dt * this->mVel) >> 12) + (((dtSq * this->mAcc) / 2) >> 12);
 
 	this->mAngles.vy += static_cast<i16>((this->mAngVel.vy * this->field_338) >> 12);
 	this->mAngles.Mask();
 
 	this->mAngVel.vy += static_cast<i16>((this->mAngAcc.vy * this->field_338) >> 12);
 
-	this->mAngVel.vx -= this->mAngVel.vx >> this->mAngFric.vx;
-	this->mAngVel.vy -= this->mAngVel.vy >> this->mAngFric.vy;
-	this->mAngVel.vz -= this->mAngVel.vz >> this->mAngFric.vz;
+	this->mAngVel %= this->mAngFric;
 
 	this->mAngVel.KillSmall();
 }
