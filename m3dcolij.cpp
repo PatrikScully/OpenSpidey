@@ -357,11 +357,12 @@ void M3dColij_InitLineInfo(SLineInfo *pInfo)
 	pInfo->Inquiry = G_INQUIRY;
 }
 
-// @Ok
+// @NotOk
+// 234 mnemonic diffs
 // Original at 0x452C30, 1047 bytes. Re-checked 2026-08-31: every callee that blocked this
 // (see the previous BIGTODO note, kept below the divider for the record) is now decompiled:
 // CVector::operator- (0x4E7760), operator>> (0x4E7840), operator<< (0x4E7870), operator/
-// (0x4E7800), operator>>= (0x4E7680), operator+= (0x4E7590) all got moved out of the
+// (0x4E7800), operator<<= (0x4E7680), operator+= (0x4E7590) all got moved out of the
 // wrongly-INLINE vector.h into vector.cpp already; the GTE helper cluster (gte_sqr0,
 // gte_stlvnl, gte_op12, gte_ldopv1, gte_ldopv2, gte_ldlv0, gte_ldlvl, gte_stlvnl0, gte_lddp,
 // M3dMaths_SquareRoot0) all exist in ps2funcs.cpp; the only 3 genuinely missing leaves
@@ -381,7 +382,7 @@ void M3dColij_InitLineInfo(SLineInfo *pInfo)
 // 0 <= t <= line length, or fall back to a plain point-radius test against the segment's
 // start (t<0) or end (t>length) point. The nearest accepted item becomes the new best.
 // After the scan, if anything was found, *pOutPos is set to pStart + (direction * bestT),
-// using the same double->12 shift the original does (gte_gpf then CVector::operator>>=(12)).
+// gte_gpf shifts down by 12, then CVector::operator<<= (0x4E7680) shifts back up.
 // Returns the found CBody* (or NULL).
 //
 // Old blocker note (2026-08-27, resolved above): needed CVector::operator- (0x4E7760) and
@@ -517,7 +518,7 @@ CBody * M3dColij_LineToSphere(CVector *pStart, CVector *pEnd, CVector *pOutPos, 
 		gte_lddp(G_LINE_TO_SPHERE_BEST_T);
 		gte_gpf();
 		gte_stlvnl(reinterpret_cast<VECTOR*>(pOutPos));
-		*pOutPos >>= 12;
+		*pOutPos <<= 12;
 		*pOutPos += *pStart;
 	}
 
