@@ -73,6 +73,7 @@ class CScorpion : public CBaddy {
 		EXPORT i32 DoJumpSubstate(void);
 		EXPORT void MoveAnywhere(void);
 		EXPORT void GetOutOfPath(void);
+		EXPORT i32 GonnaHitWallGuts(i32 a2);
 
 
 		i32 field_324;

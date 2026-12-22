@@ -867,6 +867,62 @@ void CScorpion::GetOutOfPath(void)
 	}
 }
 
+// @NotOk
+// 0x484800. Behaviour follows the original. Runs a physics step ahead by half
+// the body radius. Returns 1 for a wall, 2 when it walked into an
+// environmental object (that becomes the new target).
+// 81 mnemonic diffs left.
+i32 CScorpion::GonnaHitWallGuts(i32 a2)
+{
+	this->field_2FC = this->mPos;
+
+	SLineInfo info;
+	CVector dir;
+
+	this->DoPhysics(a2);
+
+	dir = this->mPos - this->field_2FC;
+	dir >>= 10;
+	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+	dir *= static_cast<u16>(this->mRMinor) >> 1;
+
+	this->mPos += dir;
+	info.EndCoords = this->mPos;
+	this->mPos -= dir;
+	info.StartCoords = this->field_2FC;
+
+	M3dColij_InitLineInfo(&info);
+	print_if_false(G_BADDY_COLLISION_CHECK != 0, "Not detecting baddy polys!");
+
+	info.EndCoords.vy = this->mPos.vy + ((this->field_21E - 10) << 12);
+	info.StartCoords.vy = info.EndCoords.vy;
+	M3dZone_LineToItem(&info, 1);
+
+	if (!info.pItem && !info.pFace)
+		return 0;
+
+	this->mPos = this->field_2FC;
+
+	CItem* pItem = info.pItem;
+	if (pItem && pItem->mType == 401)
+	{
+		this->Neutralize();
+		this->hCurrentTarget = Mem_MakeHandle(info.pItem);
+		this->dumbAssPad = 0;
+		this->field_BF8 = 3;
+		this->field_31C.bothFlags = 5;
+		return 2;
+	}
+
+	if (this->field_BF8 == 2)
+		this->field_C10 = 0;
+
+	print_if_false(pItem != this, "Don't collide with yourself idiot.");
+	print_if_false(!info.pItem || info.pItem->mType != 401, "Don't collide with manipobs please.");
+
+	return 1;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
