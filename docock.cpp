@@ -1677,6 +1677,312 @@ i32 CDocOc::Hit(SHitInfo* pHit)
 	return 1;
 }
 
+// XA lines said when a switch is flicked, channel and track pairs. Original
+// tables at 0x549EB4 (switches left) and 0x549EF4 (last one).
+static const i32 gDocOckSwitchXA[16] =
+{
+	68, 3, 68, 4, 68, 5, 38, 2, 38, 4, 38, 5, 38, 6, 38, 15
+};
+static const i32 gDocOckLastSwitchXA[10] =
+{
+	68, 6, 68, 7, 38, 2, 38, 7, 38, 14
+};
+
+// @NotOk
+// 0x435610, behaviour follows the original (command block removal, node
+// search and death are inline there too), register diffs not checked.
+void CDocOc::AI(void)
+{
+	if (this->field_4BC)
+	{
+		this->field_4BC -= this->field_80;
+		if (this->field_4BC < 0)
+			this->field_4BC = 0;
+	}
+
+	if (this->field_4B8 > 0)
+	{
+		this->field_4B8 -= this->field_80;
+		if (this->field_4B8 < 0)
+			this->field_4B8 = 0;
+	}
+
+	// pull the camera back while the player is in the air
+	if (G_MECHLIST_PLAYER && G_CAMERA_LIST
+			&& !G_MECHLIST_PLAYER->field_1AC
+			&& !G_MECHLIST_PLAYER->field_E18)
+	{
+		if (G_MECHLIST_PLAYER->field_8E9)
+		{
+			if (!this->field_49C)
+			{
+				G_CAMERA_LIST->SetCamXZDistance(336, 32);
+				G_CAMERA_LIST->SetCamYDistance(-384, 32);
+			}
+			this->field_49C = 1;
+		}
+		else if (this->field_49C)
+		{
+			this->field_49C = 0;
+			G_CAMERA_LIST->SetCamXZDistance(464, 32);
+			G_CAMERA_LIST->SetCamYDistance(40, 32);
+		}
+	}
+
+	if (this->pMessage)
+		this->CleanUpMessages(1, 0);
+
+	if (G_MECHLIST_PLAYER && G_MECHLIST_PLAYER->field_AD4)
+	{
+		this->field_4C0 += this->field_80;
+		if (this->field_4C0 >= 60)
+		{
+			this->field_4C0 = 0;
+
+			SHitInfo hit;
+			hit.field_0 = 6;
+			hit.field_4 = 26;
+			hit.field_8 = 0;
+			G_MECHLIST_PLAYER->Hit(&hit);
+		}
+	}
+	else
+	{
+		this->field_4C0 = 0;
+	}
+
+	this->PlaySounds();
+
+	// the four switches: one is on at a time, flicking it off takes an arm
+	if (this->field_4FC[0])
+	{
+		if (this->field_4EC == 1)
+		{
+			this->field_4F0 += this->field_80;
+			if (static_cast<u32>(this->field_4F0) > 480 && this->field_554 > 0)
+			{
+				if (this->field_4FC[this->field_4F4]->field_100 == 1)
+					this->field_4FC[this->field_4F4]->Flick();
+				this->field_4EC = 2;
+			}
+		}
+
+		for (i32 i = 0; i < 4; i++)
+		{
+			CSwitch* pSwitch = this->field_4FC[i];
+
+			if (i != this->field_4F4)
+			{
+				if (pSwitch->field_100 == 2)
+					pSwitch->Flick();
+			}
+			else if (this->field_4EC == 1)
+			{
+				if (pSwitch->field_100 == 2)
+					pSwitch->Flick();
+			}
+			else if (pSwitch->field_100 == 1)
+			{
+				this->field_218 |= 8;
+				this->field_554--;
+				this->field_4EC = 1;
+				this->field_4F0 = 0;
+
+				if (this->field_554)
+				{
+					i32 line = Rnd(16) & 0xFE;
+					this->PlayXA(gDocOckSwitchXA[line], gDocOckSwitchXA[line + 1], 60);
+				}
+				else
+				{
+					i32 line = Rnd(10) & 0xFE;
+					this->PlayXA(gDocOckLastSwitchXA[line],
+							gDocOckLastSwitchXA[line + 1], 60);
+				}
+
+				i32 old = this->field_4F4;
+				this->field_4F8 |= 1 << old;
+				if (this->field_4F8 == 15)
+				{
+					this->field_4F8 = 0;
+					do
+					{
+						this->field_4F4 = Rnd(4);
+					} while (this->field_4F4 == old);
+				}
+				else
+				{
+					do
+					{
+						this->field_4F4 = Rnd(4);
+					} while ((1 << this->field_4F4) & this->field_4F8);
+				}
+			}
+		}
+	}
+
+	for (i32 h = 29; h > 0; h--)
+		this->field_334[h] = this->field_334[h - 1];
+
+	if (this->field_218 & 4)
+		this->field_334[0] = this->field_328;
+	else
+		this->field_334[0] = G_MECHLIST_PLAYER->mPos;
+
+	if (this->field_218 & 2)
+	{
+		CSVector aim;
+		Utils_CalcAim(&aim, &this->mPos, &this->field_334[this->field_324]);
+		aim.vx = 0;
+		Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, aim, 8);
+
+		i16 velocity = this->mAngVel.vy + this->mAngAcc.vy;
+		this->mAngVel.vy = velocity - (velocity >> 2);
+		this->mAngVel.KillSmall();
+
+		for (i32 tick = 0; tick < this->field_80; tick++)
+			this->mAngles.vy += this->mAngVel.vy;
+		this->mAngles.Mask();
+	}
+	else
+	{
+		this->mAngVel.vz = 0;
+		this->mAngVel.vy = 0;
+		this->mAngVel.vx = 0;
+		this->mAngAcc.vz = 0;
+		this->mAngAcc.vy = 0;
+		this->mAngAcc.vx = 0;
+
+		if (this->field_218 & 1)
+		{
+			CSVector aim;
+			Utils_CalcAim(&aim, &this->mPos, &this->field_334[this->field_324]);
+			this->mAngles.vy = aim.vy;
+		}
+	}
+
+	M3d_BuildTransform(this);
+	this->BuildArms();
+	this->DoArmCollision();
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 1:
+			this->Initialise();
+			break;
+		case 2:
+			this->SelectAttack();
+			break;
+		case 8:
+			this->FourArmStandardAttack();
+			break;
+		case 32:
+			this->ThreeArmStandardAttack();
+			break;
+		case 128:
+			this->TwoArmStandardAttack();
+			break;
+		case 512:
+			this->OneArmStandardAttack();
+			break;
+		case 0x400:
+			this->HangAndGetBeaten();
+			break;
+		case 0x800:
+			this->ZeroArmStandardAttack();
+			break;
+		case 0x1000:
+			// electrocuted
+			if (this->mFrame > 10 && !this->dumbAssPad)
+			{
+				if (this->mHealth <= 50)
+					this->mHealth = 1;
+				else
+					this->mHealth -= 50;
+				this->dumbAssPad = 1;
+			}
+
+			if (this->mFrame > 38 && this->dumbAssPad == 1)
+			{
+				this->mCBodyFlags |= 0x10;
+				this->mRMinor = 100;
+				this->field_4B8 = 300;
+				this->dumbAssPad = 2;
+			}
+
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		case 0x2000:
+			this->TakeHit();
+			break;
+		case 0x4000:
+			// dying, waits for the last voice line before ending the level
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					this->field_218 &= ~1;
+					if (this->mAnimFinished)
+					{
+						this->realRegisterArr[0] = 60;
+						this->dumbAssPad++;
+					}
+					break;
+				case 1:
+				{
+					i32 left = this->realRegisterArr[0] - this->field_80;
+					if (left >= 0)
+					{
+						this->realRegisterArr[0] = left;
+					}
+					else if (!G_REDBOOK_BUSY)
+					{
+						this->Die(0);
+
+						// pulse the node with no position, it ends the fight
+						CVector pos;
+						i32 node;
+						for (node = 1; node < G_NUMNODES; node++)
+						{
+							if (*G_OFFSETLIST[node] == 1)
+							{
+								Trig_GetPosition(&pos, node);
+								if (!(pos.vx | pos.vy | pos.vz))
+									break;
+							}
+						}
+
+						if (node >= G_NUMNODES)
+							print_if_false(0, "Node not found");
+						else
+							Trig_SendPulseToNode(node);
+					}
+					break;
+				}
+			}
+			break;
+		case 0x8000:
+			if (this->mAnimFinished)
+			{
+				this->mAnimSpeed = 0x10000;
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		case 0x10000:
+			this->FollowDirections();
+			break;
+		default:
+			print_if_false(0, "Unknown state");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
