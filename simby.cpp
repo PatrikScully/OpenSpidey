@@ -1472,6 +1472,71 @@ void CSimby::ExplosionReaction(void)
 	this->field_218 |= 0x8000;
 }
 
+// @NotOk
+// 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
+// the corner array and what follows it).
+CSimbySlimeBase::CSimbySlimeBase(CVector* pPos, CSVector* pAngles, i32 a4)
+{
+	this->field_94.vx = 0;
+	this->field_94.vy = 0;
+	this->field_94.vz = 0;
+
+	this->SetTexture(gAnimTable[26][0].pTexture);
+	this->SetOpaque();
+
+	this->field_B8 = new CQuadBit();
+	this->field_B8->mProtected = 1;
+	this->field_B8->SetTexture(gAnimTable[26][1].pTexture);
+	this->field_B8->SetOpaque();
+	this->field_B8->mType = 39;
+
+	this->field_BC = new CQuadBit();
+	this->field_BC->mProtected = 1;
+	this->field_BC->SetTexture(gAnimTable[26][2].pTexture);
+	this->field_BC->SetOpaque();
+	this->field_BC->mType = 39;
+
+	this->field_C0 = new CQuadBit();
+	this->field_C0->mProtected = 1;
+	this->field_C0->SetTexture(gAnimTable[26][3].pTexture);
+	this->field_C0->SetOpaque();
+	this->field_C0->mType = 39;
+
+	this->field_A0 = a4;
+
+	// the two 80 unit axes of the patch, from the yaw alone
+	i32 yaw = pAngles->vy;
+	i32 cosYaw = G_RCOSSIN_TBL[yaw & 0xFFF].cos;
+	i32 sinNegYaw = G_RCOSSIN_TBL[(-yaw) & 0xFFF].sin;
+
+	CVector axisU;
+	CVector axisV;
+	axisU.vx = 80 * sinNegYaw;
+	axisU.vy = 0;
+	axisU.vz = -80 * cosYaw;
+	axisV.vx = 80 * cosYaw;
+	axisV.vy = 0;
+	axisV.vz = axisU.vx;
+
+	this->field_C4[0] = (*pPos - axisU) - axisV;
+	this->field_C4[1] = (*pPos + axisU) - axisV;
+	this->field_C4[2] = (*pPos - axisU) + axisV;
+	this->field_C4[3] = (*pPos + axisU) + axisV;
+
+	this->SetQuadCoords();
+
+	this->field_88 = *pPos;
+	this->field_94 = *pAngles;
+
+	for (i32 p = 0; p < 4; p++)
+		this->field_F4[p] = Rnd(4096);
+
+	for (i32 q = 0; q < 4; q++)
+		this->field_104[q] = Rnd(120) + 30;
+
+	this->mType = 11;
+}
+
 // @Ok
 // @Matching
 // 0x4A4B00
