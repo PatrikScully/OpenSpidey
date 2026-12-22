@@ -1438,6 +1438,71 @@ void CSuperDocOck::OneArmStandardAttack(void)
 	}
 }
 
+// XA lines, channel and track pairs. Original table at 0x557984.
+static const i32 gSuperDocOckZeroArmXA[6] = { 68, 13, 68, 14, 68, 15 };
+
+// @NotOk
+// 0x4D04C0, behaviour follows the original, register diffs not checked.
+void CSuperDocOck::ZeroArmStandardAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			i32 line = Rnd(6) & 0xFE;
+			this->PlayXA(gSuperDocOckZeroArmXA[line], gSuperDocOckZeroArmXA[line + 1], 60);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->mFrame >= 16)
+			{
+				this->TrackArm(0, 5, 0x7C000);
+				this->TrackArm(1, 5, 0x7C000);
+				this->TrackArm(2, 5, 0x7C000);
+				this->TrackArm(3, 5, 0x7C000);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->field_3C4[0] || this->field_3C4[1]
+					|| this->field_3C4[2] || this->field_3C4[3])
+			{
+				this->HitPlayer(40);
+			}
+
+			if (this->mAnimFinished)
+			{
+				if (this->mAnim == 24)
+				{
+					this->PlaySingleAnim(25, 0, -1);
+				}
+				else
+				{
+					this->PlaySingleAnim(this->field_3D4 == 1 ? 41 : 26, 0, -1);
+					this->field_218 |= 1;
+					this->TrackArm(0, 0, 0);
+					this->TrackArm(1, 0, 0);
+					this->TrackArm(2, 0, 0);
+					this->TrackArm(3, 0, 0);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_3EC++;
+				this->field_3D8 = 4;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
