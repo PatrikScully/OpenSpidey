@@ -99,6 +99,7 @@ class CMysterio : public CBaddy {
 	EXPORT void CheckOnSpideyLevel(void);
 	EXPORT void PlayXAPlease(void);
 	EXPORT void DieMyst(void);
+	EXPORT void ThrowSpidey(i32);
 	EXPORT u8 MystRedbook_XAPlayPos(i32, i32, CVector*, i32);
 	EXPORT i32 CMysterio::PlayAndAttachXAPlease(i32, i32, CBody*, i32);
 	EXPORT void ShakePad(void);

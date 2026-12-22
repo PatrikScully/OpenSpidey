@@ -2315,6 +2315,39 @@ void SpideyAI_ThrownByMysterio(CPlayer* pPlayer)
 	pPlayer->DoMGSShadow();
 }
 
+// @NotOk
+// Behaviour follows the original (0x45E2A0), 9 mnemonic diffs left.
+// Gives Spidey his AI back and hurts him, a2 != 0 means no damage.
+void CMysterio::ThrowSpidey(i32 a2)
+{
+	G_MECHLIST_PLAYER->field_194 = this->field_3C8;
+
+	G_MECHLIST_PLAYER->mTransform.m[0][0] = -4096;
+	G_MECHLIST_PLAYER->mTransform.m[1][0] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[2][0] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[0][1] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[1][1] = 4096;
+	G_MECHLIST_PLAYER->mTransform.m[2][1] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[0][2] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[1][2] = 0;
+	G_MECHLIST_PLAYER->mTransform.m[2][2] = -4096;
+
+	G_MECHLIST_PLAYER->field_554 = this->field_3CC;
+	this->field_3CC = 0;
+
+	SHitInfo info;
+	info.field_C.vx = 0;
+	info.field_C.vy = 0;
+	info.field_C.vz = 0;
+	info.field_0 = 6;
+	info.field_4 = 9;
+	info.field_8 = a2 ? 0 : 25;
+
+	G_MECHLIST_PLAYER->field_E1C = 4;
+	this->field_390 = 150;
+	G_MECHLIST_PLAYER->Hit(&info);
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
