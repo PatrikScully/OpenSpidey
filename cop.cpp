@@ -790,6 +790,43 @@ CCopLaserPing::CCopLaserPing(
 }
 
 // @Ok
+// 0x428B90
+// Grows the spark quad from field_88 along field_A0 (width) and field_94
+// (length) for 4 frames, then kills it.
+void CCopLaserPing::Move(void)
+{
+	this->field_84 += 8;
+	i32 scale = this->field_84;
+
+	if (scale > 32)
+	{
+		this->Die();
+		return;
+	}
+
+	CVector plus;
+	plus.vx = this->field_88.vx + scale * this->field_A0.vx;
+	plus.vy = this->field_88.vy + scale * this->field_A0.vy;
+	plus.vz = this->field_88.vz + scale * this->field_A0.vz;
+
+	CVector minus;
+	minus.vx = this->field_88.vx - scale * this->field_A0.vx;
+	minus.vy = this->field_88.vy - scale * this->field_A0.vy;
+	minus.vz = this->field_88.vz - scale * this->field_A0.vz;
+
+	this->mPosC = plus;
+	this->mPosD = minus;
+
+	this->mPos.vx = plus.vx + 4 * scale * this->field_94.vx;
+	this->mPos.vy = plus.vy + 4 * scale * this->field_94.vy;
+	this->mPos.vz = plus.vz + 4 * scale * this->field_94.vz;
+
+	this->mPosB.vx = minus.vx + 4 * scale * this->field_94.vx;
+	this->mPosB.vy = minus.vy + 4 * scale * this->field_94.vy;
+	this->mPosB.vz = minus.vz + 4 * scale * this->field_94.vz;
+}
+
+// @Ok
 CCopLaserPing::~CCopLaserPing(void)
 {
 }
@@ -1938,11 +1975,9 @@ void validate_CCopLaserPing(void)
 // Left out on purpose:
 //   CCop::CCop (0x00428750) stays in the exe. The standalone cop now has
 //     its original SetCopType slot (0x004288D0) for police and SWAT setup.
-//   CCopLaserPing::CCopLaserPing (0x00428A50). Our CCopLaserPing has no Move,
-//     so it inherits CQuadBit's, while the exe's vtable (0x0053B6B8) points
-//     slot 1 at CCopLaserPing::Move (0x00428B90), the function that ages the
-//     ping and kills it after 4 steps. Hooking the constructor would leave
-//     every ricochet spark alive forever.
+//   CCopLaserPing::CCopLaserPing (0x00428A50). Not hooked yet. Move
+//     (0x00428B90, vtable 0x0053B6B8 slot 1) is decompiled now, but I did not
+//     test the hook in the DLL.
 //   Everything else in the file with no address of its own (CheckToShoot,
 //     DrawBarrelFlash, StopShooting, StandStill, SetAttacker,
 //     SpideyAnimUppercut, TryAddingCollidePointToPath, ClearAttackFlags,

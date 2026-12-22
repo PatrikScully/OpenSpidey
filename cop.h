@@ -129,6 +129,7 @@ class CCopLaserPing : public CQuadBit
 	public:
 		EXPORT CCopLaserPing(CVector*, CVector*, CVector*, u8, u8, u8);
 		EXPORT virtual ~CCopLaserPing(void);
+		EXPORT virtual void Move(void);
 		
 		i32 field_84;
 
