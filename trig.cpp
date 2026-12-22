@@ -125,17 +125,22 @@ EXPORT i32 NumNodes;
 extern i32 NumNodes;
 #endif
 
+#ifndef SPIDEY_STANDALONE
 // @Ok
 const i32 MAXPENDING = 16;
 
 // @Ok
-#ifndef SPIDEY_STANDALONE
 EXPORT PendingListEntry PendingListArray[MAXPENDING];
-#else
-extern PendingListEntry PendingListArray[MAXPENDING];
-#endif
 //#define G_PENDINGLISTARRAY (PendingListArray)
 #define G_PENDINGLISTARRAY (reinterpret_cast<PendingListEntry*>(0x006B4688))
+#else
+// original defect: the list holds 16 entries and a 17th one is written over
+// the command point list head at 0x6B4708. Seen on l8a2 with warping.
+const i32 MAXPENDING = 128;
+static PendingListEntry gPendingListNative[MAXPENDING];
+#define PendingListArray gPendingListNative
+#define G_PENDINGLISTARRAY (gPendingListNative)
+#endif
 
 // @Ok
 #ifndef SPIDEY_STANDALONE
@@ -3046,7 +3051,11 @@ INLINE void Trig_AddCommandListToPending(u16 nodeIndex, u16* pCommands)
 	i32 i;
 	for(i = 0; i < MAXPENDING && G_PENDINGLISTARRAY[i].pCommands; i++);
 
-	ASSERT(i < 16, "Pending command list overflow, increase MAXPENDING in trig.cpp");
+	ASSERT(i < MAXPENDING, "Pending command list overflow, increase MAXPENDING in trig.cpp");
+#ifdef SPIDEY_STANDALONE
+	if (i >= MAXPENDING)
+		return;
+#endif
 
 	G_PENDINGLISTARRAY[i].NodeIndex = nodeIndex;
 	G_PENDINGLISTARRAY[i].pCommands = pCommands;
