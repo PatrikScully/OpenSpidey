@@ -6029,7 +6029,8 @@ void Shell_MovieViewer(void)
 	Pad_ClearTriggers(G_SCONTROL);
 }
 
-// @Ok
+// @NotOk
+// 312 mnemonic diffs left against 0x4970b0.
 i32 Shell_Options(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -6075,7 +6076,6 @@ i32 Shell_Options(EShellResult a1)
 	pMenu->Zoom(0);
 
 	i32 v1 = 0;
-	*(i32*)0x005512EC = 0;
 
 	while (1)
 	{
