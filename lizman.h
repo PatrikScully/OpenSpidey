@@ -46,6 +46,7 @@ public:
 	EXPORT i32 WallHitCheck(CVector&, CVector&, i32);
 	EXPORT i32 GetLaunched(CVector&, i32, i32, i32);
 	EXPORT void WarnOtherLizMans(void);
+	EXPORT void NewFootstepBit(const CVector&);
 	EXPORT void SlideFromHit(i32, i32, CVector&);
 
 	i32 field_324;

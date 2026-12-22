@@ -1594,6 +1594,33 @@ void CLizManSpit::AI(void)
 	this->MakeFlashAndDie();
 }
 
+// @Ok
+// @Matching
+// 0x450DA0.
+void CLizMan::NewFootstepBit(const CVector& pos)
+{
+	CSVector normal;
+	normal.vx = 0;
+	normal.vy = -4096;
+	normal.vz = 0;
+
+	if (this->field_348[this->field_368])
+		delete this->field_348[this->field_368];
+
+	CQuadBit* pBit = new CQuadBit();
+	pBit->mProtected = 1;
+	pBit->SetTexture(0, 0);
+	pBit->mFrigDeltaZ = 32;
+	pBit->SetSemiTransparent();
+	pBit->OrientUsing(const_cast<CVector*>(&pos), reinterpret_cast<SVECTOR*>(&normal), 16, 16);
+	pBit->SetTint(0, this->field_344 / 2, 0);
+
+	this->field_348[this->field_368] = pBit;
+
+	if (++this->field_368 >= 8)
+		this->field_368 = 0;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
