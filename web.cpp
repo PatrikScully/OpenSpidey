@@ -1238,7 +1238,8 @@ void CTrapWebEffect::Move(void)
 	this->field_42C = pLine->mNumSegs;
 }
 
-// @Ok
+// @NotOk
+// 124 mnemonic diffs against 0x4F8600.
 // Reverse engineered 2026-08-31 from the original disasm at 0x4F8600
 // (~570 bytes, SEH-protected the same way the CLAUDE.md "new T(...) SEH
 // frame" family is: this session did not try to reproduce that frame,
@@ -1249,13 +1250,8 @@ void CTrapWebEffect::Move(void)
 //    its constructor at 0x4FA080 (see the class comment in web.h and
 //    CWebFrag::CWebFrag below for the field-by-field evidence).
 // Field roles confirmed this session:
-//  - this->field_44 points at an unnamed, unmapped structure (never
-//    constructed anywhere in this repo, so its own layout beyond these
-//    three offsets is out of scope): a hook count at +0x3C, a VECTOR*
-//    pointer at +0x40 into an inline VECTOR[] (16-byte stride) starting at
-//    +0x44. Confirmed by raw pointer arithmetic in the disasm, not
-//    guessed: the loop's byte-offset accumulator advances by 0x10 (one
-//    VECTOR) per hook and is added to the pointer read from +0x40.
+//  - this->field_44 is the line: hook 0 goes to mStart (+0x44), hook i + 1
+//    goes to the end of segment i (mSegs, 16 byte stride).
 //  - this->field_48 (SHook[122], see web.h) is fed one entry at a time as
 //    the pHook argument; the count comes from the field_44 target.
 //  - The "ground height" is exactly Web_GetGroundY's gLineInfo pattern
@@ -1289,11 +1285,8 @@ void CTrapWebEffect::Burst(void)
 			VECTOR *pPositions = reinterpret_cast<VECTOR*>(pLine->mSegs);
 			i32 i;
 
-			// index 0 is always computed once, unconditionally, before the
-			// count-gated loop below (matches the disasm exactly: the
-			// pre-loop call uses field_48[0], the loop's first pass then
-			// re-writes positions[0] using field_48[1]).
-			M3dUtils_GetDynamicHookPosition(&pPositions[0], pSuper, &this->field_48[0]);
+			// hook 0 is the start point of the line
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pLine->mStart), pSuper, &this->field_48[0]);
 
 			for (i = 0; i < HookCount; i++)
 			{
@@ -1302,7 +1295,7 @@ void CTrapWebEffect::Burst(void)
 
 			i32 GroundY = Web_GetGroundY(&pSuper->mPos);
 
-			CVector Prev(pPositions[0].vx, pPositions[0].vy, pPositions[0].vz);
+			CVector Prev = pLine->mStart;
 
 			for (i = 0; i < HookCount - 1; i += 2)
 			{
