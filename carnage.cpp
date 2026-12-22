@@ -347,10 +347,15 @@ void CCarnage::GettingGrabbed(void)
 
 		case 2:
 		{
+#ifdef SPIDEY_STANDALONE
+			// the original code is not mapped
+			u8 grabbed = G_MECHLIST_PLAYER->GrabUpdate(&this->mPos, &this->mAngles.vy);
+#else
 			typedef u8 (CPlayer::*GrabUpdateFn)(CVector*, i16*);
 			union { GrabUpdateFn fn; u32 addr; } u;
 			u.addr = 0x004BB810;
 			u8 grabbed = (G_MECHLIST_PLAYER->*u.fn)(&this->mPos, &this->mAngles.vy);
+#endif
 
 			if (grabbed && (this->field_2A8 & 0x40))
 			{
