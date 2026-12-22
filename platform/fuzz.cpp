@@ -6,6 +6,23 @@
 //   SPIDEY_WARP=ms       every ms, move the player to the next trigger node
 //                        or living enemy, to reach more of a level
 //   SPIDEY_WARP_FROM=n   first trigger node used by SPIDEY_WARP
+//   SPIDEY_SCRIPT=list   drive a level step by step, to check that it can be
+//                        finished. "delay:command[:a[:b[:c]]],..." where the
+//                        delay (ms) counts only while the player has control:
+//                        pulse:node        send a pulse to a trigger node
+//                        touch:node        fire a command point as if touched
+//                        warp:node         move the player to a node
+//                        near:node         move the player next to a baddy
+//                        on:node           drop the player onto an object
+//                        tread:node        tell a platform it is stood on
+//                        diff:n            set the difficulty, 0 is kid mode
+//                        flick:node        flick a switch
+//                        goto:name         load a level such as l8a6_t, the
+//                                          shell stays in use afterwards
+//                        hit:node:dmg:kind hit the object made by a node
+//                        hittype:t:dmg:kind hit every baddy of a type
+//                        list              print baddies and their state
+//                        key:code          press a DirectInput key
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
@@ -16,9 +33,13 @@
 #include "../baddy.h"
 #include "../trig.h"
 #include "../ps2gamefmv.h"
+#include "../platform.h"
+#include "../utils.h"
+#include "../switch.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 static u32 gFuzzState;
 
@@ -85,6 +106,258 @@ static int warpTarget(CPlayer* player, CVector* pos)
 }
 
 // @Bogus
+static CBody* scriptFind(CBody* list, i32 node)
+{
+	for (CBody* p = list; p; p = reinterpret_cast<CBody*>(p->mNextItem))
+		if (p->mNode == node)
+			return p;
+	return 0;
+}
+
+// @Bogus
+static CBody* scriptFindNode(i32 node)
+{
+	CBody* p = scriptFind(reinterpret_cast<CBody*>(G_BADDY_LIST), node);
+	if (!p)
+		p = scriptFind(G_CONTROL_BADDY_LIST, node);
+	if (!p)
+		p = scriptFind(G_ENVIRONMENTAL_OBJECT_LIST, node);
+	// far away objects are suspended, move near one to wake it up
+	if (!p)
+		p = scriptFind(G_SUSPENEDED_LIST, node);
+	return p;
+}
+
+// @Bogus
+static void scriptPrint(const char* list, CBody* p)
+{
+	for (; p; p = reinterpret_cast<CBody*>(p->mNextItem))
+		printf("SCRIPT %s type=%d node=%d hp=%d flags=%x pos=%d,%d,%d\n", list,
+			p->mType, p->mNode, p->mHealth, p->mCBodyFlags, p->mPos.vx >> 12,
+			p->mPos.vy >> 12, p->mPos.vz >> 12);
+}
+
+// @Bogus
+static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
+{
+	SHitInfo hit;
+	memset(&hit, 0, sizeof(hit));
+	hit.field_0 = static_cast<u8>(kind);
+	hit.field_8 = static_cast<u16>(damage);
+	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
+	hit.field_C.vz = p->mPos.vz - player->mPos.vz;
+	p->Hit(&hit);
+}
+
+// @Bogus
+static void scriptMove(CPlayer* player, const CVector& pos)
+{
+	player->mPos = pos;
+	player->mVel.vx = player->mVel.vy = player->mVel.vz = 0;
+}
+
+// @Bogus
+static void scriptRun(CPlayer* player, const char* command)
+{
+	char name[16] = "";
+	int a = 0, b = 1000, c = 4;
+	sscanf(command, "%15[a-z]:%i:%i:%i", name, &a, &b, &c);
+	printf("SCRIPT %s level=%s\n", command, G_SAVE_GAME.field_4);
+
+	if (!strcmp(name, "pulse"))
+		Trig_SendPulseToNode(a);
+	else if (!strcmp(name, "touch"))
+	{
+		// the checksum of a command point (node type 6) follows its links
+		u16* node = reinterpret_cast<u16*>(G_OFFSETLIST[a]);
+		u32 at = reinterpret_cast<u32>(&node[node[1] + 2]);
+		if (at & 2)
+			at += 2;
+		u32 checksum = *reinterpret_cast<u32*>(at);
+		SCommandPoint* point = Trig_TriggerCommandPoint(checksum, false);
+		printf("SCRIPT touch node %d type %d checksum %08x %s\n", a, node[0],
+			checksum, point ? "fired" : "did nothing");
+	}
+	else if (!strcmp(name, "warp"))
+	{
+		CVector pos;
+		Trig_GetPosition(&pos, a);
+		scriptMove(player, pos);
+	}
+	else if (!strcmp(name, "diff"))
+		G_DIFFICULTY_LEVEL = a;
+	else if (!strncmp(command, "goto:", 5))
+	{
+		// restart into another level, the same way a level restart does
+		char* save = reinterpret_cast<char*>(&G_SAVE_GAME);
+		strncpy(G_SAVE_GAME.field_4, command + 5, 8);
+		G_SAVE_GAME.field_4[8] = 0;
+		G_SAVE_GAME.mRestartPointName[0] = 0;
+		memset(save + 0x48, 0, 12);
+		save[0x79] = 0;
+		gLevelStatus = 1;
+	}
+	else if (!strcmp(name, "flick"))
+	{
+		CBody* p = scriptFindNode(a);
+		if (p && p->mType == 407)
+		{
+			CSwitch* sw = reinterpret_cast<CSwitch*>(p);
+			printf("SCRIPT switch %d state %d\n", a, sw->field_100);
+			sw->Flick();
+		}
+		else
+			printf("SCRIPT node %d is not a live switch\n", a);
+	}
+	else if (!strcmp(name, "tread"))
+	{
+		CBody* p = scriptFindNode(a);
+		if (p && p->mType == 402)
+			reinterpret_cast<CPlatform*>(p)->NotifyTrodUpon(player, 0, 0);
+		else
+			printf("SCRIPT node %d is not a live platform\n", a);
+	}
+	else if (!strcmp(name, "near") || !strcmp(name, "hit") ||
+		!strcmp(name, "on"))
+	{
+		CBody* p = scriptFindNode(a);
+		if (!p)
+			printf("SCRIPT node %d has no live object\n", a);
+		else if (name[0] == 'o')
+		{
+			// just above it, so that the player lands on it
+			CVector pos = p->mPos;
+			pos.vy -= 150 << 12;
+			scriptMove(player, pos);
+		}
+		else if (name[0] == 'n')
+		{
+			CVector pos = p->mPos;
+			pos.vx += 150 << 12;
+			pos.vy -= 50 << 12;
+			scriptMove(player, pos);
+		}
+		else
+		{
+			scriptHit(p, b, c, player);
+			printf("SCRIPT hit node %d type %d hp now %d\n", a, p->mType,
+				p->mHealth);
+		}
+	}
+	else if (!strcmp(name, "hittype"))
+	{
+		CBody* p = reinterpret_cast<CBody*>(G_BADDY_LIST);
+		while (p)
+		{
+			CBody* next = reinterpret_cast<CBody*>(p->mNextItem);
+			if (p->mType == a && p->mHealth > 0)
+			{
+				scriptHit(p, b, c, player);
+				printf("SCRIPT hit type %d node %d hp now %d\n", a, p->mNode,
+					p->mHealth);
+			}
+			p = next;
+		}
+	}
+	else if (!strcmp(name, "list"))
+	{
+		printf("SCRIPT player pos=%d,%d,%d hp=%d\n", player->mPos.vx >> 12,
+			player->mPos.vy >> 12, player->mPos.vz >> 12, player->mHealth);
+		scriptPrint("baddy", reinterpret_cast<CBody*>(G_BADDY_LIST));
+		scriptPrint("control", G_CONTROL_BADDY_LIST);
+		scriptPrint("env", G_ENVIRONMENTAL_OBJECT_LIST);
+		scriptPrint("suspended", G_SUSPENEDED_LIST);
+	}
+}
+
+// @Bogus
+static void scriptStep(u8 dikState[256], u32 nowMs)
+{
+	static const char* next;
+	static int parsed, waiting;
+	static u32 last, waited, keyUntil, key, nextSkip;
+	static char level[16];
+
+	if (!parsed)
+	{
+		parsed = 1;
+		next = getenv("SPIDEY_SCRIPT");
+		last = nowMs;
+	}
+	if (!next)
+		return;
+
+	if (strncmp(level, G_SAVE_GAME.field_4, sizeof(level) - 1))
+	{
+		strncpy(level, G_SAVE_GAME.field_4, sizeof(level) - 1);
+		printf("SCRIPT t=%u level is now %s\n", nowMs, level);
+	}
+
+	if (nowMs < keyUntil)
+		dikState[key] = 0x80;
+
+	u32 elapsed = nowMs - last;
+	last = nowMs;
+	CPlayer* player = G_MECHLIST_PLAYER;
+	if (gPausedMenu)
+	{
+		// esc did not skip a scene and paused instead: continue
+		if (nowMs >= nextSkip)
+		{
+			nextSkip = nowMs + 1000;
+			keyUntil = nowMs + 120;
+			key = 0x1C;
+		}
+		return;
+	}
+	if (!player)
+		return;
+	static u32 nextState;
+	if (nowMs >= nextState)
+	{
+		nextState = nowMs + 5000;
+		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d\n", nowMs,
+			player->field_1AC, gPausedMenu != 0, player->mHealth,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12);
+	}
+
+	if (player->field_1AC)
+	{
+		// scripted scene: skip it with esc
+		if (nowMs >= nextSkip)
+		{
+			nextSkip = nowMs + 1000;
+			keyUntil = nowMs + 120;
+			key = 0x01;
+		}
+		return;
+	}
+
+	// elapsed is capped so that loading screens do not use up a delay
+	waited += elapsed > 100 ? 100 : elapsed;
+
+	char command[64];
+	int delay, used;
+	if (sscanf(next, "%d:%63[^,]%n", &delay, command, &used) != 2)
+		return;
+	if (waited < static_cast<u32>(delay))
+		return;
+	waited = 0;
+	next += used;
+	if (*next == ',')
+		next++;
+
+	if (!strncmp(command, "key:", 4))
+	{
+		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;
+		keyUntil = nowMs + 120;
+		printf("SCRIPT %s\n", command);
+		return;
+	}
+	scriptRun(player, command);
+}
+
+// @Bogus
 void Plat_InputFuzz(u8 dikState[256], u32 nowMs)
 {
 	static int parsed, on, god;
@@ -108,6 +381,17 @@ void Plat_InputFuzz(u8 dikState[256], u32 nowMs)
 		nextPause = startAt + 15000;
 		nextWarp = startAt + warpEvery;
 	}
+
+	CPlayer* guarded = G_MECHLIST_PLAYER;
+	if (god && !on && guarded)
+	{
+		if (guarded->mHealth > maxHealth)
+			maxHealth = guarded->mHealth;
+		else if (guarded->mHealth > 0)
+			guarded->mHealth = maxHealth;
+	}
+	scriptStep(dikState, nowMs);
+
 	if (!on)
 		return;
 
