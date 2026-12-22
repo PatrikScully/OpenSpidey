@@ -1265,6 +1265,23 @@ CSimbyFireDeath::CSimbyFireDeath(CSimby* pSimby)
 	new CSymBurn(&firePos);
 }
 
+// @NotOk
+// Behaviour follows the original, 4 mnemonic diffs.
+// 0x4A3860
+CSimbyFireDeath::~CSimbyFireDeath(void)
+{
+	CSimby* pSimby = static_cast<CSimby*>(Mem_RecoverPointer(&this->field_3C));
+	if (pSimby)
+	{
+		pSimby->mFlags &= 0xFBF7;
+		pSimby->field_218 &= ~0x1000;
+		pSimby->mExtraFlags &= ~8;
+	}
+
+	if (this->field_44)
+		Mem_Delete(this->field_44);
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
