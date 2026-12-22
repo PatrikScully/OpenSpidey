@@ -11712,16 +11712,15 @@ CShellSymBurn::~CShellSymBurn(void)
 	this->DeleteFrom(&MiscList);
 }
 
-SVECTOR gYAnglesRelated;
-
-// @Ok
+// @NotOk
+// 38 mnemonic diffs left against 0x490650.
 // Verified against the disassembly at 0x490650: mAngles.vy/mScale offsets,
 // the mRGB 3-byte-repeat pack, the field_1A4 branch (equivalent ++ > 60 vs
 // <= 60 with swapped branches), the Die() vtable call and the trailing
 // M3d_BuildTransform all match.
 void CShellSymBurn::AI(void)
 {
-	this->mAngles.vy = gYAnglesRelated.vy + 2048;
+	this->mAngles.vy = G_MIKE_CAMERA[0].Angles.vy + 2048;
 	this->mScale.vx = 3000;
 	this->mScale.vz = 3000;
 
