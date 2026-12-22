@@ -1819,6 +1819,102 @@ void CLizMan::HandleAnimationFollowOn(void)
 	this->PlaySingleAnim(next, 0, -1);
 }
 
+// The lizard man that is spitting now, only one at a time. Exe memory, the
+// name is our guess.
+static CLizMan** const gLizManShooter = reinterpret_cast<CLizMan**>(0x00682C48);
+
+// @NotOk
+// 0x44FD40. Behaviour follows the original, 85 mnemonic diffs left.
+u8 CLizMan::DetermineFightState(void)
+{
+	if (this->mHealth <= 0
+			|| this->field_390
+			|| G_MECHLIST_PLAYER->mHealth <= 0
+			|| G_MECHLIST_PLAYER->field_57C)
+		return 0;
+
+	i32 oldState = this->field_31C.bothFlags;
+	i32 path = -1;
+	i32 dist = this->DistanceToPlayer(3);
+
+	if (dist > 2000)
+		this->field_380 = 31;
+	else if (dist > 1000)
+		this->field_380 = 15;
+	else
+		this->field_380 = 3;
+
+	if (!Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+	{
+		if (this->field_2A8 & 0x800)
+		{
+			this->field_2A8 &= ~0x800;
+
+			if (static_cast<u32>(Utils_CrapDist(this->mPos, this->field_1A8[0])) < 0x5DC
+					&& !this->PathCheck(&this->mPos, &this->field_1A8[0], 0, 0x37)
+					&& this->AddPointToPath(&this->mPos, 0))
+			{
+				this->AddPointToPath(&this->field_1A8[0], 0);
+			}
+		}
+
+		return 0;
+	}
+
+	i32 attack = 0;
+
+	if (static_cast<u32>(G_TIMER_RELATED - this->field_374) < 0x12C
+			&& my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) < 0x32000
+			&& dist < 1500)
+	{
+		path = this->PathCheck(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0x37);
+		if (!path)
+			attack = 1;
+	}
+
+	i32 seen = 0;
+
+	if (!attack)
+	{
+		seen = this->CheckSightCone(0x7FF, 5000, 1500, 100, G_MECHLIST_PLAYER);
+
+		if (seen && my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) < 0x32000)
+		{
+			i32 check = path;
+			if (check == -1)
+				check = this->PathCheck(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0x37);
+			if (!check)
+				attack = 1;
+		}
+	}
+
+	if (attack)
+	{
+		this->field_31C.bothFlags = 3;
+		this->dumbAssPad = 0;
+	}
+	else if (!G_MECHLIST_PLAYER->field_57C
+			&& !*gLizManShooter
+			&& this->DistanceToPlayer(2) > 500
+			&& ((this->field_39C & 1) || !G_GLOBAL_LIZ_MAN)
+			&& static_cast<u32>(G_TIMER_RELATED - this->field_374) < 0x12C)
+	{
+		this->Neutralize();
+		*gLizManShooter = this;
+		this->field_31C.bothFlags = 7;
+		this->dumbAssPad = 0;
+	}
+	else if (seen)
+	{
+		this->field_374 = G_TIMER_RELATED;
+	}
+
+	if (oldState != this->field_31C.bothFlags)
+		this->Baddy_SendSignal();
+
+	return oldState != this->field_31C.bothFlags;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

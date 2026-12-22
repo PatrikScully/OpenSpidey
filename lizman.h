@@ -51,6 +51,7 @@ public:
 	EXPORT void PlaySounds(void);
 	EXPORT void HandleAnimationFollowOn(void);
 	EXPORT void SlideFromHit(i32, i32, CVector&);
+	EXPORT u8 DetermineFightState(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
