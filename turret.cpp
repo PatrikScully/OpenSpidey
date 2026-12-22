@@ -9,6 +9,7 @@
 #include "m3dcolij.h"
 #include "m3dzone.h"
 #include "bit2.h"
+#include "spidey.h"
 
 
 // @Ok
@@ -353,6 +354,113 @@ void CTurretLaser::Move(void)
 		this->Die();
 
 	this->mAlive = 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x4E3DF0), 207 mnemonic diffs left.
+// Aims the beam from pPos along pAngles, returns 1 if it hits Spidey.
+// The original also loops forever on a missing ribbon (it can not happen).
+i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
+{
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons");
+
+	CVector dir;
+	dir.vx = 0;
+	dir.vy = 0;
+	dir.vz = 0;
+	Utils_GetVecFromMagDir(&dir, 4500, pAngles);
+
+	CVector end = *pPos + dir;
+
+	i32 hitPlayer = 0;
+	i32 hitWorld = 0;
+
+	G_LINE_INFO.StartCoords = *pPos;
+	G_LINE_INFO.EndCoords = end;
+	M3dColij_InitLineInfo(&G_LINE_INFO);
+	M3dZone_LineToItem(&G_LINE_INFO, 1);
+
+	if (G_LINE_INFO.pItem)
+	{
+		end = G_LINE_INFO.Position;
+		hitWorld = 1;
+	}
+
+	CVector sphere;
+	sphere.vx = 0;
+	sphere.vy = 0;
+	sphere.vz = 0;
+
+	CBody *pBody = M3dColij_LineToSphere(pPos, &end, &sphere, G_MECHLIST_PLAYER, 0, 0x1000);
+	if (pBody)
+	{
+		end = sphere;
+		hitPlayer = 1;
+
+		// hurt at most once every 120 ticks
+		if (static_cast<u32>(G_TIMER_RELATED - this->mLastHitTime) > 0x78)
+		{
+			this->mLastHitTime = G_TIMER_RELATED;
+
+			SHitInfo info;
+			info.field_8 = static_cast<u16>(this->field_4C);
+			info.field_C.vx = 0;
+			info.field_C.vy = 0;
+			info.field_C.vz = 0;
+			info.field_0 = 6;
+			info.field_4 = 27;
+			pBody->Hit(&info);
+		}
+	}
+	else if (hitWorld)
+	{
+		CVector spot;
+		spot.vx = 0;
+		spot.vy = 0;
+		spot.vz = 0;
+
+		// somewhere between the last hit and this one
+		if (this->mHaveLastHit)
+			spot = this->mLastHit + (((end - this->mLastHit) * Rnd(256)) >> 8);
+		else
+			spot = end;
+
+		this->mLastHit = end;
+		this->mHaveLastHit = 1;
+
+		if (G_LINE_INFO.Normal.vy < 0)
+		{
+			CSmokeGenerator *pSmoke = new CSmokeGenerator(
+					&spot, 1, 2, 128, 0, 0, 5, 20, 1000, 700);
+			pSmoke->mFrigDeltaZ = 0;
+		}
+	}
+
+	i32 numPoints = this->mpRibbon->mNumPoints;
+
+	CVector step = (end - *pPos) / (numPoints - 1);
+	CVector cur = *pPos;
+
+	i32 i;
+	for (i = 0; i < numPoints; i++)
+	{
+		this->mpRibbon->mpPoints[i].Pos = cur;
+		this->mpRibbonCore->mpPoints[i].Pos = cur;
+		cur += step;
+	}
+
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons");
+
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+	{
+		i32 v = Rnd(256);
+		*reinterpret_cast<u32*>(&this->mpRibbonCore->mpPoints[i].r) =
+			(255 * v) | (65280 * v) | ((255 * v) >> 8);
+	}
+
+	this->mAlive = 1;
+
+	return hitPlayer != 0;
 }
 
 void validate_CTurret(void)
