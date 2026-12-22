@@ -1086,6 +1086,116 @@ void CDocOc::SelectAttack(void)
 	}
 }
 
+// XA lines, channel and track pairs. Original tables at 0x549F1C and 0x549F8C.
+static const i32 gDocOckZeroArmXA[28] =
+{
+	68, 13, 68, 14, 68, 15, 37, 11, 37, 12, 37, 13, 37, 14,
+	37, 15, 38, 0, 38, 1, 38, 10, 38, 11, 38, 12, 38, 13
+};
+static const i32 gDocOckHitXA[4] = { 69, 2, 69, 3 };
+
+// @Bogus
+// Every attack does this inline when an arm touches the player.
+INLINE void CDocOc::HitPlayer(i32 damage)
+{
+	SHitInfo hit;
+	hit.field_0 = 12;
+	hit.field_8 = damage;
+	hit.field_4 = 20;
+
+	VECTOR dir;
+	dir.vx = (G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx) >> 12;
+	dir.vy = 0;
+	dir.vz = (G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz) >> 12;
+	VectorNormal(&dir, reinterpret_cast<VECTOR*>(&hit.field_C));
+
+	G_MECHLIST_PLAYER->Hit(&hit);
+
+	i32 line = Rnd(4) & 0xFE;
+	this->PlayXA(gDocOckHitXA[line], gDocOckHitXA[line + 1], 60);
+}
+
+// @Bogus
+// Start of the arm attacks, inline in each of them: the history index moves
+// back to 25 and the attack time counts up.
+INLINE void CDocOc::AttackTick(void)
+{
+	Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+
+	if (static_cast<u32>(this->field_324) < 25)
+		this->field_324++;
+	else if (static_cast<u32>(this->field_324) > 25)
+		this->field_324--;
+
+	this->field_55C += this->field_80;
+}
+
+// @NotOk
+// 0x4385B0, behaviour follows the original, register diffs not checked.
+// No switch left to protect: all four arms slam the ground at once.
+void CDocOc::ZeroArmStandardAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			i32 line = Rnd(28) & 0xFE;
+			this->PlayXA(gDocOckZeroArmXA[line], gDocOckZeroArmXA[line + 1], 60);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->mFrame >= 16)
+			{
+				this->TrackArm(0, 5, 0x7C000);
+				this->TrackArm(1, 5, 0x7C000);
+				this->TrackArm(2, 5, 0x7C000);
+				this->TrackArm(3, 5, 0x7C000);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->field_540[0] || this->field_540[1]
+					|| this->field_540[2] || this->field_540[3])
+			{
+				this->HitPlayer(8);
+			}
+
+			if (this->mAnimFinished)
+			{
+				if (this->mAnim == 24)
+				{
+					this->PlaySingleAnim(25, 0, -1);
+				}
+				else
+				{
+					this->CalculateStage();
+					this->PlaySingleAnim(this->field_550 == 1 ? 41 : 26, 0, -1);
+					this->field_218 |= 1;
+					this->TrackArm(0, 0, 0);
+					this->TrackArm(1, 0, 0);
+					this->TrackArm(2, 0, 0);
+					this->TrackArm(3, 0, 0);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_568++;
+				this->field_554 = 4;
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
