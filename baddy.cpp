@@ -46,13 +46,13 @@ void CBaddy::ElasticCollision(CBody* source, CBody* target, CVector& velocity, i
 		target->Hit(&hit);
 	}
 }
-#ifdef SPIDEY_STANDALONE
 // headers of the real implementations behind the ExecuteCommand
-// forward-to-original helpers (standalone build only, see below)
+// forward-to-original helpers (see below)
 #include "bit.h"
 #include "exp.h"
-#include "flash.h"
 #include "camera.h"
+#ifdef SPIDEY_STANDALONE
+#include "flash.h"
 #include "ps2redbook.h"
 #include "chunk.h"
 #include "effects.h"
@@ -1960,14 +1960,11 @@ static void CBaddy_SkipToMatchingEndif(CBaddy *self)
 // names) plus the Mac symbol list for the two unnamed effects helpers. The
 // non-standalone branches are untouched.
 //
-// Six of the targets are __thiscall methods or constructors and the
-// helper has no object to call them on (the original passes it in ecx or
-// gets it from operator new). Those helpers only exist in the normal build
-// and their ExecuteCommand call sites carry their own SPIDEY_STANDALONE
-// branch calling the method on the right object: 0x460D00 CSuper::CycleAnim
-// (this), 0x404320 CBaddy::Die (this), 0x40F480 CSpark::CSpark, 0x43CEA0
-// CWibbling3DExplosion::CWibbling3DExplosion, 0x43C250
-// CFlameExplosion::CFlameExplosion (all three via new).
+// Six of the targets are __thiscall methods or constructors, so both builds
+// call the method itself: 0x460D00 CSuper::CycleAnim, 0x404320 CBaddy::Die,
+// 0x416880 CCamera::Shake, 0x40F480 CSpark::CSpark, 0x43CEA0
+// CWibbling3DExplosion and 0x43C250 CFlameExplosion (the last three via new).
+// A cdecl forward has no this and its extra add esp breaks the caller.
 //
 // Not forwarded at all (both builds call the repo code): the CVector /
 // CSVector operators case 0x4280 uses (0x4E7A40, 0x4E7900, 0x4E7760,
@@ -1987,28 +1984,6 @@ static i32 gsub_4E3940(i32 *outBuf, u16 nodeId)
 	return func(outBuf, nodeId);
 #endif
 }
-
-#ifndef SPIDEY_STANDALONE
-// 0x460D00 = CSuper::CycleAnim(i32, i8), __thiscall on `this` (ecx = esi =
-// the CBaddy at 0x4057F8). Standalone: see case 0x4201.
-// @Bogus
-static void gsub_460D00(u16 a2, u16 a3)
-{
-	typedef void (*func_ptr)(u16, u16);
-	func_ptr func = (func_ptr)0x460D00;
-	func(a2, a3);
-}
-
-// 0x404320 = CBaddy::Die(int), __thiscall on `this` (0x405839 mov ecx,esi).
-// Standalone: see case 0x4205.
-// @Bogus
-static void gsub_404320(i32 a2)
-{
-	typedef void (*func_ptr)(i32);
-	func_ptr func = (func_ptr)0x404320;
-	func(a2);
-}
-#endif
 
 // @Bogus
 static i32 gsub_4DE770(void)
@@ -2107,29 +2082,6 @@ static void gsub_40F460(i32 a2, i32 a3, i32 a4)
 #endif
 }
 
-#ifndef SPIDEY_STANDALONE
-// 0x40F480 = CSpark::CSpark(CVector&, i32, i32, i32), a constructor run on
-// the block CBit::operator new(76) just returned. Standalone: see case 0x4292.
-// @Bogus
-static void gsub_40F480(CVector *a2, i32 a3, i32 a4, i32 a5)
-{
-	typedef void (*func_ptr)(CVector*, i32, i32, i32);
-	func_ptr func = (func_ptr)0x40F480;
-	func(a2, a3, a4, a5);
-}
-
-// 0x43CEA0 = CWibbling3DExplosion::CWibbling3DExplosion, a constructor run
-// on the block CClass::operator new(276) just returned. Standalone: see
-// case 0x429A sub-op 3.
-// @Bogus
-static void gsub_43CEA0(i32 *a2, const char *a3, i32 a4, i32 a5, i32 a6, i32 a7, i32 a8, i32 a9, i32 a10, i32 a11, i32 a12)
-{
-	typedef void (*func_ptr)(i32*, const char*, i32, i32, i32, i32, i32, i32, i32, i32, i32);
-	func_ptr func = (func_ptr)0x43CEA0;
-	func(a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12);
-}
-#endif
-
 // @Bogus
 static void gsub_43D830(i32 a2, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7)
 {
@@ -2202,15 +2154,9 @@ static void gsub_470950(void)
 // @Bogus
 static void gsub_416880(CVector *a2, i32 a3)
 {
-#ifdef SPIDEY_STANDALONE
 	// CCamera::Shake(CVector&, EShakeType), __thiscall on CameraList
 	// (0x405D19 mov ecx,dword_56F3B8); the caller already null-checks it.
 	G_CAMERA_LIST->Shake(*a2, static_cast<EShakeType>(a3));
-#else
-	typedef void (*func_ptr)(CVector*, i32);
-	func_ptr func = (func_ptr)0x416880;
-	func(a2, a3);
-#endif
 }
 
 // @Bogus
@@ -2224,19 +2170,6 @@ static void gsub_4708B0(i32 a2)
 	func(a2);
 #endif
 }
-
-#ifndef SPIDEY_STANDALONE
-// 0x43C250 = CFlameExplosion::CFlameExplosion(const CVector*, i32, i32, i32),
-// a constructor run on the block CBit::operator new(144) just returned.
-// Standalone: see case 0x429A sub-op 2.
-// @Bogus
-static void gsub_43C250(i32 *a2, i32 a3, i32 a4, i32 a5)
-{
-	typedef void (*func_ptr)(i32*, i32, i32, i32);
-	func_ptr func = (func_ptr)0x43C250;
-	func(a2, a3, a4, a5);
-}
-#endif
 
 // @Bogus
 static void gsub_4DFFE0(void *a2)
@@ -2622,12 +2555,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		{
 			u16 a2 = CBaddy_ReadOperand(this);
 			u16 a3 = CBaddy_ReadOperand(this);
-#ifdef SPIDEY_STANDALONE
 			// __thiscall on this (0x4057F8 mov ecx,esi)
 			this->CycleAnim(a2, static_cast<i8>(a3));
-#else
-			gsub_460D00(a2, a3);
-#endif
 			return true;
 		}
 
@@ -2647,12 +2576,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			return true;
 
 		case 0x4205:
-#ifdef SPIDEY_STANDALONE
 			// CBaddy::Die(int), __thiscall on this (0x405839 mov ecx,esi)
 			this->Die(0);
-#else
-			gsub_404320(0);
-#endif
 			return true;
 
 		case 0x4226: // C_ZERO_VELOCITY
@@ -2803,15 +2728,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 				for (i32 i = 0; i < count; i++)
 				{
-#ifdef SPIDEY_STANDALONE
 					// CSpark::CSpark(CVector&, i32, i32, i32) on the freshly
 					// allocated bit (sizeof(CSpark) == 76)
 					new CSpark(this->mPos, 32, 0x2000, 32);
-#else
-					void *p = CBit::operator new(76);
-					if (p != 0)
-						gsub_40F480(&this->mPos, 32, 0x2000, 32);
-#endif
 				}
 
 				G_TOTALBITUSAGE = 1;
@@ -2913,15 +2832,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 					this->field_24C++;
 					u16 c = static_cast<u16>(*this->field_24C);
 					this->field_24C++;
-#ifdef SPIDEY_STANDALONE
 					// CFlameExplosion::CFlameExplosion(const CVector*, i32,
 					// i32, i32) on the freshly allocated bit (sizeof == 144)
 					new CFlameExplosion(reinterpret_cast<CVector*>(posBuf), a, c != 0, c);
-#else
-					void *p = CBit::operator new(144);
-					if (p != 0)
-						gsub_43C250(posBuf, a, c != 0, c);
-#endif
 					break;
 				}
 
@@ -2944,17 +2857,11 @@ int CBaddy::ExecuteCommand(u16 cmd)
 					buf[1] = posBuf[1] + ((Rnd(jitter) - v120) << 12);
 					buf[2] = posBuf[2] + ((Rnd(jitter) - v120) << 12);
 
-#ifdef SPIDEY_STANDALONE
 					// CWibbling3DExplosion ctor on the freshly allocated
 					// object (sizeof == 276); the ctor takes a non-const
 					// char* name like every other caller in exp.cpp
 					new CWibbling3DExplosion(reinterpret_cast<CVector*>(buf), const_cast<char*>("expgrnd"),
 							v110, v112, v113, v114, v115, v116, v117, v118, v119);
-#else
-					void *p = CClass::operator new(276);
-					if (p != 0)
-						gsub_43CEA0(buf, "expgrnd", v110, v112, v113, v114, v115, v116, v117, v118, v119);
-#endif
 					break;
 				}
 
