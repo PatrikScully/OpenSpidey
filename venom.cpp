@@ -2031,6 +2031,8 @@ static const u32 * const gVenomXaFlickSwitch = (const u32*)0x0055A528;
 static const u32 * const gVenomXaArrived = (const u32*)0x0055A53C;
 static const u32 * const gVenomXaWrap = (const u32*)0x0055A570;
 static const u32 * const gVenomXaWrapWhatIf = (const u32*)0x0055A580;
+static const u32 * const gVenomXaHold = (const u32*)0x0055A54C;
+static const u32 * const gVenomXaHoldSwinging = (const u32*)0x0055A55C;
 
 // @NotOk
 // Behaviour follows the original (0x4ed790). 109 mnemonic diffs left.
@@ -2868,6 +2870,214 @@ throwBack:
 					this->RunAnim(9, 0, -1);
 				}
 				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+	}
+}
+
+// @NotOk
+// Behaviour follows the original (0x4ef6d0). 368 mnemonic diffs left.
+// Webs Spidey, pulls him in, punches him and sends him flying the way that
+// has the most room.
+void CVenom::WebYankAndPunchAttack(void)
+{
+	SHook hook;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_218 = (this->field_218 & ~1) | 4;
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+
+			if (this->mAnim != 23)
+			{
+				this->RunAnim(0x17, 0, -1);
+
+				u32 line;
+				do
+				{
+					if (G_MECHLIST_PLAYER->field_AD4)
+						line = gVenomXaHoldSwinging[Rnd(2)];
+					else
+						line = gVenomXaHold[Rnd(4)];
+				}
+				while (line == this->field_44C);
+				this->field_44C = line;
+				Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+				break;
+			}
+
+			if (!this->mAnimFinished)
+				break;
+
+			this->field_218 &= ~4;
+
+			{
+				bool canReach = (G_MECHLIST_PLAYER->field_E1C == 0x20000000
+						? 0
+						: Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0)) != 0;
+
+				if (canReach)
+				{
+					hook.Part.vx = 0;
+					hook.Part.vy = 0;
+					hook.Part.vz = 0;
+					hook.Offset = 14;
+					M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+
+					this->field_218 |= 0x4000;
+					this->field_428 = new CWeb();
+					this->field_428->Fire(this->field_40C, G_MECHLIST->mPos, G_MECHLIST, 0, G_TRAJECTORY_VECTOR);
+
+					SFX_PlayPos(0x15, &this->mPos, 0);
+					SFX_PlayPos(0x18, &G_MECHLIST->mPos, 0);
+					G_MECHLIST_PLAYER->RunAnim(0xB7, 0, -1);
+
+					CSVector aim;
+					Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST->mPos);
+					aim.vx = 0;
+
+					CVector dir;
+					Utils_GetVecFromMagDir(&dir, 4096, &aim);
+					dir >>= 12;
+					G_MECHLIST_PLAYER->PriorToVenomDistanceAttack(dir);
+
+					this->field_424 = G_MECHLIST_PLAYER->field_554;
+					G_MECHLIST_PLAYER->field_554 = SpideyWebYankPunchAI;
+					this->RunAnim(0x18, 0, -1);
+					this->dumbAssPad++;
+				}
+				else
+				{
+					this->RunAnim(0x1E, 0, -1);
+					this->dumbAssPad = 4;
+				}
+			}
+			break;
+
+		case 1:
+			M3d_BuildTransform(this);
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+			this->field_428->SetFirePos(this->field_40C);
+
+			if (this->mFrame >= 4)
+			{
+				this->field_428->SwitchToSnap(ZeroVector, 0);
+				this->field_428 = 0;
+				this->field_42C = 16;
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+			M3d_BuildTransform(this);
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+
+			this->field_42C += 4 * this->field_80;
+			if (this->field_42C > 96)
+				this->field_42C = 96;
+
+			if (Utils_Dist(this->field_40C, G_MECHLIST->mPos) < 0x200)
+			{
+				this->RunAnim(0x19, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 3:
+			M3d_BuildTransform(this);
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+
+			if (this->mFrame > 4)
+			{
+				SHitInfo hit;
+				hit.field_0 = 4;
+				hit.field_8 = 20;
+				G_MECHLIST->Hit(&hit);
+				SFX_PlayPos(0x11, &this->mPos, 0);
+
+				SLineInfo lineInfo;
+				lineInfo.StartCoords = this->mPos;
+				lineInfo.EndCoords = this->field_40C;
+				M3dColij_InitLineInfo(&lineInfo);
+				M3dZone_LineToItem(&lineInfo, 1);
+
+				// keep him out of walls
+				if (lineInfo.pItem)
+					G_MECHLIST->mPos = this->mPos;
+				else
+					G_MECHLIST->mPos = this->field_40C;
+
+				for (i32 spark = 0; spark < 16; spark++)
+					new CVenomHitSpark(&this->field_40C);
+
+				CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(
+						Mem_RecoverPointer(&G_MECHLIST_PLAYER->field_10C));
+				if (pWeb)
+					pWeb->Burst();
+
+				G_MECHLIST_PLAYER->field_554 = this->field_424;
+				this->field_218 &= ~0x4000;
+
+				CSVector aim;
+				aim.vx = 0;
+				aim.vz = 0;
+				i32 best = 0;
+
+				SLineInfo roomInfo;
+				roomInfo.StartCoords = this->mPos;
+				roomInfo.EndCoords.vy = this->mPos.vy;
+
+				for (i32 turn = -768; turn <= 768; turn += 256)
+				{
+					aim.vy = (this->mAngles.vy + turn) & 0xFFF;
+
+					CVector dir;
+					Utils_GetVecFromMagDir(&dir, 4096, &aim);
+					roomInfo.EndCoords.vx = this->mPos.vx + dir.vx;
+					roomInfo.EndCoords.vz = this->mPos.vz + dir.vz;
+					M3dColij_InitLineInfo(&roomInfo);
+					M3dZone_LineToItem(&roomInfo, 1);
+
+					if (!roomInfo.pItem)
+					{
+						G_MECHLIST->mVel = (dir / 4096) * 128;
+						break;
+					}
+
+					if (roomInfo.Distance > best)
+					{
+						G_MECHLIST->mVel = (dir / 4096) * 128;
+						best = roomInfo.Distance;
+					}
+				}
+
+				G_MECHLIST_PLAYER->field_E1C = 0x800000;
+				G_MECHLIST_PLAYER->PlaySingleAnim(0xB0, 0, -1);
+				G_MECHLIST->mVel.vy = -524288;
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 4:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
 				this->dumbAssPad = 0;
 			}
 			break;
