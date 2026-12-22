@@ -31,6 +31,8 @@ struct STailGeometry
 };
 
 
+class CQuadBit;
+
 class CScorpion : public CBaddy {
 	public:
 
@@ -61,56 +63,99 @@ class CScorpion : public CBaddy {
 		// member for now.
 		EXPORT void TailRenderer(void);
 
+		EXPORT void UniformCurveTesselator(CVector* pCtrl, u32 n, CVector* pOut);
+
 
 		i32 field_324;
 
-		PADDING(0x3EC-0x324-4);
+		// boss camera distances saved while the fight camera is on
+		u16 field_328;
+		i16 field_32A;
+		i32 field_32C;
+
+		// scratch positions of the movement code
+		CVector field_330;
+		CVector field_33C;
+		CVector field_348;
+		CVector field_354;
+		CVector field_360;
+		// jump or chase target and the jump start
+		CVector field_36C;
+		CVector field_378;
+
+		// jump table entry
+		i32 field_384;
+		// frames of the current tail laser shot
+		i32 field_388;
+		CVector field_38C;
+		CVector field_398;
+
+		PADDING(0x3A8-0x398-sizeof(CVector));
+
+		// jumps in a row
+		i32 field_3A8;
+		// last breathing sound
+		i32 field_3AC;
+
+		// what the tail can hit, 666 in Done ends the list
+		struct STailTarget
+		{
+			SHandle Handle;
+			i32 Done;
+		} field_3B0[5];
 
 		// read (!= 0 check) by Panel_DisplayHealthBar (panel.cpp, offset 0x3EC
 		// relative to a CBody* boss pointer) to pick between the default and
-		// an alternate health-bar icon texture; meaning otherwise unknown.
+		// an alternate health-bar icon texture. Set to 30 by a hit.
 		i32 field_3EC;
 
-		PADDING(0x3F8-0x3EC-4);
+		// the tail laser
+		SHandle field_3F0;
 
-		// Two embedded CItem sub-objects (confirmed against the disasm of both
-		// constructors at 0x483290/0x483450: each is default-constructed with a
-		// real call to CItem::CItem(), this+0x3F8 and this+0x440, then the ctor
-		// pokes mRegion to 0xFF right after construction). Meaning unclear (a
-		// guess: a pair of scorpion-specific marker items, maybe used by the
-		// still-undecompiled tail code), left as plain field_XXX names.
+		// Two embedded CItem sub-objects, the two tail models. Both
+		// constructors (0x483290/0x483450) set mRegion to 0xFF, the first AI
+		// frame builds them (InitialiseTailPSX and InitialiseTailSweepPSX).
 		CItem field_3F8;
 
-		PADDING(0x43C-0x3F8-sizeof(CItem));
+		i32 field_438;
 
 		// 0x43C. Written by CScorpion::InitialiseTailPSX (0x00489050) and
-		// rebuilt every frame by TailRenderer.
+		// rebuilt every frame by TailRenderer. The tail region's ppModels
+		// points at this field.
 		STailGeometry* mpTailGeometry;
 
 		CItem field_440;
 
+		u8 field_480;
+		PADDING(3);
+		i32 field_484;
+
 		// second tail geometry buffer, freed with field_440 by ~CScorpion
-		PADDING(0x488-0x440-sizeof(CItem));
-		STailGeometry* field_488;
+		void* field_488;
 
-		// Both constructors zero this whole range (0x480-0xBD4) with three
-		// dword-triple loops in the disasm (this+0x48C x4, this+0x4BC x23,
-		// this+0x5D0 x128); no struct is known for the parts still left as
-		// padding, so the ctors zero it with raw memset calls instead of
-		// guessing field names.
-		PADDING(0x4BC-0x488-4);
+		// control points of the two tail curves
+		CVector field_48C[4];
 
-		// 0x4BC, the "x23" loop above. The tail node positions. TailRenderer
-		// puts the tail item at the midpoint of the first and the last one and
-		// builds a ring of four vertices around each of them.
+		// 0x4BC. The tail node positions. TailRenderer puts the tail item at
+		// the midpoint of the first and the last one and builds a ring of four
+		// vertices around each of them.
 		CVector mTailNodes[23];
 
-		PADDING(0xBD4-0x4BC-sizeof(CVector)*23);
+		// the last four frames of mTailNodes, newest first
+		CVector mTailHistory[4][32];
+
+		PADDING(0xBD4-0x5D0-sizeof(CVector)*4*32);
 
 		i32 field_BD4;
 		i32 field_BD8;
 
-		PADDING(0xBE8-0xBD8-4);
+		u8 field_BDC;
+		PADDING(3);
+
+		// last XA line after a sting hit
+		i32 field_BE0;
+
+		PADDING(4);
 
 		i32 field_BE8;
 		CSuper* field_BEC;
@@ -118,27 +163,25 @@ class CScorpion : public CBaddy {
 
 		i32 field_BF8;
 
-		PADDING(0xC00-0xBF8-4);
+		// checksum of the wall to break
+		u32 field_BFC;
 
 		// @FIXME guess type: candidate environmental object position
 		CVector field_C00;
 
-		// field_C0C is explicitly cleared at the end of the (i16*,i32) ctor
-		// (the void ctor leaves it untouched); no other reference to it in
-		// this file yet, name is a placeholder.
+		// boss camera is on
 		u8 field_C0C;
 
-		PADDING(0xC10-0xC00-sizeof(CVector)-1);
+		PADDING(3);
 
 		i32 field_C10;
 		i32 field_C14;
 		i32 field_C18;
-
-		PADDING(4);
-
+		i32 field_C1C;
 		i32 field_C20;
 
-		PADDING(0xC28-0xC20-4);
+		// shadow quad
+		CQuadBit* field_C24;
 };
 
 class CConstantLaser : public CNonRenderedBit

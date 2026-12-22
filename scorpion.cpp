@@ -15,6 +15,9 @@
 #include "exp.h"
 #include "effects.h"
 #include "my_assert.h"
+#include "ps2funcs.h"
+#include "bit.h"
+#include "mem.h"
 #include <cstring>
 
 
@@ -48,10 +51,9 @@ static i32 * const gScorpionSetup = reinterpret_cast<i32*>(0x00552160);
 // checked against the disasm (0x483450, 924 bytes per prototypes.json) and
 // the IDA Hex-Rays decompile. Both this ctor and CScorpion::CScorpion(void)
 // start with a real call to the CBaddy base constructor (matches the C++
-// base-class init, no explicit code needed) then default-construct two
-// embedded CItem sub-objects (field_3F8, field_440, see scorpion.h), zero
-// the rest of the 0x330-0xBD4 gap with raw memsets (no struct known for
-// that range, see scorpion.h), set the vtable (automatic), call
+// base-class init, no explicit code needed) then construct the CVector
+// members and the two CItem sub-objects (field_3F8, field_440), set the
+// vtable (automatic), call
 // InitItem("scorpion"), OR in mFlags/0x480, point mpLight at
 // M3d_ScorpionLight, mark both embedded CItem sub-objects' mRegion as 0xFF,
 // then (this ctor only) attach to BaddyList, set field_1F4/mNode from a3,
@@ -66,10 +68,6 @@ static i32 * const gScorpionSetup = reinterpret_cast<i32*>(0x00552160);
 // Panel_CreateHealthBar(this,310), field_C0C=0.
 CScorpion::CScorpion(i16 *a2, i32 a3)
 {
-	memset(reinterpret_cast<u8*>(this) + 0x330, 0, 0x54);
-	memset(reinterpret_cast<u8*>(this) + 0x38C, 0, 0x18);
-	memset(reinterpret_cast<u8*>(this) + 0x48C, 0, 0x744);
-
 	i16 *pCursor = this->SquirtAngles(this->SquirtPos(a2));
 
 	this->InitItem("scorpion");
@@ -120,10 +118,6 @@ CScorpion::CScorpion(i16 *a2, i32 a3)
 // the same way as the (i16*,i32) ctor above.
 CScorpion::CScorpion(void)
 {
-	memset(reinterpret_cast<u8*>(this) + 0x330, 0, 0x54);
-	memset(reinterpret_cast<u8*>(this) + 0x38C, 0, 0x18);
-	memset(reinterpret_cast<u8*>(this) + 0x48C, 0, 0x744);
-
 	this->InitItem("scorpion");
 	this->mFlags |= 0x480;
 	this->mpLight = &M3d_ScorpionLight;
@@ -137,9 +131,65 @@ CScorpion::CScorpion(void)
 }
 
 
+// @NotOk
+// 0x489660. Behaviour follows the original. A cubic Bezier curve through the
+// four points at pCtrl, n points in pOut (world units, pCtrl is >> 12).
+// 45 mnemonic diffs left.
+void CScorpion::UniformCurveTesselator(CVector* pCtrl, u32 n, CVector* pOut)
+{
+	u32 step = 0x1000 / (n - 1);
+
+	pOut[0] = pCtrl[0] << 12;
+	pOut[n - 1] = pCtrl[3] << 12;
+	pOut++;
+
+	if (n - 1 > 1)
+	{
+		i32 t = step;
+		i32 inv = 0x1000 - step;
+
+		for (u32 k = n - 2; k; k--)
+		{
+			i32 weight = (((inv * inv) >> 12) * inv) >> 12;
+			CVector sum;
+
+			for (u32 j = 0; j < 4; j++)
+			{
+				gte_ldlvl(reinterpret_cast<VECTOR*>(&pCtrl[j]));
+				gte_lddp(weight);
+				gte_gpf0();
+
+				// the weight of the next point
+				switch (j)
+				{
+					case 0:
+						weight = (3 * (((inv * inv) >> 12) * t)) >> 12;
+						break;
+					case 1:
+						weight = (((3 * (inv * t)) >> 12) * t) >> 12;
+						break;
+					case 2:
+						weight = (((t * t) >> 12) * t) >> 12;
+						break;
+				}
+
+				VECTOR part;
+				gte_stlvnl(&part);
+				sum.vx += part.vx;
+				sum.vy += part.vy;
+				sum.vz += part.vz;
+			}
+
+			*pOut++ = sum;
+			t += step;
+			inv -= step;
+		}
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
-static void Scorpion_FreeTailRegion(u8 region, STailGeometry* pGeometry)
+static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
 {
 	G_PSXREGION[region].Filename[0] = 0;
 	G_PSXREGION[region].Usable = 0;
@@ -1264,6 +1314,22 @@ void validate_CScorpion(void){
 	VALIDATE(CScorpion, field_C14, 0xC14);
 	VALIDATE(CScorpion, field_C18, 0xC18);
 	VALIDATE(CScorpion, field_C20, 0xC20);
+	VALIDATE(CScorpion, field_C24, 0xC24);
+
+	VALIDATE(CScorpion, field_32C, 0x32C);
+	VALIDATE(CScorpion, field_330, 0x330);
+	VALIDATE(CScorpion, field_36C, 0x36C);
+	VALIDATE(CScorpion, field_384, 0x384);
+	VALIDATE(CScorpion, field_38C, 0x38C);
+	VALIDATE(CScorpion, field_3A8, 0x3A8);
+	VALIDATE(CScorpion, field_3B0, 0x3B0);
+	VALIDATE(CScorpion, field_3F0, 0x3F0);
+	VALIDATE(CScorpion, field_480, 0x480);
+	VALIDATE(CScorpion, field_48C, 0x48C);
+	VALIDATE(CScorpion, mTailHistory, 0x5D0);
+	VALIDATE(CScorpion, field_BDC, 0xBDC);
+	VALIDATE(CScorpion, field_BE0, 0xBE0);
+	VALIDATE(CScorpion, field_BFC, 0xBFC);
 }
 
 void validate_CConstantLaser(void)
