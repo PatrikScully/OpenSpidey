@@ -41,6 +41,7 @@ public:
 	EXPORT void FourArmStandardAttack(void);
 	EXPORT void ThreeArmStandardAttack(void);
 	EXPORT void TwoArmStandardAttack(void);
+	EXPORT void OneArmStandardAttack(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
