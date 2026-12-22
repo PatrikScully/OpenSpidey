@@ -10859,7 +10859,8 @@ static const u16 * const gDummyVenomWrapTrack = reinterpret_cast<const u16*>(0x5
 static const u16 * const gDummyVenomFadeTrack = reinterpret_cast<const u16*>(0x553724);
 static const u16 * const gDummySymbioteDeathTrack = reinterpret_cast<const u16*>(0x5537E4);
 
-// @Ok
+// @NotOk
+// 1065 mnemonic diffs left against 0x491a10.
 // 0x491A10, 0x123E bytes (4670). CDummy's vtable slot 2 (off_53BFAC), so the only way in is the
 // item list the costume viewer and the main menu previews run every frame. It is the whole per
 // frame behaviour of a preview model, in four parts: the XA music the costume plays, the
@@ -11204,6 +11205,7 @@ void CDummy::AI(void)
 				this->field_23C--;
 				if (this->field_238 == 0)
 					this->field_238 = new CShellSuperDocOckElectrified(this);
+					this->field_238->mProtected = 1;
 			}
 			else
 			{
@@ -11360,6 +11362,7 @@ void CDummy::AI(void)
 			{
 				if (this->field_200 == 0)
 					this->field_200 = new CShellVenomElectrified(this);
+					this->field_200->mProtected = 1;
 			}
 			else if (this->field_200 != 0)
 			{
@@ -11412,6 +11415,7 @@ void CDummy::AI(void)
 				this->field_208--;
 				if (this->field_204 == 0)
 					this->field_204 = new CShellCarnageElectrified(this);
+					this->field_204->mProtected = 1;
 			}
 			else
 			{
