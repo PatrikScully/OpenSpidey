@@ -333,7 +333,8 @@ void Mess_UnloadAllFonts(void)
 	FontManager::UnloadAllFonts();
 }
 
-// @Ok
+// @NotOk
+// 70 mnemonic diffs against 0x458940.
 void Mess_Update(void)
 {
 	if (!gMessRelated)
@@ -359,13 +360,13 @@ void Mess_Update(void)
 			{
 				pMessage->field_18 = 4096 - ((pMessage->field_4 - (pMessage->field_8 + 30)) << 12) / 60;
 			}
-			else if (pMessage->field_4 > 60)
+			else if (pMessage->field_4 > 30)
 			{
 				pMessage->field_18 = 4096;
 			}
 			else
 			{
-				pMessage->field_18 = (pMessage->field_4 << 12) / 60;
+				pMessage->field_18 = (pMessage->field_4 << 12) / 30;
 			}
 
 			pMessage = pMessage->pNext;
