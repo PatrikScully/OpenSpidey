@@ -248,6 +248,25 @@ CAIProc_RotY::CAIProc_RotY(CBaddy* pBaddy, int a3, int numFrames, int a5)
 	this->field_24 = a3 / numFrames;
 }
 
+// @NotOk
+// 0x401110. Behaviour follows the original. Unlike the other procs it does
+// not run mNext.
+void CAIProc_RotY::Execute(void)
+{
+	this->pBaddy->mAngles.vy += this->field_24;
+	this->pBaddy->field_2AC |= this->field_24 < 0 ? 0x10000 : 0x20000;
+
+	if (--this->field_20 <= 0)
+	{
+		if (this->field_14)
+		{
+			this->pBaddy->field_288 |= this->field_14;
+			this->field_14 &= 0xF0F0;
+		}
+		this->field_10 |= 1;
+	}
+}
+
 // @Ok
 CAIProc_Fall::CAIProc_Fall(CBaddy *pBaddy, int a3)
 {
@@ -652,11 +671,8 @@ void validate_CAIProc_MoveTo(void)
 }
 
 // @Bogus
-// CAIProc_RotY is missing on purpose. Its Execute lives at 0x401110 in the
-// exe and does real work (adds field_24 to the baddy yaw every frame, counts
-// field_20 down, then raises field_14 in field_288). Our CAIProc_RotY::Execute
-// in ai.h is an empty inline body, so hooking the constructor would stamp our
-// vtable on the object and kill the rotation. The exe keeps that class.
+// CAIProc_RotY is not hooked. Its constructor and Execute (0x401110) stay in
+// the exe.
 void patch_ai(void)
 {
 	PATCH_PUSH_RET_POLY(0x00401180, CAIProc_LookAt::CAIProc_LookAt, "??0CAIProc_LookAt@@QAE@PAVCBaddy@@PAVCBody@@PAVCVector@@HHH@Z");

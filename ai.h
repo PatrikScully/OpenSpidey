@@ -81,11 +81,7 @@ class CAIProc_RotY : public CAIProc
 		EXPORT CAIProc_RotY(CBaddy*, int, int ,int);
 		EXPORT virtual ~CAIProc_RotY(void);
 
-		// @TODO
-		// this doesn't exist, i'm confused
-		void Execute(void)
-		{
-		}
+		EXPORT virtual void Execute(void);
 
 		int field_20;
 		int field_24;
