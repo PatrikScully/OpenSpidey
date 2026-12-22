@@ -120,7 +120,8 @@ Sprite2::Sprite2(
 	}
 }
 
-// @Ok
+// @NotOk
+// 93 mnemonic diffs left.
 // @Test
 // @Validate
 void SlicedImage2::draw(
@@ -204,7 +205,8 @@ void SlicedImage2::draw(
 	}
 
 	u32 v15 = (v6 & 0x24) == 0;
-	f32 v38 = this->field_C / 4096.0;
+	// signed in the exe (fild dword at 0x433096)
+	f32 v38 = static_cast<i32>(this->field_C) / 4096.0;
 	f32 v29 = v38 * v28;
 	f32 v23 = v38 * v13;
 
