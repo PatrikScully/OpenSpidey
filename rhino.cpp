@@ -2229,20 +2229,21 @@ i32 CRhino::Hit(SHitInfo* pHitInfo)
 	return 1;
 }
 
-// @Ok
+// @NotOk
+// 108 mnemonic diffs left.
 // Found the real function at 0x47F190 (not in tools/names.json; called from
 // the not-yet-decompiled CRhino::Hit) and rewrote against it. The earlier
 // draft had several real bugs: the result==0 branch only set field_1F8, but
-// the original also sets mVel = delta*a3 and transitions
+// the original also sets mVel = delta/a3 and transitions
 // field_31C.bothFlags/dumbAssPad there, same as the result==2 branch; the
 // result==2 ratio's numerator is PathCheck's own CVector out-param (its
 // safe/blocked position) minus this->mPos, not a4->vx/a4->vz; the final
-// mVel is that same vector times (ratio+1) via CVector::operator*
+// mVel is that same vector divided by (ratio+1) via operator/
 // (0x4E7800), not "delta << field_1F8" (field_1F8 itself is never
 // overwritten with ratio+1 in the original, it stays as the plain ratio).
 void CRhino::SlideFromHit(i32 a2, i32 a3, CVector *a4)
 {
-	CVector delta = *a4 / a2;
+	CVector delta = *a4 * a2;
 	CVector target = this->mPos + delta;
 	CVector pathOut(0, 0, 0);
 
@@ -2251,7 +2252,7 @@ void CRhino::SlideFromHit(i32 a2, i32 a3, CVector *a4)
 	if (result == 0)
 	{
 		this->field_1F8 = a3;
-		this->mVel = delta * a3;
+		this->mVel = delta / a3;
 		this->field_31C.bothFlags = 0xF;
 		this->dumbAssPad = 0;
 	}
@@ -2282,7 +2283,7 @@ void CRhino::SlideFromHit(i32 a2, i32 a3, CVector *a4)
 
 			if (ratio > 1)
 			{
-				this->mVel = deltaPath * (ratio + 1);
+				this->mVel = deltaPath / (ratio + 1);
 				this->field_31C.bothFlags = 0xF;
 				this->dumbAssPad = 0;
 			}
