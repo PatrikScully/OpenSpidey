@@ -598,7 +598,13 @@ INLINE void SFX_CloseBank(SSFXBank *pBank)
 		DebugPrintfX("unloading sound bank %s.", pBank->field_8);
 
 		i32 res = amHeapFree(pBank->field_4);
+#ifdef SPIDEY_STANDALONE
+		// amHeapFree is a "return 0" stub (0x505B90) and the original assert
+		// (0x4015B0) is empty, so this is not an error
+		(void)res;
+#else
 		DoAssert(!!res, "amHeapFree failed");
+#endif
 		pBank->field_4 = 0;
 		pBank->mNumAssets = 0;
 
