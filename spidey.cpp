@@ -4336,7 +4336,8 @@ void CPlayer::DrawOffscreenSpideySenseIndicatorList(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 145 mnemonic diffs
 // residue: 129 mnemonic diffs (re-verified with cmpsum, 0x4C4700),
 // accepted as functionally equivalent scheduling residue under this
 // session's relaxed matching bar.
@@ -4367,19 +4368,20 @@ void CPlayer::DrawReticle(u16 x, u16 y, u32 scale)
 	*(u32*)&poly->r0 = this->field_DE8 | 0x2C000000;
 	setSemiTrans();
 
-	i32 x0 = ((scale * ((frame->OffX << 9) / 320)) >> 12) + x;
+	// 0x4C4836..0x4C4891: the corners are read back as signed 16 bit
+	i16 x0 = ((scale * ((frame->OffX << 9) / 320)) >> 12) + x;
 	poly->x0 = x0;
 	poly->x2 = x0;
 
-	i32 y0 = ((scale * frame->OffY) >> 12) + y;
+	i16 y0 = ((scale * frame->OffY) >> 12) + y;
 	poly->y0 = y0;
 	poly->y1 = y0;
 
-	i32 x1 = ((scale * ((frame->Width << 9) / 320)) >> 12) + x0;
+	i16 x1 = ((scale * ((frame->Width << 9) / 320)) >> 12) + x0;
 	poly->x1 = x1;
 	poly->x3 = x1;
 
-	i32 y2 = ((scale * frame->Height) >> 12) + y0;
+	i16 y2 = ((scale * frame->Height) >> 12) + y0;
 	poly->y2 = y2;
 	poly->y3 = y2;
 
