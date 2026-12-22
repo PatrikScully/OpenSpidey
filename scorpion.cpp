@@ -1908,6 +1908,53 @@ void CScorpion::AttackTarget(CBody* pTarget)
 }
 
 
+// @NotOk
+// 0x487E20. Behaviour follows the original. Picks a spot to run to from which
+// pTarget can be reached. Method 0 asks for a spot near the target, method 1
+// circles. Returns 1 when the scorpion is now running there.
+// 96 mnemonic diffs left.
+i32 CScorpion::GetChaseWaypoint(CVector* pTarget, i32 method)
+{
+	CVector spot;
+	CVector pathOut;
+
+	if (method == 0)
+	{
+		this->GetWaypointNearTarget(pTarget, 0x5A000, this->field_21D, &spot);
+		this->field_21D++;
+	}
+	else if (method == 1)
+	{
+		i32 angle = (200 * static_cast<u16>(this->field_1F8)) & 0xFFF;
+		spot.vy = this->mPos.vy;
+		spot.vx = 105 * G_RCOSSIN_TBL[angle].cos + this->mPos.vx + 420 * G_RCOSSIN_TBL[angle].cos;
+		spot.vz = 105 * G_RCOSSIN_TBL[angle].sin + this->mPos.vz + 420 * G_RCOSSIN_TBL[angle].sin;
+	}
+	else
+	{
+		print_if_false(0, "Unknown method.");
+	}
+
+	i32 res = this->ScorpPathCheck(&this->mPos, &spot, &pathOut, 20);
+	if (res == 2)
+		spot = pathOut;
+	else if (res)
+		return 0;
+
+	res = this->ScorpPathCheck(&spot, pTarget, &pathOut, 20);
+	if (res && (res != 2 || Utils_CrapDist(*pTarget, pathOut) >= 550))
+		return 0;
+
+	spot.vy = this->field_29C;
+	this->field_1A8[1] = spot;
+	this->field_1F0 = 1;
+	print_if_false(1, "What the fuck?");
+	this->field_31C.bothFlags = 1;
+	this->dumbAssPad = 0;
+
+	return 1;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
