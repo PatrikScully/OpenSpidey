@@ -90,6 +90,7 @@ class CScorpion : public CBaddy {
 		EXPORT void FindPathToWall(void);
 		EXPORT void FindPathToTarget(void);
 		EXPORT void WebTug(void);
+		EXPORT void SetUpTailShot(void);
 
 
 		i32 field_324;

@@ -2147,6 +2147,38 @@ void CScorpion::WebTug(void)
 	}
 }
 
+// @NotOk
+// 0x487100. Behaviour follows the original. Aims the tail laser: it starts in
+// front of Spidey and sweeps towards him in 30 frames.
+// 52 mnemonic diffs left.
+void CScorpion::SetUpTailShot(void)
+{
+	CVector dir;
+	CVector aim;
+	CSVector angles;
+
+	angles.vx = 0;
+	angles.vy = this->mAngles.vy + 900;
+	angles.vz = 0;
+
+	Utils_GetVecFromMagDir(&dir, 4096, &angles);
+	dir >>= 12;
+	dir *= 200;
+
+	aim = G_MECHLIST_PLAYER->mPos;
+	if (!G_MECHLIST_PLAYER->field_AD4)
+	{
+		i32 ground = Utils_GetGroundHeight(&G_MECHLIST_PLAYER->mPos, 300, 300, 0);
+		if (ground != -1)
+			aim.vy = ground;
+	}
+
+	this->field_38C = aim - dir;
+	dir /= 30;
+	this->field_388 = 0;
+	this->field_398 = dir;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
