@@ -907,7 +907,8 @@ CChopper::~CChopper(void)
 		SFX_Stop(this->field_324);
 }
 
-// @Ok
+// @NotOk
+// 167 mnemonic diffs left.
 // @Note: fixed against the Hex-Rays decompile of tools/functions/4346880.bin
 // (0x425400) and the raw disassembly of the TurnTowards call site (arg
 // order confirmed by matching Utils_TurnTowards's real signature in
@@ -1013,31 +1014,26 @@ void CChopperMissile::AI(void)
 	if (this->field_FC != 0 && this->field_FC != 1)
 		return;
 
-	u16* LinksPointer = Trig_GetLinksPointer(this->field_100);
-
 	if (this->field_FC == 0)
 	{
+		u16* LinksPointer = Trig_GetLinksPointer(this->field_100);
+
 		if (LinksPointer[0])
 		{
+			i32 next = LinksPointer[1];
+			if (*G_OFFSETLIST[next] == 1002)
+			{
+				this->field_100 = next;
+				Trig_GetPosition(&this->field_110, next);
+				return;
+			}
+
 			for (i32 i = 0; i < LinksPointer[0]; i++)
 				Trig_SendPulseToNode(LinksPointer[1 + i]);
 		}
-		this->Explode();
 	}
-	else
-	{
-		if (LinksPointer[0])
-		{
-			i32 v9 = LinksPointer[1];
-			if (*G_OFFSETLIST[v9] == 1002)
-			{
-				this->field_100 = v9;
-				Trig_GetPosition(&this->field_110, v9);
-				return;
-			}
-		}
-		this->Explode();
-	}
+
+	this->Explode();
 }
 
 // @Ok
