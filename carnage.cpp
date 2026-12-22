@@ -1151,7 +1151,8 @@ void CCarnage::AI(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 307 mnemonic diffs left.
 // Verified against IDA decompile of 0x41E0C0 (unnamed in names.json, between SelectAttack 0x41DB20
 // and DoubleAxeHandSlash 0x41E6A0, called from AI's dispatch switch as the field_31C.bothFlags==4
 // handler). realRegisterArr[0]/[1]/[2] (u16/u16/i16) are reused here as scratch state: [1] as a
@@ -1184,6 +1185,7 @@ void CCarnage::AxeHandSlash(void)
 			if (Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos) <= 150 || this->realRegisterArr[1])
 			{
 				this->field_218 &= ~1;
+				this->mVel /= 2;
 			}
 			else
 			{
