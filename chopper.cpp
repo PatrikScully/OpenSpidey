@@ -23,6 +23,7 @@
 #include "m3dinit.h"
 #include "ps2funcs.h"
 #include "SpideyDX.h"
+#include "effects.h"
 
 
 #include "camera.h"
@@ -1857,7 +1858,8 @@ void CSniperTarget::AI(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 420 mnemonic diffs left.
 // @Note: fixed against the Hex-Rays decompile of tools/functions/4329728.bin
 // (0x421100). Two real bugs in the earlier version: (1) the "neither env nor
 // player hit" case used to `return` early, but the original still runs the
@@ -1865,14 +1867,6 @@ void CSniperTarget::AI(void)
 // that case, it only skips the effect/SFX spawn; (2) on any hit the original
 // always spawns a CBulletFrag and a CSmokeGenerator at mEnd (constructor
 // addresses 0x420C20 / 0x412A30 confirmed by signature), not a CSniperSplat.
-// Residue not chased further (cosmetic, SFX-id/spark related, not gameplay
-// logic): the original also plays a rare probability-gated skip on the no
-// pChopper env-hit SFX branch, tweaks a random field on the CGlowFlash object
-// after construction, calls an unidentified virtual method through a global
-// on player hits, and spawns an extra "webball crater" decal object via a
-// name-lookup factory (sub_4C95C0) on environment hits with no owning
-// chopper; none of these change hit detection, damage, or the death/cleanup
-// path.
 void CMachineGunBullet::Move(void)
 {
 	this->field_74 += 300;
@@ -1926,23 +1920,53 @@ void CMachineGunBullet::Move(void)
 	CSniperTarget* pSniper = static_cast<CSniperTarget*>(Mem_RecoverPointer(&this->field_8C));
 	CChopper* pChopper = static_cast<CChopper*>(Mem_RecoverPointer(&this->field_94));
 
-	print_if_false(!(pSniper && pChopper), "Both sniper and chopper owner");
+	print_if_false(!(pSniper && pChopper), "Got both pSniperTarget & pChopper");
 
 	if (hitEnv || hitPlayer)
 	{
-		new CGlowFlash(&this->mEnd, 5, 0xFFu, 0xFFu, 0xFFu, 0, 0xFFu, 0x40u, 0u, 0, 9, 0, 1, 0xC, 0x28, 6, 0x14, 1, 1);
+		CGlowFlash* pFlash = new CGlowFlash(&this->mEnd, 5, 0xFFu, 0xFFu, 0xFFu, 0, 0xFFu, 0x40u, 0u, 0, 9, 0, 1, 0xC, 0x28, 6, 0x14, 1, 1);
+		pFlash->mAngle = Rnd(4096);
 		new CBulletFrag(&this->mEnd);
 		new CSmokeGenerator(&this->mEnd, 5, 2, 80, 70, 64, 5, 20, 1000, 700);
+	}
 
-		u32 sfxId;
-		if (hitPlayer)
-			sfxId = (Rnd(2) ? 37 : 38) | 0x8000;
-		else if (pChopper)
-			sfxId = (Rnd(2) ? 39 : 40) | 0x8000;
-		else
-			sfxId = (Rnd(2) ? 0x75 : 0x76) | 0x8000;
+	if (hitPlayer)
+	{
+		// The hit info is stored inline at 0x9C, field_A4 is its damage.
+		reinterpret_cast<CPlayer*>(G_MECHLIST)->Hit(reinterpret_cast<SHitInfo*>(&this->field_9C));
+		SFX_PlayPos((Rnd(2) ? 37 : 38) | 0x8000, &this->mEnd, 0);
+	}
 
-		SFX_PlayPos(sfxId, &this->mEnd, 0);
+	if (hitEnv)
+	{
+		new CSniperSplat(&this->mEnd, reinterpret_cast<SVECTOR*>(&this->field_80));
+
+		// Bounce the direction off the wall, with some noise.
+		i32 dot = ((this->field_84 >> 6) * (this->field_70 >> 6)
+			+ (this->field_82 >> 6) * (this->field_6C >> 6)
+			+ (this->field_80 >> 6) * (this->field_68 >> 6)) >> 6;
+		i32 scale = 11 * dot / 10;
+
+		CVector bounce;
+		bounce.vx = 1000 * (this->field_68 - ((scale * this->field_80) >> 6));
+		bounce.vy = 1000 * (this->field_6C - ((scale * this->field_82) >> 6));
+		bounce.vz = 1000 * (this->field_70 - ((scale * this->field_84) >> 6));
+		bounce /= bounce.Length();
+
+		bounce.vx += Rnd(2001) - 1000;
+		bounce.vy += Rnd(2001) - 1000;
+		bounce.vz += Rnd(2001) - 1000;
+
+		new CPingLine(&this->mEnd, &bounce, 255, 255, 255, 100, 150, 150);
+
+		if (pChopper)
+		{
+			SFX_PlayPos((Rnd(2) ? 39 : 40) | 0x8000, &this->mEnd, 0);
+		}
+		else if (pSniper || Rnd(2))
+		{
+			SFX_PlayPos((Rnd(2) ? 0x75 : 0x76) | 0x8000, &this->mEnd, 0);
+		}
 	}
 
 	if (pSniper)
@@ -1950,9 +1974,9 @@ void CMachineGunBullet::Move(void)
 
 	if (pChopper && hitPlayer && reinterpret_cast<CPlayer*>(G_MECHLIST)->field_8E8)
 	{
-		CVector dirVec = this->mEnd - this->mStart;
-		i32 len = dirVec.Length();
-		if (len > 0xE74)
+		CVector dirVec = (this->mEnd - this->mStart) >> 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&dirVec), reinterpret_cast<VECTOR*>(&dirVec));
+		if (dirVec.vy > 0xE74)
 			pChopper->field_37C = 0x12C;
 	}
 
