@@ -466,7 +466,8 @@ u16 CBaddy::CheckStateFlags(SStateFlags *sFlags, int a3){
 	return 0;	
 }
 
-// @Ok
+// @NotOk
+// 45 mnemonic diffs left.
 // Fixed bug: the non-snap branch returned the pre-adjustment delta (v4).
 // The original computes v4 -= v5 before the sign check and returns that
 // (the remaining delta after this frame's turn), confirmed against the
