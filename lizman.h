@@ -58,6 +58,7 @@ public:
 	EXPORT void Jump(void);
 	EXPORT void ClimbUp(void);
 	EXPORT void ControlledDrop(void);
+	EXPORT void GettingGrabbed(void);
 
 	i32 field_324;
 	i32 field_328;			// level id

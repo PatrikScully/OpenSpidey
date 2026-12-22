@@ -2333,6 +2333,81 @@ void CLizMan::ControlledDrop(void)
 	}
 }
 
+// Held by the player, turns to him and follows his grab moves
+// @NotOk
+// 0x44FAF0. Behaviour follows the original, 68 mnemonic diffs left.
+void CLizMan::GettingGrabbed(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->PlaySingleAnim(22, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+		{
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+				{
+					if (this->mAnim != 24 && this->mAnim != 23)
+						this->PlaySingleAnim(23, 0, -1);
+					this->field_218 |= 4;
+				}
+				else
+				{
+					this->PlaySingleAnim(25, 0, -1);
+					this->field_218 &= ~4;
+				}
+			}
+
+			CVector* pPoint = &this->field_1A8[this->field_1F0];
+			i32 dx = this->mPos.vx - pPoint->vx;
+			i32 dz = this->mPos.vz - pPoint->vz;
+
+			if (my_abs(dx) >= 16 || my_abs(dz) >= 16)
+			{
+				this->YawTowards(G_MECHLIST_PLAYER->mAngles.vy, 100);
+				this->mPos.vx += (pPoint->vx - this->mPos.vx) >> 1;
+				this->mPos.vz += (pPoint->vz - this->mPos.vz) >> 1;
+			}
+			else
+			{
+				this->mAngVel.vy = 0;
+				this->mAngAcc.vy = 0;
+				this->field_1F0--;
+				this->dumbAssPad++;
+				this->mAngles.vy = G_MECHLIST_PLAYER->mAngles.vy;
+			}
+			break;
+		}
+		case 2:
+			if (!G_MECHLIST_PLAYER->GrabUpdate(&this->mPos, &this->mAngles.vy))
+				this->field_2A8 &= ~0x40;
+
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+				{
+					if (this->mAnim != 24 && this->mAnim != 23)
+						this->PlaySingleAnim(23, 0, -1);
+					this->field_218 |= 4;
+				}
+				else
+				{
+					if (this->mAnim != 25)
+						this->PlaySingleAnim(25, 0, -1);
+					this->field_218 &= ~4;
+				}
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
