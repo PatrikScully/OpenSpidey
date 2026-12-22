@@ -3228,7 +3228,8 @@ i32 CPlayer::CheckRunIntoWall(void)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 93 mnemonic diffs
 i32 CPlayer::CheckStickToCeiling(void)
 {
 	if ( this->mVel.vy > 0
@@ -3246,6 +3247,10 @@ i32 CPlayer::CheckStickToCeiling(void)
 	this->field_AC8 = this->field_C6C;
 	this->OrientToNormal(true, &this->field_AC8);
 
+	this->mVel.vz = 0;
+	this->mVel.vy = 0;
+	this->mVel.vx = 0;
+	this->field_DF8 = 0;
 	this->field_E88 = 0;
 	this->field_E84 = 0;
 
