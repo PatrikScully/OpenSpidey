@@ -1598,6 +1598,316 @@ void CScorpion::SetUpTailCollisionList(void)
 }
 
 
+struct SScorpionAttack
+{
+	i32 Anim;
+	// the tail hits from FirstFrame for FrameCount frames
+	i32 FirstFrame;
+	i32 FrameCount;
+	i32 field_C;
+	// the aim range this attack covers
+	i32 MinAngle;
+	i32 MaxAngle;
+};
+
+// 0x5520C0. Left swipe, right swipe and straight stab.
+static const SScorpionAttack gScorpionAttacks[3] =
+{
+	{5, 17, 11, 1, -1536, -512},
+	{6, 17, 11, 1, 511, 1535},
+	{29, 17, 5, 1, -512, 511}
+};
+
+// @NotOk
+// 0x485D90. Behaviour follows the original. Turns to pTarget (Spidey or Jonah)
+// and hits it with the tail or the claws.
+// 378 mnemonic diffs left.
+void CScorpion::AttackTarget(CBody* pTarget)
+{
+	CSVector aim;
+	aim.vx = 0;
+	aim.vy = 0;
+	aim.vz = 0;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->field_310 = 100;
+			this->Neutralize();
+			print_if_false(this->field_BF8 != 0, "No target mode!");
+
+			if (this->field_BF8 == 3 && (this->field_218 & 0x20))
+			{
+				SHandle jonah;
+				if (this->SetJonahHandle(&jonah))
+					reinterpret_cast<CBaddy*>(jonah.pWhatever)->field_218 |= 0x10;
+
+				if (Rnd(2) && !this->field_C20)
+					this->PlayXA_NoRepeat(13, 13, 3, &this->field_BE8, this);
+			}
+
+			if (this->field_BF8 == 2 && this->DistanceToPlayer(1) < 350)
+			{
+				this->dumbAssPad = 10;
+				return;
+			}
+
+			// too close to swing, back off first
+			i32 dx = this->mPos.vx - pTarget->mPos.vx;
+			i32 dz = this->mPos.vz - pTarget->mPos.vz;
+			if (my_abs(dx) < 0xBE000 && my_abs(dz) < 0xBE000)
+			{
+				this->field_33C = pTarget->mPos;
+				this->field_31C.bothFlags = 20;
+				this->dumbAssPad = 0;
+				this->field_348 = this->mPos;
+				return;
+			}
+
+			Utils_CalcAim(&aim, &this->mPos, &pTarget->mPos);
+
+			i32 turn = aim.vy - this->mAngles.vy;
+			if (this->field_218 & 2)
+				turn += 1023;
+
+			if (turn < -2056)
+				turn += 4096;
+			else if (turn > 2056)
+				turn -= 4096;
+
+			this->field_3A4 = 2;
+			for (i32 i = 0; i < 3; i++)
+			{
+				if (turn >= gScorpionAttacks[i].MinAngle && turn <= gScorpionAttacks[i].MaxAngle)
+					this->field_3A4 = i;
+			}
+
+			const SScorpionAttack* pAttack = &gScorpionAttacks[this->field_3A4];
+			this->RunAnim(pAttack->Anim, 0, -1);
+
+			if (this->field_218 & 2)
+				turn -= 1023;
+
+			turn -= (pAttack->MinAngle + pAttack->MaxAngle) >> 1;
+			if (turn < -2056)
+				turn += 4096;
+			else if (turn > 2056)
+				turn -= 4096;
+
+			this->SetUpTailCollisionList();
+			new CAIProc_LookAt(this, this->mAngles.vy + turn, 2, 80, 200);
+
+			if (this->field_3A4 == 2)
+			{
+				if (!(this->field_218 & 2) && (pTarget->mType == 316 || pTarget->mType == 401))
+				{
+					this->dumbAssPad = 6;
+					this->field_1F8 = 90;
+					return;
+				}
+
+				this->RunAnim(0x1B, 0, -1);
+			}
+
+			this->dumbAssPad++;
+		}
+		// fall through
+		case 1:
+			if (this->field_218 & 2)
+			{
+				this->field_218 &= ~2;
+				this->dumbAssPad = 4;
+				return;
+			}
+
+			SFX_PlayPos((Rnd(3) + 157) | 0x8000, &this->mPos, 0);
+
+			if (this->field_3A4 != 2)
+				this->field_218 |= 1;
+
+			this->dumbAssPad++;
+			break;
+		case 2:
+			if (this->field_3A4 != 2)
+			{
+				this->field_324 |= 4;
+
+				const SScorpionAttack* pAttack = &gScorpionAttacks[this->field_3A4];
+				if (this->mFrame >= pAttack->FirstFrame
+						&& this->mFrame <= pAttack->FirstFrame + pAttack->FrameCount)
+				{
+					i32 res = this->MonitorTail();
+					if (res == 2)
+					{
+						this->dumbAssPad = 5;
+						return;
+					}
+
+					if (res == 0)
+						this->field_218 |= 1;
+					else
+						this->dumbAssPad++;
+				}
+			}
+			else if (this->mAnim == 27)
+			{
+				if (!this->mAnimFinished)
+					return;
+
+				this->RunAnim(gScorpionAttacks[2].Anim, 0, -1);
+				this->field_218 |= 1;
+			}
+			else
+			{
+				this->field_324 |= 4;
+
+				if (this->mFrame >= 5)
+				{
+					i32 hit = this->CheckTailSmack();
+					if (hit & 3)
+					{
+						if (hit & 1)
+							this->dumbAssPad = 15;
+						else if (hit & 2)
+							this->dumbAssPad = 5;
+					}
+					else
+					{
+						if (this->field_BF8 == 3 && !(hit & 4))
+							this->field_218 |= 2;
+						this->dumbAssPad++;
+					}
+					return;
+				}
+			}
+
+			if (this->mAnimFinished)
+			{
+				for (i32 i = 0; i < 5; i++)
+				{
+					if (this->field_3B0[i].Done == 666)
+						break;
+
+					void* pOb = Mem_RecoverPointer(&this->field_3B0[i].Handle);
+					if (pOb && pOb == pTarget)
+					{
+						if (!this->field_3B0[i].Done)
+							this->field_218 |= 2;
+						break;
+					}
+				}
+
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->DetermineTarget();
+			}
+			break;
+		case 4:
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->RunAnim(this->field_3A4 == 2 ? 27 : gScorpionAttacks[this->field_3A4].Anim, 0, -1);
+				this->field_218 |= 1;
+				SFX_PlayPos((Rnd(3) + 157) | 0x8000, &this->mPos, 0);
+				this->dumbAssPad = 2;
+			}
+			break;
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 18;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 6:
+			this->RunAppropriateAnim();
+			if (this->mAnim != this->field_294.Bytes[2] && this->mAnim != this->field_294.Bytes[3])
+			{
+				this->RunAnim(0x1B, 0, -1);
+				this->dumbAssPad++;
+			}
+		// fall through
+		case 7:
+			if (this->mAnim == 27 && this->mAnimFinished)
+				this->CycleAnim(28, 1);
+
+			this->field_1F8 -= this->field_80;
+			if (this->field_1F8 <= 0)
+			{
+				this->RunAnim(0x1C, this->mFrame, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 8:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(gScorpionAttacks[this->field_3A4].Anim, 0, -1);
+				this->dumbAssPad = 1;
+				this->field_218 |= 1;
+			}
+			break;
+		case 10:
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 80, 200);
+			this->dumbAssPad++;
+			break;
+		case 11:
+			this->field_324 |= 1;
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				if (this->DistanceToPlayer(0) < 250)
+				{
+					this->RunAnim(8, 0, -1);
+					new CAIProc_MonitorAttack(this, 6, 0x704, 9, 0x20);
+				}
+				else
+				{
+					this->RunAnim(9, 0, -1);
+					new CAIProc_MonitorAttack(this, 6, 0xE0, 9, 0x20);
+				}
+				this->dumbAssPad++;
+			}
+			break;
+		case 12:
+			this->field_324 |= 1;
+			if (this->field_288 & 0x20)
+			{
+				this->field_288 &= ~0x20;
+				this->SmackSuper(G_MECHLIST_PLAYER, 0);
+				this->dumbAssPad = 15;
+			}
+			else if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 15:
+			if (this->mAnimFinished)
+			{
+				this->field_33C = G_MECHLIST_PLAYER->mPos;
+				this->field_348 = G_MECHLIST_PLAYER->mPos - this->mPos;
+				this->field_31C.bothFlags = 20;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
@@ -2732,6 +3042,7 @@ void validate_CScorpion(void){
 	VALIDATE(CScorpion, field_36C, 0x36C);
 	VALIDATE(CScorpion, field_384, 0x384);
 	VALIDATE(CScorpion, field_38C, 0x38C);
+	VALIDATE(CScorpion, field_3A4, 0x3A4);
 	VALIDATE(CScorpion, field_3A8, 0x3A8);
 	VALIDATE(CScorpion, field_3B0, 0x3B0);
 	VALIDATE(CScorpion, field_3F0, 0x3F0);

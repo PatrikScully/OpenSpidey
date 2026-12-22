@@ -85,6 +85,7 @@ class CScorpion : public CBaddy {
 		EXPORT i32 CheckTailSmack(void);
 		EXPORT i32 MonitorTail(void);
 		EXPORT void SetUpTailCollisionList(void);
+		EXPORT void AttackTarget(CBody* pTarget);
 
 
 		i32 field_324;
@@ -111,7 +112,8 @@ class CScorpion : public CBaddy {
 		CVector field_38C;
 		CVector field_398;
 
-		PADDING(0x3A8-0x398-sizeof(CVector));
+		// which tail attack is running (gScorpionAttacks)
+		i32 field_3A4;
 
 		// jumps in a row
 		i32 field_3A8;
