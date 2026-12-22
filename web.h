@@ -112,6 +112,7 @@ class CDome : public CBody
 	public:
 		EXPORT CDome(CPlayer*, i32);
 		EXPORT virtual ~CDome(void) OVERRIDE;
+		EXPORT virtual void AI(void);
 
 		PADDING(4);
 

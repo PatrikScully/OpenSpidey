@@ -470,6 +470,122 @@ CDome::~CDome(void)
 	G_NUM_DOMES--;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4FA830), 12 mnemonic diffs left.
+// Follows spidey, builds the pieces once the cast anim is far enough and
+// (fire dome) keeps spawning embers on the shell.
+void CDome::AI(void)
+{
+	CPlayer *pSpidey = reinterpret_cast<CPlayer*>(Mem_RecoverPointer(&this->hPlayer));
+
+	if (pSpidey)
+	{
+		this->mPos = pSpidey->mPos;
+		this->mPos.vy += pSpidey->field_EA8 << 12;
+	}
+	else
+	{
+		this->Burst();
+	}
+
+	if (this->field_104)
+	{
+		switch (this->field_100)
+		{
+			case 0:
+				if (pSpidey && pSpidey->mFrame >= 4)
+				{
+					this->field_108 = new CDomePiece(&this->mPos, 0, 0, 1);
+					this->field_108->mCBodyFlags |= 0x20;
+					this->field_10C = new CDomePiece(&this->mPos, 2, 2, 1);
+					this->field_10C->mCBodyFlags |= 0x20;
+					this->field_110 = new CDomePiece(&this->mPos, 3, 4, 1);
+					this->field_110->mCBodyFlags |= 0x20;
+					this->field_100 = 1;
+				}
+				break;
+
+			case 1:
+			{
+				this->mScale.vy += 600;
+				this->mFlags &= ~1;
+				if (this->mScale.vy > 4096)
+					this->mScale.vy = 4096;
+
+				SModel *pModel = G_PSXREGION[this->mRegion].ppModels[this->mModel];
+				SVECTOR *pVert = reinterpret_cast<SVECTOR*>(reinterpret_cast<u8*>(pModel) + 28)
+					+ Rnd(pModel->NumVertices);
+
+				CVector emberPos;
+				MATRIX rotation;
+				M3dMaths_RotMatrixYXZ(reinterpret_cast<SVECTOR*>(&this->mAngles), &rotation);
+				gte_SetRotMatrix(&rotation);
+				M3dAsm_SetTransVector(reinterpret_cast<VECTOR*>(&this->mPos));
+				gte_ldv0(pVert);
+				gte_rtv0tr();
+				gte_stlvnl(reinterpret_cast<VECTOR*>(&emberPos));
+
+				emberPos.vy <<= 12;
+				emberPos.vz <<= 12;
+				emberPos.vx <<= 12;
+
+				u32 args[2] = { reinterpret_cast<u32>(&emberPos), 256 };
+				u32 result;
+				Reloc_CallUserFunction("simby", 5, args, &result);
+				break;
+			}
+		}
+	}
+	else
+	{
+		switch (this->field_100)
+		{
+			case 0:
+				if (pSpidey && pSpidey->mFrame >= 4)
+				{
+					this->field_108 = new CDomePiece(&this->mPos, 3, 0, 0);
+					this->field_108->mCBodyFlags |= 0x20;
+					this->field_10C = new CDomePiece(&this->mPos, 0, 2, 0);
+					this->field_10C->mCBodyFlags |= 0x20;
+					this->field_110 = new CDomePiece(&this->mPos, 4, 4, 0);
+					this->field_110->mCBodyFlags |= 0x20;
+					this->field_114 = new CDomePiece(&this->mPos, 1, 6, 0);
+					this->field_114->mCBodyFlags |= 0x20;
+					this->field_118 = new CDomePiece(&this->mPos, 2, 8, 0);
+					this->field_118->mCBodyFlags |= 0x20;
+					this->field_100 = 1;
+				}
+				break;
+
+			case 1:
+				print_if_false(this->field_108 && this->field_10C && this->field_110, "Missing pieces?");
+
+				if (this->field_114->mRGB == 0x202020)
+				{
+					this->field_108->field_FC = -10;
+					this->field_10C->field_FC = -10;
+					this->field_110->field_FC = -10;
+					this->field_114->field_FC = -10;
+					this->field_118->field_FC = -10;
+					this->mFlags &= ~1;
+					this->field_100 = 2;
+				}
+				break;
+		}
+	}
+
+	if (this->field_108)
+		this->field_108->mPos = this->mPos;
+	if (this->field_10C)
+		this->field_10C->mPos = this->mPos;
+	if (this->field_110)
+		this->field_110->mPos = this->mPos;
+	if (this->field_114)
+		this->field_114->mPos = this->mPos;
+	if (this->field_118)
+		this->field_118->mPos = this->mPos;
+}
+
 // The single live CDomeRing. Written by CDomeRing's constructor (which
 // deletes the previous ring first) and cleared by its destructor, which also
 // asserts it still points at itself. Only web.cpp touches 0x6B559C, apart
