@@ -452,7 +452,8 @@ void CBlackCat::KillCommandBlockByID(i32 a2)
 	}
 }
 
-// @Ok
+// @NotOk
+// 534 mnemonic diffs left against 0x414050.
 // A two phase byte-code VM, reverse engineered field by field from IDA
 // decompile+disasm of 0x414050 (2399 bytes). All callee signatures and the
 // mAngVel/mAngAcc (offset 0x88/0x8E, CBody, ob.h) and mCBodyFlags
@@ -537,7 +538,8 @@ void CBlackCat::SynthesizeAnalogueInput(void)
 	{
 		i16* stream = reinterpret_cast<i16*>(this->field_34C);
 		i16 dueTime = stream[0];
-		if (dueTime != -1 && dueTime > this->field_344)
+		// 0x414122: the time compare is unsigned (ja)
+		if (dueTime != -1 && static_cast<u32>(dueTime) > static_cast<u32>(this->field_344))
 			break;
 
 		this->field_344 = 0;
@@ -749,7 +751,7 @@ void CBlackCat::SynthesizeAnalogueInput(void)
 				target.vy = block[3];
 				target.vz = block[4];
 
-				if (Utils_Dist(target, this->mPos) < 64)
+				if (static_cast<i32>(Utils_Dist(target, this->mPos)) < 64)
 				{
 					block = this->KillCommandBlock(block);
 					this->field_348 = 1;
