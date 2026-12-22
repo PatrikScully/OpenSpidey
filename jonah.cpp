@@ -5,6 +5,16 @@
 #include "utils.h"
 #include "ai.h"
 #include "my_assert.h"
+#include "scorpion.h"
+#include "message.h"
+#include "ps2lowsfx.h"
+#include "ps2redbook.h"
+#include "ps2funcs.h"
+#include "ps2m3d.h"
+#include "m3dutils.h"
+#include "camera.h"
+#include "spidey.h"
+#include "bit.h"
 
 // @Ok
 // Nonzero when the Joel Jewett cheat is on. shell.cpp is the only writer and
@@ -21,6 +31,14 @@ extern i32 JoelJewtCheatCode;
 
 // @Ok
 EXPORT i32 gJonahSetup[2] = { 33686018, 258 };
+
+// @Ok
+// 0x552000. field_294 and field_298 of the run anims (guess: anim 10, AI
+// plays the step sounds for it).
+EXPORT i32 gJonahRunSetup[2] = { 0x0A0A0A0A, 0x0A };
+
+// 0x54B1A8
+static SStateFlags gJonahStateFlags[3] = { {{8, 1}}, {{6, 1}}, {{666, 1}} };
 
 
 // @Ok
@@ -331,17 +349,102 @@ u16 CJonah::DistToScorp(void)
 	return Utils_CrapDist(pScorp->mPos, this->mPos);
 }
 
+// @Ok
+// @Matching
+// 0x444B20.
+// Says one of range lines, not the same one twice.
+void CJonah::PlayXA_NoRepeat(i32 group, i32 base, i32 range, i32* pLast)
+{
+	i32 line = Rnd(range) + base;
+	if (line == *pLast && ++line >= base + range)
+		line = base;
+	*pLast = line;
+
+	if (!this->field_328)
+		Redbook_XAPlayPos(group, line, &this->mPos, 0);
+}
+
+// @Bogus
+// Inlined in the original (PleadForYourLife), Mac has it on its own.
+// Lines 7 to 10 when field_218 has 0x100, else lines 4 to 6.
+INLINE void CJonah::PleadOrBargain(void)
+{
+	if (this->field_218 & 0x100)
+	{
+		if (G_VBLANKS - this->field_378 > 300)
+		{
+#ifdef SPIDEY_STANDALONE
+			// the original keeps the last line in field_378, which is the
+			// time, so it can repeat lines
+			this->PlayXA_NoRepeat(14, 7, 4, &this->field_37C);
+#else
+			i32 line = Rnd(4) + 7;
+			if (line == this->field_378 && ++line >= 11)
+				line = 7;
+			this->field_378 = line;
+			if (!this->field_328)
+				Redbook_XAPlayPos(14, line, &this->mPos, 0);
+#endif
+			this->field_378 = G_VBLANKS;
+		}
+
+		this->RunAnim(5, 0, -1);
+	}
+	else
+	{
+		if (G_VBLANKS - this->field_378 > 300)
+		{
+			this->PlayXA_NoRepeat(14, 4, 3, &this->field_37C);
+			this->field_378 = G_VBLANKS;
+		}
+
+		this->RunAnim(0x19, 0, -1);
+	}
+}
+
+// @Bogus
+// Inlined in the original (FretPussFace), Mac has it on its own.
+INLINE void CJonah::TellScorpToGetOutOfMyPath(CBaddy* pScorp)
+{
+	CVector node;
+	node.vx = 0;
+	node.vy = 0;
+	node.vz = 0;
+
+	SMessageData data;
+	data.mNumParams = 0;
+	data.mNumVects = 2;
+	data.pVects[0] = reinterpret_cast<i32*>(&this->mPos);
+	Trig_GetPosition(&node, this->field_1F4);
+	data.pVects[1] = reinterpret_cast<i32*>(&node);
+
+	new CMessage(this, pScorp, 9, &data);
+}
+
+// @Bogus
+// One step of the offset towards the target, used by GoAroundScorp.
+static INLINE i32 Jonah_Ease(i32 cur, i32 target)
+{
+	return cur + (((((target - cur) >> 6) * 800) >> 6) & ~0x3F);
+}
+
 void validate_CJonah(void){
 	VALIDATE_SIZE(CJonah, 0x380);
 
 	VALIDATE(CJonah, dumbAssPad, 0x320);
+	VALIDATE(CJonah, field_328, 0x328);
 	VALIDATE(CJonah, field_330, 0x330);
+	VALIDATE(CJonah, field_334, 0x334);
+	VALIDATE(CJonah, field_34C, 0x34C);
+	VALIDATE(CJonah, field_358, 0x358);
 
 	VALIDATE(CJonah, field_35C, 0x35C);
 	VALIDATE(CJonah, field_364, 0x364);
 
 	VALIDATE(CJonah, field_36C, 0x36C);
 	VALIDATE(CJonah, field_370, 0x370);
+	VALIDATE(CJonah, field_374, 0x374);
+	VALIDATE(CJonah, field_37C, 0x37C);
 }
 
 // @Bogus

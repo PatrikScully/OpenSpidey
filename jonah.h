@@ -8,6 +8,8 @@
 #include "trig.h"
 #include "reloc.h"
 
+class CQuadBit;
+
 class CJonah : public CBaddy {
 public:
 	EXPORT CJonah(void);
@@ -22,23 +24,36 @@ public:
 	EXPORT u32 WhatShouldScorpDo(void);
 	EXPORT void ShouldPlead(void);
 
+	EXPORT void PlayXA_NoRepeat(i32, i32, i32, i32*);
+	INLINE void PleadOrBargain(void);
+	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 
-	PADDING(0x330-0x324);
 
-	i32 field_330;
-	PADDING(0x34C-0x330-4);
+	PADDING(0x328-0x324);
 
-	CVector field_34C;
+	i32 field_328;		// no voice lines while running
+	i32 field_32C;		// timer of the fret sound
+	i32 field_330;		// health lost
+	i32 field_334;		// offset of GoAroundScorp, x
+	i32 field_338;		// and z
+	i32 field_33C;
+	i32 field_340;
+	i32 field_344;
+	i32 field_348;
 
-	PADDING(4);
+	CVector field_34C;	// spot to step aside to
 
-	SHandle field_35C;
-	SHandle field_364;
+	i32 field_358;		// last step sound
 
-	i32 field_36C;
+	SHandle field_35C;	// Scorpion
+	SHandle field_364;	// hiding place
+
+	i32 field_36C;		// node of the next room
 	i32 field_370;
 
-	PADDING(0x380-0x370-4);
+	CQuadBit* field_374;	// shadow
+	i32 field_378;		// time of the last voice line
+	i32 field_37C;		// last voice line
 };
 
 void validate_CJonah(void);
