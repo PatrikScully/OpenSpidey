@@ -178,6 +178,13 @@ static CBody ** const gEffectBodyList = (CBody**)0x0056EFE4;
 static volatile u8 * const gM3dObjFileRegion = (u8*)0x006B3824;
 
 // @Ok
+// 0x41AF90. Without it a deleted blade stays linked in BulletList.
+CSymbioteBlade::~CSymbioteBlade(void)
+{
+	this->DeleteFrom(gEffectBodyList);
+}
+
+// @Ok
 // residue: field_138's optional trail sub-object (sub_4088A0/sub_410F50/sub_410E80, none
 // decompiled) is skipped entirely (left null) rather than conditionally allocated -- see the
 // @NotOk tag on the class declaration in carnage.h, which is the honest place to track that.

@@ -83,6 +83,7 @@ class CSymbioteBlade : public CBody
 		// Spool_GetModel, AttachTo, and the real GenerateControlPoints curve builder below) is
 		// implemented against the real disasm.
 		EXPORT CSymbioteBlade(const CVector&, const CVector&);
+		EXPORT virtual ~CSymbioteBlade(void);
 
 		// see the long comment above the class for what this does and how it was verified.
 		EXPORT void GenerateControlPoints(void);
