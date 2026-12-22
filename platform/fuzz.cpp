@@ -407,7 +407,7 @@ void Plat_InputFuzz(u8 dikState[256], u32 nowMs)
 	static u32 startAt, warpEvery, nextWarp, nextLog;
 	static u32 moveUntil, moveA, moveB;
 	static u32 tapUntil, tapA, tapB, nextTap;
-	static u32 nextPause, nextMenu, menuUntil, menuKey;
+	static u32 sceneAt, nextSkip, nextPause, nextMenu, menuUntil, menuKey;
 	static i16 maxHealth;
 
 	if (!parsed)
@@ -476,12 +476,16 @@ void Plat_InputFuzz(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
-	// scripted scene: esc is mapped to the skip button
-	if (player->field_1AC)
+	// scripted scene: esc is mapped to the skip button. In a scene that can
+	// not be skipped it opens the pause menu, so give up after a few presses
+	// and let the scene run.
+	if (!player->field_1AC)
+		sceneAt = nextSkip = nowMs;
+	else
 	{
-		if (nowMs >= nextMenu)
+		if (nowMs >= nextSkip)
 		{
-			nextMenu = nowMs + 1500;
+			nextSkip = nowMs + (nowMs - sceneAt < 5000 ? 1500 : 60000);
 			menuUntil = nowMs + 120;
 			menuKey = 0x01;
 		}
