@@ -4523,7 +4523,8 @@ tail:
 extern char *gBadWords[30];
 extern char *gGoodWords[30];
 
-// @Ok
+// @NotOk
+// 528 mnemonic diffs at 0x48DC10.
 i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_InputName() without shell initialised");
@@ -4732,6 +4733,8 @@ i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 					memset(&nameSave[goodLen], '.', 8 - goodLen);
 				if (goodLen != 0)
 				{
+					nameLen = goodLen;
+
 					if (pSpidey != 0)
 						delete pSpidey;
 					pSpidey = new CRudeWordHitterSpidey;
