@@ -83,6 +83,7 @@ public:
 	EXPORT CKnottedWeb(const CVector&, const CVector&);
 	EXPORT virtual ~CKnottedWeb(void);
 	EXPORT virtual void Move(void);
+	EXPORT void SetKnottedStartAndEnd(CVector*, CVector*);
 
 	i32 field_58;
 	i32 field_5C;

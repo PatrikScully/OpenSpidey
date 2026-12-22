@@ -442,7 +442,7 @@ void CDropDownController::SetWebPositions(void)
 
 	this->mpFrame1->mPosB = (this->mpFrame1->mPosD - this->mpFrame1->mPosC) + this->mpFrame1->mPos;
 
-	this->mpWeb->SetStartAndEnd(&this->mTopAnchor, &this->mpFrame0->mPosB);
+	this->mpWeb->SetKnottedStartAndEnd(&this->mTopAnchor, &this->mpFrame0->mPosB);
 }
 
 // address 0x48E930, name from names.json is missing; found the same way as SetWebPositions.
@@ -10395,7 +10395,7 @@ void CDummy::AI(void)
 					this->field_1E0->field_6E = 1;
 				}
 
-				this->field_1E0->SetStartAndEnd(&top, &bottom);
+				this->field_1E0->SetKnottedStartAndEnd(&top, &bottom);
 			}
 			else if (this->field_1E0 != 0)
 			{

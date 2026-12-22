@@ -214,6 +214,20 @@ CKnottedWeb::CKnottedWeb(const CVector &start, const CVector &end)
 }
 
 // @Ok
+// Original 0x4F90F0. CKnottedWeb version of SetStartAndEnd. It also sets the
+// knot direction and the knot base points that Move uses.
+void CKnottedWeb::SetKnottedStartAndEnd(
+		CVector *pStart,
+		CVector *pEnd)
+{
+	this->SetStartAndEnd(pStart, pEnd);
+	Utils_CalcUnitFacingCamera(pStart, pEnd, reinterpret_cast<CVector*>(&this->field_58));
+
+	for (i32 i = 0; i < this->mNumSegs; i++)
+		this->mpExtraSegs[i].mPos = this->mSegs[i].End;
+}
+
+// @Ok
 // Original 0x4F9150. Updates the knots and the second web strand.
 void CKnottedWeb::Move(void)
 {
