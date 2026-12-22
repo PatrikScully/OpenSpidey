@@ -129,7 +129,8 @@ void Init_AtEnd(void)
 
 EXPORT i32 dword_60D218;
 
-// @Ok
+// @NotOk
+// 160 mnemonic diffs at 0x443C10.
 u8 Init_AtStart(i32)
 {
 	Port_InitAtStart();
@@ -204,7 +205,7 @@ u8 Init_AtStart(i32)
 	gPsxRingIndex = Spool_PSX("ring", 0);
 
 	PSXRegion[gPsxRingIndex].Protected = 1;
-	if (!gLowGraphics)
+	if (gLowGraphics)
 		PSXRegion[Spool_PSX("sparmour", 0)].Protected = 1;
 	Spool_Sync();
 
