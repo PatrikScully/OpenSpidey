@@ -57,6 +57,7 @@ public:
 	EXPORT void ShootPlayer(void);
 	EXPORT void DieCop(i32);
 	EXPORT void Fall(void);
+	EXPORT void GettingGrabbed(void);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

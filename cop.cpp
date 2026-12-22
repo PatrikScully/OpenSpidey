@@ -2510,6 +2510,88 @@ void CCop::Fall(void)
 	}
 }
 
+// @NotOk
+// 0x42E1D0. Behaviour follows the exe, instruction matching is pending.
+void CCop::GettingGrabbed(void)
+{
+	this->SetAttacker();
+
+	if (G_MECHLIST_PLAYER->mAnim == 124 && this->mAnim != 28)
+		this->RunAnim(28, 0, -1);
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->RunAnim(25, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+		{
+			if (this->mAnimFinished)
+			{
+				if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+				{
+					i32 anim = this->mType != 306 ? 26 : 3;
+					if (this->mAnim == anim || this->mAnim == 27)
+						this->RunAnim(anim, 0, -1);
+					else
+						this->RunAnim(27, 0, -1);
+					this->field_218 |= 4;
+				}
+				else
+				{
+					this->RunAnim(26, 0, -1);
+					this->field_218 &= ~4;
+				}
+			}
+
+			i32 point = this->field_1F0;
+			if (my_abs(this->mPos.vx - this->field_1A8[point].vx) >= 20
+					|| my_abs(this->mPos.vz - this->field_1A8[point].vz) >= 20)
+			{
+				this->YawTowards(G_MECHLIST_PLAYER->mAngles.vy, 100);
+				this->mPos.vx += (this->field_1A8[this->field_1F0].vx - this->mPos.vx) >> 1;
+				this->mPos.vz += (this->field_1A8[this->field_1F0].vz - this->mPos.vz) >> 1;
+			}
+			else
+			{
+				this->mAngVel.vy = 0;
+				this->mAngAcc.vy = 0;
+				this->mAngles.vy = G_MECHLIST_PLAYER->mAngles.vy;
+				this->field_1F0 = point - 1;
+				this->dumbAssPad++;
+			}
+			break;
+		}
+		case 2:
+			if (!G_MECHLIST_PLAYER->GrabUpdate(&this->mPos, &this->mAngles.vy))
+				this->field_2A8 &= ~0x40;
+			if (this->mAnimFinished)
+			{
+				if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+				{
+					i32 anim = this->mType != 306 ? 26 : 3;
+					if (this->mAnim == anim || this->mAnim == 27)
+						this->RunAnim(anim, 0, -1);
+					else
+						this->RunAnim(27, 0, -1);
+					this->field_218 |= 4;
+				}
+				else
+				{
+					this->RunAnim(26, 0, -1);
+					this->field_218 &= ~4;
+					SFX_PlayPos((Rnd(2) + 43) | 0x8000, &this->mPos, 0);
+				}
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
