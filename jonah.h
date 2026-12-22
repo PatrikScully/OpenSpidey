@@ -31,6 +31,7 @@ public:
 	EXPORT void FollowWaypoints(void);
 	INLINE void PleadOrBargain(void);
 	EXPORT void PleadForYourLife(void);
+	EXPORT void DieJonah(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 
 

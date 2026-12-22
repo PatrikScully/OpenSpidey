@@ -846,6 +846,57 @@ void CJonah::PleadForYourLife(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x445950.
+void CJonah::DieJonah(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->mRMinor = 0;
+			this->dumbAssPad = 1;
+		case 1:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0xF, 0, -1);
+				this->field_1F8 = 0;
+				this->dumbAssPad++;
+				G_MECHLIST_PLAYER->SetIgnoreInputTimer(0x8000);
+
+				CCamera* pCamera = G_CAMERA_LIST;
+				if (pCamera)
+				{
+					pCamera->SetMode(static_cast<ECameraMode>(3));
+					pCamera->field_100 = 1;
+					pCamera->mTripod = this;
+					pCamera->field_140 = 1;
+					pCamera->field_13C = this;
+					pCamera->SetCamXOffset(0, 0);
+					pCamera->SetCamYOffset(0, 0);
+					pCamera->SetCamZOffset(0, 0);
+					pCamera->SetCamXZDistance(0x4B, 0);
+					pCamera->SetCamYDistance(-300, 0);
+				}
+			}
+			break;
+		case 2:
+			if (G_CAMERA_LIST)
+			{
+				G_CAMERA_LIST->SetCamAngle(
+						static_cast<i16>(G_CAMERA_LIST->field_236 + (this->field_80 << 5)), 16);
+			}
+
+			this->field_1F8 += this->field_80;
+			if (this->field_1F8 >= 180)
+				gLevelStatus = 2;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 // @Bogus
 // Inlined in the original (FretPussFace), Mac has it on its own.
 INLINE void CJonah::TellScorpToGetOutOfMyPath(CBaddy* pScorp)
