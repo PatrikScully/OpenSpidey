@@ -6678,7 +6678,8 @@ EXPORT i32 SliderDrag(i32 a1, i32 a2, i32 a3)
 	return mouseX > right;
 }
 
-// @Ok
+// @NotOk
+// 470 mnemonic diffs left against 0x4977d0.
 void Shell_SFXMusic(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -6751,7 +6752,11 @@ void Shell_SFXMusic(void)
 			i32 x, y;
 			pMenu->GetEntryXY(name, &x, &y);
 			if (PCSHELL_IsMouseOverText(name, x, y, mJustification))
+			{
+				// 0x50A9A0 (PCINPUT_ClearMouseState) only forwards to this
+				DXINPUT_SetMouseButtonState(0, 0);
 				v5 = 1;
+			}
 		}
 		if (pMenu->mLine < 0x28 && (v5 != 0 || PCSHELL_CheckTriggers(65552, 1, 1)))
 		{
