@@ -691,7 +691,7 @@ void Panel_Display(void)
 	for (i32 pip = 0; pip < 50; pip += 25)
 		PanelDisp_DrawIcon(&G_ANIM_SP[3], pip + 84, *gPanelScreenY + 37, 16, 15);
 
-	PanelDisp_DrawIcon(&G_ANIM_SP[4], 132, *gPanelScreenY + 36, 11, 16);
+	PanelDisp_DrawIcon(&G_ANIM_SP[4], 130, *gPanelScreenY + 37, 12, 15);
 	PanelDisp_DrawIcon(&G_ANIM_SP[1], 53, *gPanelScreenY + 59, 14, 16);
 	PanelDisp_DrawIcon(&G_ANIM_SP[2], 53, *gPanelScreenY + 73, 14, 12);
 
