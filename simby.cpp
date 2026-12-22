@@ -1133,6 +1133,20 @@ CSimbyEmerge::CSimbyEmerge(CSimby* pSimby)
 }
 
 // @Ok
+// @Matching
+// 0x4A3070
+CSimbyEmerge::~CSimbyEmerge(void)
+{
+	CSimby* pSimby = static_cast<CSimby*>(Mem_RecoverPointer(&this->field_3C));
+	if (pSimby)
+	{
+		pSimby->mFlags &= 0xFBF7;
+		pSimby->field_218 &= ~0x800;
+		pSimby->mExtraFlags &= ~8;
+	}
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
