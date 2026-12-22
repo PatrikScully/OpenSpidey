@@ -3226,6 +3226,25 @@ i32 CCop::Hit(SHitInfo* hit)
 	return 1;
 }
 
+// @NotOk
+// Inlined into Caution (0x429F00) and ChasePlayer (0x42A060) on PC.
+i32 CCop::ShouldIShootPlayer(void)
+{
+	if (G_MECHLIST_PLAYER->field_57C
+			|| G_COP_LIST
+			|| this->DistanceToPlayer(2) >= 2000
+			|| G_MECHLIST_PLAYER->mHeldObject
+			|| (this->DistanceToPlayer(2) <= 650
+				&& my_abs(G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000) <= 409600))
+		return 0;
+
+	this->Neutralize();
+	G_COP_LIST = this;
+	this->field_31C.bothFlags = 9;
+	this->dumbAssPad = 0;
+	return 1;
+}
+
 #include "my_patch.h"
 
 // @Bogus
