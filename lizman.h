@@ -20,6 +20,7 @@ public:
 	EXPORT CLizMan(i16*, i32);
 	EXPORT virtual ~CLizMan(void);
 
+	EXPORT virtual void SetParamByIndex(i32, i32);
 
 	EXPORT void PlaySingleAnim(i16, i32, i32);
 	EXPORT void StandStill(void);

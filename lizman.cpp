@@ -904,6 +904,17 @@ i32 CLizMan::SetAnimMode(i32 mode, i32 playTransition)
 	return 1;
 }
 
+// @Ok
+// @Matching
+// 0x44AF90.
+void CLizMan::SetParamByIndex(i32 index, i32 value)
+{
+	if (index != 16)
+		print_if_false(0, "Unknown index in C_SET_PARAMETER_BY_INDEX");
+	else
+		this->field_338 = value;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
