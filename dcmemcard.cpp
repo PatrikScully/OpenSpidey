@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-EXPORT u8 gAlarmTwo[2] = { 0xC, 0x80 };
+EXPORT u8 gAlarmTwo[2] = { 0xC0, 0x80 };
 
 #ifndef SPIDEY_STANDALONE
 i32 gAlarmFirst[4] = { 1, 2, 7, 8 };
