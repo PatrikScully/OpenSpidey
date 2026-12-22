@@ -1452,6 +1452,7 @@ extern "C" EXPORT int run_assertions(void)
 	validate_CElectrify();
 	validate_CSimbySlimeBase();
 	validate_CMysterioLaser();
+	validate_CMysterioLaserSpark();
 	validate_Font();
 	validate_CTurretLaser();
 	validate_CLaserFence();

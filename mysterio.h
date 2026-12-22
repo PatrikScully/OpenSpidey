@@ -7,6 +7,7 @@
 #include "baddy.h"
 #include "camera.h"
 #include "mem.h"
+#include "bit2.h"
 
 #include "reloc.h"
 
@@ -168,6 +169,14 @@ class CMysterioLaser : public CNonRenderedBit
 };
 
 // sparks where a laser touches the level
+class CMysterioLaserSpark : public CGLine
+{
+	public:
+		EXPORT CMysterioLaserSpark(CVector*, CSVector*);
+		EXPORT virtual ~CMysterioLaserSpark(void) OVERRIDE;
+
+		i32 mGroundY; // 0x5C
+};
 
 class CGoldFish : public CBody
 {
@@ -273,6 +282,7 @@ void validate_CMystFoot(void);
 void validate_CMysterio(void);
 void validate_CSoftSpot(void);
 void validate_CMysterioLaser(void);
+void validate_CMysterioLaserSpark(void);
 void validate_CGoldFish(void);
 void validate_CMysterioHeadCircle(void);
 void validate_CFadePalettes(void);

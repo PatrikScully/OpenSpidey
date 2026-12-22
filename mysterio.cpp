@@ -19,6 +19,7 @@
 #include "effects.h"
 #include "exp.h"
 #include "ps2funcs.h"
+#include "web.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -1297,6 +1298,58 @@ void Mysterio_Stomp(CVector* pPos)
 	pWave->mAngle = 0x400;
 }
 
+// @NotOk
+// Behaviour follows the original (0x45B0E0), 59 mnemonic diffs left.
+CMysterioLaserSpark::CMysterioLaserSpark(CVector* pPos, CSVector* pNormal)
+{
+	CVector above;
+	above.vx = pPos->vx + 50 * pNormal->vx;
+	above.vy = pPos->vy + 50 * pNormal->vy;
+	above.vz = pPos->vz + 50 * pNormal->vz;
+	this->mGroundY = Web_GetGroundY(&above);
+
+	this->mStart = *pPos;
+	this->mEnd = *pPos;
+
+	CVector normal;
+	normal.vx = pNormal->vx;
+	normal.vy = pNormal->vy;
+	normal.vz = pNormal->vz;
+
+	CVector perpA;
+	perpA.vx = 0;
+	perpA.vy = 0;
+	perpA.vz = 0;
+
+	CVector perpB;
+	perpB.vx = 0;
+	perpB.vy = 0;
+	perpB.vz = 0;
+
+	Utils_CalcPerps(&normal, &perpA, &perpB);
+
+	// throw the spark out of the surface at 45 degrees, random around it
+	i32 up = (40 * Cosine(512)) >> 12;
+	this->mVel = up * normal;
+
+	i32 side = (40 * Sine(512)) >> 12;
+	i32 angle = Rnd(4096) & 0xFFF;
+	i32 x = (side * Sine(angle)) >> 12;
+	i32 y = (side * Cosine(angle)) >> 12;
+	this->mVel += (y * perpA) + (x * perpB);
+
+	this->SetRGB0(255, 0, 0);
+	this->SetRGB1(0, 0, 0);
+	this->mCodeBGR0 |= 0x2000000;
+
+	this->mLifetime = static_cast<u16>(Rnd(20) + 10);
+}
+
+// @Ok
+CMysterioLaserSpark::~CMysterioLaserSpark(void)
+{
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
@@ -1337,6 +1390,13 @@ void validate_CSoftSpot(void){
 	VALIDATE(CSoftSpot, field_328, 0x328);
 	VALIDATE(CSoftSpot, field_32c, 0x32c);
 	VALIDATE(CSoftSpot, field_330, 0x330);
+}
+
+void validate_CMysterioLaserSpark(void)
+{
+	VALIDATE_SIZE(CMysterioLaserSpark, 0x60);
+
+	VALIDATE(CMysterioLaserSpark, mGroundY, 0x5C);
 }
 
 void validate_CMysterioLaser(void)
