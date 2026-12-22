@@ -46,10 +46,6 @@ static const char *const gL2A1TexNames[LEN_L2_TEXS] =
 // (r0/g0/b0), the same way DCPanel_DrawTexturedPoly's flags=0 path does,
 // but through blend mode 1 (DCGfx_BlendingMode_1) like the original bar
 // code uses here, not DCPanel_DrawTexturedPoly's hardcoded mode 0.
-// Simplification: the original draws each bar piece twice, with a second
-// pass using a mirrored UV/color combination for a corner-to-corner shine;
-// that second pass is purely cosmetic (no game state depends on it) and is
-// not reproduced here.
 // local helper, not a standalone function in the original binary (the
 // original repeats this draw sequence inline at each of the 5 call sites
 // in L2A1LSC_DisplayProgressBar).
@@ -70,7 +66,28 @@ static void L2A1LSC_DrawBarPiece(Texture *tex, POLY_FT4 *poly, f32 zOffset)
 			zOffset);
 }
 
-// @Ok
+// makes a portrait bigger around its center, zoom is 20.12.
+// local helper, inlined twice in the original
+// @Bogus
+static void L2A1LSC_ZoomPortrait(POLY_FT4 *poly, i32 zoom)
+{
+	i32 dx = (zoom * (poly->x1 - poly->x0)) >> 12;
+	i32 dy = (zoom * (poly->y2 - poly->y0)) >> 12;
+
+	poly->x0 -= dx;
+	poly->x1 += dx;
+	poly->x2 -= dx;
+	poly->x3 += dx;
+	poly->y0 -= dy;
+	poly->y1 -= dy;
+	poly->y2 += dy;
+	poly->y3 += dy;
+	poly->v2--;
+	poly->v3--;
+}
+
+// @NotOk
+// 927 mnemonic diffs left.
 // address 0x4477f0 (IDA, not in names.json/tools/functions). Functional
 // decomp, not byte matched: fires the "scorpion is approaching" countdown
 // warning lines over Redbook/XA at 3/4, 1/2, 1/4 and 1/8 of the way through
@@ -78,17 +95,25 @@ static void L2A1LSC_DrawBarPiece(Texture *tex, POLY_FT4 *poly, f32 zOffset)
 // set), then draws the on-screen bar: a sliding "scorpion" portrait icon
 // whose X position tracks how much time is left, a fixed "jonah" portrait,
 // a tiled bar track, and a left/right end cap.
-// Two purely cosmetic pieces of the original are not reproduced (no game
-// state depends on either): a per-portrait "reveal window" pulse driven by
-// whether the matching Redbook line (group 8) is currently playing, and,
-// per bar piece, a second draw pass with a mirrored UV/color combination
-// for a corner-to-corner shine (see L2A1LSC_DrawBarPiece).
+// A portrait is drawn twice as big while its Redbook line
+// (group 8) plays. In the last 32 ticks both portraits use the same poly.
 void L2A1LSC_DisplayProgressBar(const u32 *,u32 *)
 {
 	for (i32 t = 0; t < LEN_L2_TEXS; t++)
 	{
 		if (!gL2a1Texs[t])
 			gL2a1Texs[t] = Spool_FindTextureEntry(const_cast<char*>(gL2A1TexNames[t]));
+	}
+
+	i32 zoomOne = 0;
+	i32 zoomTwo = 0;
+	if (G_REDBOOK_BUSY && G_REDBOOK_XA_RELATED_ONE == 8)
+	{
+		i32 channel = G_REDBOOK_XA_RELATED_TWO;
+		if (channel == 6 || channel == 11 || channel == 9 || channel == 14)
+			zoomOne = 0x800;
+		else if (channel == 7 || channel == 12 || channel == 10 || channel == 15)
+			zoomTwo = 0x800;
 	}
 
 	if (gl2a1ArrOne[0])
@@ -151,22 +176,37 @@ void L2A1LSC_DisplayProgressBar(const u32 *,u32 *)
 
 	i32 ramp = 0;
 	if ((u32)gBombAIRelated < 0x20)
+	{
+		zoomOne = gBombAIRelated << 7;
 		ramp = 32 - gBombAIRelated;
+	}
 
 	i32 scorpionX = (gL2A1DifficultyArr[DifficultyLevel] - gBombAIRelated) /
 			(u32)gL2A1DifficultyDivisorArr[DifficultyLevel] + ramp + 144;
 
+	POLY_FT4 *poly = 0;
 	if (gL2a1Texs[0])
 	{
-		POLY_FT4 *poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(gL2a1Texs[0], 0));
+		poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(gL2a1Texs[0], 0));
 		Panel_SetStretchedScreenCoords(scorpionX, *gL2A1TrainingBarBaseY + 11, poly, gL2a1Texs[0], 20, 26);
+		if (zoomOne >= 0)
+			L2A1LSC_ZoomPortrait(poly, zoomOne);
 		L2A1LSC_DrawBarPiece(gL2a1Texs[0], poly, 1.0f);
 	}
 
 	if (gL2a1Texs[1])
 	{
-		POLY_FT4 *poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(gL2a1Texs[1], 0));
-		Panel_SetStretchedScreenCoords(446, *gL2A1TrainingBarBaseY + 11, poly, gL2a1Texs[1], 20, 26);
+		if ((u32)gBombAIRelated >= 0x20)
+		{
+			poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(gL2a1Texs[1], 0));
+			Panel_SetStretchedScreenCoords(446, *gL2A1TrainingBarBaseY + 11, poly, gL2a1Texs[1], 20, 26);
+			L2A1LSC_ZoomPortrait(poly, zoomTwo);
+		}
+
+#ifdef SPIDEY_STANDALONE
+		// the original uses an uninitialized pointer if texture 0 is missing
+		if (poly)
+#endif
 		L2A1LSC_DrawBarPiece(gL2a1Texs[1], poly, 2.0f);
 	}
 
