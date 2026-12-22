@@ -4438,6 +4438,85 @@ void CSimby::Emerge(void)
 	}
 }
 
+// @NotOk
+// 0x4A87B0. Stuck in a web.
+// Behaviour follows the original, 2 mnemonic diffs left.
+void CSimby::Trapped(void)
+{
+	if (this->dumbAssPad > 0 && this->FireTrappedToDeath())
+		return;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->SetAlertModeTimer(2400);
+			new CAIProc_StateSwitchSendMessage(this, 14);
+			this->dumbAssPad++;
+
+			if (this->field_298.Bytes[1] == 1)
+			{
+				this->RunAnim(6, 0, -1);
+				this->field_294.Int = gSimbyStandAnims[0];
+				this->field_298.Int = gSimbyStandAnims[1];
+				this->dumbAssPad = 6;
+				break;
+			}
+			// fall through
+		case 1:
+			this->RunAnim(23, 0, -1);
+			this->dumbAssPad++;
+			break;
+
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(24, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(25, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 4:
+			if (this->mFrame >= 28)
+			{
+				this->dumbAssPad = 5;
+				this->field_31C.bothFlags = 13;
+
+				if (!(*gSimbyXASaidFlags & 1)
+						&& G_MECHLIST_PLAYER->CanITalkRightNow()
+						&& this->PlayAndAttachXAPlease(47, 4, G_MECHLIST_PLAYER, 100))
+				{
+					*gSimbyXASaidFlags = *gSimbyXASaidFlags | 1;
+				}
+			}
+			// fall through
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 6:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 1;
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Ok
 // @Matching
 // 0x4A7E80, vtable slot 10. The player grabs the Simby.
