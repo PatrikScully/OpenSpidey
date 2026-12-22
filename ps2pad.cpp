@@ -234,6 +234,7 @@ void Pad_Button(SButton* pBut, i32 state)
 
 // @Ok
 // @Matching
+// @Matching
 INLINE void Pad_Clear(SControl *pControl)
 {
 	if (!pControl)
@@ -259,12 +260,10 @@ INLINE void Pad_Clear(SControl *pControl)
 		pButton[i].field_2 = 0;
 	}
 
-	/*
-	G_SCONTROL[0].field_168 = 0;
-	G_SCONTROL[0].field_169 = 0;
-	G_SCONTROL[0].field_16A = 0;
-	G_SCONTROL[0].field_16B = 0;
-	*/
+	G_SCONTROL[0].AnalogueMoveForwardsBackwards = 0;
+	G_SCONTROL[0].AnalogueMoveLeftRight = 0;
+	G_SCONTROL[0].AnalogueAimForwardsBackwards = 0;
+	G_SCONTROL[0].AnalogueAimLeftRight = 0;
 }
 
 // @Ok
