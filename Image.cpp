@@ -106,10 +106,11 @@ SlicedImage2::SlicedImage2(
 	
 }
 
-// @Ok
+// @NotOk
+// 4 mnemonic diffs
 SlicedImage2::~SlicedImage2(void)
 {
-	if (this->field_18)
+	if (this->field_18 != -1)
 	{
 		PCTex_ReleaseTexture(this->field_18, true);
 	}
