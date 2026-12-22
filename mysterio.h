@@ -106,6 +106,7 @@ class CMysterio : public CBaddy {
 	EXPORT void KickAttack(void);
 	EXPORT void StompAttack(void);
 	EXPORT void FireBoobies(void);
+	EXPORT virtual void AI(void) OVERRIDE;
 	EXPORT u8 MystRedbook_XAPlayPos(i32, i32, CVector*, i32);
 	EXPORT i32 CMysterio::PlayAndAttachXAPlease(i32, i32, CBody*, i32);
 	EXPORT void ShakePad(void);

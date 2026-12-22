@@ -23,6 +23,7 @@
 #include "m3dzone.h"
 #include "ps2m3d.h"
 #include "message.h"
+#include "my_assert.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -3005,6 +3006,258 @@ void CMysterio::FireBoobies(void)
 done:
 	this->field_31C.bothFlags = 1;
 	this->dumbAssPad = 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x45EF10), 396 mnemonic diffs left.
+void CMysterio::AI(void)
+{
+	this->RunTimer(&this->field_39C);
+	this->RunTimer(&this->field_328);
+
+	// the dome spot can only be hit once both eyes are gone
+	CSoftSpot *pDome = this->field_32C[10];
+	if (pDome)
+	{
+		if (!this->field_32C[8] && !this->field_32C[9])
+		{
+			pDome->mCBodyFlags |= 0x10;
+			this->field_328 = 666;
+
+			if (!this->field_32C[10]->mRMinor)
+			{
+				if (!this->field_39C && G_MECHLIST_PLAYER->CanITalkRightNow())
+				{
+					CPlayer *pPlayer = G_MECHLIST_PLAYER;
+					if (Redbook_XAPlay(35, 11, 100))
+					{
+						this->field_3A0 = 0;
+						this->field_39C = 480;
+						pPlayer->AttachXA(35, 11);
+					}
+				}
+
+				this->field_32C[10]->mRMinor = 0x96;
+
+				CMysterioHeadGlow *pGlow = reinterpret_cast<CMysterioHeadGlow*>(this->field_324);
+				if (pGlow)
+				{
+					pGlow->field_A4 = 1;
+					pGlow->SetRGB(255, 50, 0);
+
+					for (u32 i = 0; i < pGlow->mNumSections; i++)
+					{
+						pGlow->mSectionPhase[i] = Rnd(4096);
+						pGlow->mSectionSpeed[i] = Rnd(0) + 550;
+					}
+
+					if (pGlow->field_B0 && pGlow->field_B4)
+					{
+						pGlow->field_B0->AngryMode();
+						pGlow->field_B4->AngryMode();
+					}
+					else if (pGlow->field_B8)
+					{
+						pGlow->field_B8->AngryMode();
+					}
+				}
+			}
+		}
+		else
+		{
+			pDome->mCBodyFlags &= 0xFFEF;
+		}
+	}
+
+	this->DoPhysics(0);
+
+	// first signal: create the three head soft spots
+	if (this->mInputFlags & 1)
+	{
+		if (this->field_3CC)
+			this->ThrowSpidey(0);
+
+		this->mInputFlags &= 0xFFFE;
+		this->field_218 |= 4;
+		this->field_328 = 60;
+
+		for (i32 i = 8; i - 8 < 3; i++)
+		{
+			print_if_false(i < 11, "Too Many Softspots on Mysterio");
+			print_if_false(this->field_32C[i] == 0, "Repeated softspot");
+
+			i32 node = this->field_3AC[i - 8];
+			if (!node)
+				node = 0xFFFF;
+
+			this->field_32C[i] = new CSoftSpot(this, 130, node, i);
+			this->field_358 += 130;
+		}
+
+		this->mHealth = 0x2710;
+		this->field_31C.bothFlags = 8;
+		this->dumbAssPad = 0;
+		gMusicPhase = 1;
+	}
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	this->CheckOnSpideyLevel();
+	this->PlayXAPlease();
+	this->RunTimer(&this->field_35C);
+
+	if (!(this->field_218 & 4))
+	{
+		this->RunTimer(&this->field_38C);
+		if (!this->field_38C)
+		{
+			this->field_218 |= 0x10;
+			this->field_38C = ((Rnd(660) - 1320) >> 2) + 1320;
+		}
+	}
+
+	if (this->field_218 & 0x40)
+	{
+		if (this->field_3CC)
+			this->ThrowSpidey(0);
+
+		this->field_31C.bothFlags = 9;
+		this->field_218 &= ~0x40;
+		this->dumbAssPad = 0;
+	}
+
+	if (this->pMessage)
+	{
+		for (CMessage *pMsg = this->pMessage; pMsg; pMsg = pMsg->mNext)
+		{
+			if (!(this->field_31C.bothFlags == 9 && pMsg->field_14 < 11) && pMsg->field_14 == 17)
+			{
+				if (this->field_3B8)
+					SFX_Stop(this->field_3B8);
+				this->field_3B8 = 0;
+			}
+
+			pMsg->field_10 |= 1;
+		}
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			if (!(this->field_218 & 1))
+			{
+				G_CAMERA_LIST->SetMode(static_cast<ECameraMode>(17));
+
+				CCamera *pCamera = G_CAMERA_LIST;
+				DoAssert(1, "bad value send to BossCamSpinRate");
+				pCamera->field_2A4 = 511;
+				G_CAMERA_LIST->SetTripodInterpolation(4, 8, 4);
+
+				gBossRelated = reinterpret_cast<i32>(this);
+				this->field_218 |= 1;
+			}
+
+			this->field_31C.bothFlags = 8;
+			this->dumbAssPad = 0;
+			break;
+
+		case 1:
+			this->LookMenacing();
+			break;
+		case 8:
+			this->EnterP2();
+			break;
+		case 7:
+			this->SummonAttack();
+			break;
+		case 9:
+			this->DieMyst();
+			break;
+		case 3:
+			this->StompAttack();
+			break;
+		case 2:
+			this->KickAttack();
+			break;
+		case 6:
+			this->FireBoobies();
+			break;
+		case 5:
+			this->SwipeAttack();
+			break;
+		case 4:
+			this->GrabAttack();
+			break;
+		default:
+			print_if_false(0, "Unknown state.");
+			break;
+	}
+
+	M3d_BuildTransform(this);
+
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	CMysterioHeadGlow *pGlow = reinterpret_cast<CMysterioHeadGlow*>(this->field_324);
+	if (pGlow)
+	{
+		hook.Offset = 1;
+		hook.Part.vx = 0;
+		hook.Part.vy = -11000;
+		hook.Part.vz = -2500;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pGlow->mPos), this, &hook);
+	}
+
+	// keep the soft spots on their body parts
+	for (i32 k = 0; k < 11; k++)
+	{
+		CSoftSpot *pSpot = this->field_32C[k];
+		if (!pSpot)
+			continue;
+
+		SMystSoftSpotInfo *pInfo = &gMystSoftSpotInfo[k];
+
+		hook.Offset = static_cast<i16>(pInfo->mPart);
+		hook.Part.vx = static_cast<i16>(pInfo->mHookX);
+		hook.Part.vy = static_cast<i16>(pInfo->mHookY);
+		hook.Part.vz = static_cast<i16>(pInfo->mHookZ);
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pSpot->mPos), this, &hook);
+		M3dUtils_GetPartAngles(this, pInfo->mPart, &pSpot->mAngles, 0);
+
+		pSpot->mAngles.vx = static_cast<i16>((pSpot->mAngles.vx + pInfo->mAngleX) & 0xFFF);
+		pSpot->mAngles.vy = static_cast<i16>((pSpot->mAngles.vy + pInfo->mAngleY) & 0xFFF);
+		pSpot->mAngles.vz = static_cast<i16>((pSpot->mAngles.vz + pInfo->mAngleZ) & 0xFFF);
+	}
+
+	CMystFoot *pFoot = reinterpret_cast<CMystFoot*>(Mem_RecoverPointer(&this->field_360));
+	if (pFoot)
+	{
+		hook.Offset = 14;
+		hook.Part.vx = 400;
+		hook.Part.vy = 2550;
+		hook.Part.vz = -1000;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pFoot->mPos), this, &hook);
+		pFoot->mAngles = this->mAngles;
+	}
+
+	pFoot = reinterpret_cast<CMystFoot*>(Mem_RecoverPointer(&this->field_368));
+	if (pFoot)
+	{
+		hook.Offset = 17;
+		hook.Part.vx = -400;
+		hook.Part.vy = 2550;
+		hook.Part.vz = -1000;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pFoot->mPos), this, &hook);
+		pFoot->mAngles = this->mAngles;
+	}
 }
 
 void validate_CMysterio(void){
