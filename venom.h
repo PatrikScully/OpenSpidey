@@ -168,7 +168,7 @@ class CVenom : public CBaddy
 		i32 field_388;
 
 		// jump path: length, points and current index
-		u32 field_38C;
+		i32 field_38C;
 		CVector *field_390;
 		u32 field_394;
 

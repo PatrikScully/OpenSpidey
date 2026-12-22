@@ -1185,6 +1185,45 @@ void CVenom::VenomDie(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ecd80). 7 mnemonic diffs left.
+void CVenom::CalculateJumpPositionArray(CVector* pTarget, i32 Count)
+{
+	this->field_38C = Count;
+
+	CVector step;
+	step.vx = (pTarget->vx - this->mPos.vx) / Count;
+	step.vy = (pTarget->vy - this->mPos.vy) / Count;
+	step.vz = (pTarget->vz - this->mPos.vz) / Count;
+
+	if (this->field_390)
+		Mem_Delete(this->field_390);
+
+	this->field_390 = static_cast<CVector*>(DCMem_New(this->field_38C * sizeof(CVector), 0, 1, 0, 1));
+
+	CVector cur;
+	cur.vx = this->mPos.vx + step.vx;
+	cur.vy = this->mPos.vy + step.vy;
+	cur.vz = this->mPos.vz + step.vz;
+
+	// half a sine wave of height over the whole path
+	i32 angleStep = 0x800 / (this->field_38C - 1);
+	i32 angle = 0;
+
+	for (i32 i = 0; i < this->field_38C; i++, angle += angleStep)
+	{
+		this->field_390[i].vx = cur.vx;
+		this->field_390[i].vy = cur.vy - (G_RCOSSIN_TBL[angle & 0xFFF].sin << 8);
+		this->field_390[i].vz = cur.vz;
+
+		cur.vx += step.vx;
+		cur.vy += step.vy;
+		cur.vz += step.vz;
+	}
+
+	this->field_394 = 0;
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
