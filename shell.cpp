@@ -4323,7 +4323,7 @@ void Shell_GameCovers(void)
 		if (G_SCENE_RELATED)
 			PCGfx_EndScene(1);
 
-		gShellMenuEase = PShell_MoveTowards(gShellMenuEase, 128);
+		titleScrollX = PShell_MoveTowards(titleScrollX, 128);
 
 		for (i32 i = 0; i < 6; i++)
 		{
