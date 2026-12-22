@@ -18,6 +18,7 @@
 #include "spool.h"
 #include "effects.h"
 #include "exp.h"
+#include "ps2funcs.h"
 
 // Simby's state flag table. The IDB names 0x00555564 gSimbyFlags, and
 // CSimby::AI (0x4AE3D0) and CSimby::Hit (0x4A8AB0) push that address into
@@ -263,6 +264,43 @@ CFlamingImpactWeb::~CFlamingImpactWeb(void)
 // @Ok
 CEmber::~CEmber(void)
 {
+}
+
+// @NotOk
+// 0x004A2A20, the exe shares this body with CShellEmber::Move. Behaviour
+// follows the exe, instruction matching is pending.
+void CEmber::Move(void)
+{
+	this->mPos.vy -= this->mVel.vy;
+
+	i32 radiusAngle = this->field_78.vz & 0xFFF;
+	this->field_78.vz += 100;
+	i32 radius = (this->field_78.vx * G_RCOSSIN_TBL[radiusAngle].sin) >> 12;
+
+	i32 angle = this->field_78.vy;
+	this->mPos.vx = this->field_68.vx + radius * G_RCOSSIN_TBL[angle & 0xFFF].sin;
+	this->mPos.vz = this->field_68.vz + radius * G_RCOSSIN_TBL[angle & 0xFFF].cos;
+	this->field_78.vy = angle + 100;
+
+	if (this->field_74)
+	{
+		this->field_74--;
+	}
+	else
+	{
+		this->field_84 = this->field_84 < 15 ? 0 : this->field_84 - 15;
+		this->field_88 = this->field_88 < 15 ? 0 : this->field_88 - 15;
+		this->field_8C = this->field_8C < 15 ? 0 : this->field_8C - 15;
+
+		if (!(this->field_84 | this->field_88 | this->field_8C))
+			this->Die();
+	}
+
+	i32 flicker = Rnd(256);
+	this->mCodeBGR = (this->mCodeBGR & 0xFF000000u)
+		| (((this->field_8C * flicker) >> 8 & 0xFF) << 16)
+		| (((this->field_88 * flicker) >> 8 & 0xFF) << 8)
+		| ((this->field_84 * flicker) >> 8 & 0xFF);
 }
 
 // @Ok
