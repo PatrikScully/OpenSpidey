@@ -418,7 +418,8 @@ void CDocOc::Initialise(void)
 }
 
 // @NotOk
-// 0x438B50, behaviour follows the original, register diffs not checked.
+// 0x438B50, behaviour follows the original, 58 mnemonic
+// diffs left.
 // Cubic bezier in integer maths from four control points (model units,
 // relative to mPos) into a ribbon spine, stepping by field_518.
 void CDocOc::UniformCurveTesselator(CVector* pControl, u32 numPoints,
@@ -472,7 +473,8 @@ static const i16 gDocOckBossArmHooks[4][7] =
 
 // @NotOk
 // 0x435E40, behaviour follows the original (the unrolled hook reads are
-// written as a loop), register diffs not checked.
+// written as a loop), 596 mnemonic
+// diffs left.
 void CDocOc::BuildArms(void)
 {
 	for (i32 ribbon = 0; ribbon < 4; ribbon++)
@@ -584,7 +586,8 @@ static i32 * const gDocOckArmNearRadius = (i32*)0x00549FB8;
 static i32 * const gDocOckArmFarRadius = (i32*)0x00549FBC;
 
 // @NotOk
-// 0x4353A0, behaviour follows the original, register diffs not checked.
+// 0x4353A0, behaviour follows the original, 78 mnemonic
+// diffs left.
 // Sweeps every tracked spine point from its last position to the current one
 // and marks the points that crossed the player.
 void CDocOc::DoArmCollision(void)
@@ -664,7 +667,8 @@ void CDocOc::PlayXA(i32 channel, i32 track, i32 chance)
 }
 
 // @NotOk
-// 0x434F90, behaviour follows the original, register diffs not checked.
+// 0x434F90, behaviour follows the original, 252 mnemonic
+// diffs left.
 // Footsteps and arm clanks, keyed on the frame of the current animation.
 // field_4C4 remembers which ones already played.
 void CDocOc::PlaySounds(void)
@@ -787,7 +791,8 @@ void CDocOc::PlaySounds(void)
 }
 
 // @NotOk
-// 0x4347F0, behaviour follows the original, register diffs not checked.
+// 0x4347F0, behaviour follows the original, 361 mnemonic
+// diffs left.
 // Interpreter of the intro script: delay, command, arguments. Commands that
 // take time become blocks in field_4AC. Skipping the scene drops the script
 // and jumps to the node from command 16.
@@ -949,7 +954,8 @@ void CDocOc::SynthesizeAnalogueInput(void)
 }
 
 // @NotOk
-// 0x434E80, behaviour follows the original, register diffs not checked.
+// 0x434E80, behaviour follows the original, 17 mnemonic
+// diffs left.
 // The intro scene. When the script ends the boss camera takes over.
 void CDocOc::FollowDirections(void)
 {
@@ -985,7 +991,8 @@ void CDocOc::FollowDirections(void)
 }
 
 // @NotOk
-// 0x436AD0, behaviour follows the original, register diffs not checked.
+// 0x436AD0, behaviour follows the original, 199 mnemonic
+// diffs left.
 // Waits a random time and picks the attack for the current stage. With all
 // switches flicked it staggers and gets shocked instead (state 0x1000).
 void CDocOc::SelectAttack(void)
@@ -1133,7 +1140,8 @@ INLINE void CDocOc::AttackTick(void)
 }
 
 // @NotOk
-// 0x4385B0, behaviour follows the original, register diffs not checked.
+// 0x4385B0, behaviour follows the original, 226 mnemonic
+// diffs left.
 // No switch left to protect: all four arms slam the ground at once.
 void CDocOc::ZeroArmStandardAttack(void)
 {
@@ -1199,7 +1207,8 @@ void CDocOc::ZeroArmStandardAttack(void)
 }
 
 // @NotOk
-// 0x437430, behaviour follows the original, register diffs not checked.
+// 0x437430, behaviour follows the original, 236 mnemonic
+// diffs left.
 void CDocOc::ThreeArmStandardAttack(void)
 {
 	this->AttackTick();
@@ -1256,7 +1265,8 @@ void CDocOc::ThreeArmStandardAttack(void)
 }
 
 // @NotOk
-// 0x437870, behaviour follows the original, register diffs not checked.
+// 0x437870, behaviour follows the original, 365 mnemonic
+// diffs left.
 // One arm at a time: register 0 is the arm, 1 the frame it starts to hit,
 // 2 the frame it stops.
 void CDocOc::TwoArmStandardAttack(void)
@@ -1374,7 +1384,8 @@ void CDocOc::TwoArmStandardAttack(void)
 }
 
 // @NotOk
-// 0x437EA0, behaviour follows the original, register diffs not checked.
+// 0x437EA0, behaviour follows the original, 394 mnemonic
+// diffs left.
 // Like TwoArmStandardAttack with a longer part of the arm able to hit and a
 // different arm order.
 void CDocOc::OneArmStandardAttack(void)
@@ -1495,7 +1506,8 @@ void CDocOc::OneArmStandardAttack(void)
 }
 
 // @NotOk
-// 0x436DD0, behaviour follows the original, register diffs not checked.
+// 0x436DD0, behaviour follows the original, 269 mnemonic
+// diffs left.
 // Walking attack with all arms, register 0 is the animation whose arm pair
 // is active. Nothing in the exe enters state 8, kept for completeness.
 void CDocOc::FourArmStandardAttack(void)
@@ -1693,7 +1705,8 @@ static const i32 gDocOckLastSwitchXA[10] =
 
 // @NotOk
 // 0x435610, behaviour follows the original (command block removal, node
-// search and death are inline there too), register diffs not checked.
+// search and death are inline there too), 442 mnemonic
+// diffs left.
 void CDocOc::AI(void)
 {
 	if (this->field_4BC)
