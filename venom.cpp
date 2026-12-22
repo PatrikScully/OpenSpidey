@@ -642,6 +642,16 @@ void Venom_CreateVenom(const unsigned int *stack, unsigned int *result) {
 	int* v2 = reinterpret_cast<int*>(*stack);
 	int v3 = static_cast<int>(stack[1]);
 
+#ifdef SPIDEY_STANDALONE
+	// l5a6 has a Venom node (158) behind an env trigger, but its trigger
+	// file never spools a Venom model. The original then uses region 255.
+	if (Spool_FindRegion("venom") < 0 && Spool_FindRegion("venom2") < 0)
+	{
+		*result = 0;
+		return;
+	}
+#endif
+
 	*result = reinterpret_cast<unsigned int>(new CVenom(v2, v3));
 }
 
