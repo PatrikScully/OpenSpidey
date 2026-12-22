@@ -784,6 +784,168 @@ void CDocOc::PlaySounds(void)
 	}
 }
 
+// @NotOk
+// 0x4347F0, behaviour follows the original, register diffs not checked.
+// Interpreter of the intro script: delay, command, arguments. Commands that
+// take time become blocks in field_4AC. Skipping the scene drops the script
+// and jumps to the node from command 16.
+void CDocOc::SynthesizeAnalogueInput(void)
+{
+	this->field_4A0 += this->field_80;
+
+	if (G_SUBMARINER_DIE_RELATED)
+	{
+		this->field_4A4 = 0;
+		this->KillAllCommandBlocks();
+
+		if (this->field_4B4)
+		{
+			Trig_GetPosition(&this->mPos, this->field_4B4);
+			u16* pLinks = reinterpret_cast<u16*>(Trig_GetLinksPointer(this->field_4B4));
+			if (pLinks[0])
+			{
+				CVector target;
+				Trig_GetPosition(&target, pLinks[1]);
+				target.vy = this->mPos.vy;
+				Utils_CalcAim(&this->mAngles, &this->mPos, &target);
+			}
+		}
+	}
+
+	while (this->field_4A4)
+	{
+		i32 delay = *this->field_4A8;
+		if (delay != -1 && static_cast<u32>(delay) > static_cast<u32>(this->field_4A0))
+			break;
+
+		this->field_4A8++;
+		this->field_4A0 = 0;
+
+		switch (*this->field_4A8++)
+		{
+			case 1:
+			{
+				CVector pos;
+				Trig_GetPosition(&pos, *this->field_4A8++);
+				i32 height = Utils_GetGroundHeight(&pos, 0, 2048, 0);
+				this->mPos.vx = pos.vx;
+				this->mPos.vy = height - (this->field_21E << 12);
+				this->mPos.vz = pos.vz;
+				break;
+			}
+			case 4:
+			{
+				i32 a = *this->field_4A8++;
+				i32 b = *this->field_4A8++;
+				i32 c = *this->field_4A8++;
+				Redbook_XAPlay(a, b, c);
+				break;
+			}
+			case 6:
+			{
+				i32 anim = *this->field_4A8++;
+				i32 time = *this->field_4A8++;
+				i32* pBlock = this->GetNewCommandBlock(5);
+				pBlock[0] = 6;
+				pBlock[1] = 5;
+				pBlock[2] = anim;
+				pBlock[3] = time + this->field_80;
+				break;
+			}
+			case 8:
+			{
+				i32 value = *this->field_4A8++;
+				i32 time = *this->field_4A8++;
+				i32* pBlock = this->GetNewCommandBlock(5);
+				pBlock[0] = 8;
+				pBlock[1] = 5;
+				pBlock[2] = value;
+				pBlock[3] = time + this->field_80;
+				break;
+			}
+			case 15:
+			{
+				i32 anim = *this->field_4A8++;
+				i32* pBlock = this->GetNewCommandBlock(3);
+				pBlock[0] = 15;
+				pBlock[1] = 3;
+				this->field_4A4 = 0;
+				if (this->mAnim != anim || this->mAnimFinished)
+					this->RunAnim(anim, 0, -1);
+				break;
+			}
+			case 16:
+				this->field_4B4 = *this->field_4A8++;
+				break;
+			case 255:
+				this->field_4A4 = 0;
+				break;
+		}
+	}
+
+	i32* pBlock = this->field_4AC;
+	while (pBlock)
+	{
+		switch (pBlock[0])
+		{
+			case 6:
+			{
+				i32 time = pBlock[3] - this->field_80;
+				i32 anim = pBlock[2];
+				if (time < 0)
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+				}
+				else
+				{
+					pBlock[3] = time;
+					if (this->mAnimFinished || this->mAnim != anim)
+						this->RunAnim(anim, 0, -1);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			}
+			case 8:
+			{
+				i32 time = pBlock[3] - this->field_80;
+				if (time < 0)
+				{
+					pBlock = this->KillCommandBlock(pBlock);
+					this->field_4B0 = 0;
+				}
+				else
+				{
+					this->mFlags |= 4;
+					pBlock[3] = time;
+					this->field_4B0 = pBlock[2];
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			}
+			case 15:
+				if (this->mInputFlags & 1)
+				{
+					this->mInputFlags &= 0xFFFE;
+					pBlock = this->KillCommandBlock(pBlock);
+					this->field_4A4 = 1;
+				}
+				else
+				{
+					if (this->mAnimFinished)
+						this->RunAnim(this->mAnim, 0, -1);
+					pBlock = reinterpret_cast<i32*>(pBlock[pBlock[1] - 1]);
+				}
+				break;
+			default:
+				print_if_false(0, "Bad command");
+				break;
+		}
+	}
+
+	if (!this->field_4AC && !this->field_4A4)
+		this->field_49D = 0;
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
