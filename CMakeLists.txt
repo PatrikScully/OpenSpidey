@@ -54,6 +54,10 @@ set(SPIDEY_BACKEND "null" CACHE STRING "Platform backend: null (headless) or sdl
 if (SPIDEY_STANDALONE)
 	message("Standalone build, backend: ${SPIDEY_BACKEND}")
 	add_compile_definitions(SPIDEY_STANDALONE)
+	if (NOT MSVC)
+		# the game code expects x86 wrapping math and casts pointers freely
+		add_compile_options(-fwrapv -fno-strict-aliasing)
+	endif()
 	file(GLOB PLAT_FILES platform/*.cpp platform/${SPIDEY_BACKEND}/*.cpp)
 	list(APPEND SRC_FILES ${PLAT_FILES})
 endif()
