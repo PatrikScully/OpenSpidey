@@ -584,6 +584,50 @@ class CShellSimbyFireDeath : public CNonRenderedBit
 		i32 field_50;
 };
 
+struct Texture;
+
+// The face records the two hand built tail models are made of. The layout is confirmed by
+// DCModel_CreateFromSModel (dcmodel.cpp), which parses exactly these fields back out of an
+// SModel: a dword whose low word is the poly type and whose high word is the record size,
+// four byte vertex indices, four colour bytes, then per-type data.
+struct STailFace
+{
+	// 0x887: textured (bits 0x3 set), quad (bit 0x10 clear), colours already converted
+	// (bit 0x800)
+	u16 mFlags;
+	u16 mSize;
+
+	// low byte the first index, high byte the second
+	u16 mVertices01;
+	u16 mVertices23;
+
+	u16 mColour01;
+	u16 mColour23;
+
+	// never written here, and never read back for this poly type
+	PADDING(4);
+
+	Texture* mpTexture;
+
+	// low byte u, high byte v, one per corner
+	u16 mUV[4];
+};
+
+struct STailSweepFace
+{
+	// 0x8C0: untextured (bits 0x3 clear), quad, colours already converted
+	u16 mFlags;
+	u16 mSize;
+
+	u16 mVertices01;
+	u16 mVertices23;
+
+	u16 mColour01;
+	u16 mColour23;
+
+	PADDING(4);
+};
+
 // Reverse engineered from the constructor at 0x48ED80 (names.json calls it
 // CTailRing_CTailRing). One ring of the Scorpion stinger explosion CScorpExplosion builds: a
 // plain CBody on the "scimpact" region whose own AI (0x48EF40, shared with the in game copy

@@ -187,6 +187,113 @@ void CScorpion::UniformCurveTesselator(CVector* pCtrl, u32 n, CVector* pOut)
 	}
 }
 
+// @NotOk
+// 0x489050. Behaviour follows the original, the same body as
+// CDummy::InitialiseTailPSX (shell.cpp).
+// Takes the first free PSX region and builds the tail model by hand: 23 rings
+// of four vertices and normals (rewritten every frame by TailRenderer), a grey
+// colour table and 88 textured quads.
+// 156 mnemonic diffs left.
+void CScorpion::InitialiseTailPSX(void)
+{
+	i32 region = 0;
+	while (region < MAXPSX && G_PSXREGION[region].Filename[0] != 0)
+		region++;
+
+	if (region < MAXPSX)
+	{
+		this->field_3F8.mRegion = static_cast<u8>(region);
+
+		SPSXRegion* pRegion = &G_PSXREGION[region];
+		pRegion->Filename[0] = 'S';
+		pRegion->Filename[1] = 0;
+		pRegion->IsSuper = 0;
+		pRegion->Usable = 1;
+		pRegion->Protected = 1;
+		pRegion->pPSX = 0;
+		pRegion->pAnimFile = 0;
+		pRegion->pHierarchy = 0;
+		pRegion->pTexWibData = 0;
+		pRegion->pColourPulseData = 0;
+		pRegion->NumParts = 1;
+		pRegion->Pad = 0;
+		pRegion->pHooks = 0;
+	}
+
+	print_if_false(this->field_3F8.mRegion != 0xFF, "No free region");
+
+	this->field_3F8.mFlags = 0x480;
+	this->field_3F8.mAngles.vz = 0;
+	this->field_3F8.mAngles.vy = 0;
+	this->field_3F8.mAngles.vx = 0;
+	this->field_3F8.mModel = 0;
+	this->field_3F8.mNextItem = 0;
+	this->field_3F8.mpLight = &M3d_ScorpionLight;
+
+	u32* pClut = static_cast<u32*>(DCMem_New(1024, 0, 1, 0, true));
+	G_PSXREGION[this->field_3F8.mRegion].pColourTable = pClut;
+	for (i32 c = 0; c < 256; c++)
+		pClut[c] = 0x808080;
+
+	// SModel header + 92 vertices + 92 normals (STailGeometry) + 88 faces
+	STailGeometry* pGeom = static_cast<STailGeometry*>(DCMem_New(3972, 0, 1, 0, true));
+	this->field_438 = 1;
+	this->mpTailGeometry = pGeom;
+	G_PSXREGION[this->field_3F8.mRegion].ppModels =
+			reinterpret_cast<SModel**>(&this->mpTailGeometry);
+
+	SModel* pModel = reinterpret_cast<SModel*>(pGeom);
+	pModel->Flags = 8;
+	pModel->NumVertices = 92;
+	pModel->NumNormals = 92;
+	pModel->NumFaces = 88;
+	pModel->Radius = 0x200000;
+	pModel->zMax = 0x7FFF;
+	pModel->NextLOD = 0xFFFF;
+
+	Texture* pTexture = Spool_FindTextureEntry("new_scorp_tail");
+	print_if_false(pTexture != 0, "No texture");
+
+	i32 uOrigin = pTexture->u0;
+	i32 uStep = static_cast<i32>(static_cast<u32>(pTexture->u3 - pTexture->u0) >> 2);
+	i32 vStep = (pTexture->v3 - pTexture->v0) / 4;
+
+	STailFace* pFace = reinterpret_cast<STailFace*>(
+			reinterpret_cast<u8*>(pGeom) + 1500);
+
+	for (i32 ring = 0; ring < 22; ring++)
+	{
+		i32 row = ring & 3;
+		i32 vLo = row * vStep;
+		i32 vHi = (row + 1) * vStep;
+
+		for (i32 corner = 0; corner < 4; corner++)
+		{
+			pFace->mFlags = 0x887;
+			pFace->mSize = 28;
+
+			i32 thisCorner = corner + 4 * ring;
+			i32 nextCorner = (corner == 3) ? (4 * ring) : (thisCorner + 1);
+
+			pFace->mVertices01 = static_cast<u16>(thisCorner | ((thisCorner + 4) << 8));
+			pFace->mVertices23 = static_cast<u16>(nextCorner | ((nextCorner + 4) << 8));
+			pFace->mColour01 = 0;
+			pFace->mColour23 = 0;
+			pFace->mpTexture = pTexture;
+
+			i32 uLo = uOrigin + corner * uStep;
+			i32 uHi = uOrigin + (corner + 1) * uStep;
+
+			pFace->mUV[0] = static_cast<u16>(uLo | ((pTexture->v0 + vLo) << 8));
+			pFace->mUV[1] = static_cast<u16>(uLo | ((pTexture->v0 + vHi) << 8));
+			pFace->mUV[2] = static_cast<u16>(uHi | ((pTexture->v0 + vLo) << 8));
+			pFace->mUV[3] = static_cast<u16>(uHi | ((pTexture->v0 + vHi) << 8));
+
+			pFace++;
+		}
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)

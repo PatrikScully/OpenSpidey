@@ -9698,51 +9698,9 @@ CDummy::~CDummy(void)
 	// field_240 / field_288 (CItem) and the base class are destructed automatically.
 }
 
-// The face records the two hand built tail models are made of. The layout is confirmed by
-// DCModel_CreateFromSModel (dcmodel.cpp), which parses exactly these fields back out of an
-// SModel: a dword whose low word is the poly type and whose high word is the record size,
-// four byte vertex indices, four colour bytes, then per-type data.
-struct STailFace
-{
-	// 0x887: textured (bits 0x3 set), quad (bit 0x10 clear), colours already converted
-	// (bit 0x800)
-	u16 mFlags;
-	u16 mSize;
-
-	// low byte the first index, high byte the second
-	u16 mVertices01;
-	u16 mVertices23;
-
-	u16 mColour01;
-	u16 mColour23;
-
-	// never written here, and never read back for this poly type
-	PADDING(4);
-
-	Texture* mpTexture;
-
-	// low byte u, high byte v, one per corner
-	u16 mUV[4];
-};
-
-struct STailSweepFace
-{
-	// 0x8C0: untextured (bits 0x3 clear), quad, colours already converted
-	u16 mFlags;
-	u16 mSize;
-
-	u16 mVertices01;
-	u16 mVertices23;
-
-	u16 mColour01;
-	u16 mColour23;
-
-	PADDING(4);
-};
-
 // @Ok
 // 0x4953C0, 768 bytes. Mac symbol .InitialiseTailPSX__6CDummyFv (0xE72B0). The PC body is
-// the same code as CScorpion::InitialiseTailPSX (0x489050, still a stub in scorpion.cpp)
+// the same code as CScorpion::InitialiseTailPSX (0x489050, scorpion.cpp)
 // with CDummy's own offsets: field_240 is the tail item where CScorpion has field_3F8,
 // exactly 0x1B8 lower, and the light differs (gLightScorpion here, M3d_ScorpionLight
 // there). Everything else matches instruction for instruction.

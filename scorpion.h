@@ -64,6 +64,7 @@ class CScorpion : public CBaddy {
 		EXPORT void TailRenderer(void);
 
 		EXPORT void UniformCurveTesselator(CVector* pCtrl, u32 n, CVector* pOut);
+		EXPORT void InitialiseTailPSX(void);
 
 
 		i32 field_324;
