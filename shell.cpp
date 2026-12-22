@@ -10500,12 +10500,12 @@ CTailRing::CTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
 	this->field_120 = (a6 << 12) / 450;
 }
 
-// @NotOk
-// 9 mnemonic diffs left.
+// @Ok
+// @Matching
 // 0x48EEE0. Without it a deleted ring stays linked in BulletList.
 CTailRing::~CTailRing(void)
 {
-	this->DeleteFrom(gEffectBodyList);
+	this->DeleteFrom(&G_BULLET_LIST);
 }
 
 // @NotOk
