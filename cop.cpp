@@ -2864,6 +2864,199 @@ void CCop::GetYankedBySpidey(void)
 	}
 }
 
+// @NotOk
+// 0x42CA70. Behaviour follows the exe, instruction matching is pending.
+void CCop::FlyAcrossRoom(void)
+{
+	this->field_2FC = this->mPos;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->ClearAttackFlags();
+			this->field_38C |= 2;
+			this->field_310 = 0;
+			if (this->mHealth <= 0)
+				this->mCBodyFlags &= ~0x10;
+			if (this->field_318 == 1 || this->field_318 == 2
+					|| this->field_318 == 6 || this->field_318 == 23)
+				this->mRMinor = 0;
+
+			i32 speed = my_abs(this->mVel.vx) > my_abs(this->mVel.vz) ? this->mVel.vx : this->mVel.vz;
+			if (my_abs(this->field_1F8 * speed) < 0xC8000)
+				this->RunAnim(20, 0, -1);
+			else
+				this->CycleAnim(17, 1);
+
+			if (this->mHealth <= 0 || ((this->field_218 & 0x4000) && this->mHealth <= 50))
+				this->dumbAssPad = 10;
+			else
+				this->dumbAssPad = 1;
+			break;
+		}
+		case 1:
+		{
+			this->field_38C |= 2;
+			this->field_2FC = this->mPos;
+			this->DoPhysics(1);
+			CBody* body = this->StruckGameObject(0, 1);
+			if (body)
+			{
+				this->field_2A8 &= ~0x10;
+				if (this->field_1F8 > 1 && (body->mType == 306 || body->mType == 320))
+					this->ElasticCollision(this, body, this->mVel, this->field_1F8 >> 1);
+			}
+			if (this->field_1F8 && !body)
+				break;
+
+			this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+			if (this->ShouldFall(200, 389120))
+			{
+				this->field_31C.bothFlags = 22;
+				this->field_218 &= ~2;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			this->SetHeight(1, 100, 600);
+			if (!this->field_1F8)
+				SFX_PlayPos((this->field_218 & 0x400) ? 0x802F : 0x802E, &this->mPos, 0);
+
+			switch (this->field_318)
+			{
+				case 1:
+				case 2:
+				case 6:
+				case 23:
+				case 25:
+					this->CheckFallBack();
+					this->RunAnim((this->field_2A8 & 0x10) ? 24 : 22, 0, -1);
+					this->dumbAssPad++;
+					break;
+				default:
+					if (this->mAnim == 17)
+						this->field_31C.bothFlags = 28;
+					this->dumbAssPad = 5;
+					break;
+			}
+			break;
+		}
+		case 2:
+			this->SetHeight(0, 100, 600);
+			if (this->mAnimFinished)
+			{
+				this->mRMinor = this->mType == 306 ? 96 : 150;
+				this->RunAnim(23, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			this->SetHeight(0, 100, 600);
+			if (this->mFrame < 22)
+				this->field_38C |= 1;
+			if (!this->mAnimFinished)
+				break;
+			if (this->mHealth <= 0)
+			{
+				if (this->ShouldFall(200, 389120))
+				{
+					this->field_31C.bothFlags = 22;
+					this->field_218 &= ~2;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					if (!this->field_1F8)
+						SFX_PlayPos((this->field_218 & 0x400) ? 0x802F : 0x802E, &this->mPos, 0);
+					this->SetHeight(1, 100, 600);
+					this->field_31C.bothFlags = 26;
+					this->dumbAssPad = 0;
+				}
+			}
+			else
+			{
+				this->mCBodyFlags |= 0x10;
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 5:
+			if (this->SetHeight(0, 100, 600) != 2)
+				return;
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 28;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 10:
+		{
+			this->field_38C |= 2;
+			this->field_2FC = this->mPos;
+			this->DoPhysics(1);
+			if (this->field_218 & 0x2000)
+			{
+				this->mAngles.vx += this->field_330 * this->field_80;
+				this->mAngles.vy += this->field_334 * this->field_80;
+			}
+
+			// The exe leaves this uninitialised while field_328 runs, and the
+			// stack slot still holds this (0x42CF47). So it counts as a hit.
+			CBody* body = reinterpret_cast<CBody*>(this);
+			if (!this->field_328)
+			{
+				body = this->StruckGameObject(0, 1);
+				if (body)
+				{
+					this->field_2A8 &= ~0x10;
+					if (this->field_1F8 > 1 && (body->mType == 306 || body->mType == 320))
+					{
+						this->ElasticCollision(this, body, this->mVel, this->field_1F8 >> 1);
+						if (this->field_218 & 0x2000)
+						{
+							this->field_328 = 10;
+							body = 0;
+						}
+					}
+				}
+			}
+			if (this->field_1F8 && !body)
+				break;
+
+			this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+			this->mAngles.vx = 0;
+			if (this->ShouldFall(200, 389120))
+			{
+				this->field_31C.bothFlags = 22;
+				this->field_218 &= ~2;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				if (!this->field_1F8)
+					SFX_PlayPos((this->field_218 & 0x400) ? 0x802F : 0x802E, &this->mPos, 0);
+				this->SetHeight(1, 100, 600);
+				this->field_31C.bothFlags = 26;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+
+	if (this->ShouldFall(200, 389120))
+	{
+		this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+		this->mPos = this->field_2FC;
+		this->SetHeight(1, 100, 600);
+		this->field_31C.bothFlags = 26;
+		this->dumbAssPad = 0;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
