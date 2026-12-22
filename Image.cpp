@@ -178,7 +178,8 @@ INLINE i32 GetBMPBitDepth(char* pData)
 	return depth;
 }
 
-// @Ok
+// @NotOk
+// 186 mnemonic diffs
 // Verified against the real disassembly (IDA, function at 0x443190, 649
 // bytes, matches tools/functions/4469136.bin). The real function returns
 // i32 (always 1), not void; the header prototype was wrong, fixed below.
@@ -198,10 +199,12 @@ INLINE i32 GetBMPBitDepth(char* pData)
 // exactly as found, not "fixed", per tips.txt.
 i32 Load4BitBMP_2(char *a1, char **a2, i32 *a3, i32 *a4, u16 *a5)
 {
+	*a2 = 0;
+
 	BMPHeader* pBmp = reinterpret_cast<BMPHeader*>(a1);
 
-	i32 width = pBmp->width_px;
-	i32 height = pBmp->height_px;
+	u16 width = pBmp->width_px;
+	u16 height = pBmp->height_px;
 
 	print_if_false(pBmp->bits_per_pixel == 4, "Non-4 bit texture in Load4bitBMP_2");
 
@@ -274,6 +277,7 @@ i32 Load4BitBMP_2(char *a1, char **a2, i32 *a3, i32 *a4, u16 *a5)
 		for (col = 0; col < pad; col++)
 		{
 			*pRow++ = fillByte;
+			pSrc++;  // 0x4433CC: skip the padding bytes of the source row
 		}
 
 		pRow -= 2 * stride;
