@@ -742,6 +742,110 @@ INLINE void CJonah::PleadOrBargain(void)
 	}
 }
 
+// @NotOk
+// 0x444CF0. Behaviour follows the original.
+// 143 mnemonic diffs left.
+void CJonah::PleadForYourLife(void)
+{
+	CBaddy* pScorp = this->FindScorp();
+	if (pScorp)
+	{
+		u32 arg = reinterpret_cast<u32>(pScorp);
+		u32 target;
+		Reloc_CallUserFunction("scorpion", 1, &arg, &target);
+
+		// Scorpion went for someone else
+		if (reinterpret_cast<u32>(this) != target)
+		{
+			this->field_31C.bothFlags = 1;
+			this->dumbAssPad = 0;
+			return;
+		}
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+
+			if (pScorp)
+				new CAIProc_LookAt(this, pScorp, 0, 0, 100, 10);
+
+			if (!this->field_298.Bytes[1])
+			{
+				this->RunAnim(0xB, 0, -1);
+				this->dumbAssPad = 5;
+				break;
+			}
+
+			switch (this->mAnim)
+			{
+				case 2:
+					this->RunAnim(3, 0, -1);
+					this->dumbAssPad = 5;
+					break;
+				case 6:
+					this->RunAnim(6, this->mFrame, -1);
+					this->dumbAssPad++;
+					break;
+				case 8:
+					this->RunAnim(4, 0, -1);
+					this->dumbAssPad = 6;
+					break;
+				default:
+					this->PleadOrBargain();
+					this->dumbAssPad++;
+					break;
+			}
+			break;
+		case 1:
+			if (this->mAnimFinished)
+			{
+				CBaddy* pOther = this->FindScorp();
+				if (!this->field_328 && pOther && static_cast<CScorpion*>(pOther)->IsGoingForJonah())
+					this->PleadOrBargain();
+				else
+					this->RunAnim(6, 0, -1);
+			}
+
+			this->field_1F8 -= this->field_80;
+			if (this->field_1F8 <= 0 && this->mAnim == 6)
+			{
+				this->field_294.Int = gJonahSetup[0];
+				this->field_298.Int = gJonahSetup[1];
+				this->RunAnim(7, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->field_294.Int = gJonahSetup[0];
+				this->field_298.Int = gJonahSetup[1];
+				this->RunAnim(4, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 6:
+			if (this->mAnimFinished)
+			{
+				this->PleadOrBargain();
+				this->dumbAssPad = 1;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 // @Bogus
 // Inlined in the original (FretPussFace), Mac has it on its own.
 INLINE void CJonah::TellScorpToGetOutOfMyPath(CBaddy* pScorp)

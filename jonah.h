@@ -30,6 +30,7 @@ public:
 	EXPORT i32 DoArrivalActionPlease(void);
 	EXPORT void FollowWaypoints(void);
 	INLINE void PleadOrBargain(void);
+	EXPORT void PleadForYourLife(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 
 
