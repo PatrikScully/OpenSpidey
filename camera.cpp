@@ -481,7 +481,8 @@ void CCamera::CM_TripodFocus(void)
 	MToQ(a2, this->field_1F4);
 }
 
-// @Ok
+// @NotOk
+// 28 mnemonic diffs left.
 CCamera::CCamera(CBody* tripod)
 {
 	this->field_144.vx = 0;
@@ -588,7 +589,7 @@ CCamera::CCamera(CBody* tripod)
 	this->mType = 99;
 	this->mFlags = 1;
 
-	this->field_104 = this->mPos;
+	this->field_104 = tripod->mPos;
 	this->field_144 = tripod->mPos;
 
 	this->LoadIntoMikeCamera();
