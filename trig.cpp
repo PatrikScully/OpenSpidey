@@ -3124,7 +3124,7 @@ SCommandPoint* Trig_TriggerCommandPoint(u32 checksum, bool assert)
 // @Ok
 INLINE SCommandPoint* GetCommandPoint(i32 Node)
 {
-	if (Node != 0xFFF && *G_OFFSETLIST[Node] == 6)
+	if (Node != 0xFFFF && *G_OFFSETLIST[Node] == 6)
 	{
 		for (SCommandPoint *cur = G_COMMANDPOINTS; cur; cur = cur->pNext)
 		{
@@ -3499,7 +3499,8 @@ INLINE u8 GetFlag(unsigned char flag, unsigned char *pFlags)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 56 mnemonic diffs against 0x4DFC20.
 void Trig_SendPulseToNode(i32 NodeIndex)
 {
 	ASSERT(NodeIndex >= 0 && NodeIndex < G_NUMNODES, "Bad node sent to Trig_SendPulseToNode");
