@@ -3037,6 +3037,83 @@ i32 CSimby::GetToTarget(i32 step)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 86 mnemonic diffs.
+// 0x4A9830
+void CSimby::MoveInForAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			if (this->field_298.Bytes[1])
+			{
+				this->RunAnim(6, 0, -1);
+				this->field_294.Int = gSimbyStandAnims[0];
+				this->field_298.Int = gSimbyStandAnims[1];
+				this->dumbAssPad = 10;
+			}
+			else if (this->SetAttackData())
+			{
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 1:
+			if (Utils_CrapDist(this->mPos, this->field_35C) >= 50)
+			{
+				if (this->AttemptAttackMethod(0))
+				{
+					this->field_31C.bothFlags = 21;
+					this->dumbAssPad = 0;
+					break;
+				}
+			}
+			this->dumbAssPad++;
+			break;
+
+		case 2:
+			if (this->AttemptAttackMethod(1))
+			{
+				CSVector aim;
+				aim.vx = 0;
+				aim.vy = 0;
+				aim.vz = 0;
+				Utils_CalcAim(&aim, &this->mPos, &this->field_35C);
+
+				this->field_398 = aim.vy;
+				aim.vx = 0;
+				aim.vy = static_cast<i16>(this->field_398);
+				aim.vz = 0;
+				Utils_GetVecFromMagDir(&this->field_368, 1, &aim);
+
+				this->field_31C.bothFlags = 16;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->field_31C.bothFlags = 4;
+				this->field_218 |= 8;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 10:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 0;
+			break;
+
+		default:
+			print_if_false(0, "Unknown step in GetToTarget");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
