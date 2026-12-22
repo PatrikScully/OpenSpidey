@@ -1743,6 +1743,77 @@ void CVenom::TakeHit(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ed410). 58 mnemonic diffs left.
+// Follows the path made by CalculateJumpPositionArray.
+void CVenom::Jump(void)
+{
+	switch (this->dumbAssPad)
+	{
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+
+		case 2:
+			if (this->mAnimFinished)
+			{
+				print_if_false(1, "Bad register index");
+				this->field_31C.bothFlags = this->realRegisterArr[2];
+				print_if_false(1, "Bad register index");
+				this->dumbAssPad = this->realRegisterArr[3];
+			}
+			break;
+
+		case 1:
+		{
+			u32 index = this->field_394 + this->field_80;
+			this->field_394 = index;
+
+			bool done = false;
+			if (index >= static_cast<u32>(this->field_38C))
+			{
+				done = true;
+				this->field_394 = this->field_38C - 1;
+			}
+
+			this->mPos = this->field_390[this->field_394];
+
+			if (done)
+			{
+				this->field_218 &= ~2;
+				Mem_Delete(this->field_390);
+				this->field_390 = 0;
+				this->mCBodyFlags |= 0x10;
+				this->mRMinor = 192;
+				this->dumbAssPad++;
+			}
+			else if (this->mFrame > 14)
+			{
+				this->mFrame = 14;
+			}
+			break;
+		}
+
+		case 0:
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+			this->field_218 = (this->field_218 & ~1) | 2;
+
+			if (this->mAnim != 7)
+			{
+				this->RunAnim(7, 0, -1);
+			}
+			else if (this->mFrame >= 4)
+			{
+				this->mCBodyFlags &= ~0x10;
+				this->mRMinor = 0;
+				this->dumbAssPad++;
+			}
+			break;
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
