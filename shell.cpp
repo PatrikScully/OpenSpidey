@@ -11057,7 +11057,7 @@ char *gBadWords[30] =
 	"gvdl",
 	"cvhhfs",
 	"xbol",
-	"\x75\x6A\x75\x00"
+	"\x75\x6A\x75\x00",
 	"dvou",
 	"tobudi",
 	"qvttz",
