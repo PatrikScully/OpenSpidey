@@ -405,6 +405,7 @@ INLINE void CHostage::CheckIfFreed(void)
 }
 
 // @Ok
+// @Matching
 void CHostage::WaitForPlayer(void)
 {
 	switch (this->dumbAssPad)
