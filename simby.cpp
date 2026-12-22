@@ -776,6 +776,46 @@ void CSimbyDropSplat::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A5470. fallSpeed is the speed of the thing the drop landed on.
+CSimbyDropSplat::CSimbyDropSplat(CVector* pPos, i32 fallSpeed)
+{
+	switch (Rnd(3))
+	{
+		case 0:
+			this->SetTexture(gAnimTable[27][0].pTexture);
+			break;
+		case 1:
+			this->SetTexture(gAnimTable[27][1].pTexture);
+			break;
+		case 2:
+			this->SetTexture(gAnimTable[27][2].pTexture);
+			break;
+	}
+
+	this->SetOpaque();
+	this->SetTint(0x2F, 9, 0x2C);
+
+	this->field_84 = Rnd(10) + 20;
+
+	SVECTOR normal;
+	normal.vx = 0;
+	normal.vy = -4096;
+	normal.vz = 0;
+
+	this->field_8C = *pPos;
+	this->OrientUsing(&this->field_8C, &normal, 1, 1, Rnd(4096));
+
+	this->field_98 = (this->mPosB - this->mPos) >> 1;
+	this->field_A4 = (this->mPosC - this->mPos) >> 1;
+
+	this->Move();
+
+	this->mVel.vy = fallSpeed;
+	this->mType = 12;
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
