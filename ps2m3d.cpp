@@ -1286,7 +1286,8 @@ static i32 * const gDCEnvMapTableA  = (i32*)0x00614F88;
 static i32 * const gDCEnvMapTableB  = (i32*)0x00614F98;
 static u16 * const gDCEnvMapTableC  = (u16*)0x00615018;
 
-// @Ok
+// @NotOk
+// 1196 mnemonic diffs.
 // (0x00476D00, ~5.2KB.) The real DC-format model renderer: reads every
 // field DCModel_CreateFromSModel wrote (dcmodel.h) and projects/lights/
 // batches the model's faces for PCGfx submission. Session-wide override:
@@ -1512,18 +1513,19 @@ fogScanDone:
 				f32 scaleB = (f32)(u32)*gDCTexAnimColorSrcB / 255.0f;
 				f32 scaleC = (f32)(u32)*gDCTexAnimColorSrcC / 255.0f;
 
-				*(f32*)gDCTexAnimColorC = scaleA * *(f32*)gDCTexAnimColorC;
+				// A is blue and C is red (0x4775E6)
+				*(f32*)gDCTexAnimColorA = scaleA * *(f32*)gDCTexAnimColorA;
 				*(f32*)gDCTexAnimColorB = scaleB * *(f32*)gDCTexAnimColorB;
-				*(f32*)gDCTexAnimColorA = scaleC * *(f32*)gDCTexAnimColorA;
+				*(f32*)gDCTexAnimColorC = scaleC * *(f32*)gDCTexAnimColorC;
 
 				if (lightCount > 0)
 				{
 					f32 *pLightTint = gDCLightTintTable;
 					for (i32 li = 0; li < lightCount; li++)
 					{
-						f32 r = scaleA * pLightTint[0];
+						f32 b = scaleA * pLightTint[2];
 						f32 g = scaleB * pLightTint[1];
-						f32 b = scaleC * pLightTint[2];
+						f32 r = scaleC * pLightTint[0];
 						pLightTint[0] = r;
 						pLightTint[1] = g;
 						pLightTint[2] = b;
