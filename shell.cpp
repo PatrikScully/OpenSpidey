@@ -7527,8 +7527,8 @@ static char* STR_SCREEN_ADJUST_LINE1 = "Use the directional";
 static char* STR_SCREEN_ADJUST_LINE2 = "buttons to center";
 static char* STR_SCREEN_ADJUST_LINE3 = "the screen";
 
-// @Ok
-// @Matching
+// @NotOk
+// 99 mnemonic diffs left against 0x498450.
 void Shell_ScreenAdjust(void)
 {
 	// defined once in PCShell.cpp, called here through a local extern (same pattern as
