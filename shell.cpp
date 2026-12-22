@@ -4228,7 +4228,8 @@ void Shell_DrawGameCoverHighlightBox(i16 x, i16 y, SAnimFrame *pFrame, i32 amoun
 // original's literal byte patches (not a linear index -- reproduced as-is,
 // not "fixed").
 
-// @Ok
+// @NotOk
+// 558 mnemonic diffs left against 0x49c220.
 void Shell_GameCovers(void)
 {
 	// Hex-Rays rendered the first call as a zero-arg "nullsub_1();", but the
