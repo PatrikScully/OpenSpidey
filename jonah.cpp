@@ -1188,6 +1188,75 @@ static INLINE i32 Jonah_Ease(i32 cur, i32 target)
 	return cur + (((((target - cur) >> 6) * 800) >> 6) & ~0x3F);
 }
 
+// @NotOk
+// 0x446770. Behaviour follows the original.
+// Slides Jonah around Scorpion. field_334 and field_338 are the offset from
+// the real path, AI takes it off again before the physics.
+// 144 mnemonic diffs left.
+void CJonah::GoAroundScorp(CBody* pScorp)
+{
+	i32 dx = this->mPos.vx - pScorp->mPos.vx;
+	i32 dz = this->mPos.vz - pScorp->mPos.vz;
+
+	if (my_abs(dx) < 0x64000 && my_abs(dz) < 0x64000)
+	{
+		CVector push;
+		push.vx = dx >> 12;
+		push.vy = 0;
+		push.vz = dz >> 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&push), reinterpret_cast<VECTOR*>(&push));
+		push *= 100;
+
+		this->field_33C = push.vx + this->mPos.vx;
+		this->field_340 = Jonah_Ease(this->field_334 + this->mPos.vx, this->field_33C);
+		this->field_334 = this->field_340 - this->mPos.vx;
+		this->mPos.vx = this->field_340;
+
+		this->field_344 = push.vz + this->mPos.vz;
+		this->field_348 = Jonah_Ease(this->field_338 + this->mPos.vz, this->field_344);
+		this->field_338 = this->field_348 - this->mPos.vz;
+		this->mPos.vz = this->field_348;
+		return;
+	}
+
+	// far away, ease the offset back to zero
+	if (this->field_334)
+	{
+		this->field_33C = this->mPos.vx;
+		this->field_340 = Jonah_Ease(this->mPos.vx + this->field_334, this->field_33C);
+		this->field_334 = this->field_340 - this->mPos.vx;
+
+		i32 left = this->field_334;
+		if (my_abs(left) < 0x2000)
+		{
+			this->field_334 = 0;
+		}
+		else
+		{
+			this->field_334 = this->field_340 - this->mPos.vx;
+			this->mPos.vx = this->field_340;
+		}
+	}
+
+	if (this->field_338)
+	{
+		this->field_344 = this->mPos.vz;
+		this->field_348 = Jonah_Ease(this->mPos.vz + this->field_338, this->field_344);
+		this->field_338 = this->field_348 - this->mPos.vz;
+
+		i32 left = this->field_338;
+		if (my_abs(left) < 0x2000)
+		{
+			this->field_338 = 0;
+		}
+		else
+		{
+			this->field_338 = this->field_348 - this->mPos.vz;
+			this->mPos.vz = this->field_348;
+		}
+	}
+}
+
 void validate_CJonah(void){
 	VALIDATE_SIZE(CJonah, 0x380);
 

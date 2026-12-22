@@ -36,6 +36,7 @@ public:
 	EXPORT void FretPussFace(void);
 	EXPORT void HideLikeThePussyYouAre(void);
 	EXPORT void InitState(void);
+	EXPORT void GoAroundScorp(CBody*);
 
 
 	PADDING(0x328-0x324);
