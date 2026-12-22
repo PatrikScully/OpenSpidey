@@ -774,9 +774,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 {
 	applyTextureState();
 	// Flat screen shapes (bars, screen wipe) end at integer pixel edges.
-	// Cancel the centre offset on the left and top screen border only, so
-	// they cover the whole viewport. Inner edges keep the D3D mapping,
-	// else the rectangles of the wipe leave a crack next to its curves.
+	// Cancel the centre offset on every vertex, so the bars stay exact and
+	// the rectangles and curves of the wipe move together.
 	bool flatShape = !gBoundTex;
 	for (i32 i = 1; flatShape && i < count; i++)
 		flatShape = v[i].field_8 == v[0].field_8;
@@ -840,9 +839,9 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		f32 rhw = v[i].field_C;
 		glTexCoord4f(v[i].field_14 * rhw, v[i].field_18 * rhw, 0.0f, rhw);
 		f32 x = v[i].field_0, y = v[i].field_4;
-		if (flatShape && x <= 0.0f)
+		if (flatShape)
 			x -= 0.5f;
-		if (flatShape && y <= 0.0f)
+		if (flatShape)
 			y -= 0.5f;
 		glVertex3f(x, y, v[i].field_8);
 	}
