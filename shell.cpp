@@ -2419,6 +2419,11 @@ void Shell_CostumeViewer(void)
 	i32 boxDelay = 5;
 	CExpandingBox* pDescBox = 0;
 
+	// the description is typed out, one more line every two frames
+	i32 page = 0;
+	i32 colorCycle = 2;
+	i32 colorVal = 2;
+
 	CDummy* pDummy = new CDummy("spidey", 50, 4096, -32, 0,
 		(u16*)gCostumeTrackA, (u16*)gCostumeTrackB, (u16*)gCostumeTrackC, 0, 0, 0, 0);
 
@@ -2483,15 +2488,12 @@ void Shell_CostumeViewer(void)
 		if (pDescBox != 0)
 		{
 			char* pDesc = (char*)gCostumeDescriptions[3 * (u8)G_SAVE_GAME.field_7C];
-			if (pDesc != 0)
+			if (pDescBox->field_30 != 0 && pDesc != 0)
 			{
 				Mess_SetTextJustify(1);
 				Mess_SetRGB(0x45, 0x3C, 0x6B, 0);
 				i32 lineCount = 0;
 				i32 y = 70;
-				i32 page = 0;
-				i32 colorCycle = 2;
-				i32 colorVal = 2;
 				if (--colorCycle != 0)
 				{
 					if (colorVal == 0)
@@ -2609,6 +2611,9 @@ denied:
 			{
 				texTransition = 2;
 				G_SAVE_GAME.field_7C = (u8)idx;
+				page = 0;
+				colorCycle = 2;
+				colorVal = 2;
 				SFX_Play(0x1F, 0x2000, 0);
 			}
 		}
