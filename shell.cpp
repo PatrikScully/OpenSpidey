@@ -3992,7 +3992,7 @@ void Shell_DrawTitleBar(
 }
 
 // @NotOk
-// 290 mnemonic diffs left against 0x49ccb0.
+// 296 mnemonic diffs left against 0x49ccb0.
 i32 Shell_Gallery(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
