@@ -212,7 +212,8 @@ EXPORT f32 gPcGfxFogDepthScale = 1.0f;
 // Defined further down with PCGfx_SetBrightness, at its real address 0x5681A0.
 extern EXPORT f32 gPcGfxBrightnessPower[8];
 
-// @Ok
+// @NotOk
+// 159 mnemonic diffs against 0x505E00.
 // setupFog does not exist as a separate function in the binary. It has only
 // one call site anywhere (this one, guarded by gBFoggingRelated), in the
 // same TU, so MSVC6 inlines it completely: confirmed via IDA decompile of
@@ -274,9 +275,9 @@ void PCGfx_BeginScene(u32 a1, i32 a2)
 		u8 skyG = (u8)(G_PCGFX_SKY_COLOR >> 8);
 		u8 skyR = (u8)(G_PCGFX_SKY_COLOR >> 16);
 
-		i32 newR = (i32)(pow((f64)((f32)skyR / 255.0f), (f64)invPower) * 255.0 + 0.5);
-		i32 newG = (i32)(pow((f64)((f32)skyG / 255.0f), (f64)invPower) * 255.0 + 0.5);
-		i32 newB = (i32)(pow((f64)((f32)skyB / 255.0f), (f64)invPower) * 255.0 + 0.5);
+		i32 newR = (i32)((f32)pow((f64)((f32)skyR / 255.0f), (f64)invPower) * 255.0 + 0.5);
+		i32 newG = (i32)((f32)pow((f64)((f32)skyG / 255.0f), (f64)invPower) * 255.0 + 0.5);
+		i32 newB = (i32)((f32)pow((f64)((f32)skyB / 255.0f), (f64)invPower) * 255.0 + 0.5);
 
 		G_PCGFX_SKY_COLOR = newB | ((newG | ((newR | (skyA << 8)) << 8)) << 8);
 
