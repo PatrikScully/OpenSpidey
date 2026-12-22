@@ -2097,6 +2097,56 @@ void CScorpion::FindPathToTarget(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x486C00. Spidey pulls at the scorpion with
+// a web line, it breaks free.
+void CScorpion::WebTug(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			new CAIProc_StateSwitchSendMessage(this, 15);
+			this->CycleAnim(12, 1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (!(this->field_2A8 & 8) || this->field_1F8++ > 10)
+			{
+				this->RunAnim(0xD, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->mFrame >= 10)
+			{
+				this->dumbAssPad = 3;
+				if (this->field_10C.pWhatever)
+				{
+					CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_10C));
+					if (pWeb)
+					{
+						pWeb->Burst();
+						SFX_PlayPos(0x80C6, &this->mPos, 0);
+					}
+					this->field_10C.pWhatever = 0;
+				}
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
