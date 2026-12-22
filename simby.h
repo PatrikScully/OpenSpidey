@@ -268,8 +268,10 @@ class CFlamingImpactWeb : public CFlatBit
 	public:
 		EXPORT CFlamingImpactWeb(CVector*, CSVector*, i32);
 		EXPORT virtual ~CFlamingImpactWeb(void);
+		EXPORT virtual void Move(void) OVERRIDE;
 
-		PADDING(4);
+		// frames until the next motion blur
+		i32 field_68;
 
 		i32 field_6C;
 		i32 field_70;

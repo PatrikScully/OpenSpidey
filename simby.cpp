@@ -18,6 +18,7 @@
 #include "spool.h"
 #include "effects.h"
 #include "exp.h"
+#include "switch.h"
 #include "ps2funcs.h"
 
 // Simby's state flag table. The IDB names 0x00555564 gSimbyFlags, and
@@ -301,6 +302,125 @@ void CEmber::Move(void)
 		| (((this->field_8C * flicker) >> 8 & 0xFF) << 16)
 		| (((this->field_88 * flicker) >> 8 & 0xFF) << 8)
 		| ((this->field_84 * flicker) >> 8 & 0xFF);
+}
+
+// @NotOk
+// 0x004A40D0. Behaviour follows the exe, instruction matching is pending.
+// Flies until it hits a baddy or runs out of time, then bursts into sparks.
+void CFlamingImpactWeb::Move(void)
+{
+	if (this->field_68)
+	{
+		this->field_68--;
+	}
+	else
+	{
+		this->field_68 = 1;
+
+		CVector blurVel = (this->mVel * 128) >> 8;
+		CMotionBlur *pBlur = new CMotionBlur(&this->mPos, &blurVel, 16, this->mScale, 100, 20);
+		pBlur->mAngle = Rnd(4096);
+	}
+
+	this->mScale += 1500;
+	if (this->mScale > 1000)
+		this->mScale = 1000;
+	this->mAngle += this->field_5A;
+
+	CVector prev = this->mPos;
+
+	i32 dt = G_TIMER_RELATED - this->field_70;
+	this->field_70 = G_TIMER_RELATED;
+	this->mPos.vx += dt * this->mVel.vx;
+	this->mPos.vy += dt * this->mVel.vy;
+	this->mPos.vz += dt * this->mVel.vz;
+
+	CBody *pTarget = Utils_CheckObjectCollision(&prev, &this->mPos, G_BADDY_LIST, 0);
+
+	// 2: hit a baddy, 3: hit the scenery, 1: ran out of time
+	i32 state = 0;
+	if (pTarget)
+	{
+		state = 2;
+	}
+	else
+	{
+		this->mAge += dt;
+		if (this->mAge >= static_cast<i32>(this->mLifetime))
+			state = this->pItem ? 3 : 1;
+	}
+
+	if (!state)
+		return;
+
+	CVector normal;
+	normal.vx = 0;
+	normal.vy = 0;
+	normal.vz = 0;
+
+	if (state == 2)
+	{
+		SHitInfo info;
+		info.field_0 = 14;
+		info.field_1 = 0;
+		info.field_4 = 7;
+		info.field_8 = this->field_6C;
+		info.field_C.vx = this->mVel.vx >> 12;
+		info.field_C.vy = this->mVel.vy >> 12;
+		info.field_C.vz = this->mVel.vz >> 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&info.field_C), reinterpret_cast<VECTOR*>(&info.field_C));
+
+		pTarget->Hit(&info);
+		SFX_PlayPos(0x10, &this->mPos, 0);
+
+		normal.vy = -4096;
+	}
+	else if (state == 3)
+	{
+		if (this->pFace[3] & 0x2000000)
+		{
+			CSwitch *pSwitch = Switch_GetCSwitchObjectFromItem(this->pItem);
+			if (pSwitch && pSwitch->field_100)
+				pSwitch->Flick();
+		}
+
+		normal.vx = this->mLineNormal.vx;
+		normal.vy = this->mLineNormal.vy;
+		normal.vz = this->mLineNormal.vz;
+	}
+
+	CVector side;
+	side.vx = 0;
+	side.vy = 0;
+	side.vz = 0;
+	CVector forward;
+	forward.vx = 0;
+	forward.vy = 0;
+	forward.vz = 0;
+	Utils_CalcWallPerps(&normal, &side, &forward);
+
+	CVector above = this->mPos + normal * 100;
+	i32 groundY = Web_GetGroundY(&above);
+
+	for (i32 i = 0; i < 20; i++)
+	{
+		i32 angle = (Rnd(1601) - 1824) & 0xFFF;
+		i32 sinA = G_RCOSSIN_TBL[angle].sin;
+		i32 cosA = G_RCOSSIN_TBL[angle].cos;
+		CVector vel = (cosA * side + sinA * forward) >> 12;
+
+		angle = Rnd(512) & 0xFFF;
+		i32 cosB = G_RCOSSIN_TBL[angle].cos;
+		i32 sinB = G_RCOSSIN_TBL[angle].sin;
+		vel = (sinB * normal + cosB * vel) >> 12;
+
+		i32 speed = Rnd(40) + 30;
+		vel *= speed;
+
+		new CFireySpark(&this->mPos, &vel, groundY);
+	}
+
+	this->Die();
 }
 
 // @Ok
@@ -1667,6 +1787,7 @@ void validate_CFlamingImpactWeb(void)
 {
 	VALIDATE_SIZE(CFlamingImpactWeb, 0x90);
 
+	VALIDATE(CFlamingImpactWeb, field_68, 0x68);
 	VALIDATE(CFlamingImpactWeb, field_6C, 0x6C);
 	VALIDATE(CFlamingImpactWeb, field_70, 0x70);
 
