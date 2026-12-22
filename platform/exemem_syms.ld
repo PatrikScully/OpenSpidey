@@ -414,3 +414,6 @@ gSfxVolArr = 0x0054f9f0;
    (0x443E01, 0x443EA1); spidey.cpp and ps2m3d.cpp read them by address */
 gSpideyPsxIndex = 0x006b4679;
 gPsxItemsIndex = 0x006b4678;
+/* memory card block, 0x60FFB0..0x6109D4 */
+Head = 0x0060ffb0;
+gSaveGameSlots = 0x006101b0;

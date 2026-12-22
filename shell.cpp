@@ -155,7 +155,12 @@ extern SPSXRegion PSXRegion[];
 SAnimFrame* gBackgroundAnimFrame;
 
 const i32 NUM_SAVE_GAME_SLOTS = 8;
+#ifndef SPIDEY_STANDALONE
 EXPORT SSaveGame gSaveGameSlots[NUM_SAVE_GAME_SLOTS];
+#else
+// part of the card block after Head, see ps2card.cpp
+extern SSaveGame gSaveGameSlots[NUM_SAVE_GAME_SLOTS];
+#endif
 
 // sin/cos pair table, i16[2*n] = sin(n), i16[2*n+1] = cos(n), n = angle & 0xFFF
 static i16 * const word_610C48 = (i16*)0x610C48;

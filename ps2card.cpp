@@ -8,7 +8,14 @@
 #include <cstring>
 
 // @FIXME - not 0xA24
+#ifndef SPIDEY_STANDALONE
 EXPORT SCardHead Head;
+#else
+// standalone: the exe keeps the card header, the 8 save slots and the
+// records in one 0xA24 block that Card_Load and Card_Write copy whole, so
+// place this at its exe address (platform/exemem_syms.ld)
+extern SCardHead Head;
+#endif
 
 i32 CardStatus;
 
