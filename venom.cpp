@@ -24,6 +24,7 @@
 #include "m3dcolij.h"
 #include "m3dzone.h"
 #include "ps2m3d.h"
+#include "switch.h"
 
 
 
@@ -2017,6 +2018,156 @@ void CVenom::GetTrapped(void)
 
 		default:
 			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
+// Voice line tables in the exe, low word is the XA group and high word the
+// channel. Each table is read by one spot only. Tentative names.
+static const u32 * const gVenomXaLookAttack = (const u32*)0x0055A4EC;
+static const u32 * const gVenomXaWalkabout = (const u32*)0x0055A500;
+static const u32 * const gVenomXaGoToSwitch = (const u32*)0x0055A514;
+static const u32 * const gVenomXaFlickSwitch = (const u32*)0x0055A528;
+static const u32 * const gVenomXaArrived = (const u32*)0x0055A53C;
+
+// @NotOk
+// Behaviour follows the original (0x4ed790). 109 mnemonic diffs left.
+// Appears at the attack point closest to Spidey and walks along the node path
+// from there, until he can see Spidey.
+void CVenom::LookingToAttack(void)
+{
+	if (this->dumbAssPad > 1
+			&& Utils_CanSee(this, G_MECHLIST, 1024, 1024, 2048)
+			&& Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0))
+	{
+		this->field_218 &= ~1;
+		this->mVel.vz = 0;
+		this->mVel.vy = 0;
+		this->mVel.vx = 0;
+		this->field_31C.bothFlags = 32;
+		this->dumbAssPad = 0;
+		this->field_3E0 = G_TIMER_RELATED;
+		return;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->RunAnim(0xC, 0, -1);
+			this->field_218 |= 0x80;
+
+			u32 line;
+			do
+				line = gVenomXaLookAttack[Rnd(4)];
+			while (line == this->field_438);
+			this->field_438 = line;
+			Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+			i32 node;
+			if (Trig_GetLevelID() == 0x502)
+			{
+				do
+				{
+					do
+						node = Rnd(NumNodes);
+					while (G_OFFSETLIST[node][0] != 1002);
+				}
+				while (G_OFFSETLIST[node][1] != 1);
+			}
+			else
+			{
+				u32 best = 0xFFFFFFFF;
+				for (i32 i = 1; i < NumNodes; i++)
+				{
+					i16* pData = G_OFFSETLIST[i];
+					if (pData[0] == 1002 && pData[1] == 1)
+					{
+						CVector pos;
+						Trig_GetPosition(&pos, i);
+						u32 dist = Utils_Dist(pos, G_MECHLIST->mPos);
+						if (dist < best)
+						{
+							best = dist;
+							node = i;
+						}
+					}
+				}
+				print_if_false(best != 0xFFFFFFFF, "No suitable ID_ATTACK_TO IDSCRIPTPOINT found");
+			}
+
+			Trig_GetPosition(&this->mPos, node);
+			i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 0x2000, 0);
+			if (ground != -1)
+				this->mPos.vy = ground - (this->field_21E << 12);
+
+			SFX_PlayPos(0x80F0, &this->mPos, 0);
+
+			u16* pLinks = Trig_GetLinksPointer(node);
+			print_if_false(*pLinks != 0, "No linked node for LookingToAttack path");
+			print_if_false(*pLinks == 1, "More than 1 linked node for LookingToAttack path");
+
+			i16 next = pLinks[1];
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = next;
+
+			Trig_GetPosition(&this->field_240, pLinks[1]);
+			ground = Utils_GetGroundHeight(&this->field_240, 0, 0x2000, 0);
+			if (ground != -1)
+				this->field_240.vy = ground - (this->field_21E << 12);
+
+			CSVector aim;
+			Utils_CalcAim(&aim, &this->mPos, &this->field_240);
+			this->mAngles.vy = aim.vy;
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			// wait for the fade in to end
+			if (!(this->field_218 & 0x80))
+			{
+				this->field_218 |= 1;
+				this->dumbAssPad = 2;
+			}
+			break;
+
+		case 2:
+			if (Utils_Dist(this->mPos, this->field_240) < static_cast<u32>(12 * this->field_80))
+			{
+				print_if_false(1, "Bad register index");
+				u16* pLinks = Trig_GetLinksPointer(this->realRegisterArr[0]);
+				if (*pLinks)
+				{
+					print_if_false(*pLinks == 1, "More than 1 linked node for LookingToAttack path");
+					i16 next = pLinks[1];
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = next;
+
+					Trig_GetPosition(&this->field_240, pLinks[1]);
+					i32 ground = Utils_GetGroundHeight(&this->field_240, 0, 0x2000, 0);
+					if (ground != -1)
+						this->field_240.vy = ground - (this->field_21E << 12);
+				}
+				else
+				{
+					this->mPos = this->field_240;
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->field_218 &= ~1;
+
+					u32 line;
+					do
+						line = gVenomXaArrived[Rnd(3)];
+					while (line == this->field_448);
+					this->field_448 = line;
+					Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+					this->field_31C.bothFlags = 1;
+					this->dumbAssPad = 0;
+				}
+			}
 			break;
 	}
 }
