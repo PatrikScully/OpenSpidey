@@ -59,6 +59,7 @@ public:
 	EXPORT void Fall(void);
 	EXPORT void GettingGrabbed(void);
 	EXPORT void GetTrapped(void);
+	EXPORT void GetYankedBySpidey(void);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

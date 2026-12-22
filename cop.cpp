@@ -2669,6 +2669,201 @@ void CCop::GetTrapped(void)
 	}
 }
 
+// @NotOk
+// 0x42D2B0. Behaviour follows the exe, instruction matching is pending.
+void CCop::GetYankedBySpidey(void)
+{
+	this->field_2FC = this->mPos;
+	if (this->field_31C.bothFlags == 14)
+	{
+		this->mPos.vy += 6144 * this->field_33C;
+		this->mAngles.vx -= 8 * this->field_33C;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->field_38C |= 2;
+			CCop* buddy = reinterpret_cast<CCop*>(this->GetClosest(306, 0));
+			if (!buddy)
+				buddy = reinterpret_cast<CCop*>(this->GetClosest(320, 0));
+			if (buddy && !buddy->field_324)
+				new CMessage(this, buddy, 7, 0);
+			this->field_310 = 0;
+			this->ClearAttackFlags();
+			this->mCBodyFlags &= ~0x10;
+			this->field_218 &= ~0x20;
+			this->field_33C = 0;
+			new CAIProc_StateSwitchSendMessage(this, 19);
+			this->RunAnim(18, 0, -1);
+			if (this->field_218 & 0x100)
+				this->dumbAssPad = 9;
+			else
+				this->dumbAssPad = this->mHealth > 0 ? 1 : 10;
+			break;
+		}
+		case 1:
+		{
+			this->field_38C |= 2;
+			if (this->mAnimFinished)
+				this->CycleAnim(19, 1);
+			this->field_2FC = this->mPos;
+			CBody* body = 0;
+			this->DoPhysics(1);
+			if (this->field_1F8 > 0)
+			{
+				body = this->StruckGameObject(1, 1);
+				if (!body)
+					break;
+				if (this->field_1F8 > 1 && (body->mType == 320 || body->mType == 306))
+					this->ElasticCollision(this, body, this->mVel, this->field_1F8 >> 1);
+			}
+			// The exe reads body->mType even when body is still null here
+			// (0x42D4E5), so it would fault when the slide timer is over.
+#ifdef SPIDEY_STANDALONE
+			if (body && body->mType == 50)
+#else
+			if (body->mType == 50)
+#endif
+				this->mPos = this->field_2FC;
+			this->field_31C.bothFlags = 15;
+			this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+			if (this->ShouldFall(200, 389120))
+			{
+				this->field_31C.bothFlags = 22;
+				this->dumbAssPad = 0;
+				this->field_218 &= ~2;
+			}
+			else
+			{
+				if (!this->field_1F8)
+					SFX_PlayPos((this->field_218 & 0x400) ? 0x802F : 0x802E, &this->mPos, 0);
+				this->RunAnim(22, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		}
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(23, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->mCBodyFlags |= 0x10;
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 9:
+			if (this->mHealth <= 0)
+				this->field_2A8 |= 0x10;
+			this->dumbAssPad = 10;
+			// fall through
+		case 10:
+		{
+			this->field_38C |= 2;
+			if (this->mAnimFinished)
+				this->CycleAnim(19, 1);
+			this->field_2FC = this->mPos;
+			this->DoPhysics(1);
+			CBody* body = this->StruckGameObject(1, 1);
+			if (body)
+			{
+				if (body->mType == 50)
+					this->mPos = this->field_2FC;
+				this->field_2A8 &= ~0x10;
+				if (this->field_1F8 > 1 && (body->mType == 306 || body->mType == 320))
+					this->ElasticCollision(this, body, this->mVel, this->field_1F8 >> 1);
+			}
+			if (this->field_1F8 > 0 && !body)
+				break;
+			this->field_31C.bothFlags = 15;
+			this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+			if (this->ShouldFall(200, 389120))
+			{
+				this->field_31C.bothFlags = 22;
+				this->dumbAssPad = 0;
+				this->field_218 &= ~2;
+			}
+			else if (body || !(this->field_218 & 0x100))
+			{
+				this->field_1F8 = 0;
+				if (this->mHealth <= 0)
+				{
+					SFX_PlayPos((this->field_218 & 0x400) ? 0x802F : 0x802E, &this->mPos, 0);
+					this->field_31C.bothFlags = 26;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					SFX_PlayPos(0x801B, &this->mPos, 0);
+					this->RunAnim(22, 0, -1);
+					this->dumbAssPad = 2;
+				}
+			}
+			else
+			{
+				this->RunAnim(22, 0, -1);
+				this->dumbAssPad = 11;
+			}
+			break;
+		}
+		case 11:
+			if (this->mAnimFinished)
+			{
+				if (this->mHealth <= 0)
+				{
+					this->field_31C.bothFlags = 26;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->RunAnim(23, 0, -1);
+					this->dumbAssPad = 3;
+				}
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+
+	if (this->field_31C.bothFlags == 14 && this->dumbAssPad > 0)
+	{
+		if (this->field_218 & 0x20)
+		{
+			if (this->field_33C)
+			{
+				this->field_33C -= this->field_80;
+				if (this->field_33C < 0)
+					this->field_33C = 0;
+			}
+		}
+		else
+		{
+			this->field_33C += this->field_80;
+			if (this->field_33C >= 40)
+				this->field_218 |= 0x20;
+		}
+		this->mPos.vy -= 6144 * this->field_33C;
+		this->mAngles.vx += 8 * this->field_33C;
+	}
+
+	if (this->ShouldFall(200, 389120))
+	{
+		this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
+		this->mPos = this->field_2FC;
+		this->SetHeight(1, 100, 600);
+		this->field_31C.bothFlags = 26;
+		this->dumbAssPad = 0;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
