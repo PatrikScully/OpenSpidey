@@ -41,7 +41,7 @@ class Image : public CClass
 		u8 field_9;
 		u8 field_A;
 		u8 field_B;
-		u32 field_C;
+		i32 field_C;
 };
 
 class SlicedImage2 : public Image
