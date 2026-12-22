@@ -12020,12 +12020,13 @@ INLINE i32 IsBetter(
 		i32 a3)
 {
 	if (a3)
-		return a2 > a1;
+		return a1 > a2;
 
 	return a1 < a2;
 }
 
 // @Ok
+// @Matching
 // Trivial wrapper: calls the already-verified Merge(SScore*, const SScore*, i32)
 // overload once per challenge slot. No original address of its own (INLINE,
 // no standalone caller found), so it can only be checked for logical
@@ -12054,7 +12055,7 @@ void Merge(
 
 		for (i32 j = 0; j < NUM_RECORDS_PER_CHALL; j++)
 		{
-			if (SameScore(&a1[i], &a2[j]))
+			if (SameScore(&a1[j], &a2[i]))
 			{
 				v7 = 0;
 			}
