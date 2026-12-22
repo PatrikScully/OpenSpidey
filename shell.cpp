@@ -1963,7 +1963,8 @@ static matrix4x4 * const gComicProjMatrix = (matrix4x4*)0x0056E6F8;
 static matrix4x4 * const gComicCamMatrix = (matrix4x4*)0x0056E778;
 static volatile f32 * const gM3dProjConst = (f32*)0x00550064;
 
-// @Ok
+// @NotOk
+// 893 mnemonic diffs left against 0x49b270.
 void Shell_ComicCollection(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_ComicCollection() without shell initialised");
