@@ -1044,7 +1044,7 @@ void INLINE CVenom::Lookaround(void)
 			}
 			break;
 		default:
-			print_if_false(0, "Unknown substate");
+			print_if_false(0, "Unknown substate!");
 			break;
 	}
 }
@@ -4514,35 +4514,7 @@ void CVenom::AI(void)
 			break;
 
 		case 0x2000:
-			// web tugged
-			switch (this->dumbAssPad)
-			{
-				case 0:
-					this->field_218 &= ~7;
-					this->mVel.vz = 0;
-					this->mVel.vy = 0;
-					this->mVel.vx = 0;
-					this->dumbAssPad++;
-				case 1:
-					// set by TugImpulse
-					if (this->field_218 & 0x200)
-					{
-						this->field_218 &= ~0x200;
-
-						if (this->field_10C.pWhatever)
-						{
-							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(
-									Mem_RecoverPointer(&this->field_10C));
-							if (pWeb)
-								pWeb->Burst();
-							this->field_10C.pWhatever = 0;
-						}
-
-						this->field_31C.bothFlags = 32;
-						this->dumbAssPad = 0;
-					}
-					break;
-			}
+			this->TugWeb();
 			break;
 
 		case 0x4000:
@@ -4550,30 +4522,7 @@ void CVenom::AI(void)
 			break;
 
 		case 0x8000:
-			// lost sight of Spidey, look around
-			switch (this->dumbAssPad)
-			{
-				case 0:
-					this->field_218 &= ~7;
-					this->mVel.vz = 0;
-					this->mVel.vy = 0;
-					this->mVel.vx = 0;
-					this->RunAnim(8, 0, -1);
-					this->dumbAssPad++;
-					break;
-
-				case 1:
-					if (this->mAnimFinished)
-					{
-						this->field_31C.bothFlags = 32;
-						this->dumbAssPad = 0;
-					}
-					break;
-
-				default:
-					print_if_false(0, "Unknown substate!");
-					break;
-			}
+			this->Lookaround();
 			break;
 
 		default:
