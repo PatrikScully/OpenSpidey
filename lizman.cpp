@@ -1645,6 +1645,93 @@ void CLizMan::UpdateFootstepBits(void)
 	}
 }
 
+// The last step sound, so the same one does not play twice in a row. Exe
+// memory, the name is our guess.
+static i32* const gLizManLastFootstepSfx = (i32*)0x005FBB44;
+
+// @NotOk
+// 0x450EA0. Behaviour follows the original, 220 mnemonic diffs left.
+void CLizMan::PlaySounds(void)
+{
+	i32 soundFlag;
+	i32 hook;
+
+	switch (this->mAnim)
+	{
+		case 2:
+			if (!(this->field_340 & 1) && this->mFrame >= 0)
+			{
+				soundFlag = 1;
+				hook = 5;
+			}
+			else if (!(this->field_340 & 2) && this->mFrame >= 15)
+			{
+				soundFlag = 2;
+				hook = 4;
+			}
+			else
+			{
+				return;
+			}
+			break;
+		case 8:
+			if (!(this->field_340 & 1) && this->mFrame >= 4)
+			{
+				soundFlag = 1;
+				hook = 4;
+			}
+			else if (!(this->field_340 & 2) && this->mFrame >= 14)
+			{
+				soundFlag = 2;
+				hook = 5;
+			}
+			else
+			{
+				return;
+			}
+			break;
+		case 5:
+			if (!(this->field_340 & 1) && !Rnd(100))
+			{
+				SFX_PlayPos((Rnd(2) + 128) | 0x8000, &this->mPos, 0);
+				this->field_340 |= 1;
+			}
+			return;
+		case 19:
+			if (!(this->field_340 & 1) && !Rnd(60))
+			{
+				SFX_PlayPos((Rnd(2) + 130) | 0x8000, &this->mPos, 0);
+				this->field_340 |= 1;
+			}
+			return;
+		default:
+			return;
+	}
+
+	i32 sfx;
+	do
+	{
+		sfx = (Rnd(4) + 120) | 0x8000;
+	} while (sfx == *gLizManLastFootstepSfx);
+
+	*gLizManLastFootstepSfx = sfx;
+	SFX_PlayPos(sfx, &this->mPos, 0);
+	this->field_340 |= soundFlag;
+
+	if (this->field_344)
+	{
+		VECTOR foot;
+		foot.vx = 0;
+		foot.vy = 0;
+		foot.vz = 0;
+
+		M3dUtils_GetHookPosition(&foot, this, hook);
+		foot.vy = this->mPos.vy + (this->field_21E << 12);
+
+		this->NewFootstepBit(*reinterpret_cast<CVector*>(&foot));
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
