@@ -797,8 +797,8 @@ CMystFoot::~CMystFoot(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_ENVIRONMENTAL_OBJECT_LIST));
 }
 
-// @Ok
-// @AlmostMatching: 16 mnemonic diffs left (cmpsum against 0x45c910), all
+// @NotOk
+// 16 mnemonic diffs left (cmpsum against 0x45c910), all
 // inside the trigger-link (CSoftSpot) loop near the end: the
 // Trig_GetLinkInfoList call setup, the loop's entry guard (original has a
 // redundant je+jle pair we could not reproduce), and one field_32C walking
