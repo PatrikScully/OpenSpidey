@@ -873,8 +873,10 @@ i32 DXINPUT_SetupForceFeedbackSineEffect(i32 magnitude, f32 period)
 	return 1;
 #elif defined(SPIDEY_STANDALONE)
 	(void)period;
+	// A pad may be plugged in after startup, so do not look at
+	// gDxInputRelated here. Plat_InputRumble does nothing without a pad.
 	gStandaloneRumbleStrength = (f32)magnitude / 10000.0f;
-	return gDxInputRelated;
+	return 1;
 #else
 	return 0;
 #endif
@@ -974,11 +976,8 @@ i32 DXINPUT_StartForceFeedbackEffect(void)
 		return 1;
 	}
 #elif defined(SPIDEY_STANDALONE)
-	if (gDxInputRelated)
-	{
-		Plat_InputRumble(1, gStandaloneRumbleStrength);
-		return 1;
-	}
+	Plat_InputRumble(1, gStandaloneRumbleStrength);
+	return 1;
 #endif
 
 	return 0;
@@ -995,11 +994,8 @@ i32 DXINPUT_StopForceFeedbackEffect(void)
 		return 1;
 	}
 #elif defined(SPIDEY_STANDALONE)
-	if (gDxInputRelated)
-	{
-		Plat_InputRumble(0, 0.0f);
-		return 1;
-	}
+	Plat_InputRumble(0, 0.0f);
+	return 1;
 #endif
 
 	return 0;
