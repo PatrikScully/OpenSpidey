@@ -11,7 +11,8 @@
 
 EXPORT i32 gComicBookRun = 1;
 
-// @Ok
+// @NotOk
+// 34 mnemonic diffs left.
 u8 Cinema_ComicBookStill(const char *pBMP)
 {
 	G_SCONTROL[0].Start.Triggered = 0;
@@ -20,14 +21,20 @@ u8 Cinema_ComicBookStill(const char *pBMP)
 	i32 v1 = G_VBLANKS;
 	Pad_Update();
 	if (PCSHELL_CheckTriggers(0x60220, 1, 1))
+	{
+		G_SCONTROL[0].Start.Triggered = 0;
 		return 1;
+	}
 	while (!PCSHELL_CheckTriggers(0x10110, 1, 1))
 	{
 		if (G_VBLANKS - v1 >= 0x12C)
 			return 0;
 		Pad_Update();
 		if (PCSHELL_CheckTriggers(0x60220, 1, 1))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
 			return 1;
+		}
 	}
 	G_SCONTROL[0].X.Triggered = 0;
 	return 0;
