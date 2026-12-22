@@ -1347,6 +1347,81 @@ void CSimbyFireDeath::Move(void)
 	}
 }
 
+// Model parts that fly off a dying Simby, the exe table at 0x5555C8.
+static const i32 gSimbyBlobParts[10] = { 2, 3, 4, 5, 7, 8, 9, 10, 12, 15 };
+
+// @NotOk
+// Behaviour follows the original, 139 mnemonic diffs.
+// 0x4A7050
+void Simby_SplattyDeath(CSimby* pSimby)
+{
+	print_if_false(pSimby != 0, "NULL pSimby sent to Simby_SplattyDeath");
+
+	pSimby->mFlags |= 1;
+
+	CGlowFlash* pFlash = new CGlowFlash(
+			&pSimby->mPos, 5, 255, 255, 255, 0, 100, 0, 100, 0, 9, 0, 1, 36, 120, 18, 60, 1, 2);
+	pFlash->mAngle = Rnd(4096);
+
+	i32 groundY = Web_GetGroundY(&pSimby->mPos);
+
+	i32 surfaceVal = 0;
+	if (G_LINE_INFO.pItem && (G_LINE_INFO.pItem->mFlags & 0x100))
+		surfaceVal = *reinterpret_cast<i32*>(reinterpret_cast<u8*>(G_LINE_INFO.pItem) + 100);
+
+	i32 i;
+	for (i = 0; i < 10; i++)
+	{
+		i32 part = gSimbyBlobParts[i];
+		print_if_false(
+				static_cast<u32>(part) < *(reinterpret_cast<u32*>(G_PSXREGION[pSimby->mRegion].ppModels) - 1),
+				"Bad model in SimbyModels");
+
+		CVector pos;
+		SHook hook;
+		hook.Part.vx = 0;
+		hook.Part.vy = 0;
+		hook.Part.vz = 0;
+		hook.Offset = static_cast<i16>(part);
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), pSimby, &hook);
+
+		CVector vel;
+		vel.vx = Rnd(31) - 15;
+		vel.vy = -Rnd(40);
+		vel.vz = Rnd(31) - 15;
+		vel <<= 12;
+
+		new CSymBlob(part, &pos, &vel, groundY);
+
+		for (i32 j = 3; j != 0; j--)
+		{
+			CVector dropVel;
+			i32 pitch = Rnd(1024) & 0xFFF;
+			i32 yaw = Rnd(4096) & 0xFFF;
+			i32 speed = Rnd(20);
+
+			i32 sinPitch = G_RCOSSIN_TBL[pitch].sin;
+			speed += 20;
+			dropVel.vx = (speed * sinPitch * G_RCOSSIN_TBL[yaw].sin) >> 12;
+			dropVel.vy = -(speed * G_RCOSSIN_TBL[pitch].cos);
+			dropVel.vz = (speed * sinPitch * G_RCOSSIN_TBL[yaw].cos) >> 12;
+
+			new CSimbyDrop(&pos, &dropVel, groundY, surfaceVal);
+		}
+	}
+
+	for (i = 3; i != 0; i--)
+	{
+		CVector vel;
+		vel.vx = Rnd(31) - 15;
+		vel.vy = -Rnd(40);
+		vel.vz = Rnd(31) - 15;
+		vel <<= 12;
+
+		new CSymBlob(-1, &pSimby->mPos, &vel, groundY);
+	}
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles

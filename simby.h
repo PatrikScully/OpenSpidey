@@ -490,6 +490,7 @@ EXPORT void Simby_CreateSimbyPunchOb(const u32 *, u32 *);
 
 EXPORT void Simby_SplattyExplosion(CVector*, CVector*, i32);
 EXPORT void Simby_MakeDroplets(CVector*, i32);
+EXPORT void Simby_SplattyDeath(CSimby*);
 EXPORT void Simby_RelocatableModuleInit(reloc_mod*);
 EXPORT void Simby_RelocatableModuleClear(void);
 EXPORT void Simby_CreateFlamingImpactWeb(const u32 *,u32 *);
