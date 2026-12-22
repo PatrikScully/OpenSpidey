@@ -340,7 +340,8 @@ CSwingBack::CSwingBack(const CVector& start, const CVector& end)
 {
 }
 
-// @Ok
+// @NotOk
+// 110 mnemonic diffs left.
 // Original 0x4F5960. Retracts and fades a released swing strand.
 void CSwingBack::Move(void)
 {
