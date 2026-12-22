@@ -2071,7 +2071,8 @@ void CRhino::PlayXAPlease(
 	}
 }
 
-// @Ok
+// @NotOk
+// 123 mnemonic diffs left.
 // Rewritten from the disasm (0x47E1F0). Real fixes over the earlier draft:
 // the CVector<<int shift (0x4E7870) is "normal << 14", not "normal * 14";
 // there is a CAIProc_MoveTo toward a2->Position ({200,0,500}) that was
@@ -2079,14 +2080,11 @@ void CRhino::PlayXAPlease(
 // earlier draft built it unconditionally); this->field_388 is reset right
 // before RunAnim, matching the PlaySingleAnim idiom used elsewhere; the
 // camera shake call (0x416880, confirmed CCamera::Shake by name) happens
-// right after CRhinoWallImpact, not via ShakePad. One call is not
-// reproduced: normal/120 is computed and passed to CVector::operator+=
-// (0x4E7590) but its target and result are both unused afterward in the
-// disasm (no field or local is ever read back from it), so it looks like
-// dead/redundant code the original compiler kept; omitting it should have
-// no observable effect.
+// right after CRhinoWallImpact, not via ShakePad.
 void CRhino::SetUpStuckHorn(SLineInfo *a2, i32 a3)
 {
+	this->Neutralize();
+
 	CVector normal(a2->Normal.vx, a2->Normal.vy, a2->Normal.vz);
 	CVector aimPoint = this->mPos - (normal << 14);
 
@@ -2097,6 +2095,7 @@ void CRhino::SetUpStuckHorn(SLineInfo *a2, i32 a3)
 
 	SMoveToInfo moveInfo;
 	moveInfo.field_0 = a2->Position;
+	moveInfo.field_0 += normal * 120;
 	moveInfo.field_C = 200;
 	moveInfo.field_10 = 0;
 	moveInfo.field_14 = 500;
