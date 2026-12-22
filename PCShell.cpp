@@ -69,6 +69,14 @@ u8 PCSHELL_CheckTriggers(u32 mask, i32 a2, i32 a3)
 	i32 result = 0;
 	u32 button;
 
+#ifdef SPIDEY_STANDALONE
+	// The main menu only asks for Enter (0x10), also in the original, so a
+	// gamepad could move the cursor there but not pick anything. Take the
+	// pad's confirm button wherever Enter confirms.
+	if (mask & 0x10)
+		mask |= 0x10000;
+#endif
+
 	if (mask & 0x1)
 		result |= PCINPUT_IsKeyPressed(0xC8, a2);
 
