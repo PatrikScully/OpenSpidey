@@ -2592,6 +2592,83 @@ void CCop::GettingGrabbed(void)
 	}
 }
 
+// @NotOk
+// 0x42C750. Behaviour follows the exe, instruction matching is pending.
+void CCop::GetTrapped(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			new CAIProc_StateSwitchSendMessage(this, 14);
+			CCop* buddy = reinterpret_cast<CCop*>(this->GetClosest(306, 0));
+			if (!buddy)
+				buddy = reinterpret_cast<CCop*>(this->GetClosest(320, 0));
+			if (buddy && !buddy->field_324)
+				new CMessage(this, buddy, 7, 0);
+			SFX_PlayPos(0x800E, &this->mPos, 0);
+			this->field_310 = 0;
+			this->ClearAttackFlags();
+			this->RunAnim(17, 0, -1);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->mAnimFinished)
+			{
+				this->field_354 = 0;
+				this->field_358 = 0;
+				this->field_1F8 = 5;
+				this->dumbAssPad = 2;
+				this->CycleAnim(17, 1);
+				SFX_PlayPos((Rnd(2) + 43) | 0x8000, &this->mPos, 0);
+			}
+			break;
+		case 2:
+			if (this->field_358 > 0)
+				--this->field_358;
+			if (--this->field_1F8 <= 0)
+			{
+				CTrapWebEffect* web = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+				if (!web || web->field_44->mNumSegs == this->field_354)
+					this->dumbAssPad++;
+				else
+				{
+					this->field_358 += (8000 * (web->field_44->mNumSegs - this->field_354)) >> 12;
+					i32 strands = web->field_44->mNumSegs;
+					this->field_1F8 = 5;
+					this->field_354 = strands;
+					if (web->field_44->mNumSegs >= 80)
+					{
+						this->field_31C.bothFlags = 26;
+						this->dumbAssPad = 0;
+						this->SendDeathPulse();
+						this->mHealth = 0;
+						CPlayer* player = G_MECHLIST_PLAYER;
+						i32 value = player->field_528;
+						player->field_534 = 360;
+						player->field_52C = (value + 11) << 10;
+						this->field_218 |= 0xC0;
+					}
+				}
+			}
+			break;
+		case 3:
+			if (--this->field_358 <= 0)
+			{
+				CTrapWebEffect* web = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+				if (web)
+					web->Burst();
+				this->field_31C.bothFlags = 28;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
