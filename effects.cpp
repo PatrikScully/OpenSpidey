@@ -1360,13 +1360,14 @@ void Effects_Electrify(CSuper* pSuper)
 }
 
 // @Ok
+// @Matching
 // 0x43AD20, only the vtable and the CQuadBit destructor.
 CSkinGoo::~CSkinGoo(void)
 {
 }
 
 // @NotOk
-// Behaviour follows the original (0x43AD30).
+// Behaviour follows the original (0x43AD30), 47 mnemonic diffs left.
 // Keeps the two ends of the goo strand on two model vertices and grows it
 // out along the direction from the owner to the middle of the strand.
 void CSkinGoo::Move(void)

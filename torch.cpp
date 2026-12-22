@@ -209,7 +209,8 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 }
 
 // @NotOk
-// 0x4DC6B0. Same shape as CSpClone::AI, follows the original behaviour.
+// 0x4DC6B0. Same shape as CSpClone::AI, follows the original behaviour,
+// 167 mnemonic diffs left.
 // field_31C: 1 = drop to the ground below, 2 = run the script, 4 = idle
 // (level 0x803 only, after the script ends).
 void CTorch::AI(void)
@@ -438,7 +439,8 @@ i32 CTorch::Hit(SHitInfo*)
 }
 
 // @NotOk
-// 0x4DCB60, follows the original behaviour. field_34C is the script stream,
+// 0x4DCB60, follows the original behaviour, 548 mnemonic diffs left.
+// field_34C is the script stream,
 // field_350 the list of running command blocks (type, size, data, next).
 // Script ids: 1 teleport, 2 walk to node, 4 XA, 5 fly to node, 6 hold anim,
 // 8 look at node, 15 play anim once, 16 respawn node, 255 stop reading.
@@ -759,7 +761,8 @@ void CTorch::SynthesizeAnalogueInput(void)
 // @NotOk
 // 0x4DD760, same MGS shadow as CSpClone::DoMGSShadow with its own hooks and
 // minimum box (x -32..32, z -64..64). The original also rotates a height
-// vector that it never uses. That dead math is left out.
+// vector that it never uses. That dead math is left out. 182 mnemonic diffs
+// left.
 void CTorch::DoMGSShadow(void)
 {
 	CVector box[4];
