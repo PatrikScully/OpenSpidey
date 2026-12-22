@@ -3177,6 +3177,72 @@ void CSimby::WalkToTarget(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 82 mnemonic diffs.
+// 0x4AA770
+void CSimby::SlideToAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+
+			SMoveToInfo info;
+			info.field_0 = this->field_35C;
+			info.field_C = 150;
+			info.field_10 = 0;
+			info.field_14 = 0;
+
+			new CAIProc_MoveTo(this, &info, 1);
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 0, 80, 0);
+
+			SFX_PlayPos((358 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			this->RunAppropriateAnim();
+
+			if (this->field_1F8++ >= 3)
+			{
+				this->field_1F8 = 0;
+
+				if (!G_MECHLIST_PLAYER->field_57C
+						&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 409600
+						&& this->DistanceToPlayer(2) < 350
+						&& Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0)
+						&& this->RegisterTargetPos(&this->mPos))
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 17;
+					this->dumbAssPad = 0;
+					return;
+				}
+			}
+
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+
+				if (!G_MECHLIST_PLAYER->field_57C
+						&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 409600)
+					this->field_31C.bothFlags = 17;
+				else
+					this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
