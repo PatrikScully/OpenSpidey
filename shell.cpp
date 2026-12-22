@@ -1453,7 +1453,8 @@ i32 Shell_ChooseItemCollection(i32 fromHighScores)
 	return picked;
 }
 
-// @Ok
+// @NotOk
+// 542 mnemonic diffs left.
 // 0x49A3B0. Shell_ChooseTrainingMission__Fi in the Mac build, the PC names list
 // has no entry for it. Shell_DoShell calls it with 0 for the training menu and
 // with 1 for the high score menu. Returns 1 when a mission was picked, after
