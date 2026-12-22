@@ -982,6 +982,110 @@ void CDocOc::FollowDirections(void)
 	}
 }
 
+// @NotOk
+// 0x436AD0, behaviour follows the original, register diffs not checked.
+// Waits a random time and picks the attack for the current stage. With all
+// switches flicked it staggers and gets shocked instead (state 0x1000).
+void CDocOc::SelectAttack(void)
+{
+	this->CalculateStage();
+
+	if (this->field_558 <= 0)
+	{
+		if (this->field_218 & 8)
+		{
+			this->field_218 &= ~8;
+			if (!this->field_554)
+			{
+				this->field_558 = this->field_80;
+				return;
+			}
+		}
+
+		u8 finished = this->mAnimFinished;
+		if (finished)
+		{
+			this->mAnimSpeed = 0x10000;
+			this->PlayIdleOrGloatAnim();
+			if (this->field_31C.bothFlags == 0x8000)
+				return;
+		}
+
+		switch (this->dumbAssPad)
+		{
+			case 0:
+			{
+				if (!this->field_554)
+				{
+					this->field_31C.bothFlags = 0x400;
+					this->dumbAssPad = 0;
+					return;
+				}
+
+				this->field_218 |= 1;
+				this->realRegisterArr[0] = Rnd(60) + 60;
+				if (!G_DIFFICULTY_LEVEL)
+					this->realRegisterArr[0] *= 2;
+				this->dumbAssPad++;
+			}
+			// fall through
+			case 1:
+			{
+				if (!finished && this->realRegisterArr[0] <= this->field_80)
+					this->realRegisterArr[0] = this->field_80 + 1;
+
+				i32 left = this->realRegisterArr[0] - this->field_80;
+				if (left > 0)
+				{
+					this->realRegisterArr[0] = left;
+					break;
+				}
+
+				switch (this->field_550)
+				{
+					case 1:
+						this->field_31C.bothFlags = 32;
+						this->dumbAssPad = 0;
+						break;
+					case 2:
+						this->field_31C.bothFlags = 128;
+						this->dumbAssPad = 0;
+						break;
+					case 3:
+						this->field_31C.bothFlags = 512;
+						this->dumbAssPad = 0;
+						break;
+					default:
+						print_if_false(0, "Shouldn't get here");
+						break;
+				}
+				break;
+			}
+			default:
+				print_if_false(0, "Unknown substate");
+				break;
+		}
+	}
+	else
+	{
+		this->field_558 += this->field_80;
+		if (this->field_558 <= 60)
+		{
+			if (this->mAnimFinished)
+				this->PlaySingleAnim(this->field_550 == 1 ? 5 : 0, 0, -1);
+		}
+		else
+		{
+			this->field_558 = 0;
+			this->mAnimSpeed = 0x10000;
+			this->PlaySingleAnim(this->field_550 == 1 ? 42 : 21, 0, -1);
+			this->field_31C.bothFlags = 0x1000;
+			this->field_218 &= ~1;
+			this->dumbAssPad = 0;
+		}
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 

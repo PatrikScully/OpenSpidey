@@ -36,6 +36,7 @@ public:
 	EXPORT void PlaySounds(void);
 	EXPORT void SynthesizeAnalogueInput(void);
 	EXPORT void FollowDirections(void);
+	EXPORT void SelectAttack(void);
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;
