@@ -420,6 +420,26 @@ void CDomeShockWave::HitBaddies(CBody* pList, i32 bFlash)
 }
 
 // @Ok
+// @Matching
+// 0x4FB0E0
+void CDomeShockWave::Move(void)
+{
+	this->field_94 += 140;
+	if (this->field_94 > 2000)
+		this->field_40 += 100;
+
+	this->field_44.vx -= 16;
+	this->field_44.vy -= 16;
+	this->field_44.vz -= 16;
+
+	if (this->field_44.vx <= 0 && this->field_44.vy <= 0 && this->field_44.vz <= 0)
+		this->Die();
+
+	this->HitBaddies(G_BADDY_LIST, 1);
+	this->HitBaddies(G_ENVIRONMENTAL_OBJECT_LIST, 0);
+}
+
+// @Ok
 CDomePiece::CDomePiece(
 		CVector* a2,
 		i32 a3,

@@ -467,6 +467,7 @@ class CDomeShockWave : public CNonRenderedBit
 	public:
 		EXPORT CDomeShockWave(i32);
 		EXPORT virtual ~CDomeShockWave(void);
+		EXPORT virtual void Move(void);
 
 		EXPORT void ResetHitFlags(CBody*);
 		EXPORT void HitBaddies(CBody*, i32);
