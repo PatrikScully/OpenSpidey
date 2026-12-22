@@ -196,7 +196,8 @@ static const i32 *gFightMusicIntroTimes;
 // CPlayer::field_534.
 static i32 gFightMusicVariant;
 
-// @Ok
+// @NotOk
+// 324 mnemonic diffs against 0x459650.
 // 0x00459650, 1696 bytes. This translation unit holds exactly one function:
 // the Mac symbol table has a music.cpp TU with Music_MusicUpdate(void) as its
 // only entry, and tools/prototypes.json lists it under "music".
@@ -513,6 +514,12 @@ void Music_MusicUpdate(void)
 		i32 timer = G_SFX_GLOBAL;
 		i32 wasIdle = (timer == 6666);
 		u32 index = static_cast<u32>(gMusicTrackIndex);
+#ifdef SPIDEY_STANDALONE
+		// original defect: the index survives a level change and can be past the
+		// end of the new table
+		if (index >= count)
+			index = static_cast<u32>(wrapIndex);
+#endif
 
 		timer += delta;
 		G_SFX_GLOBAL = timer;
