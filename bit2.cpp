@@ -213,7 +213,8 @@ CKnottedWeb::CKnottedWeb(const CVector &start, const CVector &end)
 	this->field_70 = 1;
 }
 
-// @Ok
+// @NotOk
+// 25 mnemonic diffs left.
 // Original 0x4F90F0. CKnottedWeb version of SetStartAndEnd. It also sets the
 // knot direction and the knot base points that Move uses.
 void CKnottedWeb::SetKnottedStartAndEnd(
