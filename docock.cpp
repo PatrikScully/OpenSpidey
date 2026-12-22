@@ -1253,6 +1253,124 @@ void CDocOc::ThreeArmStandardAttack(void)
 	}
 }
 
+// @NotOk
+// 0x437870, behaviour follows the original, register diffs not checked.
+// One arm at a time: register 0 is the arm, 1 the frame it starts to hit,
+// 2 the frame it stops.
+void CDocOc::TwoArmStandardAttack(void)
+{
+	this->AttackTick();
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->PlaySingleAnim(11, 0, -1);
+			this->realRegisterArr[0] = 0;
+			this->realRegisterArr[1] = 5;
+			this->realRegisterArr[2] = 99;
+			this->realRegisterArr[3] = 0;
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->mFrame >= this->realRegisterArr[1])
+			{
+				this->TrackArm(this->realRegisterArr[0], 1, 0x40000);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->field_540[this->realRegisterArr[0]])
+			{
+				this->HitPlayer(8);
+				this->realRegisterArr[3] = 1;
+			}
+
+			if (this->mAnimFinished)
+			{
+				if ((this->field_218 & 8) || this->field_55C > 180)
+					this->realRegisterArr[3] = 1;
+
+				switch (this->mAnim)
+				{
+					case 11:
+						this->PlaySingleAnim(12, 0, -1);
+						this->realRegisterArr[2] = this->mFrame;
+						break;
+					case 12:
+					{
+						this->TrackArm(this->realRegisterArr[0], 0, 0);
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (this->realRegisterArr[3] || dist <= 450)
+						{
+							this->PlaySingleAnim(14, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						this->PlaySingleAnim(13, 0, -1);
+						this->realRegisterArr[2] = this->mFrame;
+						break;
+					}
+					case 13:
+					{
+						this->TrackArm(this->realRegisterArr[0], 0, 0);
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (this->realRegisterArr[3] || dist <= 450)
+						{
+							this->PlaySingleAnim(15, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						this->PlaySingleAnim(12, 0, -1);
+						this->realRegisterArr[2] = this->mFrame;
+						break;
+					}
+				}
+			}
+
+			if (this->mFrame >= this->realRegisterArr[2])
+			{
+				this->dumbAssPad--;
+				this->TrackArm(this->realRegisterArr[0], 0, 0);
+
+				switch (this->realRegisterArr[0])
+				{
+					case 0:
+						this->realRegisterArr[0] = 3;
+						this->realRegisterArr[1] = 3;
+						this->realRegisterArr[2] = 14;
+						break;
+					case 1:
+						this->realRegisterArr[0] = 0;
+						this->realRegisterArr[1] = 17;
+						this->realRegisterArr[2] = 28;
+						break;
+					case 2:
+						this->realRegisterArr[0] = 1;
+						this->realRegisterArr[1] = 3;
+						this->realRegisterArr[2] = 14;
+						break;
+					case 3:
+						this->realRegisterArr[0] = 2;
+						this->realRegisterArr[1] = 17;
+						this->realRegisterArr[2] = 28;
+						break;
+				}
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
