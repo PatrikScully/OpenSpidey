@@ -43,6 +43,7 @@ public:
 	EXPORT void TwoArmStandardAttack(void);
 	EXPORT void OneArmStandardAttack(void);
 	EXPORT void ZeroArmStandardAttack(void);
+	EXPORT void SynthesizeAnalogueInput(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
