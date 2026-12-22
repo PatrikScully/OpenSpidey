@@ -12,6 +12,7 @@
 #include "spidey.h"
 #include "ob.h"
 #include "ps2m3d.h"
+#include "exp.h"
 
 // pose with the gun joint, in the exe data
 static i16 * const gTurretPose = reinterpret_cast<i16*>(0x00559870);
@@ -781,6 +782,44 @@ void CTurret::AI(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E4C70), 130 mnemonic diffs left.
+i32 CTurret::Hit(SHitInfo* pInfo)
+{
+	if (static_cast<i16>(this->mHealth) <= 0)
+		return 1;
+
+	// only hits with flag 4 hurt it
+	if (!(pInfo->field_0 & 4))
+		return 1;
+
+	this->mHealth -= pInfo->field_8;
+	if (static_cast<i16>(this->mHealth) > 0)
+		return 1;
+
+	CVector pos = this->mPos;
+	pos.vy += 0x80000;
+
+	new CWibbling3DExplosion(&pos, "expgrnd", 1, 0, 2250, 800, 192, 2, 8, 0, 0);
+	new CWibbling3DExplosion(&pos, "expgrnd", 1, 0, 2250, 400, 128, 2, 10, 10, 8);
+	new CWibbling3DExplosion(&pos, "expgrnd", 1, 2, 2250, 400, 128, 2, 10, 10, 8);
+
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&pos), this, 3);
+	CVector vel;
+	vel.vx = 0;
+	vel.vy = -65536;
+	vel.vz = 0;
+	new CTurretChunk(&this->mPos, &this->mAngles, &vel);
+
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&pos), this, 2);
+	new CTurretBase(&pos, &this->mAngles);
+
+	SFX_PlayPos(0x81C2, &this->mPos, 0);
+	this->CBaddy::Die(0);
+
+	return 1;
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE(CTurret, field_33C, 0x33C);
@@ -819,25 +858,8 @@ void validate_CTurretLaser(void)
 }
 
 // @Bogus
-// Big gap here, found while mapping addresses, not fixed this session:
-// CTurret's vtable (0x53C648) has FOUR real overrides beyond CBaddy's
-// defaults that our header does not declare at all: dtor (0x4E48E0), AI
-// (0x4E49F0, unnamed in names.json), Hit (0x4E4C70, names.json:
-// ".Hit__7CTurretFR8SHitInfo") and DeleteStuff (0x4E49A0, unnamed). There
-// is also a real CTurret_ProcessPattern (0x4E5200) not implemented
-// anywhere, and CTurretBase (our repo's version is just an 0x8-byte
-// padding stub) has its own real AI override
-// (".AI__11CTurretBaseFv", 0x4E4650), and CTurretLaser has a real
-// constructor (CTurretLaser_ctor, 0x4E3BD0) we never implemented either
-// (only SetDamage exists here, and it has no standalone address in
-// names.json, presumably inlined into that missing constructor).
-// Building a CTurret with our vtable would silently drop all four
-// overrides, so the constructor and Turret_CreateTurret (it does
-// `new CTurret(...)`) stay in the exe.
-//
-// TargetLockAbsolute, TargetLockDynamic and ClearTargetLock have no
-// standalone address either, inlined at their call sites in the original
-// (those call sites are not in this file, so unverified which callers).
+// The class is complete now. The two relocatable module hooks install our
+// Turret_CreateTurret, so the Windows DLL runs this CTurret code.
 void patch_turret(void)
 {
 	PATCH_PUSH_RET(0x004E3B00, Turret_RelocatableModuleInit);

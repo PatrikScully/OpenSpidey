@@ -27,6 +27,7 @@ class CTurret : public CBaddy
 		EXPORT void ProcessPattern(void);
 		EXPORT virtual void DeleteStuff(void) OVERRIDE;
 		EXPORT virtual void AI(void) OVERRIDE;
+		EXPORT virtual i32 Hit(SHitInfo*) OVERRIDE;
 
 		CVector field_324; // burst start
 		CVector field_330; // burst step per tick
