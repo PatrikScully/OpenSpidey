@@ -560,6 +560,75 @@ void CScorpion::DoMGSShadow(void)
 	this->field_C24->SetCorners(points[0], points[1], points[2], points[3]);
 }
 
+// @NotOk
+// 0x4838C0. Behaviour follows the original. Slides back a2 units of pDir over
+// a3 frames after a hit, shorter if a wall is in the way.
+// 114 mnemonic diffs left.
+void CScorpion::SlideFromHit(i32 a2, i32 a3, CVector* pDir)
+{
+	CVector delta;
+	CVector target;
+	CVector pathOut;
+
+	delta = *pDir * a2;
+	target = this->mPos + delta;
+
+	i32 res = this->ScorpPathCheck(&this->mPos, &target, &pathOut, 55);
+	if (res == 0)
+	{
+		this->field_1F8 = a3;
+		this->mVel = *pDir * (a2 / a3);
+		this->mVel.vy = 0;
+		this->field_31C.bothFlags = 19;
+		this->dumbAssPad = 0;
+	}
+	else if (res == 2)
+	{
+		CVector part;
+		part = pathOut - this->mPos;
+
+		if (pDir->vx || pDir->vz)
+		{
+			i32 frames;
+			if (my_abs(pDir->vx) > my_abs(pDir->vz))
+				frames = a3 * part.vx / delta.vx;
+			else
+				frames = a3 * part.vz / delta.vz;
+
+			this->field_1F8 = frames;
+			if (frames > 2)
+			{
+				this->mVel = part / this->field_1F8;
+				this->mVel.vy = 0;
+				this->field_1F8--;
+				this->field_31C.bothFlags = 19;
+				this->dumbAssPad = 0;
+			}
+		}
+	}
+}
+
+
+// The three jumps, read from the exe at 0x00552108. Hook 4 is the long one.
+struct SScorpionJump
+{
+	i32 Anim;
+	i32 Speed;
+	i32 StartFrame;
+	i32 EndFrame;
+	// direction the jump goes, relative to the facing
+	i32 Angle;
+	i32 MinDist;
+	i32 MaxDist;
+};
+
+static const SScorpionJump gScorpionJumps[3] =
+{
+	{ 23, 512, 4, 12, -1024, 150, 400 },
+	{ 24, 512, 4, 12, 1023, 150, 400 },
+	{ 4, 227, 10, 28, 0, 500, 2000 }
+};
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
