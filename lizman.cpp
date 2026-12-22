@@ -2408,6 +2408,48 @@ void CLizMan::GettingGrabbed(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x44DAA0.
+void CLizMan::TakeHit(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_310 = 0;
+			this->ClearAttackFlags();
+
+			if (this->field_318 == 1)
+			{
+				this->mRMinor = 0;
+				this->dumbAssPad = 2;
+				break;
+			}
+
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 0, 80, 200);
+			this->dumbAssPad = 1;
+			break;
+		case 1:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->field_318 = 0;
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 2:
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 14)
+			{
+				this->mRMinor = 128;
+				this->dumbAssPad = 1;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
