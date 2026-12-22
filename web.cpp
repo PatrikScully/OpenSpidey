@@ -818,11 +818,12 @@ void CTrapWebEffect::AddAnotherStrand(void)
 }
 
 // Hook positions for the frame, filled by CTrapWebEffect::Move (0x4F8860) from
-// M3dUtils_GetDynamicHookPosition, one 16-byte VECTOR slot per hook, up to 81 of
-// them (0x6B5180 .. 0x6B5550). Unnamed in idb_globals.txt (sits between gVramRect
+// M3dUtils_GetDynamicHookPosition, one 12-byte slot per hook (add ebx, 0Ch at
+// 0x4F88C2), up to 81 of them (0x6B5180 .. 0x6B554C). The repo VECTOR is 16
+// bytes, so indexing with it ran past the array into WebList (0x6B55A0). Unnamed in idb_globals.txt (sits between gVramRect
 // 0x6B4FF4 and gFireDomes 0x6B55A4, not inside either); dedicated scratch, only
 // this one function writes or reads it, so it stays file-local per repo convention.
-static VECTOR * const gTrapWebHookPositions = (VECTOR*)0x6B5180;
+static CVector * const gTrapWebHookPositions = (CVector*)0x6B5180;
 
 // @NotOk
 // 0x4F8860, 1195 bytes. The trap web's per-frame update. Recomputes every hook
@@ -854,7 +855,8 @@ void CTrapWebEffect::Move(void)
 
 	// One hook position per hook, plus the extra hook 0 AddAnotherStrand lays down.
 	for (i32 i = 0; i < pLine->mNumSegs + 1; i++)
-		M3dUtils_GetDynamicHookPosition(&gTrapWebHookPositions[i], pSuper, &this->field_48[i]);
+		M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&gTrapWebHookPositions[i]), pSuper, &this->field_48[i]);
 
 	// The polyline's start vertex is hook 0.
 	pLine->mStart = CVector(gTrapWebHookPositions[0].vx, gTrapWebHookPositions[0].vy, gTrapWebHookPositions[0].vz);
