@@ -317,7 +317,15 @@ static void Ob_AI(CBody **ppList, i32 a2)
 		{
 			// marked for deletion: one frame of grace, then delete
 			if (pItem->mCBodyFlags & 0x80)
+			{
 				delete pItem;
+				// original defect: the destructor can delete pNext too
+				// (CDome and its pieces), stop if it left the list
+				CBody* pLeft = *ppList;
+				while (pLeft && pLeft != pNext)
+					pLeft = static_cast<CBody*>(pLeft->mNextItem);
+				pNext = pLeft;
+			}
 			else
 				pItem->mCBodyFlags |= 0x80;
 		}
