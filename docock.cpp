@@ -551,8 +551,9 @@ void CDocOc::BuildArms(void)
 	}
 }
 
-// @NotOk
-// 0x435580, behaviour follows the original, register diffs not checked.
+// @Ok
+// @Matching
+// 0x435580
 // Selects the spine points of one arm that can hit the player. count is the
 // number of bits set in mask; 0, 0 turns the arm off.
 void CDocOc::TrackArm(u32 arm, u32 count, i32 mask)
