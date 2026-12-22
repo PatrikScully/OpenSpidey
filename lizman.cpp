@@ -1527,6 +1527,17 @@ CLizManSpit::CLizManSpit(CVector& pos, const CSVector& angles, i32 speed, i32 a5
 	}
 }
 
+// @Ok
+// @Matching
+// 0x451E60.
+CLizManSpit::~CLizManSpit(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BULLET_LIST));
+
+	if (this->field_100)
+		delete this->field_100;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
