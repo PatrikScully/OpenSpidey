@@ -25,6 +25,7 @@
 #include "m3dzone.h"
 #include "ps2m3d.h"
 #include "switch.h"
+#include "message.h"
 
 
 
@@ -4288,6 +4289,75 @@ void CVenom::SynthesizeAnalogueInput(void)
 
 	if (!this->field_35C && !this->field_354)
 		this->field_34D = 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x4eb530). 94 mnemonic diffs left.
+// The l5 chase state: run the node script, pick another state when it ends.
+void CVenom::FollowDirections(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_34D = 1;
+			this->field_354 = 1;
+			this->dumbAssPad = 1;
+			break;
+
+		case 1:
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate");
+			return;
+	}
+
+	i32 level = Trig_GetLevelID();
+
+	// l5a1: tell the level when Spidey falls too far behind
+	if (level == 0x501 && !(this->field_218 & 0x400) && G_DIFFICULTY_LEVEL)
+	{
+		i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST->mPos);
+		i32 limit = G_DIFFICULTY_LEVEL == 2 ? 7500
+			: G_DIFFICULTY_LEVEL == 1 ? 9000 : 6000;
+
+		if (dist > limit)
+		{
+			this->field_218 |= 0x400;
+			this->PulseL6A4Node(1);
+		}
+	}
+
+	if (this->field_34D)
+	{
+		this->SynthesizeAnalogueInput();
+		return;
+	}
+
+	this->field_31C.bothFlags = 1;
+	this->dumbAssPad = 0;
+
+	if (level == 0x502)
+	{
+		G_MECHLIST_PLAYER->SetFocusLockTarget(this);
+	}
+	else if (level == 0x604)
+	{
+		print_if_false(this->field_3CC > 2, "Error");
+
+		if (this->field_34C == 1
+				&& static_cast<CSwitch*>(this->field_3D0[2])->field_100 == 1)
+		{
+			static_cast<CSwitch*>(this->field_3D0[2])->Flick();
+		}
+
+		this->field_338 = 0xE000;
+		G_MECHLIST_PLAYER->SetFocusLockTarget(this);
+	}
+	else
+	{
+		this->Die(0);
+	}
 }
 
 void validate_CVenom(void){
