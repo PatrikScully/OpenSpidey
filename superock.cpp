@@ -1843,6 +1843,7 @@ void CSuperDocOck::GetNextTargetNode(void)
 	}
 }
 
+// @Bogus
 // The player callbacks of the close attacks. They look for type 308, which
 // is CDocOc, not this boss (309). The attack states are never entered in the
 // original, so it never runs.
@@ -1856,6 +1857,8 @@ static CSuperDocOck* SuperDocOck_FindForGrab(void)
 	return static_cast<CSuperDocOck*>(pBaddy);
 }
 
+// @Bogus
+// Common tail of the two grab callbacks.
 static void SuperDocOck_PlaceGrabbedPlayer(CPlayer* pPlayer)
 {
 	if (pPlayer->mFlags & 4)
