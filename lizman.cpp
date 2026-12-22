@@ -1419,6 +1419,29 @@ CLizSpitDroplet::CLizSpitDroplet(const CVector& pos, const CVector& vel, SLineIn
 	this->mCodeBGR0 |= 0x2000000;
 }
 
+#include "m3dzone.h"
+
+// Finds how long the spit can fly before it hits the level
+// @NotOk
+// 0x452050. Behaviour follows the original, 45 mnemonic diffs left.
+void CLizManSpit::InterpolateCollision(void)
+{
+	this->mLineInfo.StartCoords = this->mPos;
+	this->mLineInfo.EndCoords.vx = this->mPos.vx + 1920 * this->field_114.vx;
+	this->mLineInfo.EndCoords.vy = this->mPos.vy + 1920 * this->field_114.vy;
+	this->mLineInfo.EndCoords.vz = this->mPos.vz + 1920 * this->field_114.vz;
+
+	M3dColij_InitLineInfo(&this->mLineInfo);
+	G_LINE_OF_SIGHT_CHECK = 1;
+	M3dZone_LineToItem(&this->mLineInfo, 0);
+	G_LINE_OF_SIGHT_CHECK = 0;
+
+	if (this->mLineInfo.pItem)
+		this->field_110 = this->mLineInfo.Distance / this->field_108;
+	else
+		this->field_110 = 1920 / this->field_108;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
@@ -1467,6 +1490,12 @@ void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizSpitDroplet, 0x6C);
 	VALIDATE(CLizSpitDroplet, field_5C, 0x5C);
 	VALIDATE(CLizSpitDroplet, field_64, 0x64);
+
+	VALIDATE_SIZE(CLizManSpit, 0x1C8);
+	VALIDATE(CLizManSpit, field_F8, 0xF8);
+	VALIDATE(CLizManSpit, field_114, 0x114);
+	VALIDATE(CLizManSpit, mLineInfo, 0x120);
+	VALIDATE(CLizManSpit, field_1C4, 0x1C4);
 }
 
 // @Bogus

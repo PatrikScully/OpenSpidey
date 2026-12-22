@@ -122,6 +122,27 @@ public:
 	CSVector field_64;		// floor normal
 };
 
+// The venom ball of CLizMan::ShootPlayer, vtable 0x53B9F0
+class CLizManSpit : public CBody
+{
+public:
+	EXPORT void InterpolateCollision(void);
+
+	PADDING(4);
+
+	i32 field_F8;			// time of the last step
+	CPlayer** field_FC;		// who it can hit
+	CSmokeTrail* field_100;
+	i16 field_104;
+	PADDING(2);
+	i32 field_108;			// speed
+	i32 field_10C;			// time flown
+	i32 field_110;			// time until it hits the level
+	CVector field_114;		// direction
+	SLineInfo mLineInfo;
+	u8 field_1C4;
+	PADDING(3);
+};
 
 void validate_CLizMan(void);
 EXPORT void LizMan_RelocatableModuleInit(reloc_mod *);
