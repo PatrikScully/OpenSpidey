@@ -9010,6 +9010,7 @@ void CShellEmber::Move(void)
 }
 
 // @Ok
+// @Matching
 // @Test
 CShellEmber::CShellEmber(
 		CVector* pVec,
@@ -9037,7 +9038,7 @@ CShellEmber::CShellEmber(
 	this->SetTint(0xFF, 128, 0);
 	this->SetSemiTransparent();
 
-	this->field_74 = (a3 * (Rnd(5) + 5)) > 8;
+	this->field_74 = (a3 * (Rnd(5) + 5)) >> 8;
 	this->mVel.vy = (a3 * (Rnd(5) + 6)) << 12 >> 8;
 }
 
