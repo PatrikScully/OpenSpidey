@@ -34,7 +34,8 @@ static char* const gPkrErrorMsg = reinterpret_cast<char*>(0x02E09BFC);
 // @NB: the original was built as library and built in debug mode, I won't do the same
 // too much hassle for little gain
 
-// @Ok
+// @NotOk
+// 260 mnemonic diffs left.
 // checked against the decompiled 0x519194: field offsets (fileOffset 0x28,
 // uncompressedSize 0x2C, compressedSize 0x30, crc 0x20, PKR_DIRINFO
 // numFiles 0x24 / field_20 0x20, NODE_FILEINFO/NODE_DIRINFO mNext at
@@ -129,7 +130,7 @@ u8 PKR_ReadFile(
 	if (fread(pBuf, fileInfo.compressedSize, 1, pHandle->fp) != 1)
 	{
 		delete[] pBuf;
-		PKR_ReportError("PKR_ReadFile: Error reading file %s\\%s", pDirName, pFileName);
+		PKR_ReportError("PKR_ReadFile: Error reading file %d\\%s", pDirName, pFileName);
 		return 0;
 	}
 
