@@ -3989,6 +3989,38 @@ void CLizMan::ProcessMessages(void)
 	this->CleanUpMessages(0, 0);
 }
 
+// @Ok
+// @Matching
+// 0x451280.
+void CLizMan::DoAISwitchLogic(void)
+{
+	if (this->field_31C.bothFlags == 25)
+	{
+		this->field_310 = 0;
+
+		if (!this->DetermineFightState())
+		{
+			if (this->IsSafeToSwitchToFollowWaypoints())
+				this->field_31C.bothFlags = 2;
+			else
+				this->field_31C.bothFlags = 1;
+			this->dumbAssPad = 0;
+		}
+	}
+	else if (this->field_31C.bothFlags == 1 || this->field_31C.bothFlags == 2)
+	{
+		if (!(this->field_380 & (G_ATTACK_RELATED + this->field_21D)))
+			this->DetermineFightState();
+	}
+
+	if (static_cast<u32>(G_TIMER_RELATED - this->field_374) < 0x12C
+			&& !((G_ATTACK_RELATED + this->field_21D) & 0x1F))
+	{
+		this->WarnOtherLizMans();
+		this->PlayerIsVisible();
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

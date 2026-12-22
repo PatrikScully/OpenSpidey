@@ -70,6 +70,7 @@ public:
 	EXPORT void ChasePlayer(void);
 	EXPORT void FollowWaypoints(void);
 	EXPORT void ProcessMessages(void);
+	EXPORT void DoAISwitchLogic(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
