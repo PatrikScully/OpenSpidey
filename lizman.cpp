@@ -2175,6 +2175,71 @@ void CLizMan::Jump(void)
 	}
 }
 
+// Gets off the top of a wall
+// @NotOk
+// 0x44F640. Behaviour follows the original, 41 mnemonic diffs left.
+void CLizMan::ClimbUp(void)
+{
+	this->field_394 |= 1;
+
+	if (this->dumbAssPad != 0 || !this->mAnimFinished)
+		return;
+
+	VECTOR top;
+	top.vx = 0;
+	top.vy = 0;
+	top.vz = 0;
+
+	M3dUtils_GetHookPosition(&top, this, 1);
+	this->mPos = *reinterpret_cast<CVector*>(&top);
+
+	i32 ground = Utils_GetGroundHeight(reinterpret_cast<CVector*>(&top), 128, 512, 0);
+	print_if_false(ground != -1, "No ground found?");
+
+	this->mPos.vy = ground - (this->field_21E << 12);
+	this->field_29C = this->mPos.vy;
+	this->field_2A0 = ground;
+
+	this->mVel.vx = 0;
+	this->mVel.vy = 0;
+	this->mVel.vz = 0;
+
+	this->PlaySingleAnim(5, 0, -1);
+
+	// turn the up vector of the wall into the forward vector of the floor
+	i16 a = this->mTransform.m[0][2];
+	i16 b = this->mTransform.m[1][2];
+	i16 c = this->mTransform.m[2][2];
+	this->mTransform.m[0][2] = -this->mTransform.m[0][1];
+	this->mTransform.m[1][2] = -this->mTransform.m[1][1];
+	i16 d = this->mTransform.m[2][1];
+	this->mTransform.m[0][1] = a;
+	this->mTransform.m[2][2] = -d;
+	this->mTransform.m[1][1] = b;
+	this->mTransform.m[2][1] = c;
+
+	this->SwitchFromMatrixToEuler();
+
+	this->field_390 = 0;
+	this->field_1F4 = -1;
+	this->mRMinor = 128;
+	this->ShadowOn();
+	this->field_344 = 240;
+
+	if (G_MECHLIST_PLAYER->field_57C
+			|| !Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+	{
+		this->field_31C.bothFlags = 1;
+		this->dumbAssPad = 0;
+	}
+	else
+	{
+		SFX_PlayPos((135 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+		this->field_31C.bothFlags = 3;
+		this->dumbAssPad = 0;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

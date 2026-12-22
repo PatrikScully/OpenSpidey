@@ -56,6 +56,7 @@ public:
 	EXPORT void SubwayFlyback(void);
 	EXPORT void Fall(void);
 	EXPORT void Jump(void);
+	EXPORT void ClimbUp(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
