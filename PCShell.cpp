@@ -846,7 +846,7 @@ static char* STR_SCROLLBAR_PAGE_DOWN = "Scrollbar - Page Down\r\n";
 // if a scrollbar action was taken, 2 if the highlighted line changed because
 // of hover, 0 otherwise.
 // @NotOk
-// 425 mnemonic diffs against 0x50C8A0.
+// 432 mnemonic diffs against 0x50C8A0.
 i32 CMenu::ProcessMouse(void)
 {
 	if (gRenderTest & 0x10)
