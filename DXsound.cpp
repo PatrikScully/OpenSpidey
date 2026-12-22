@@ -508,12 +508,32 @@ i32 DXINPUT_PollController(i32 *pX, i32 *pY, i32 *pZ)
 		return 1;
 	}
 #elif defined(SPIDEY_STANDALONE)
+	// DirectInput data is buffered: X, Y and the POV are only written when
+	// they change. The menus rely on that, they set the POV to -1
+	// (PCINPUT_FreezeControllerAxes) to take one step per d-pad press.
+	static i32 lastX, lastY;
+	static u32 lastPov = 0xFFFFFFFF;
 	u8 buttons[32];
-	i32 numButtons;
+	i32 x, y, numButtons;
 	u32 pov;
-	if (!Plat_InputPollController(pX, pY, &pov, buttons, &numButtons))
+	if (!Plat_InputPollController(&x, &y, &pov, buttons, &numButtons))
+	{
+		// no pad (unplugged): nothing may stay held, the menus read the
+		// buttons and the stick even when this returns 0
+		for (i32 i = 0; i < 32; i++)
+			gControllerButtonState[i] = edgeState(gControllerButtonState[i], 0);
+		*pX = lastX = 0;
+		*pY = lastY = 0;
+		*pZ = lastPov = 0xFFFFFFFF;
+		gNumControllerButtons = 0;
 		return 0;
-	*pZ = pov;
+	}
+	if (x != lastX)
+		*pX = lastX = x;
+	if (y != lastY)
+		*pY = lastY = y;
+	if (pov != lastPov)
+		*pZ = lastPov = pov;
 	gNumControllerButtons = numButtons;
 	for (i32 i = 0; i < 32; i++)
 		gControllerButtonState[i] = edgeState(gControllerButtonState[i], buttons[i] & 0x80);
