@@ -60,6 +60,9 @@ CGLineParticle::~CGLineParticle(void)
 }
 
 
+// The exe never inlines this one, all its callers have a real call.
+#pragma auto_inline(off)
+
 // @Ok
 // @Test
 void CGPolyLine::SetStartAndEnd(
@@ -78,6 +81,8 @@ void CGPolyLine::SetStartAndEnd(
 		this->mSegs[i].End = current;
 	}
 }
+
+#pragma auto_inline(on)
 
 // @Ok
 CGPolyLine::~CGPolyLine()
@@ -213,8 +218,8 @@ CKnottedWeb::CKnottedWeb(const CVector &start, const CVector &end)
 	this->field_70 = 1;
 }
 
-// @NotOk
-// 25 mnemonic diffs left.
+// @Ok
+// @Matching
 // Original 0x4F90F0. CKnottedWeb version of SetStartAndEnd. It also sets the
 // knot direction and the knot base points that Move uses.
 void CKnottedWeb::SetKnottedStartAndEnd(
@@ -224,8 +229,16 @@ void CKnottedWeb::SetKnottedStartAndEnd(
 	this->SetStartAndEnd(pStart, pEnd);
 	Utils_CalcUnitFacingCamera(pStart, pEnd, reinterpret_cast<CVector*>(&this->field_58));
 
+	SKnottedWebSeg *pExtra = this->mpExtraSegs;
+	SLineSeg *pSeg = this->mSegs;
 	for (i32 i = 0; i < this->mNumSegs; i++)
-		this->mpExtraSegs[i].mPos = this->mSegs[i].End;
+	{
+		pExtra->mPos.vx = pSeg->End.vx;
+		pExtra->mPos.vy = pSeg->End.vy;
+		pExtra->mPos.vz = pSeg->End.vz;
+		pExtra++;
+		pSeg++;
+	}
 }
 
 // @Ok
