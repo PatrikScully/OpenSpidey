@@ -12,6 +12,7 @@
 #include "reloc.h"
 
 class CSmokeGenerator;
+class CPlayer;
 class CGouraudRibbon;
 
 class CMystFoot : public CBaddy
@@ -30,6 +31,7 @@ class CSoftSpot : public CBaddy
 		EXPORT CSoftSpot(CBaddy*, i32, i32, i32);
 		EXPORT virtual ~CSoftSpot(void);
 
+		EXPORT virtual i32 Hit(SHitInfo*) OVERRIDE;
 
 		i32 field_324;
 		i32 field_328;
@@ -109,26 +111,19 @@ class CMysterio : public CBaddy {
 	// an alternate health-bar icon texture; meaning otherwise unknown.
 	i32 field_328;
 
-	// walked by loop index (not by the trigger-link field code) in the
-	// constructor's Trig_GetLinkInfoList loop; holds up to 8 CSoftSpot
-	// pointers. field_38C[8..10] (see field_38C below) alias the 0xC bytes
-	// right after field_3A8, still inside the class, just past this array.
-	CSoftSpot* field_32C[8];
+	// soft spots by type: 0..7 from the trigger links, 8 and 9 are the eyes,
+	// 10 is the dome
+	CSoftSpot* field_32C[11]; // 0x32C
 
-	i32 field_34C;
-	i32 field_350;
-	PADDING(4);
-
-	i32 field_358;
-	PADDING(4);
-
+	i32 field_358; // health left in the soft spots
+	i32 field_35C; // timer, set when a spot is destroyed
 
 	SHandle field_360;
 	SHandle field_368;
-	PADDING(4);
+	i32 field_370; // mask of one time voice lines already used
 
-	i32 field_374;
-	i32 field_378;
+	i32 field_374; // attack timer
+	i32 field_378; // level Spidey is on, 0 is the floor
 
 	CVector field_37C;
 
@@ -136,22 +131,26 @@ class CMysterio : public CBaddy {
 
 	i32 field_38C;
 
-	PADDING(8);
+	i32 field_390; // pause after hurting Spidey
+	i32 field_394; // laser aim check timer
 
 	i32 field_398;
 	i32 field_39C;
 	i32 field_3A0;
 
-	PADDING(4);
+	i32 field_3A4; // kind of the delayed voice line
 
+	i32 field_3A8; // trigger link fired on death
 
-	i32 field_3A8;
-
-	PADDING(0x3B8-0x3A8-4);
+	i32 field_3AC[3]; // trigger nodes of the eye and dome spots
 
 	u32 field_3B8;
 
-	PADDING(0x3d0-0x3b8-4);
+	i32 field_3BC; // last grab line
+	i32 field_3C0; // grab line toggle
+	i32 field_3C4; // height before shrinking
+	i32 field_3C8; // Spidey's field_194 before the grab
+	void (*field_3CC)(CPlayer*); // Spidey's AI before the grab
 
 };
 

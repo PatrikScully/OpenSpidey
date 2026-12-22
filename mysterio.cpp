@@ -1134,7 +1134,7 @@ INLINE i32 CMysterio::GetAttackRotSpeed(void)
 {
 	if (!DifficultyLevel)
 	{
-		if (this->field_34C && this->field_350)
+		if (this->field_32C[8] && this->field_32C[9])
 		{
 			return 2;
 		}
@@ -1145,14 +1145,14 @@ INLINE i32 CMysterio::GetAttackRotSpeed(void)
 	{
 		if (DifficultyLevel == 1)
 		{
-			if (this->field_34C && this->field_350)
+			if (this->field_32C[8] && this->field_32C[9])
 			{
 				return 3;
 			}
 
 			return 9;
 		}
-		else if (this->field_34C && this->field_350)
+		else if (this->field_32C[8] && this->field_32C[9])
 		{
 			return 5;
 		}
@@ -1753,6 +1753,87 @@ void CDamagedSoftSpotEffect::Move(void)
 	this->Die();
 }
 
+// @NotOk
+// Behaviour follows the original (0x45F940), 181 mnemonic diffs left.
+// Soft spots carry part of Mysterio's health, the damage is scaled by the spot
+// size (eyes take more hits worth of bar).
+i32 CSoftSpot::Hit(SHitInfo* pHitInfo)
+{
+	if (pHitInfo->field_0 & 4)
+	{
+		CMysterio *pOwner = reinterpret_cast<CMysterio*>(Mem_RecoverPointer(&this->field_330));
+		if (pOwner)
+		{
+			i32 hp = this->mHealth;
+			i32 damage = pHitInfo->field_8;
+			i32 div = this->field_324 < 8 ? 600 : 390;
+
+			if (hp > damage)
+			{
+				pOwner->field_358 -= damage;
+				pOwner->mHealth += static_cast<i16>(-10000 * damage / div);
+			}
+			else
+			{
+				pOwner->field_358 -= hp;
+				pOwner->mHealth += static_cast<i16>(-10000 * hp / div);
+				pOwner->field_35C = 60;
+			}
+		}
+
+		print_if_false(pOwner != 0, "Fire Matt after kicking him decidedly in the nutsack.");
+
+		this->mHealth -= pHitInfo->field_8;
+
+#ifdef SPIDEY_STANDALONE
+		// the original writes through a NULL owner here
+		if (pOwner)
+#endif
+			pOwner->field_328 = 15;
+
+		if (this->field_324 < 6)
+		{
+			if (this->mHealth <= 50)
+				this->field_194 = 6;
+			else if (this->mHealth < 100)
+				this->field_194 = 10;
+		}
+
+		if (this->mHealth > 0)
+		{
+			new CDamagedSoftSpotEffect(this, 120);
+		}
+		else
+		{
+#ifdef SPIDEY_STANDALONE
+			if (pOwner)
+#endif
+			{
+				i32 flags = pOwner->field_218;
+				if (flags & 4)
+				{
+					i32 others = 0;
+					for (i32 i = 8; i < 11; i++)
+					{
+						if (this->field_324 != i && pOwner->field_32C[i])
+							others++;
+					}
+
+					if (!others)
+					{
+						pOwner->field_328 = 500;
+						pOwner->field_218 = flags | 0x40;
+					}
+				}
+			}
+
+			this->CBaddy::Die(0);
+		}
+	}
+
+	return 0;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
@@ -1760,8 +1841,14 @@ void validate_CMysterio(void){
 	VALIDATE(CMysterio, field_328, 0x328);
 	VALIDATE(CMysterio, field_32C, 0x32C);
 
-	VALIDATE(CMysterio, field_34C, 0x34C);
-	VALIDATE(CMysterio, field_350, 0x350);
+	VALIDATE(CMysterio, field_35C, 0x35C);
+	VALIDATE(CMysterio, field_370, 0x370);
+	VALIDATE(CMysterio, field_390, 0x390);
+	VALIDATE(CMysterio, field_394, 0x394);
+	VALIDATE(CMysterio, field_3A4, 0x3A4);
+	VALIDATE(CMysterio, field_3AC, 0x3AC);
+	VALIDATE(CMysterio, field_3BC, 0x3BC);
+	VALIDATE(CMysterio, field_3CC, 0x3CC);
 
 	VALIDATE(CMysterio, field_358, 0x358);
 
