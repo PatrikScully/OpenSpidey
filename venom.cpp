@@ -3567,7 +3567,7 @@ i32 CVenom::Hit(SHitInfo* pInfo)
 }
 
 // Same two compass globals as baddy.cpp uses.
-static u8 * const gCompassStatus = reinterpret_cast<u8*>(0x0060F77C);
+static u8 * const gVenomCompassStatus = reinterpret_cast<u8*>(0x0060F77C);
 static i32 * const gCompassFlashTimer = reinterpret_cast<i32*>(0x0060F768);
 
 // @NotOk
@@ -4270,7 +4270,7 @@ void CVenom::SynthesizeAnalogueInput(void)
 					this->mInputFlags &= ~1;
 					pBlock = this->KillCommandBlock(pBlock);
 					this->field_354 = 1;
-					if (*gCompassStatus)
+					if (*gVenomCompassStatus)
 						*gCompassFlashTimer = 300;
 				}
 				else
@@ -4878,14 +4878,11 @@ void patch_venom(void)
 {
 	// Not hooked, and why:
 	//
-	// CVenom::CVenom (0x4E9600) and Venom_CreateVenom (0x4E7D90, which is
-	// just "new CVenom"). The exe's CVenom vtable (0x53C6B8, 19 slots) has
-	// CVenom_AI (0x4EC040) in slot 2 and CVenom_Hit (0x4EB7F0) in slot 3.
-	// Our CVenom declares neither, so hooking the constructor would stamp a
-	// vtable where both fall back to CBaddy and the boss would stop
-	// thinking and stop reacting to hits. Venom_RelocatableModuleInit
-	// (0x4E7D30) is skipped for the same reason: all it does is install
-	// Venom_CreateVenom's address into the reloc table.
+	// CVenom::CVenom (0x4E9600), Venom_CreateVenom (0x4E7D90, which is just
+	// "new CVenom") and Venom_RelocatableModuleInit (0x4E7D30, which installs
+	// its address into the reloc table). Our class has all its overrides now
+	// (CVenom_AI in slot 2, CVenom_Hit in slot 3 of the exe's vtable at
+	// 0x53C6B8), but the new C++ is not tested inside the original game yet.
 	//
 	// CVenom::Shouldnt_DoPhysics_Be_Virtual is the 5 byte jump thunk at
 	// 0x4EBDC0, too short for a 6 byte hook (and patching it would run into
