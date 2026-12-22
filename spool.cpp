@@ -1195,7 +1195,7 @@ INLINE i32 RemoveAnimPacket(u32* pPacket)
 		pPrev = pIter;
 	}
 
-	print_if_false(pIter == 0, "Could not find anim packet to delete");
+	print_if_false(pIter != 0, "Could not find anim packet to delete");
 	
 	if (pPrev)
 		pPrev->pNext = pIter->pNext;
@@ -1984,7 +1984,8 @@ INLINE u32 *Spool_SkipPackets(u32 *pPSX)
 	return i + 1;
 }
 
-// @Ok
+// @NotOk
+// 41 mnemonic diffs against 0x4CA7A0.
 // Functional: region clear, logic verified against Hex-Rays at 0x4ca7a0.
 // Clears the region's texture usage, pSuper, and fields, walks the PSX
 // packets (RemoveAnimPacket for 0x45 records), frees the access list, and
