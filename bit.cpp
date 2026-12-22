@@ -788,24 +788,21 @@ INLINE void MoveBits(CBit *pBit)
 // address 0x411B30, name from names.json. Runs every live (non-dead) bit's Move() once per
 // frame, across every registered bit list.
 // @Ok
+// @Matching
 void Bit_Move(void)
 {
-	MoveBits(G_NONRENDEREDBIT_LIST);
+	MoveBits(G_PIXEL_LIST);
 	MoveBits(G_TEXTBOX_LIST);
 	MoveBits(G_FLATBIT_LIST);
-	MoveBits(G_LINKED2ENDEDBIT_LIST_LEFTOVER);
-
-	MoveBits(G_PIXEL_LIST);
-	MoveBits(G_POLYLINE_LIST);
-
-	MoveBits(G_GPOLYLINE_LIST);
-
-	MoveBits(G_QUADBIT_LIST);
+	MoveBits(G_GLASS_LIST);
 	MoveBits(G_GENPOLY_LIST);
 	MoveBits(G_CHUNKBIT_LIST);
-
 	MoveBits(G_GLOW_LIST);
-	MoveBits(G_GLASS_LIST);
+	MoveBits(G_NONRENDEREDBIT_LIST);
+	MoveBits(G_QUADBIT_LIST);
+	MoveBits(G_LINKED2ENDEDBIT_LIST_LEFTOVER);
+	MoveBits(G_POLYLINE_LIST);
+	MoveBits(G_GPOLYLINE_LIST);
 	MoveBits(G_GLINE_LIST);
 	MoveBits(G_SPECIALDISPLAY_LIST);
 }
