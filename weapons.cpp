@@ -124,18 +124,12 @@ static INLINE void GouraudRibbon_DrawFadeQuad(
 			x2, y2, newNextInvZ, 0.0f, 1.0f, newNextColor,
 			x3, y3, newCurInvZ,  1.0f, 1.0f, newCurColor);
 
-	// Second draw: the original calls PCGfx_DrawQPoly3D again here reading the
-	// exact same source bytes (confirmed via raw disasm), with no second
-	// corner/colour data anywhere in flight - reproduced as the same quad
-	// with a reordered vertex pair (double-sided/backface visibility for a
-	// zero-thickness strip). See the comment above CGouraudRibbon::Display:
-	// this is the one part of the function not pinned down to individual
-	// argument slots.
+	// Second draw: same corners, vertex 1 and 2 swapped (0x4F2160, 0x4F2560, 0x4F2A00).
 	PCGfx_DrawQPoly3D(
-			x1, y1, oldCurInvZ,  0.0f, 0.0f, oldCurColor,
-			x0, y0, oldNextInvZ, 1.0f, 0.0f, oldNextColor,
-			x3, y3, newCurInvZ,  0.0f, 1.0f, newCurColor,
-			x2, y2, newNextInvZ, 1.0f, 1.0f, newNextColor);
+			x0, y0, oldNextInvZ, 0.0f, 0.0f, oldNextColor,
+			x2, y2, newNextInvZ, 0.0f, 1.0f, newNextColor,
+			x1, y1, oldCurInvZ,  1.0f, 0.0f, oldCurColor,
+			x3, y3, newCurInvZ,  1.0f, 1.0f, newCurColor);
 }
 
 // Implemented 2026-08-31 (functional-only bar, see PLAN.md). Address 0x4f1860,
@@ -169,38 +163,20 @@ static INLINE void GouraudRibbon_DrawFadeQuad(
 //    sharing the same 0x20-byte stride - verified offset by offset).
 // 3) Per segment (i, i+1), skipped if either point's smoothed normal is zero
 //    (CalcScreenNormal zeroes both outputs whenever either endpoint was
-//    clipped): a screen-space corner offset (normal * scaledWidth >> 6) is
-//    computed for point i+1's "right" edge; point i's own corner was carried
-//    forward from when IT was the "i+1" of the previous iteration (or, for
-//    segment 0, computed once up front from point 0's own normal - matches the
-//    raw disasm's v261 priming before the loop). Two draw call pairs, each
-//    gated on both points' invZ being positive (the original's third z-check,
-//    against a value it calls "v252", is provably the exact same quantity as
-//    the second check once its assignment chain is followed back to the ring -
-//    both alias point i's invZ - so it is dropped here as genuinely redundant,
-//    not simplified away by guessing):
+//    clipped): a screen-space corner offset (normal * scaledWidth >> 6) gives
+//    the "+" and "-" corner of point i+1. The two corners of point i and its
+//    invZ are carried over from the previous drawn segment (from point 0 at
+//    the start). All quads need invZ > 0 for point i+1, point i and the
+//    carried point:
 //      - if this->mTrail > 2 (i.e. trailing has been running >= 3 frames, so
 //        Last2Scr is meaningfully "2 frames old" and not just the priming copy
 //        from frame 1 - see phase 4): a motion-trail quad from each point's
 //        2-frames-ago screen position (SRibbonPoint::Last2Scr) to its current
 //        one, colour fading from black (old) to the point's real colour (new).
-//      - always: an edge/glow quad from point i+1's/point i's offset ("right")
-//        corner to their raw (un-offset) centre, colour fading from black
-//        (corner) to real colour (centre) - a soft glow along the ribbon's edge.
-//    Both quad types are drawn TWICE (sub_508550/PCGfx_DrawQPoly3D called back
-//    to back with the exact same source record - confirmed via raw disasm, the
-//    second call reads identical byte offsets from the same 36-/80-byte scratch
-//    record as the first). No separate "left corner" data is threaded through
-//    the loop anywhere (only one corner value is carried between iterations),
-//    so the second call of each pair is reproduced here as the same quad drawn
-//    with a reordered vertex pair (0<->1, 2<->3) rather than a distinct
-//    left-edge quad - a double-sided/backface-visible strip is the standard
-//    reason to draw a zero-thickness quad twice this way, and it is the only
-//    hypothesis consistent with there being just one corner value in flight.
-//    This vertex-order swap is the one part of the function not pinned down to
-//    individual argument slots (the two calls' colour/position data itself IS
-//    fully confirmed, byte offset by byte offset, via raw disasm); flagged here
-//    for anyone re-verifying at the instruction level.
+//      - always: two glow quads, one from the "+" corners and one from the "-"
+//        corners to the raw centre line, black at the corner and the real
+//        colour at the centre.
+//    Each quad is drawn twice, the second time with vertex 1 and 2 swapped.
 //    Colour/alpha: both quad types build their vertex colours from a constant
 //    alpha byte, not per-point data - the record byte tested for the semi-
 //    transparent flag is always a fixed float bit-pattern (0x3A000000) this
@@ -227,7 +203,8 @@ static INLINE void GouraudRibbon_DrawFadeQuad(
 //    trail quad on "> 2": frames 1 and 2 after enabling haven't built up a real
 //    2-frames-old Last2Scr yet). SRibbonPoint::Last3Scr is never touched by
 //    this function.
-// @Ok
+// @NotOk
+// 1099 mnemonic diffs left against 0x4f1860.
 void CGouraudRibbon::Display(void)
 {
 	print_if_false(this->mNumPoints <= 64, "More GouraudRibbon points than planned for.");
@@ -305,8 +282,6 @@ void CGouraudRibbon::Display(void)
 	}
 
 	// Phase 3: per-segment corner computation and drawing.
-	i32 prevCornerXY = 0;
-
 	if (this->mNumPoints > 1)
 	{
 		SGouraudRibbonScreenPoint* pFirst = &gGouraudRibbonScreenPoints[0];
@@ -314,7 +289,9 @@ void CGouraudRibbon::Display(void)
 		i32 dy0 = (pFirst->normY * pFirst->scaledWidth) >> 6;
 		i32 sx0 = (i16)(pFirst->screenXY & 0xFFFF);
 		i32 sy0 = (i16)(pFirst->screenXY >> 16);
-		prevCornerXY = ((sx0 + dx0) & 0xFFFF) | ((sy0 + dy0) << 16);
+		i32 prevPlusXY = ((sx0 + dx0) & 0xFFFF) | ((sy0 + dy0) << 16);
+		i32 prevMinusXY = ((sx0 - dx0) & 0xFFFF) | ((sy0 - dy0) << 16);
+		f32 prevInvZ = pFirst->invZ;
 
 		for (i32 i = 0; i < this->mNumPoints - 1; i++)
 		{
@@ -331,8 +308,8 @@ void CGouraudRibbon::Display(void)
 			i32 dy = (pNext->normY * pNext->scaledWidth) >> 6;
 			i32 sxNext = (i16)(pNext->screenXY & 0xFFFF);
 			i32 syNext = (i16)(pNext->screenXY >> 16);
-			i32 rightCornerXY = ((sxNext + dx) & 0xFFFF) | ((syNext + dy) << 16);
-			i32 curCornerXY = prevCornerXY;
+			i32 plusXY = ((sxNext + dx) & 0xFFFF) | ((syNext + dy) << 16);
+			i32 minusXY = ((sxNext - dx) & 0xFFFF) | ((syNext - dy) << 16);
 
 			if (reinterpret_cast<u8*>(G_PPOLY) + 80 > G_POLY_BUFFER_END)
 				break;
@@ -344,7 +321,7 @@ void CGouraudRibbon::Display(void)
 					break;
 				G_PPOLY = reinterpret_cast<u32*>(reinterpret_cast<u8*>(G_PPOLY) + 36);
 
-				if (pNext->invZ > 0.0f && pCur->invZ > 0.0f)
+				if (pNext->invZ > 0.0f && pCur->invZ > 0.0f && prevInvZ > 0.0f)
 				{
 					SRibbonPoint* pMptCur = &this->mpPoints[i];
 					SRibbonPoint* pMptNext = &this->mpPoints[i + 1];
@@ -357,19 +334,26 @@ void CGouraudRibbon::Display(void)
 				}
 			}
 
-			if (pNext->invZ > 0.0f && pCur->invZ > 0.0f)
+			if (pNext->invZ > 0.0f && pCur->invZ > 0.0f && prevInvZ > 0.0f)
 			{
 				SRibbonPoint* pMptCur = &this->mpPoints[i];
 				SRibbonPoint* pMptNext = &this->mpPoints[i + 1];
 
 				GouraudRibbon_DrawFadeQuad(
-						rightCornerXY, pNext->invZ, kGouraudRibbonBlack,
-						curCornerXY, pCur->invZ, kGouraudRibbonBlack,
+						plusXY, pNext->invZ, kGouraudRibbonBlack,
+						prevPlusXY, prevInvZ, kGouraudRibbonBlack,
+						pNext->screenXY, pNext->invZ, GouraudRibbon_RealColor(pMptNext),
+						pCur->screenXY, pCur->invZ, GouraudRibbon_RealColor(pMptCur));
+				GouraudRibbon_DrawFadeQuad(
+						minusXY, pNext->invZ, kGouraudRibbonBlack,
+						prevMinusXY, prevInvZ, kGouraudRibbonBlack,
 						pNext->screenXY, pNext->invZ, GouraudRibbon_RealColor(pMptNext),
 						pCur->screenXY, pCur->invZ, GouraudRibbon_RealColor(pMptCur));
 			}
 
-			prevCornerXY = rightCornerXY;
+			prevPlusXY = plusXY;
+			prevMinusXY = minusXY;
+			prevInvZ = pNext->invZ;
 		}
 	}
 
