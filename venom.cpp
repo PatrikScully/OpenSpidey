@@ -3408,6 +3408,163 @@ void CVenom::StretchGrabChokeDropAttack(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4eb7f0). 293 mnemonic diffs left.
+i32 CVenom::Hit(SHitInfo* pInfo)
+{
+	if (!this->mRMinor)
+		return 0;
+
+	// on l5a1 he cannot be hurt, the hit only makes him fade out
+	if (Trig_GetLevelID() == 0x501)
+	{
+		this->field_218 |= 0x900;
+		return 0;
+	}
+
+	if (this->mHealth < 0)
+		return 0;
+
+	if (this->mFlags & 1)
+		return 0;
+
+	if (this->field_218 & 0x4000)
+		return 0;
+
+	if (this->mAnim == 0x12 && this->mFrame >= 3 && this->mFrame <= 14)
+		return 0;
+	if (this->mAnim == 0x11 && this->mFrame >= 3 && this->mFrame <= 14)
+		return 0;
+	if (this->mAnim == 0x22 && this->mFrame >= 9)
+		return 0;
+
+	this->field_388 = 30;
+	this->mVel.vz = 0;
+	this->mVel.vy = 0;
+	this->mVel.vx = 0;
+	this->field_218 &= ~0x3F;
+	this->field_318 = (pInfo->field_0 & 2) ? pInfo->field_4 : 0;
+
+	SFX_PlayPos(0x80FC, &this->mPos, 0);
+
+	this->mHealth -= pInfo->field_8;
+	this->field_368 += pInfo->field_8;
+
+	// pull a stretched arm back
+	if (this->field_3FC)
+	{
+		this->field_3FC = 0;
+		if (!this->mpJoints)
+			this->ApplyPose(gVenomStretchPose);
+		reinterpret_cast<i16*>(this->mpJoints)[107] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[106] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[105] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[101] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[100] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[99] = 0;
+		this->mFlags &= ~4;
+	}
+
+	CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+	if (pWeb)
+		pWeb->Burst();
+	this->field_104.pWhatever = 0;
+
+	if (this->mHealth <= 0)
+	{
+		this->RunAnim(0x28, 0, -1);
+		this->field_31C.bothFlags = 0x1000;
+		this->dumbAssPad = 0;
+		return 1;
+	}
+
+	if (this->field_368 >= 100)
+	{
+		this->field_368 = 0;
+		this->field_218 = (this->field_218 & ~0x80) | 0x100;
+		this->field_31C.bothFlags = 1;
+		this->dumbAssPad = 0;
+	}
+	else
+	{
+		u32 minDelay = G_DIFFICULTY_LEVEL == 2 ? 40
+			: (G_DIFFICULTY_LEVEL == 1 || G_DIFFICULTY_LEVEL == 0) ? 20 : 60;
+
+		// hit again too soon, he strikes back
+		if (static_cast<u32>(G_TIMER_RELATED - this->field_374) < minDelay
+				&& !(this->field_218 & 0x180))
+		{
+			this->field_31C.bothFlags = 64;
+			this->dumbAssPad = 0;
+			this->field_374 = G_TIMER_RELATED;
+			return 1;
+		}
+	}
+
+	this->field_374 = G_TIMER_RELATED;
+
+	if (pInfo->field_0 & 8)
+	{
+		CSVector aim;
+		aim.vx = 0;
+		aim.vy = 0;
+		aim.vz = 0;
+		Utils_CalcAim(&aim, &this->mPos, &(this->mPos + (pInfo->field_C << 12)));
+
+		i32 diff = aim.vy - this->mAngles.vy;
+		if (diff < -2048)
+			diff += 4096;
+		else if (diff > 2048)
+			diff -= 4096;
+
+		if (diff < -256)
+			this->field_218 |= 8;
+		else if (diff > 256)
+			this->field_218 |= 0x10;
+	}
+
+	if ((pInfo->field_0 & 2) && pInfo->field_4 == 2)
+	{
+		pInfo->field_0 |= 0x10;
+		pInfo->field_18 = 600;
+		pInfo->field_1A = 16;
+		VectorNormal(
+				reinterpret_cast<VECTOR*>(&pInfo->field_C),
+				reinterpret_cast<VECTOR*>(&pInfo->field_C));
+	}
+
+	// knocked back, slide
+	if (pInfo->field_0 & 0x10)
+	{
+		this->field_37C = (pInfo->field_C * pInfo->field_18) / pInfo->field_1A;
+		this->field_378 = pInfo->field_1A;
+
+		if (pInfo->field_18 > 128)
+		{
+			this->field_218 |= 0x20;
+
+			CVector end = this->mPos + pInfo->field_C * 512;
+			CSVector aim;
+			aim.vx = 0;
+			aim.vy = 0;
+			aim.vz = 0;
+			Utils_CalcAim(&aim, &this->mPos, &end);
+			this->mAngles.vy = (aim.vy - 2048) & 0xFFF;
+		}
+
+		this->CheckSlideParams();
+	}
+
+	if (this->field_31C.bothFlags != 0x800)
+	{
+		this->field_36C = this->field_31C.bothFlags;
+		this->field_370 = this->dumbAssPad;
+	}
+	this->field_31C.bothFlags = 0x800;
+	this->dumbAssPad = 0;
+	return 1;
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
