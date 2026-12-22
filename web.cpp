@@ -368,6 +368,57 @@ CDomeShockWave::~CDomeShockWave(void)
 {
 }
 
+// @NotOk
+// Behaviour follows the original (0x4FAF40), 14 mnemonic diffs left.
+// Hits every body of the list inside the current radius, once each.
+void CDomeShockWave::HitBaddies(CBody* pList, i32 bFlash)
+{
+	for (CBody *pBody = pList; pBody; pBody = reinterpret_cast<CBody*>(pBody->mNextItem))
+	{
+		if (!(pBody->mCBodyFlags & 0x10) || (pBody->mCBodyFlags & 0x100) || pBody->mType == 401)
+			continue;
+
+		i32 dy = (this->mPos.vy - pBody->mPos.vy) >> 12;
+		if (dy <= -300 || dy >= 300)
+			continue;
+
+		if (static_cast<i32>(Utils_CrapDist(this->mPos, pBody->mPos)) > this->field_94)
+			continue;
+
+		if (this->field_90 && pBody->mType == 324)
+			static_cast<CSimby*>(pBody)->Flash(20, 0xFF, 0x7B, 0);
+		else if (bFlash && !G_LOW_MEMORY)
+			Exp_GlowFlash(&pBody->mPos, 70, 0x80, 0x80, 0x80, 5, 0, 100);
+
+		SHitInfo info;
+		info.field_C.vx = 0;
+		info.field_C.vy = 0;
+		info.field_C.vz = 0;
+		info.field_0 = 30;
+		info.field_4 = (this->field_90 != 0) + 21;
+		info.field_18 = 0x200;
+		info.field_1A = 15;
+
+		// SPIDEY_DOME_SHOCK_WAVE_RANGE, cut to a byte like the original
+		print_if_false(static_cast<u8>(500), "Zero SPIDEY_DOME_SHOCK_WAVE_RANGE");
+
+		if (this->field_94 <= 500)
+			info.field_8 = static_cast<u16>(200 - 200 * this->field_94 / 500);
+		else
+			info.field_8 = 0;
+
+		info.field_C.vx = (pBody->mPos.vx - this->mPos.vx) >> 12;
+		info.field_C.vy = 0;
+		info.field_C.vz = (pBody->mPos.vz - this->mPos.vz) >> 12;
+		VectorNormal(
+				reinterpret_cast<VECTOR*>(&info.field_C),
+				reinterpret_cast<VECTOR*>(&info.field_C));
+
+		pBody->Hit(&info);
+		pBody->mCBodyFlags |= 0x100;
+	}
+}
+
 // @Ok
 CDomePiece::CDomePiece(
 		CVector* a2,
