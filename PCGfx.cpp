@@ -1233,7 +1233,8 @@ void PCGfx_DrawQPoly3D(
 	}
 }
 
-// @Ok
+// @NotOk
+// 173 mnemonic diffs against 0x507470.
 // Confirmed against IDA decompile of 0x507470. Fixed a real bug this
 // session: the zOffset preamble computed v13*a10 (a10 squared) instead of
 // gRenderInitTwo[1]*a10; the original is
@@ -1347,7 +1348,7 @@ void PCGfx_DrawQuad2D(
 			memcpy(&v22[i], v21[i], sizeof(SDXPolyField));
 
 			if (!(v16->mBlendMode & 4))
-				v22[i].field_4 = 1.0f;
+				v22[i].field_C = 1.0f;
 
 			i32 v23;
 			if (gProcessTextureRelated)
