@@ -114,6 +114,7 @@ public:
 class CLizSpitDroplet : public CGLine
 {
 public:
+	EXPORT CLizSpitDroplet(const CVector&, const CVector&, SLineInfo*);
 	EXPORT virtual void Move(void);
 
 	i32 field_5C;			// there is a floor below

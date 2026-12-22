@@ -1397,6 +1397,28 @@ void CLizSpitDroplet::Move(void)
 		this->Die();
 }
 
+// @NotOk
+// 0x44A9B0. Behaviour follows the original, 29 mnemonic diffs left.
+CLizSpitDroplet::CLizSpitDroplet(const CVector& pos, const CVector& vel, SLineInfo* pLineInfo)
+{
+	print_if_false(pLineInfo != 0, "NULL pLineInfo");
+
+	if (pLineInfo->pItem)
+	{
+		this->field_5C = 1;
+		this->field_60 = pLineInfo->Position.vy;
+		this->field_64 = pLineInfo->Normal;
+	}
+
+	this->mStart = pos;
+	this->mEnd = pos;
+	this->mVel = vel;
+
+	this->SetRGB0(0, 255, 0);
+	this->SetRGB1(0, 0, 0);
+	this->mCodeBGR0 |= 0x2000000;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
