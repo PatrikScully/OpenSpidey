@@ -69,6 +69,7 @@ public:
 	EXPORT void FollowWaypoints(void);
 	EXPORT void AttackPlayer(void);
 	EXPORT void DoAISwitchLogic(void);
+	EXPORT virtual void AI(void);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

@@ -3753,6 +3753,197 @@ void CCop::DoAISwitchLogic(void)
 		this->WarnOtherCops();
 }
 
+// @NotOk
+// 0x42FA10, vtable 0x53B670 slot 2. Instruction matching is pending.
+void CCop::AI(void)
+{
+	if (this->field_31C.bothFlags)
+		this->DoAISwitchLogic();
+	if (!(this->CheckStateFlags(G_COP_STATE_FLAGS, 17) & 4))
+		this->DoPhysics(0);
+	if (!(this->mFlags & 4))
+		M3d_BuildTransform(this);
+	this->PlaySounds();
+
+	if (this->field_38C & 2)
+	{
+		if (this->mShadowScale >= 5)
+			this->mShadowScale -= 5;
+		else
+			this->mShadowScale = 0;
+	}
+	else
+	{
+		this->mShadowScale += 10;
+		if (this->mShadowScale > 50)
+			this->mShadowScale = 50;
+		this->mShadowPos.vx = this->mPos.vx;
+		this->mShadowPos.vy = this->mPos.vy + (this->field_21E << 12);
+		this->mShadowPos.vz = this->mPos.vz;
+	}
+
+	if (this->pMessage)
+		this->ProcessMessages();
+	this->field_38C = 0;
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+	this->field_2A8 &= ~0x20;
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					if (G_ATTACK_RELATED - this->field_340 <= 10 || !(G_ATTACK_RELATED & 15))
+					{
+						i32 ground = Utils_GetGroundHeight(&this->mPos, 300, 300, 0);
+						if (ground != -1)
+						{
+							this->mPos.vy = ground - (this->field_21E << 12);
+							this->field_29C = this->mPos.vy;
+							this->field_2A0 = ground;
+							this->dumbAssPad++;
+							this->SetHeight(1, 100, 600);
+							this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+						}
+					}
+					break;
+				case 1:
+					if (this->field_1F0 || this->GetNextWaypoint())
+						this->field_31C.bothFlags = 2;
+					else
+						this->field_31C.bothFlags = 1;
+					this->dumbAssPad = 0;
+					break;
+				default:
+					print_if_false(0, "Unknown sub-state!");
+					break;
+			}
+			break;
+		case 1:
+			this->Guard();
+			break;
+		case 2:
+		case 24:
+			this->FollowWaypoints();
+			this->SetHeight(0, 100, 600);
+			break;
+		case 3:
+			this->field_324 = 300;
+			this->field_2A8 |= 0x20;
+			this->Caution();
+			this->SetHeight(0, 100, 600);
+			break;
+		case 4:
+			this->field_2A8 |= 0x20;
+			this->field_324 = 300;
+			this->ChasePlayer(0);
+			this->SetHeight(0, 100, 600);
+			break;
+		case 5:
+			this->field_2A8 |= 0x20;
+			this->field_324 = 300;
+			this->AttackPlayer();
+			this->SetHeight(0, 100, 600);
+			break;
+		case 9:
+			this->field_324 = 300;
+			this->field_2A8 |= 0x20;
+			this->ShootPlayer();
+			break;
+		case 10:
+			this->field_2A8 |= 0x20;
+			this->StopShooting();
+			break;
+		case 11:
+			print_if_false(0, "Shouldn't be in TOSS_GRENADE state");
+			break;
+		case 12:
+			this->field_2A8 |= 0x20;
+			this->TakeHit();
+			this->field_324 = 300;
+			break;
+		case 13:
+			this->BackpedalPlease();
+			break;
+		case 14:
+		case 15:
+			this->field_2A8 |= 0x20;
+			this->GetYankedBySpidey();
+			this->field_324 = 300;
+			break;
+		case 16:
+			this->GetWhippedLikeTheWhoreYouAre();
+			break;
+		case 17:
+			this->field_2A8 |= 0x20;
+			this->FlyAcrossRoom();
+			break;
+		case 18:
+			this->field_324 = 300;
+			this->field_2A8 |= 0x20;
+			this->GetTrapped();
+			break;
+		case 19:
+			this->field_324 = 300;
+			this->field_2A8 |= 0x20;
+			if (this->field_2A8 & 8)
+			{
+				if (!this->dumbAssPad)
+				{
+					this->Neutralize();
+					this->CycleAnim(17, 1);
+					this->dumbAssPad++;
+				}
+				else if (this->dumbAssPad != 1)
+					print_if_false(0, "Unknown substate.");
+			}
+			else
+			{
+				this->field_31C.bothFlags = 28;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 20:
+			this->field_324 = 300;
+			this->field_2A8 |= 0x20;
+			if (this->field_2A8 & 0x40)
+				this->GettingGrabbed();
+			else
+			{
+				SFX_PlayPos(0x802D, &this->mPos, 0);
+				this->field_31C.bothFlags = 13;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 21:
+			this->Acknowledge();
+			break;
+		case 22:
+			this->Fall();
+			break;
+		case 23:
+			this->LookForPlayer();
+			break;
+		case 25:
+			this->LookConfused();
+			break;
+		case 26:
+			this->DieCop(0);
+			break;
+		case 27:
+			this->DieCop(1);
+			break;
+		default:
+			print_if_false(0, "Unknown state!");
+			break;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
