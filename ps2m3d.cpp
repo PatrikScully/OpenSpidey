@@ -3358,7 +3358,7 @@ static i32 * const gM3dBodyScaleCheatA    = (i32*)0x02E09BF4;
 static i32 * const gM3dBodyScaleCheatB    = (i32*)0x02E09BF0;
 
 // @NotOk
-// 1212 mnemonic diffs against 0x474C10.
+// 1199 mnemonic diffs against 0x474C10.
 // (0x00474C10, 4752 bytes.) Renders one animated multi-part character:
 // per-part pose matrix, LOD, lighting and the final model submit.
 //
