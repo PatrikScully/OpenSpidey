@@ -394,6 +394,12 @@ CSymbioteBladeSplat::~CSymbioteBladeSplat(void)
 }
 
 // @Ok
+// 0x41AD20
+CSymbioteBladeSpark::~CSymbioteBladeSpark(void)
+{
+}
+
+// @Ok
 // @Matching
 // 0x41AD30, falls, cycles its frames, leaves a puddle on the ground.
 void CSymbioteBladeSpark::Move(void)
