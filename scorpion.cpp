@@ -692,6 +692,8 @@ i32 CScorpion::SeeIfJumpIsPossible(void)
 	}
 
 	this->Neutralize();
+	// needs CAIProc_RotY::Execute (0x401110, ai.cpp). Without it the turn
+	// never ends and the jump never starts.
 	new CAIProc_RotY(this, best, my_abs(best) > 100 ? my_abs(best) / 100 : 1, 2);
 	this->dumbAssPad = 666;
 
