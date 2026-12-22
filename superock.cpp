@@ -2221,6 +2221,141 @@ INLINE void CSuperDocOck::FollowDirections(void)
 	}
 }
 
+// @NotOk
+// 0x4CCF80, behaviour follows the original, register diffs not checked.
+void CSuperDocOck::AI(void)
+{
+	if (this->pMessage)
+		this->CleanUpMessages(1, 0);
+
+	if (!this->field_360)
+	{
+		this->field_360 = new CShellSuperDocOckElectrified(this);
+		this->field_360->mProtected = 1;
+	}
+
+	this->PlaySounds();
+
+	this->mAngVel.vz = 0;
+	this->mAngVel.vy = 0;
+	this->mAngVel.vx = 0;
+	this->mAngAcc.vz = 0;
+	this->mAngAcc.vy = 0;
+	this->mAngAcc.vx = 0;
+
+	// run faster when the player falls behind, ease to the target speed
+	if (Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos) > this->field_36C
+			&& static_cast<i32>(this->field_374 & 0xFFFFF000) < 143360)
+		this->field_374 += this->field_80 << 8;
+	else if (this->field_374 > this->field_370)
+		this->field_374 -= this->field_80 << 12;
+	else if (this->field_374 < this->field_370)
+		this->field_374 += this->field_80 << 12;
+
+	this->DoPhysics();
+	M3d_BuildTransform(this);
+
+	// pulse a node when he has had the player behind him for too long
+	if (this->field_31C.bothFlags == 2)
+	{
+		CVector forward;
+		forward.vx = 0;
+		forward.vy = 0;
+		forward.vz = 0;
+		Utils_GetVecFromMagDir(&forward, 4096, &this->mAngles);
+		forward >>= 12;
+
+		CVector dir = (G_MECHLIST_PLAYER->mPos - this->mPos) >> 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+
+		if (((forward.vx * dir.vx) >> 12) + ((forward.vy * dir.vy) >> 12)
+				+ ((forward.vz * dir.vz) >> 12) < -2048)
+		{
+			this->field_35C += this->field_80;
+
+			i32 limit;
+			if (G_DIFFICULTY_LEVEL == 2)
+				limit = 60;
+			else if (!G_DIFFICULTY_LEVEL)
+				limit = 180;
+			else
+				limit = G_DIFFICULTY_LEVEL == 1 ? 180 : 0;
+
+			if (this->field_35C > limit && this->field_358 > 0)
+				Trig_SendPulse(reinterpret_cast<u16*>(
+						Trig_GetLinksPointer(this->field_358)));
+		}
+		else
+		{
+			this->field_35C = 0;
+		}
+	}
+
+	this->BuildArms();
+	this->mShadowPos.vy = Utils_GetGroundHeight(&this->mPos, 0, 2048, 0);
+	this->DoMGSShadow();
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 1:
+			this->Initialise();
+			break;
+		case 2:
+			this->ChasePlayer();
+			break;
+		case 4:
+			break;
+		case 8:
+			this->FourArmStandardAttack();
+			break;
+		case 0x10:
+			this->ThreeArmCloseAttack();
+			break;
+		case 0x20:
+			this->ThreeArmStandardAttack();
+			break;
+		case 0x40:
+		case 0x100:
+			this->FourArmCloseAttack();
+			break;
+		case 0x80:
+			this->TwoArmStandardAttack();
+			break;
+		case 0x200:
+			this->OneArmStandardAttack();
+			break;
+		case 0x400:
+			this->HangAndGetBeaten();
+			break;
+		case 0x800:
+			this->ZeroArmStandardAttack();
+			break;
+		case 0x1000:
+			if (this->mAnimFinished)
+				this->PlayIdleOrGloatAnim();
+			break;
+		case 0x2000:
+			this->TakeHit();
+			break;
+		case 0x4000:
+			this->DieDocOck();
+			break;
+		case 0x8000:
+			if (this->mAnimFinished)
+			{
+				this->mAnimSpeed = 0x10000;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		case 0x10000:
+			this->FollowDirections();
+			break;
+		default:
+			print_if_false(0, "Unknown state");
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
