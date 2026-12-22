@@ -1919,6 +1919,108 @@ void CVenom::Wait(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ecf40). 27 mnemonic diffs left.
+// Caught in web: struggle until no more strands are added, then break free.
+void CVenom::GetTrapped(void)
+{
+	this->field_330 = 16;
+
+	if (this->field_3FC)
+	{
+		this->field_3FC = 0;
+
+		if (!this->mpJoints)
+			this->ApplyPose(gVenomStretchPose);
+
+		i16* pPose = reinterpret_cast<i16*>(this->mpJoints);
+		pPose[107] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[106] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[105] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[101] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[100] = 0;
+		reinterpret_cast<i16*>(this->mpJoints)[99] = 0;
+
+		this->mFlags &= ~4;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			new CAIProc_StateSwitchSendMessage(this, 14);
+			this->RunAnim(0x1F, 0, -1);
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0x20, 0, -1);
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[3] = 0;
+				this->field_1F8 = 16;
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+			if ((this->mAnim != 0x20 && this->mAnim != 0x1F) || this->mAnimFinished)
+				this->RunAnim(0x20, 0, -1);
+
+			if (--this->field_1F8 <= 0)
+			{
+				CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(
+						Mem_RecoverPointer(&this->field_104));
+
+				if (pWeb)
+				{
+					print_if_false(1, "Bad register index");
+					if (pWeb->field_44->mNumSegs != this->realRegisterArr[3])
+					{
+						i16 strands = pWeb->field_44->mNumSegs;
+						print_if_false(1, "Bad register index");
+						this->realRegisterArr[3] = strands;
+						this->field_1F8 = 16;
+						return;
+					}
+				}
+
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 3:
+			if (this->mAnim == 0x21)
+			{
+				if (this->mAnimFinished)
+				{
+					this->field_31C.bothFlags = 32;
+					this->dumbAssPad = 0;
+					if (this->field_334)
+					{
+						delete this->field_334;
+						this->field_334 = 0;
+					}
+					this->field_3E0 = G_TIMER_RELATED;
+				}
+			}
+			else
+			{
+				this->RunAnim(0x21, 0, -1);
+
+				CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(
+						Mem_RecoverPointer(&this->field_104));
+				if (pWeb)
+					pWeb->Burst();
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
