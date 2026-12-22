@@ -1293,6 +1293,8 @@ EXPORT i32* gsub_46CFC0(i16 *pMatrix, i32 *pIn, i32 *pOut)
 
 #pragma auto_inline(on)
 
+// @NotOk
+// 265 mnemonic diffs against 0x46ECB0.
 // Decompiled 2026-08-31 from Hex-Rays at 0x0046ECB0 (previously left as a
 // forward-to-original stub once the call-shape reconnaissance below was
 // done; leaf helpers gsub_46D1E0/gsub_46CFC0 decompiled first per the
@@ -1322,7 +1324,6 @@ EXPORT i32* gsub_46CFC0(i16 *pMatrix, i32 *pIn, i32 *pOut)
 // item pending (advance to the next item unchanged), no collision or a
 // failed bounds/radius check marks the item done (mInquiry = Inquiry) so
 // later systems skip it.
-// @Ok
 void M3dAsm_LineColijPreprocessItems(CItem* pItem, i32 ModelTable, SLineInfo* pInfo, u16 Inquiry)
 {
 	if (!pItem)
@@ -1341,6 +1342,7 @@ void M3dAsm_LineColijPreprocessItems(CItem* pItem, i32 ModelTable, SLineInfo* pI
 
 	i32 swapFlags = 0;
 	gsub_46E990(reinterpret_cast<i32*>(&start), reinterpret_cast<i32*>(&end), &swapFlags);
+	const i32 lineSwapFlags = swapFlags;
 
 	do
 	{
@@ -1362,6 +1364,9 @@ void M3dAsm_LineColijPreprocessItems(CItem* pItem, i32 ModelTable, SLineInfo* pI
 
 			i32 itemFlags = pItem->mFlags;
 			bool boundsOk = true;
+			// a rotated item sorts its own box again, the next item needs the
+			// flags of the line
+			swapFlags = lineSwapFlags;
 
 			if (pItem->mAngles.vx != 0 || pItem->mAngles.vy != 0 || pItem->mAngles.vz != 0)
 			{
