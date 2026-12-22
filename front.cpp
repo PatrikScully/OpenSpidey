@@ -837,11 +837,8 @@ void Front_SaveGameState(void)
 // - gFrontRestartNodeNames (0x6B4614) / gFrontRestartNodeCount (0x6B4664):
 //   a pointer array + count this function iterates to build the "choose a
 //   restart point" submenu. Genuinely new Trig-subsystem state, not owned
-//   by front.cpp; the per-entry filtering (skip entries whose first 3
-//   bytes match gFrontRestartFilterNode, 0x54AC44, itself another runtime
-//   pointer with no static string behind it) is a best-effort read of the
-//   disassembly, not confirmed against any Trig data. If this case turns
-//   out wrong, the Trig side needs a real look, not just this file.
+//   by front.cpp. Entries whose first 3 bytes are "de_" are skipped
+//   (the original pushes the address of that string, 0x54AC44).
 #define gFrontUpdateBlocked (*reinterpret_cast<i32*>(0x00682950))
 #define gFrontCardExistsThisFrame (*reinterpret_cast<u8*>(0x005FAE8C))
 #define gFrontCardPollDelay (*reinterpret_cast<i32*>(0x005FAE20))
@@ -855,7 +852,6 @@ void Front_SaveGameState(void)
 #define gFrontSkipToRestartEnabled (*reinterpret_cast<i32*>(0x0060CFDC))
 #define gFrontRestartNodeNames (reinterpret_cast<char**>(0x006B4614))
 #define gFrontRestartNodeCount (*reinterpret_cast<i32*>(0x006B4664))
-#define gFrontRestartFilterNode (*reinterpret_cast<char**>(0x0054AC44))
 
 // The four gPausedMenu entry strings and the pYesNoMenu comparison text,
 // same 0x54Bxxx pattern as gFrontYesText/gFrontPadTextOne above. Order
@@ -911,7 +907,8 @@ static i32 Front_MenuMouseConfirmsSelection(CMenu* pMenu)
 	return PCSHELL_IsMouseOverText(pSelectedName, pMenu->mX, y, pMenu->mJustification) != 0;
 }
 
-// @Ok
+// @NotOk
+// 936 mnemonic diffs at 0x440EF0.
 // Decompiled 2026-08-31 from Hex-Rays at 0x440ef0 (the small
 // gFrontShowTrainingTip/gFrontUpdateBlocked guard) and 0x440f00 (the state
 // machine itself). This is the in-game pause menu controller: builds and
@@ -920,10 +917,10 @@ static i32 Front_MenuMouseConfirmsSelection(CMenu* pMenu)
 // All CMenu member calls (AddEntry/EntryOn/EntryOff/ChoiceIs/Update/
 // KillBox/Zoom/GetMenuHeight/Reset) are inlined in the original at their
 // call sites here; mapped back to the real member functions (all already
-// @Ok) instead of reproducing the inlined byte pattern, since this
+// Ok) instead of reproducing the inlined byte pattern, since this
 // session's bar is functional correctness, not a byte match. Every
 // callee this function needs turned out to already be decompiled and
-// @Ok (Pad_ClearTriggers, SFX_Pause/Play/Unpause, Pad_ActuatorOff,
+// Ok (Pad_ClearTriggers, SFX_Pause/Play/Unpause, Pad_ActuatorOff,
 // Post_Do/UndoPausePaletteProcessing, PShell_MoveTowards,
 // PCSHELL_CheckTriggers/IsMouseOverText, Utils_CompareStrings,
 // Trig_SetRestart, Card_CheckStatus, DCCard_Exists, Flash_Update/
@@ -935,9 +932,9 @@ static i32 Front_MenuMouseConfirmsSelection(CMenu* pMenu)
 // against the built source, not by an actual playtest. The one genuinely
 // weak spot is case 2 (the restart-point submenu): it needs a Trig-owned
 // "named restart points" array that does not exist anywhere else in this
-// repo yet, so gFrontRestartNodeNames/Count and the per-entry filter are
-// best-effort reads of the disassembly, not confirmed. If case 2 turns
-// out wrong, everything else in this function does not depend on it.
+// repo yet, so gFrontRestartNodeNames/Count are best-effort reads of the
+// disassembly, not confirmed. If case 2 turns out wrong, everything else
+// in this function does not depend on it.
 void Front_Update(void)
 {
 	if (gFrontShowTrainingTip != 0 || gFrontUpdateBlocked != 0)
@@ -1147,7 +1144,7 @@ void Front_Update(void)
 				code[2] = pName[2];
 				code[3] = 0;
 
-				if (!Utils_CompareStrings(code, gFrontRestartFilterNode))
+				if (!Utils_CompareStrings(code, "de_"))
 					gFrontControllerTwoMenu->AddEntry(pName);
 			}
 
