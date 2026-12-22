@@ -5874,9 +5874,11 @@ static i32 * const gKillTauntHistory3 = (i32*)0x006A7FF0;
 static i32 * const gKillTauntHistory4 = (i32*)0x006A7FF4;
 static i32 * const gKillTauntHistory5 = (i32*)0x006A7FF8;
 static i32 * const gKillTauntLastVariant = (i32*)0x006A9070;
+static i32 * const gKillTauntLastGroup = (i32*)0x006A906C;
 static i32 * const gKillNotifyCallCount = (i32*)0x0060CFBC;
 
-// @Ok
+// @NotOk
+// 126 mnemonic diffs
 // address found and verified this session: IDA sub_4BBC60 (0x4BBC60,
 // 0x27A bytes). cmpsum confirms the documented 122 mnemonic diffs.
 // residue: 122 mnemonic diffs. the baddy-list scan, the two damage-window
@@ -5963,6 +5965,7 @@ retry:
 			}
 
 			soundId = (groupIndex << 4) + variantIndex;
+			*gKillTauntLastGroup = groupIndex;
 			*gKillTauntLastVariant = variantIndex;
 
 			if (checkRepeat &&
