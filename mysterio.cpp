@@ -1689,7 +1689,7 @@ void CGoldFish::Update(CSuper* pHost)
 }
 
 // @NotOk
-// Behaviour follows the original (0x45AE50), 12 mnemonic diffs left.
+// Behaviour follows the original (0x45AE50), 0 mnemonic diffs left.
 void CMysterioHeadGlow::Move(void)
 {
 	CSuper *pOwner = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->mOwnerHandle));
@@ -1715,8 +1715,8 @@ void CMysterioHeadGlow::Move(void)
 		{
 			this->mSectionPhase[i] += this->mSectionSpeed[i];
 			this->mpSections[i].Radius = (55 * Sine(this->mSectionPhase[i] & 0xFFF)) / 4096 + 175;
-			this->mAngle += 100;
 		}
+		this->mAngle += 100;
 	}
 	else
 	{
@@ -1724,8 +1724,8 @@ void CMysterioHeadGlow::Move(void)
 		{
 			this->mSectionPhase[i] += this->mSectionSpeed[i];
 			this->mpSections[i].Radius = (52 * Sine(this->mSectionPhase[i] & 0xFFF)) / 4096 + 150;
-			this->mAngle += 30;
 		}
+		this->mAngle += 30;
 	}
 
 	if (this->field_A4 && !Rnd(2))
