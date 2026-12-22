@@ -8926,7 +8926,8 @@ void CShellSimbyMeltSplat::Move(void)
 	this->mPosD = (this->field_90 + a3) + v11;
 }
 
-// @Ok
+// @NotOk
+// 74 mnemonic diffs left against 0x490720.
 CShellSimbyMeltSplat::CShellSimbyMeltSplat(CVector* pVec)
 {
 	this->field_90.vx = 0;
@@ -8941,7 +8942,7 @@ CShellSimbyMeltSplat::CShellSimbyMeltSplat(CVector* pVec)
 	this->field_A8.vy = 0;
 	this->field_A8.vz = 0;
 
-	this->SetTexture(0x3AF6DFF);
+	this->SetTexture(0x3AF6DFF3);
 	this->SetSemiTransparent();
 	this->SetTint(0xFF, 0, 0);
 
