@@ -3275,6 +3275,40 @@ void CSimby::DrawTheSlinkySomBitch(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 53 mnemonic diffs.
+// 0x4AAAE0. Returns 1 when the Simby is back at full size.
+i32 CSimby::ScaleUpFromSlinkPlease(void)
+{
+	this->field_334 += this->field_80;
+
+	if (this->field_334 <= 30)
+	{
+		i32 scale = 136 * this->field_334;
+		this->mScale.vx = this->mScale.vy = this->mScale.vz = static_cast<i16>(scale);
+		this->field_21E = static_cast<i16>((100 * scale) >> 12);
+		this->mPos.vy = this->field_2A0 - scale * this->field_21E;
+		this->SetHeight(0, 100, 600);
+
+		if (this->field_338)
+			this->field_338->field_328 = ((1904 * scale) >> 12) + 4096;
+		return 0;
+	}
+
+	this->mFlags &= ~0x200;
+	this->field_21E = 100;
+	this->field_218 &= ~0x20000;
+	this->field_334 = 30;
+
+	if (this->field_338)
+		delete this->field_338;
+	this->field_338 = 0;
+
+	this->mScale.vx = this->mScale.vy = this->mScale.vz = 4096;
+	this->field_218 &= ~0x10000;
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
