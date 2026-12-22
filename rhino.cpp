@@ -1052,7 +1052,8 @@ static i16 * const gRhinoDazedStarSpeed = reinterpret_cast<i16*>(0x00682B64);
 static i16 * const word_610C48 = reinterpret_cast<i16*>(0x00610C48);
 static i16 * const word_610C4A = reinterpret_cast<i16*>(0x00610C4A);
 
-// @Ok
+// @NotOk
+// 244 mnemonic diffs left.
 // Rewritten from a fresh IDA decompile+disasm of 0x480480 (2026-08-31); the
 // previous draft's "3 independent loops, each managing its own array" shape
 // was wrong. Real structure, confirmed instruction by instruction:
@@ -1072,8 +1073,8 @@ static i16 * const word_610C4A = reinterpret_cast<i16*>(0x00610C4A);
 //   post-call offset, unlike the previous draft).
 // - All three loops share the SAME doFirst flag for alloc-vs-fade (there is
 //   no separate "doSecond"); the fade branch condition was inverted in the
-//   previous draft too: delete when mFrame<=4, else SetTint(mFrame-4,
-//   (mFrame-4)>>1, 0) (not a constant color, and not mFrame>4 for delete).
+//   previous draft too: delete when the red byte of mCodeBGR is <= 4, else
+//   SetTint(red-4, (red-4)>>1, 0).
 // - Loop3's alloc path also differs from the other two: SetScale(0xC0),
 //   SetAnimSpeed(0) (not SetTransparency(0x40)/SetAnimSpeed(0x80)),
 //   SetSemiTransparent(), SetTint(0x80,0x40,0).
@@ -1096,7 +1097,7 @@ void CRhino::DoDazedEffect(void)
 			{
 				if (!p)
 				{
-					p = new CFT4Bit();
+					p = new CFlatBit();
 					p->SetAnim(0);
 					p->SetScale(0x80);
 					p->SetSemiTransparent();
@@ -1105,14 +1106,14 @@ void CRhino::DoDazedEffect(void)
 			}
 			else if (p)
 			{
-				if (p->mFrame <= 4)
+				if (static_cast<u8>(p->mCodeBGR) <= 4)
 				{
 					delete p;
 					p = 0;
 				}
 				else
 				{
-					u8 fade = p->mFrame - 4;
+					u8 fade = static_cast<u8>(p->mCodeBGR) - 4;
 					p->SetTint(fade, fade >> 1, 0);
 				}
 			}
@@ -1135,7 +1136,7 @@ void CRhino::DoDazedEffect(void)
 			{
 				if (!p)
 				{
-					p = new CFT4Bit();
+					p = new CFlatBit();
 					p->SetAnim(0);
 					p->SetScale(0xA0);
 					p->SetSemiTransparent();
@@ -1144,14 +1145,14 @@ void CRhino::DoDazedEffect(void)
 			}
 			else if (p)
 			{
-				if (p->mFrame <= 4)
+				if (static_cast<u8>(p->mCodeBGR) <= 4)
 				{
 					delete p;
 					p = 0;
 				}
 				else
 				{
-					u8 fade = p->mFrame - 4;
+					u8 fade = static_cast<u8>(p->mCodeBGR) - 4;
 					p->SetTint(fade, fade >> 1, 0);
 				}
 			}
@@ -1189,7 +1190,7 @@ void CRhino::DoDazedEffect(void)
 		{
 			if (!p)
 			{
-				p = new CFT4Bit();
+				p = new CFlatBit();
 				p->SetAnim(0);
 				p->SetScale(0xC0);
 				p->SetAnimSpeed(0);
@@ -1199,14 +1200,14 @@ void CRhino::DoDazedEffect(void)
 		}
 		else if (p)
 		{
-			if (p->mFrame <= 4)
+			if (static_cast<u8>(p->mCodeBGR) <= 4)
 			{
 				delete p;
 				p = 0;
 			}
 			else
 			{
-				u8 fade = p->mFrame - 4;
+				u8 fade = static_cast<u8>(p->mCodeBGR) - 4;
 				p->SetTint(fade, fade >> 1, 0);
 			}
 		}
