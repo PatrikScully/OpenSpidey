@@ -1319,8 +1319,13 @@ void Plat_SndDestroyBuffer(PlatSoundBuffer* b)
 		return;
 	SDL_LockMutex(gMixLock);
 	for (i32 v = 0; v < MAX_VOICES; v++)
+	{
 		if (gVoices[v] && gVoices[v]->buf == b)
+		{
 			gVoices[v]->buf = 0;
+			gVoices[v]->playing = 0;
+		}
+	}
 	SDL_UnlockMutex(gMixLock);
 	free(b->samples);
 	delete b;
