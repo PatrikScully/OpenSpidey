@@ -81,6 +81,7 @@ class CScorpion : public CBaddy {
 		INLINE i32 GonnaHitWall(i32 a2);
 		EXPORT void ChaseTarget(CBody* pTarget);
 		EXPORT i32 SmackSuper(CSuper* pTarget, SHook* pHook);
+		EXPORT void SmackManipOb(CBody* pOb, i32 i);
 
 
 		i32 field_324;

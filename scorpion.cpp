@@ -1371,6 +1371,43 @@ i32 CScorpion::SmackSuper(CSuper* pTarget, SHook* pHook)
 	return pTarget->Hit(&info);
 }
 
+// @NotOk
+// 0x485780. Behaviour follows the original. The tail hit a loose object.
+// 97 mnemonic diffs left.
+void CScorpion::SmackManipOb(CBody* pOb, i32 i)
+{
+	if (pOb == G_MECHLIST_PLAYER->mHeldObject)
+		return;
+
+	CVector dir;
+	dir = this->mPos - pOb->mPos;
+	dir >>= 10;
+	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+
+	reinterpret_cast<CManipOb*>(pOb)->Smash();
+
+	this->field_C14 = 0;
+	this->field_3B0[i].Done = 1;
+
+	if (pOb == Mem_RecoverPointer(&this->hCurrentTarget))
+		this->field_BF8 = 0;
+
+	CSuper* pJonah = this->FindJonah();
+	if (!pJonah)
+		return;
+
+	// Jonah held on to this object, tell him to plead.
+	if (pOb == reinterpret_cast<CJonah*>(pJonah)->field_364.pWhatever)
+	{
+		u32 pIn = reinterpret_cast<u32>(pJonah);
+		u32 res = i;
+		Reloc_CallUserFunction("jonah", 2, &pIn, &res);
+
+		if (this->SetJonahHandle(&this->hCurrentTarget))
+			this->field_BF8 = 1;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
