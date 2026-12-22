@@ -106,8 +106,7 @@ i32 gLineToSphereIgnoreRadius;
 #else
 extern i32 gLineToSphereIgnoreRadius;
 #endif
-//#define G_LINE_TO_SPHERE_IGNORE_RADIUS (gLineToSphereIgnoreRadius)
-#define G_LINE_TO_SPHERE_IGNORE_RADIUS (*reinterpret_cast<i32*>(0x005FBEF0))
+// the G_ macro lives in m3dcolij.h, CDocOc::DoArmCollision sets it too
 
 // @Ok
 // Real object at 0x005564E4 in the PC binary (name confirmed by the maintainer's IDB:

@@ -31,6 +31,7 @@ public:
 	EXPORT void UniformCurveTesselator(CVector*, u32, SSimpleRibbonParams*);
 	EXPORT void BuildArms(void);
 	EXPORT void TrackArm(u32, u32, i32);
+	EXPORT void DoArmCollision(void);
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;

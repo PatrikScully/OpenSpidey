@@ -132,5 +132,10 @@ EXPORT extern i16 gUnkPose[74];
 //#define G_UNK_POSE (gUnkPose)
 #define G_UNK_POSE (reinterpret_cast<i16*>(0x005564E4))
 
+// see gLineToSphereIgnoreRadius in m3dcolij.cpp
+//#define G_LINE_TO_SPHERE_IGNORE_RADIUS (gLineToSphereIgnoreRadius)
+#define G_LINE_TO_SPHERE_IGNORE_RADIUS (*reinterpret_cast<i32*>(0x005FBEF0))
+
 void patch_m3dcolij(void);
+
 #endif

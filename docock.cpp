@@ -574,6 +574,85 @@ void CDocOc::TrackArm(u32 arm, u32 count, i32 mask)
 	}
 }
 
+// Arm hit sphere size, the sweep radius grows from the near value to the far
+// value between the two distances. Only DoArmCollision reads them.
+static i32 * const gDocOckArmRadius = (i32*)0x00549FAC;
+static i32 * const gDocOckArmNearDist = (i32*)0x00549FB0;
+static i32 * const gDocOckArmFarDist = (i32*)0x00549FB4;
+static i32 * const gDocOckArmNearRadius = (i32*)0x00549FB8;
+static i32 * const gDocOckArmFarRadius = (i32*)0x00549FBC;
+
+// @NotOk
+// 0x4353A0, behaviour follows the original, register diffs not checked.
+// Sweeps every tracked spine point from its last position to the current one
+// and marks the points that crossed the player.
+void CDocOc::DoArmCollision(void)
+{
+	for (i32 arm = 0; arm < 4; arm++)
+	{
+		this->field_540[arm] = 0;
+		if (!this->field_520[arm])
+			continue;
+
+		i32 k = 0;
+		for (i32 point = 0; point < 19; point++)
+		{
+			if (!(this->field_520[arm] & (1 << point)))
+				continue;
+
+			// first frame, only remember where the point is
+			if (this->field_520[arm] & 0x80000000)
+			{
+				this->field_530[arm][k] = this->field_580[arm]->field_44[point].mPos;
+				k++;
+				continue;
+			}
+
+			CVector hitPos;
+			G_LINE_TO_SPHERE_IGNORE_RADIUS = 1;
+			CVector delta = this->field_530[arm][k] - this->mPos;
+			i32 len = delta.Length();
+
+			i32 radius;
+			if (len >= *gDocOckArmFarDist)
+			{
+				radius = *gDocOckArmFarRadius;
+			}
+			else if (len <= *gDocOckArmNearDist)
+			{
+				radius = *gDocOckArmNearRadius;
+			}
+			else
+			{
+				print_if_false(*gDocOckArmNearDist < *gDocOckArmFarDist,
+						"Bad ArmCollSettings.");
+				radius = *gDocOckArmNearRadius
+					+ (*gDocOckArmFarRadius - *gDocOckArmNearRadius)
+					* (len - *gDocOckArmNearDist)
+					/ (*gDocOckArmFarDist - *gDocOckArmNearDist);
+			}
+			*gDocOckArmRadius = radius;
+
+			CBody* pBody = M3dColij_LineToSphere(
+					&this->field_530[arm][k],
+					&this->field_580[arm]->field_44[point].mPos,
+					&hitPos,
+					G_MECHLIST_PLAYER,
+					0,
+					radius);
+			G_LINE_TO_SPHERE_IGNORE_RADIUS = 0;
+
+			if (pBody)
+				this->field_540[arm] |= 1 << point;
+
+			this->field_530[arm][k] = this->field_580[arm]->field_44[point].mPos;
+			k++;
+		}
+
+		this->field_520[arm] &= 0x7FFFFFFF;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
