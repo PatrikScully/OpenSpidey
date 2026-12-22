@@ -3400,7 +3400,8 @@ void Carnage_RelocatableModuleInit(reloc_mod *pMod)
 	SetTheCarnageGooSourcesChecksums();
 }
 
-// @Ok
+// @NotOk
+// 159 mnemonic diffs.
 // Verified against IDA decompile+disasm of 0x419E60 (??0CCarnageHitSpark@@QAE@PAVCVector@@@Z, 936
 // bytes incl. SEH cleanup frame): camera-facing normal, GTE cross for the tangent, three
 // rcossin_tbl-scaled offset vectors (velocity, mPos, mPosD +-mPosC, mPosB), texture/tint/type at the
@@ -3444,7 +3445,7 @@ CCarnageHitSpark::CCarnageHitSpark(CVector* pVec)
 
 	i32 v9 = Rnd(4096);
 	i32 v10 = Rnd(30);
-	i32 v11 = (4 * v9) & 0x3FFC;
+	i32 v11 = v9 & 0xFFF;
 
 	i32 v12 = ((v10 + 5) * G_RCOSSIN_TBL[v11].cos) >> 12;
 	i32 v22 = ((v10 + 5) * G_RCOSSIN_TBL[v11].sin) >> 12;
@@ -3457,7 +3458,7 @@ CCarnageHitSpark::CCarnageHitSpark(CVector* pVec)
 
 	CVector v33 = (v14 * v41) + (v20 * v40);
 
-	i32 v15 = (4 * (v9 + 1024)) & 0x3FFC;
+	i32 v15 = (v9 + 1024) & 0xFFF;
 
 	i32 v18 = (10 * G_RCOSSIN_TBL[v15].sin) >> 12;
 	i32 v19 = (10 * G_RCOSSIN_TBL[v15].cos) >> 12;
