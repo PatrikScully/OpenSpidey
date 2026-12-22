@@ -410,7 +410,7 @@ void CHostage::WaitForPlayer(void)
 	switch (this->dumbAssPad)
 	{
 		case 0:
-			if (--this->field_230 <= 0)
+			if (this->field_230-- <= 0)
 			{
 				this->RunAnim(1, 0, -1);
 				this->dumbAssPad++;
