@@ -418,6 +418,157 @@ void CGouraudRibbon::SetWidth(u16 Width)
 	}
 }
 
+// Vertex colour for the textured ribbon draw: the table holds 0x00BBGGRR.
+static INLINE u32 TexturedRibbon_Color(u32 bgr)
+{
+	return 0x8F000000 | ((bgr & 0xFF) << 16) | (bgr & 0xFF00) | ((bgr >> 16) & 0xFF);
+}
+
+// @NotOk
+// Behaviour follows the original (0x4F2DB0), 1813 mnemonic diffs left.
+// Five vertices per point (outer, inner, centre, inner, outer) make four
+// strips. Each quad is drawn with both windings. The original also saves,
+// sets and restores 0x6150C8 (nothing else reads it), writes the scratch
+// poly records and calls M3dAsm_ProcessPolys, which is empty on PC.
+void CTexturedRibbon::Display(void)
+{
+	if (this->mHidden)
+		return;
+
+	CVector side;
+	side.vx = 0;
+	side.vy = 0;
+	side.vz = 0;
+	Utils_CalcUnitFacingCamera(
+			&this->mpPoints[0].Pos,
+			&this->mpPoints[this->mNumPoints - 1].Pos,
+			&side);
+
+	gte_SetRotMatrix(reinterpret_cast<MATRIX*>(0x56F224));
+	m3d_ZeroTransVector();
+
+	print_if_false(5 * this->mNumPoints <= 1000, "CTexturedRibbon::mNumPoints too big to display");
+
+	GouraudRibbon_RefreshGfxMatrix();
+
+	// the constructor allows at most 32 points
+	i32 screenXY[5 * 32];
+	f32 invZ[5 * 32];
+
+	i32 n = this->mNumPoints;
+
+	for (i32 i = 0; i < n; i++)
+	{
+		SRibbonPoint* pPt = &this->mpPoints[i];
+
+		CVector offA;
+		offA.vx = side.vx * pPt->Width;
+		offA.vy = side.vy * pPt->Width;
+		offA.vz = side.vz * pPt->Width;
+
+		CVector offB;
+		offB.vx = side.vx * pPt->WidthB;
+		offB.vy = side.vy * pPt->WidthB;
+		offB.vz = side.vz * pPt->WidthB;
+
+		CVector vert;
+		vert.vx = pPt->Pos.vx - offB.vx - offA.vx;
+		vert.vy = pPt->Pos.vy - offB.vy - offA.vy;
+		vert.vz = pPt->Pos.vz - offB.vz - offA.vz;
+
+		for (i32 k = 0; k < 5; k++)
+		{
+			i32 index = k * n + i;
+			i32 depth = Transform(&vert, &screenXY[index]);
+
+			f32 inVec[4];
+			inVec[0] = (f32)vert.vx / 4096.0f;
+			inVec[1] = (f32)vert.vy / 4096.0f;
+			inVec[2] = (f32)vert.vz / 4096.0f;
+			inVec[3] = 1.0f;
+
+			f32 outVec[4];
+			Algebra_Transform4(outVec, inVec);
+
+			if (fabs(outVec[3]) > 0.0000000099999999)
+				invZ[index] = 1.0f / outVec[3];
+			else
+				invZ[index] = -1.0e12f;
+
+			if (depth < 100)
+				invZ[index] = -1.0f;
+
+			CVector* pStep = (k == 0 || k == 3) ? &offB : &offA;
+			vert.vx += pStep->vx;
+			vert.vy += pStep->vy;
+			vert.vz += pStep->vz;
+		}
+	}
+
+	print_if_false(1, "Bad STexFace size");
+	print_if_false(this->field_40 != 0, "CTexturedRibbon has no texture set");
+
+	u8 u = static_cast<u8>((this->field_48 & 0x3F) + this->field_40->u0);
+	u8 v = static_cast<u8>((this->field_4C & 0x3F) + this->field_40->v0);
+	u8 vEnd = static_cast<u8>(this->field_50 + v);
+
+	// texture u of the two edges of each strip
+	static const u8 uFirst[4] = { 0x00, 0x10, 0x30, 0x40 };
+	static const u8 uSecond[4] = { 0x10, 0x20, 0x20, 0x30 };
+
+	u32* pColors = reinterpret_cast<u32*>(this->field_60);
+
+	for (i32 seg = 0; seg < n - 1; seg++)
+	{
+		// vertex and colour indices of the four strips
+		i32 vertA[4] = { seg, n + seg, 3 * n + seg, 4 * n + seg };
+		i32 vertC[4] = { n + seg, 2 * n + seg, 2 * n + seg, 3 * n + seg };
+		i32 colA[4] = { 0, 1 + seg, 1 + seg, 0 };
+		i32 colB[4] = { 0, 2 + seg, 2 + seg, 0 };
+		i32 colC[4] = { 1 + seg, n + 1 + seg, n + 1 + seg, 1 + seg };
+		i32 colD[4] = { 2 + seg, n + 2 + seg, n + 2 + seg, 2 + seg };
+
+		for (i32 r = 0; r < 4; r++)
+		{
+			PCGfx_UseTexture(this->field_40->clut, DCGfx_BlendingMode_2);
+
+			i32 a = vertA[r];
+			i32 b = a + 1;
+			i32 c = vertC[r];
+			i32 d = c + 1;
+
+			u32 colorA = TexturedRibbon_Color(pColors[colA[r]]);
+			u32 colorB = TexturedRibbon_Color(pColors[colB[r]]);
+			u32 colorC = TexturedRibbon_Color(pColors[colC[r]]);
+			u32 colorD = TexturedRibbon_Color(pColors[colD[r]]);
+
+			f32 u1 = (f32)static_cast<u8>(u + uFirst[r]) / 128.0f;
+			f32 u2 = (f32)static_cast<u8>(u + uSecond[r]) / 128.0f;
+			// 1028 is what the original divides by
+			f32 v1 = (f32)v / 1028.0f;
+			f32 v2 = (f32)vEnd / 1028.0f;
+
+			f32 ax, ay, bx, by, cx, cy, dx, dy;
+			GouraudRibbon_ScaleScreenXY(screenXY[a], &ax, &ay);
+			GouraudRibbon_ScaleScreenXY(screenXY[b], &bx, &by);
+			GouraudRibbon_ScaleScreenXY(screenXY[c], &cx, &cy);
+			GouraudRibbon_ScaleScreenXY(screenXY[d], &dx, &dy);
+
+			PCGfx_DrawQPoly3D(
+					ax, ay, invZ[a], u1, v1, colorA,
+					bx, by, invZ[b], u1, v2, colorB,
+					cx, cy, invZ[c], u2, v1, colorC,
+					dx, dy, invZ[d], u2, v2, colorD);
+
+			PCGfx_DrawQPoly3D(
+					ax, ay, invZ[a], u1, v1, colorA,
+					cx, cy, invZ[c], u2, v1, colorC,
+					bx, by, invZ[b], u1, v2, colorB,
+					dx, dy, invZ[d], u2, v2, colorD);
+		}
+	}
+}
+
 // @Ok
 CGouraudRibbon::~CGouraudRibbon(void)
 {
@@ -1017,6 +1168,9 @@ void validate_CTexturedRibbon(void)
 	VALIDATE(CTexturedRibbon, mTrail, 0x3C);
 
 	VALIDATE(CTexturedRibbon, field_40, 0x40);
+	VALIDATE(CTexturedRibbon, mHidden, 0x44);
+	VALIDATE(CTexturedRibbon, field_48, 0x48);
+	VALIDATE(CTexturedRibbon, field_4C, 0x4C);
 	VALIDATE(CTexturedRibbon, field_50, 0x50);
 
 	VALIDATE(CTexturedRibbon, mNumPoints, 0x58);
@@ -1110,11 +1264,9 @@ void validate_SCalcBuffer(void)
 }
 
 // @Bogus
-// CTexturedRibbon is missing on purpose. Its Display lives at 0x4F2DB0 in the
-// exe (7018 bytes) and our class never got it, so it still falls back to the
-// empty CSpecialDisplay::Display. Hooking the constructor would stamp our
-// vtable and the ribbon would stop drawing, so the exe keeps building those
-// objects. The other members are safe, they never touch the vtable.
+// The CTexturedRibbon constructor is not hooked. Its Display (above) is new
+// and not checked in the DLL yet, so the exe keeps building those objects.
+// The other members are safe, they never touch the vtable.
 void patch_weapons(void)
 {
 	PATCH_PUSH_RET_POLY(0x004F16C0, CGouraudRibbon::CGouraudRibbon, "??0CGouraudRibbon@@QAE@HH@Z");

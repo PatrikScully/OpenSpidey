@@ -164,6 +164,7 @@ class CTexturedRibbon : public CSpecialDisplay
 		EXPORT void SetOuterRGBi(i32,u8,u8,u8);
 		EXPORT void SetTexture(Texture *);
 		EXPORT virtual ~CTexturedRibbon(void) OVERRIDE;
+		EXPORT virtual void Display(void) OVERRIDE;
 
 		u8 mTrail;
 
@@ -171,7 +172,12 @@ class CTexturedRibbon : public CSpecialDisplay
 
 		Texture* field_40;
 
-		PADDING(0x50-0x40-4);
+		u8 mHidden;
+		PADDING(3);
+
+		// texture scroll
+		i32 field_48;
+		i32 field_4C;
 
 		i32 field_50;
 
