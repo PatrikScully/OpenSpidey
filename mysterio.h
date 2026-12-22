@@ -28,6 +28,7 @@ class CSoftSpot : public CBaddy
 		EXPORT CSoftSpot(CBaddy*, i32, i32, i32);
 		EXPORT virtual ~CSoftSpot(void);
 
+
 		i32 field_324;
 		i32 field_328;
 		i32 field_32c;
@@ -166,6 +167,8 @@ class CMysterioLaser : public CNonRenderedBit
 		PADDING(0x64-0x4C-4);
 };
 
+// sparks where a laser touches the level
+
 class CGoldFish : public CBody
 {
 	public:
@@ -263,6 +266,8 @@ class CDamagedSoftSpotEffect : public CNonRenderedBit
 
 		CSmokeGenerator *field_48;
 };
+
+EXPORT void Mysterio_Stomp(CVector*);
 
 void validate_CMystFoot(void);
 void validate_CMysterio(void);

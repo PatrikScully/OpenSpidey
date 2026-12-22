@@ -16,6 +16,9 @@
 #include "spool.h"
 #include "bit2.h"
 #include "music.h"
+#include "effects.h"
+#include "exp.h"
+#include "ps2funcs.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -1258,6 +1261,40 @@ void CMysterio::RotateToOptimalAttackAngle(
 			1,
 			a3,
 			200);
+}
+
+// @NotOk
+// Behaviour follows the original (0x45BAE0), 10 mnemonic diffs left.
+// Shock wave ring of a stomp: 20 ping lines around the spot, a flash and a
+// grenade wave.
+void Mysterio_Stomp(CVector* pPos)
+{
+	CSVector angles;
+	angles.vx = -312;
+	angles.vy = 0;
+	angles.vz = 0;
+
+	CVector pos;
+	pos.vx = 0;
+	pos.vz = 0;
+	pos.vy = pPos->vy;
+
+	for (i32 i = 0; i < 20; i++)
+	{
+		angles.vy = static_cast<i16>(Rnd(4096));
+		i32 index = angles.vy & 0xFFF;
+
+		pos.vx = pPos->vx - 80 * Sine(index);
+		pos.vz = pPos->vz - 80 * Cosine(index);
+
+		new CPingLine(&pos, &angles, 128, 128, 128, 15, 400, Rnd(50) + 50);
+	}
+
+	Effects_LaserFlash(pPos, 512, 1, 128, 0, 255, 2);
+
+	CGrenadeWave *pWave = new CGrenadeWave(pPos, 255, 0, 255, 400, 8);
+	pWave->mMask = static_cast<u32>(-64);
+	pWave->mAngle = 0x400;
 }
 
 void validate_CMysterio(void){
