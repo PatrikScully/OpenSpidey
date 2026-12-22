@@ -208,6 +208,228 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 	this->field_350 = 0;
 }
 
+// @NotOk
+// 0x4DC6B0. Same shape as CSpClone::AI, follows the original behaviour.
+// field_31C: 1 = drop to the ground below, 2 = run the script, 4 = idle
+// (level 0x803 only, after the script ends).
+void CTorch::AI(void)
+{
+	if (G_SUBMARINER_DIE_RELATED && Trig_GetLevelId() != 2051)
+	{
+		this->Die(0);
+		return;
+	}
+
+	if (this->pMessage)
+		this->CleanUpMessages(1, 0);
+
+	M3d_PreprocessWibblyTextures(this->mRegion);
+
+	if (this->mAnim != 1)
+		this->field_218 &= ~1;
+	else if (!(this->field_218 & 1) && this->mFrame >= 18)
+		this->field_218 |= 1;
+
+	this->field_338 = 1365 * (this->field_80 + this->field_334 + this->field_330);
+	this->DoPhysics();
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 1:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+				{
+					CVector aimTarget;
+					aimTarget.vx = G_MECHLIST->mPos.vx;
+					aimTarget.vy = this->mPos.vy;
+					aimTarget.vz = G_MECHLIST->mPos.vz;
+					Utils_CalcAim(&this->mAngles, &this->mPos, &aimTarget);
+
+					i32 groundHeight = Utils_GetGroundHeight(&this->mPos, 0, 0x800, 0);
+					if (groundHeight != -1)
+					{
+						this->field_32C = 0x2000;
+						print_if_false(1, "Bad register index");
+						this->realRegisterArr[0] = groundHeight >> 12;
+						this->dumbAssPad++;
+					}
+					break;
+				}
+
+				case 1:
+				{
+					print_if_false(1, "Bad register index");
+					i32 landingY = (this->realRegisterArr[0] - this->field_21E) << 12;
+					if (this->mPos.vy > landingY)
+					{
+						this->RunAnim(5, 0, -1);
+						this->mPos.vy = landingY;
+						this->field_32C = 0;
+						this->mVel.vz = 0;
+						this->mVel.vy = 0;
+						this->mVel.vx = 0;
+						this->dumbAssPad++;
+					}
+					break;
+				}
+
+				case 2:
+					if (this->mAnimFinished)
+					{
+						this->field_31C.bothFlags = 2;
+						this->dumbAssPad = 0;
+					}
+					break;
+
+				default:
+					print_if_false(0, "Unknown substate");
+					break;
+			}
+			break;
+
+		case 2:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					this->field_340 = 1;
+					this->field_348 = 1;
+					this->dumbAssPad = 1;
+					// fall through
+
+				case 1:
+					if (this->field_340)
+					{
+						this->SynthesizeAnalogueInput();
+					}
+					else if (Trig_GetLevelId() == 2051)
+					{
+						this->field_31C.bothFlags = 4;
+						this->dumbAssPad = 0;
+					}
+					else
+					{
+						this->Die(0);
+					}
+					break;
+
+				default:
+					print_if_false(0, "Unknown substate");
+					break;
+			}
+			break;
+
+		case 4:
+			if (this->mAnim != 0 || this->mAnimFinished)
+				this->RunAnim(0, 0, -1);
+			break;
+
+		default:
+			print_if_false(0, "Unknown state");
+			break;
+	}
+
+	i32 prevDelta = this->field_330;
+	this->field_330 = this->field_80;
+	this->field_334 = prevDelta;
+
+	CSVector lookAngle;
+	lookAngle.vx = 0;
+	lookAngle.vy = 0;
+	lookAngle.vz = 0;
+
+	if (this->field_324)
+	{
+		CVector hookPos;
+		hookPos.vx = 0;
+		hookPos.vy = 0;
+		hookPos.vz = 0;
+
+		SHook hook;
+		hook.Part.vx = 0;
+		hook.Part.vy = 0;
+		hook.Part.vz = 0;
+		hook.Offset = 19;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hookPos), this, &hook);
+
+		CVector trigPos;
+		trigPos.vx = 0;
+		trigPos.vy = 0;
+		trigPos.vz = 0;
+		Trig_GetPosition(&trigPos, this->field_324);
+
+		MATRIX localMat;
+		M3dMaths_TransposeMatrix1(&this->mTransform, &localMat);
+		gte_SetRotMatrix(&localMat);
+
+		trigPos.vx = (trigPos.vx - hookPos.vx) >> 12;
+		trigPos.vy = (trigPos.vy - hookPos.vy) >> 12;
+		trigPos.vz = (trigPos.vz - hookPos.vz) >> 12;
+
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&trigPos));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&trigPos));
+
+		CVector zero;
+		zero.vx = 0;
+		zero.vy = 0;
+		zero.vz = 0;
+		trigPos <<= 12;
+		Utils_CalcAim(&lookAngle, &zero, &trigPos);
+	}
+
+	if (!this->mpJoints)
+		this->ApplyPose(gTorchPose);
+
+	i16* panTilt = reinterpret_cast<i16*>(this->mpJoints) + 0x12;
+
+	i32 dx = lookAngle.vx - panTilt[0];
+	if (dx > 0x800)
+		dx -= 0x1000;
+	else if (dx < -0x800)
+		dx += 0x1000;
+
+	if (dx != 0)
+	{
+		if (dx > 0x30)
+			dx = 0x30;
+		else if (dx < -0x30)
+			dx = -0x30;
+		panTilt[0] = static_cast<i16>(panTilt[0] + dx);
+	}
+
+	panTilt = reinterpret_cast<i16*>(this->mpJoints) + 0x12;
+
+	i32 dy = lookAngle.vy - panTilt[1];
+	if (dy > 0x800)
+		dy -= 0x1000;
+	else if (dy < -0x800)
+		dy += 0x1000;
+
+	if (dy != 0)
+	{
+		if (dy > 0x30)
+			dy = 0x30;
+		else if (dy < -0x30)
+			dy = -0x30;
+		panTilt[1] = static_cast<i16>(panTilt[1] + dy);
+	}
+
+	if ((this->mFlags & 4) && this->field_340)
+	{
+		panTilt = reinterpret_cast<i16*>(this->mpJoints) + 0x12;
+		if ((panTilt[1] | panTilt[0]) == 0)
+			this->mFlags &= ~4;
+	}
+
+	if (this->mFlags & 4)
+		this->ApplyPose(gTorchPose);
+	else
+		M3d_BuildTransform(this);
+
+	this->DoMGSShadow();
+}
+
 // @Ok
 // Vtable slot 3 (0x4B0D60) is a folded "return 0". The torch takes no hits.
 i32 CTorch::Hit(SHitInfo*)
