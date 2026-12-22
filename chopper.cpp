@@ -1498,7 +1498,7 @@ void CSearchlight::CheckPointInScreenTri(u32 p, u32 a, u32 b, u32 c)
 
 // @NotOk
 // Draw calls follow 0x422240. The bytes do not match.
-// 675 mnemonic diffs.
+// 693 mnemonic diffs.
 // The reticle is one quarter texture drawn 4 times and mirrored, with a
 // fixed size. When it is on screen, a dark 512x240 quad goes over the view.
 void CSniperTarget::DrawTargetRecticle(void)
