@@ -6250,24 +6250,18 @@ void validate_CFlamingImpactWeb(void)
 
 // Not hooked, and why:
 //
-// 1. A constructor stamps our vtable, so any class with a virtual missing on
-//    our side is out. CSimby has no AI (exe slot 2, 0x4AE3D0) and no Hit
-//    (slot 3, 0x4A8AB0). CEmber, CFlamingImpactWeb, CSimbyDrop and
-//    CSimbyShot have no Move. That rules out both CSimby constructors,
-//    Simby_CreateSimby, Simby_CreateEmber, Simby_CreateFlamingImpactWeb,
-//    Simby_SplattyExplosion (it does "new CSimbyDrop") and the CEmber,
-//    CFlamingImpactWeb, CSimbyDrop and CSimbyShot constructors.
-//    Simby_RelocatableModuleInit goes with them, it stores the pointers to
-//    Simby_CreateSimby, Simby_CreateEmber and Simby_CreateFlamingImpactWeb.
-//    MakeVertexWibbler does "new CVertexWobble" and effects.cpp still has no
-//    CVertexWobble destructor (0x0043BA70).
+// 1. A constructor stamps our vtable, so hooking one runs all our virtuals.
+//    CSimby now has its AI, Hit and Grab overrides and the effect classes have
+//    their Move, but the constructors, the creators and
+//    Simby_RelocatableModuleInit are not hooked: the new code was not run in
+//    the Windows DLL. MakeVertexWibbler does "new CVertexWobble" and
+//    effects.cpp still has no CVertexWobble destructor (0x0043BA70).
 //
 // 2. CSymBurn::~CSymBurn (0x4A31B0) unlinks from MiscList, which shell.cpp
 //    still keeps as a plain repo global. CSymBurn::AI does not touch it, so
 //    that one is fine.
 //
-// 3. CSimby::~CSimby (0x4A7AE0) is real work in the exe but our class has no
-//    destructor at all, the compiler generates an empty one.
+// 3. CSimby::~CSimby (0x4A7AE0) goes with the constructors.
 //
 // 4. Simby_TestDrop is empty and the original points it at 0x430880, a shared
 //    empty function other modules use too.
