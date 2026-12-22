@@ -50,7 +50,7 @@ fullscreen uses your desktop resolution automatically.
 | Action | Default control |
 | --- | --- |
 | Move | WASD or arrow keys |
-| Look | Mouse |
+| Look | Mouse, or the right stick of a gamepad |
 | Jump | Space |
 | Punch | Left mouse button |
 | Shoot webs | Right mouse button |
@@ -58,6 +58,8 @@ fullscreen uses your desktop resolution automatically.
 | Pause or skip an eligible scene | Escape |
 | Release or capture the mouse | F1 |
 | Quit | F12 |
+
+A gamepad works in menus and in the game. A, B and Start skip movies.
 
 Turn off **Modern controls** in setup to use the original keyboard layout.
 

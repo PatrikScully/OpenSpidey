@@ -1013,27 +1013,60 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 	Plat_InputMapCutsceneSkip(dikState);
 }
 
+// Right stick position from -1 to 1, the middle is dead.
+// @Bogus
+static f32 lookAxis(SDL_GamepadAxis axis)
+{
+	f32 value = SDL_GetGamepadAxis(gPad, axis) / 32767.0f;
+	f32 dead = 0.25f;
+	if (value > dead)
+		return (value - dead) / (1.0f - dead);
+	if (value < -dead)
+		return (value + dead) / (1.0f - dead);
+	return 0.0f;
+}
+
 // @Bogus
 void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 {
 	float fx = 0.0f, fy = 0.0f;
 	SDL_MouseButtonFlags b = SDL_GetRelativeMouseState(&fx, &fy);
+	static u32 lastLook;
+	u32 now = (u32)SDL_GetTicks();
+	u32 elapsed = now - lastLook;
+	lastLook = now;
+	if (elapsed > 50)
+		elapsed = 50;
+
 	const char* modern = getenv("SPIDEY_MODERN_CONTROLS");
 	CCamera* camera = G_CAMERA_LIST;
 	if ((!modern || atoi(modern)) && camera && G_MECHLIST_PLAYER &&
 		!G_MECHLIST_PLAYER->field_1AC && !gWideScreen && !gPausedMenu &&
 		camera->mCameraMode == CAMERAMODE_DEMO &&
-		SDL_GetKeyboardFocus() == gWindow && SDL_GetWindowRelativeMouseMode(gWindow))
+		SDL_GetKeyboardFocus() == gWindow)
 	{
 		const char* value = getenv("SPIDEY_MOUSE_SENSITIVITY");
 		f32 sensitivity = value ? (f32)atof(value) : 3.0f;
 		if (sensitivity < 0.1f) sensitivity = 0.1f;
 		if (sensitivity > 20.0f) sensitivity = 20.0f;
-		if (fx) camera->SetCamAngle((i16)(camera->field_236 + fx * sensitivity), 0);
-		if (fy)
+		f32 lookX = 0.0f, lookY = 0.0f;
+		if (SDL_GetWindowRelativeMouseMode(gWindow))
 		{
-			f32 lookY = VideoSetting("SPIDEY_INVERT_MOUSE_Y", 0, 0, 1) ? -fy : fy;
-			i32 height = camera->GetCamYDistance() - (i32)(lookY * sensitivity);
+			lookX = fx * sensitivity;
+			lookY = fy * sensitivity;
+		}
+		// the original has no camera on the right stick
+		if (gPad)
+		{
+			lookX += lookAxis(SDL_GAMEPAD_AXIS_RIGHTX) * elapsed * 1.6f;
+			lookY += lookAxis(SDL_GAMEPAD_AXIS_RIGHTY) * elapsed * 0.6f;
+		}
+		if (lookX) camera->SetCamAngle((i16)(camera->field_236 + lookX), 0);
+		if (lookY)
+		{
+			if (VideoSetting("SPIDEY_INVERT_MOUSE_Y", 0, 0, 1))
+				lookY = -lookY;
+			i32 height = camera->GetCamYDistance() - (i32)lookY;
 			if (height < -600) height = -600;
 			if (height > 600) height = 600;
 			camera->SetCamYDistance((i16)height, 0);
@@ -1078,6 +1111,7 @@ static void attachScriptedPad(void)
 		{ "l2", -1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER }, { "r2", -1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER },
 		{ "up", SDL_GAMEPAD_BUTTON_DPAD_UP, -1 }, { "down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1 },
 		{ "left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1 }, { "right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1 },
+		{ "rright", -1, SDL_GAMEPAD_AXIS_RIGHTX }, { "rdown", -1, SDL_GAMEPAD_AXIS_RIGHTY },
 	};
 
 	char buf[512];
@@ -1137,7 +1171,9 @@ static void pressScripted(i32 button, i32 axis, bool down)
 	if (button >= 0)
 		SDL_SetJoystickVirtualButton(gVirtualPad, button, down);
 	else
-		SDL_SetJoystickVirtualAxis(gVirtualPad, axis, down ? 32767 : -32768);
+		// sticks rest in the middle, triggers at the bottom
+		SDL_SetJoystickVirtualAxis(gVirtualPad, axis, down ? 32767 :
+			(axis == SDL_GAMEPAD_AXIS_RIGHTX || axis == SDL_GAMEPAD_AXIS_RIGHTY) ? 0 : -32768);
 }
 
 static void stepScriptedPad(void)
