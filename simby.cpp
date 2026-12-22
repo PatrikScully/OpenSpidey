@@ -4624,6 +4624,218 @@ u8 CSimby::Grab(CVector* pPos)
 	return 1;
 }
 
+// @NotOk
+// 0x4A7FA0. Held, punched and thrown (or the Simby throws the player).
+// Behaviour follows the original, 326 mnemonic diffs left.
+void CSimby::GettingGrabbed(void)
+{
+	if (G_MECHLIST_PLAYER->mAnim == 124 && this->mAnim != 29)
+		this->RunAnim(29, 0, -1);
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->RunAnim(26, 0, -1);
+			this->field_230 = 180;
+			this->dumbAssPad++;
+			SFX_PlayPos(0x816C, &this->mPos, 0);
+			break;
+
+		case 1:
+			this->RunTimer(&this->field_230);
+
+			if (this->mAnimFinished)
+			{
+				if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+				{
+					if (this->mAnim == 47 || this->mAnim == 46)
+						this->RunAnim(47, 0, -1);
+					else
+						this->RunAnim(46, 0, -1);
+					this->field_218 |= 4;
+				}
+				else
+				{
+					this->RunAnim(27, 0, -1);
+					this->field_218 &= ~4;
+				}
+			}
+
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+				this->mAngVel.vy = 0;
+				this->mAngAcc.vy = 0;
+				this->field_1F0--;
+				this->mAngles.vy = G_MECHLIST_PLAYER->mAngles.vy;
+				this->dumbAssPad++;
+				this->Neutralize();
+			}
+			else
+			{
+				this->YawTowards(G_MECHLIST_PLAYER->mAngles.vy, 100);
+			}
+			break;
+
+		case 2:
+			this->RunTimer(&this->field_230);
+
+			if (this->field_230)
+			{
+				if (!G_MECHLIST_PLAYER->GrabUpdate(&this->mPos, &this->mAngles.vy))
+					this->field_2A8 &= ~0x40;
+
+				if (this->mAnimFinished)
+				{
+					if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+					{
+						if (this->mAnim == 47 || this->mAnim == 46)
+							this->RunAnim(47, 0, -1);
+						else
+							this->RunAnim(46, 0, -1);
+						this->field_218 |= 4;
+					}
+					else
+					{
+						this->RunAnim(27, 0, -1);
+						this->field_218 &= ~4;
+					}
+				}
+			}
+			else if (G_MECHLIST_PLAYER->field_E1C == 0x8000000)
+			{
+				this->RunAnim(48, 0, -1);
+				this->dumbAssPad = 10;
+			}
+			else
+			{
+				this->RunAnim(49, 0, -1);
+				new CAIProc_MonitorAttack(this, 20, 2, 8, 16);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 3:
+			if (this->field_288 & 0x10)
+			{
+				this->field_288 &= ~0x10;
+				this->SimbyKnockSpideyDown(10);
+				this->dumbAssPad++;
+			}
+			// fall through
+		case 4:
+			if (this->mAnim == 49)
+			{
+				if (this->mFrame > 48)
+				{
+					if (!this->field_3D8)
+					{
+						CVector pos;
+						pos.vx = this->mPos.vx;
+						pos.vy = this->mPos.vy + (this->field_21E << 12);
+						pos.vz = this->mPos.vz;
+
+						this->field_3D8 = new CSimbySlimeBase(&pos, &this->mAngles, 0);
+						this->field_3D8->mProtected = 1;
+						this->field_3D8->ScaleUp();
+					}
+				}
+				else if (this->mFrame >= 12)
+				{
+					this->field_3A0 |= 2;
+					if (this->field_3D8)
+					{
+						this->field_3D8->ScaleDownAndDie();
+						this->field_3D8 = 0;
+					}
+				}
+			}
+
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 10:
+			this->field_45C = G_MECHLIST_PLAYER->field_554;
+			G_MECHLIST_PLAYER->field_554 = SpideyAI_WaitForSimbyGrab;
+			this->dumbAssPad++;
+			break;
+
+		case 11:
+			if (this->mFrame < 5)
+				break;
+			G_MECHLIST_PLAYER->field_554 = SpideyAI_ThrownBySimby;
+			// fall through
+		case 12:
+		{
+			// hold the player between the hands
+			CVector hand1;
+			CVector hand2;
+			hand1.vx = hand1.vy = hand1.vz = 0;
+			hand2.vx = hand2.vy = hand2.vz = 0;
+
+			SHook hook;
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hand1), this, &hook);
+			hook.Offset = 11;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hand2), this, &hook);
+
+			this->field_3DC = (hand2 + hand1) >> 1;
+
+			if (!Utils_LineOfSight(&G_MECHLIST_PLAYER->mPos, &this->field_3DC, 0, 0))
+			{
+				this->dumbAssPad++;
+				break;
+			}
+
+			this->field_38C = this->field_3DC;
+			G_MECHLIST_PLAYER->mPos =
+				(this->field_38C >> 1) + (G_MECHLIST_PLAYER->mPos >> 1);
+
+			if (this->mFrame < 35)
+				break;
+		}
+			// fall through
+		case 13:
+		{
+			G_MECHLIST_PLAYER->field_554 = this->field_45C;
+			this->field_45C = 0;
+
+			SHitInfo hit;
+			hit.field_C.vx = 0;
+			hit.field_C.vy = 0;
+			hit.field_C.vz = 0;
+			hit.field_0 = 4;
+			hit.field_8 = 10;
+			G_MECHLIST_PLAYER->Hit(&hit);
+
+			G_MECHLIST_PLAYER->field_E1C = 0x800000;
+			G_MECHLIST_PLAYER->PlaySingleAnim(0xB0, 0, -1);
+
+			Utils_GetVecFromMagDir(&G_MECHLIST_PLAYER->mVel, 256, &this->mAngles);
+			G_MECHLIST_PLAYER->mVel.vy = -65536;
+
+			CVector next = G_MECHLIST_PLAYER->mPos + G_MECHLIST_PLAYER->mVel;
+			if (!Utils_LineOfSight(&G_MECHLIST_PLAYER->mPos, &next, 0, 0))
+				G_MECHLIST_PLAYER->mVel >>= 2;
+
+			this->field_31C.bothFlags = 4;
+			this->dumbAssPad = 0;
+			break;
+		}
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
