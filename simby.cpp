@@ -1174,6 +1174,34 @@ void CSimbyEmerge::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A34A0. Same code as CShellSimbyMeltSplat::Move (folded by the linker).
+void CSimbyMeltSplat::Move(void)
+{
+	switch (this->field_84)
+	{
+		case 0:
+			this->field_88 += 10;
+			if (this->field_88 >= this->field_8C)
+				this->field_84 = 1;
+			break;
+		case 1:
+			Bit_ReduceRGB(&this->mTint, 10);
+			if (!(0xFFFFFF & this->mTint))
+				this->Die();
+			break;
+	}
+
+	CVector u = this->field_88 * this->field_9C;
+	CVector v = this->field_88 * this->field_A8;
+
+	this->mPos = (this->field_90 - u) - v;
+	this->mPosB = (this->field_90 + u) - v;
+	this->mPosC = (this->field_90 - u) + v;
+	this->mPosD = (this->field_90 + u) + v;
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
