@@ -195,6 +195,7 @@ class CMysterioHeadCircle : public CQuadBit
 		// same gShellMysterioRelated-driven field_88 idiom as the menu-preview
 		// twin CShellMysterioHeadCircle::CShellMysterioHeadCircle (shell.cpp).
 		EXPORT CMysterioHeadCircle(void);
+		EXPORT virtual ~CMysterioHeadCircle(void);
 
 		EXPORT void NormalMode(void);
 		EXPORT void AngryMode(void);

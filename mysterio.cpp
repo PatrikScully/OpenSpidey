@@ -972,6 +972,13 @@ void INLINE CGoldFish::NormalMode(void)
 	this->field_F8 = 0;
 }
 
+// @Ok
+// 0x45A830
+CMysterioHeadCircle::~CMysterioHeadCircle(void)
+{
+	--gShellMysterioRelated;
+}
+
 void validate_CMystFoot(void){
 	VALIDATE_SIZE(CMystFoot, 0x324);
 }
