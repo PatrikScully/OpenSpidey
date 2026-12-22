@@ -189,7 +189,7 @@ void Jonah_CreateJonah(const u32 *stack, u32 *result)
 	i16* v2 = reinterpret_cast<i16*>(*stack);
 	i32 v3 = static_cast<i32>(stack[1]);
 
-	if (v2)
+	if (v3)
 	{
 		*result = reinterpret_cast<u32>(new CJonah(v2, v3));
 	}
