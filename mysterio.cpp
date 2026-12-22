@@ -1174,7 +1174,7 @@ void CMysterio::SummonAttack(void)
 			this->dumbAssPad++;
 			break;
 		case 1:
-			if (this->field_218 >= 58)
+			if (this->mFrame >= 58)
 			{
 				Trig_SendPulse(reinterpret_cast<u16*>(
 							Trig_GetLinksPointer(this->mNode)));
