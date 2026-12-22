@@ -4056,10 +4056,9 @@ void validate_CConstantLaser(void)
 // Not hooked, and why:
 //
 // 1. Scorpion_CreateScorpion (0x4831A0) and Scorpion_RelocatableModuleInit
-//    (0x482D00). CreateScorpion does "new CScorpion", which stamps a vtable,
-//    and our CScorpion has neither AI (exe slot 2, 0x488590) nor Hit (slot 3,
-//    sub_483A80), so a scorpion built by our code would just sit there. Init
-//    only stores the pointer to CreateScorpion, same effect.
+//    (0x482D00). A scorpion built by our code runs all of our AI and Hit, which
+//    are not tested in the hooked dll yet. Init only stores the pointer to
+//    CreateScorpion, same effect.
 //
 // 2. Both CScorpion constructors, for the same reason.
 //
