@@ -117,7 +117,8 @@ CLizMan::CLizMan(i16* a1, i32 a2)
 	}
 }
 
-// @Ok
+// @NotOk
+// 1 mnemonic diffs left.
 // 0x44AD80. Without it a dead lizard man stays linked in BaddyList.
 CLizMan::~CLizMan(void)
 {
