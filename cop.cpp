@@ -3687,6 +3687,72 @@ void CCop::AttackPlayer(void)
 	}
 }
 
+// @NotOk
+// 0x42F810. Behaviour follows the exe, instruction matching is pending.
+void CCop::DoAISwitchLogic(void)
+{
+	i32* timer = &this->field_324;
+	for (i32 count = 2; count; --count)
+	{
+		this->RunTimer(timer);
+		++timer;
+	}
+
+	if ((this->field_38C & 4) && (this->field_390 & 1)
+			&& this->DistanceToPlayer(0) < (this->mType != 306 ? 300 : 200))
+	{
+		this->Neutralize();
+		this->field_31C.bothFlags = 5;
+		this->dumbAssPad = 0;
+	}
+
+	if ((this->field_218 & 0x4000) && this->field_31C.bothFlags != 14)
+	{
+		SHitInfo hit;
+		hit.field_0 = 4;
+		hit.field_8 = 50;
+		this->Hit(&hit);
+		this->field_218 &= ~0x4000;
+	}
+
+	if (this->field_32C)
+	{
+		this->RunTimer(&this->field_32C);
+		if (!this->field_32C && this->DistanceToPlayer(2) < 200
+				&& my_abs(G_MECHLIST_PLAYER->mPos.vy - this->mPos.vy) < 819200
+				&& (this->CheckStateFlags(G_COP_STATE_FLAGS, 17) & 0x40)
+				&& !this->field_324)
+		{
+			this->field_31C.bothFlags = 3;
+			this->dumbAssPad = 0;
+		}
+	}
+
+	this->RunTimer(&this->field_1A4);
+
+	if (this->field_31C.bothFlags == 28)
+	{
+		this->mCBodyFlags |= 0x10;
+		this->field_310 = 0;
+		if (!this->DetermineFightState())
+		{
+			if (G_MECHLIST_PLAYER->field_57C && this->field_324)
+				this->field_31C.bothFlags = 25;
+			else
+				this->field_31C.bothFlags = 2;
+			this->dumbAssPad = 0;
+		}
+	}
+	else if ((this->CheckStateFlags(G_COP_STATE_FLAGS, 17) & 0x40)
+			&& !((G_ATTACK_RELATED + static_cast<u8>(this->field_21D)) & this->field_35C))
+	{
+		this->DetermineFightState();
+	}
+
+	if (this->field_324 && !((G_ATTACK_RELATED + this->field_21D) & 31) && this->PlayerIsVisible())
+		this->WarnOtherCops();
+}
+
 #include "my_patch.h"
 
 // @Bogus
