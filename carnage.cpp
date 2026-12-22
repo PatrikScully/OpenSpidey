@@ -299,6 +299,12 @@ void CSymbioteBladeWallSplat::Move(void)
 		this->Die();
 }
 
+// @Ok
+// 0x41A610
+CSymbioteBladeWallSplat::~CSymbioteBladeWallSplat(void)
+{
+}
+
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
 // idb_globals.txt yet, but read straight out of the binary at 0x00548C34/0x00548C4C (IDA
 // get_bytes), right after gCarnageBurnInBubbleWhatIfXa (0x548AF4) and before gCarnageStretchJumpXa
