@@ -4868,7 +4868,8 @@ void Shell_LegalScreen(void)
 
 static i32 * const gShowAllLevels = (i32*)0x0060CFD8;
 
-// @Ok
+// @NotOk
+// 227 mnemonic diffs against 0x4A0AD0.
 i32 Shell_LevelSelect(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -4979,7 +4980,7 @@ i32 Shell_LevelSelect(void)
 		i32 idx = -1;
 		for (i32 li = 0; li < 34; li++)
 		{
-			if (Utils_CompareStrings(v14, Levels[li].mDisplayName) == 0)
+			if (Utils_CompareStrings(v14, Levels[li].mDisplayName))
 			{
 				idx = li;
 				break;
