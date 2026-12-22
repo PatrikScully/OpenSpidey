@@ -389,7 +389,6 @@ gSuperItemRelated = 0x005500a4;
 SuspendedDistance = 0x0054e33c;
 gWhatIf = 0x0060cfc5;
 ZeroVector = 0x0060d9d0;
-gThugTypeRelatedSecondThird = 0x00557e74;
 gBitServer = 0x0056eb50;
 gInitBaddyRelated = 0x005fcda4;
 gSpideyMainRelated = 0x0054a510;

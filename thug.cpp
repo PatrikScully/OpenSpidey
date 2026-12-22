@@ -4515,9 +4515,6 @@ void CThug::ClearAttackFlags(void)
 
 EXPORT i32 gThugTypeRelatedFirstFirst[2] = { 0x0D0D0100, 3 };
 
-// @FIXME - add data
-EXPORT u8 gThugTypeRelatedFirstThird[1];
-
 EXPORT i32 gThugTypeRelatedSecondFirst[2] = { 0x6040504, 0 };
 
 // The four animation modes start at these named tables in the PC exe.
@@ -4608,12 +4605,9 @@ i32 CThug::SetAnimMode(i32 mode, i32 playAnim)
 	return 0;
 }
 
-// @FIXME - add data
-#ifndef SPIDEY_STANDALONE
-EXPORT u8 gThugTypeRelatedSecondThird[1];
-#else
-extern u8 gThugTypeRelatedSecondThird[1];
-#endif
+// The hook packets of the two thug models. The data lives in the exe.
+static void* const gThugHooksPacket = (void*)0x00557da8;
+static void* const gHenchmanHooksPacket = (void*)0x00557e74;
 
 // @Ok
 // @Matching
@@ -4628,7 +4622,7 @@ void CThug::SetThugType(int type)
 
 			this->field_294.Int = gThugTypeRelatedFirstFirst[0];
 			this->field_298.Int = gThugTypeRelatedFirstFirst[1];
-			M3dUtils_ReadHooksPacket(this, gThugTypeRelatedFirstThird);
+			M3dUtils_ReadHooksPacket(this, gThugHooksPacket);
 
 			break;
 		case 312:
@@ -4640,7 +4634,7 @@ void CThug::SetThugType(int type)
 			this->field_21E = 100;
 			this->field_294.Int = gThugTypeRelatedSecondFirst[0];
 			this->field_298.Int = gThugTypeRelatedSecondFirst[1];
-			M3dUtils_ReadHooksPacket(this, gThugTypeRelatedSecondThird);
+			M3dUtils_ReadHooksPacket(this, gHenchmanHooksPacket);
 			break;
 		default:
 			print_if_false(0, "Unknown thug type!");
