@@ -11637,6 +11637,7 @@ CRudeWordHitterSpidey::CRudeWordHitterSpidey(void)
 }
 
 // @Ok
+// @Matching
 void CRudeWordHitterSpidey::AI(void)
 {
 	this->field_1A8++;
@@ -11673,13 +11674,10 @@ void CRudeWordHitterSpidey::AI(void)
 		{
 			case 0:
 				SFX_Play(0xE, 0x2000, 0);
-				break;
 			case 1:
 				SFX_Play(0xF, 0x2000, 0);
-				break;
 			case 2:
 				SFX_Play(0x10, 0x2000, 0);
-				break;
 			case 3:
 				SFX_Play(0x11, 0x2000, 0);
 				break;
