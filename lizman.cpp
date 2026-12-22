@@ -2975,6 +2975,138 @@ void CLizMan::BackpedalPlease(void)
 	}
 }
 
+// Spits venom
+// @NotOk
+// 0x44D610. Behaviour follows the original, 41 mnemonic diffs left.
+void CLizMan::ShootPlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+
+			if (this->mAnim == 8)
+			{
+				this->PlaySingleAnim(9, 0, -1);
+				this->dumbAssPad = 6;
+			}
+			else
+			{
+				if (this->mAnim != 5)
+					this->PlaySingleAnim(5, 0, -1);
+
+				this->field_374 = G_TIMER_RELATED;
+				this->field_310 = 160;
+				new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 130, 4);
+				this->dumbAssPad++;
+			}
+			break;
+		case 1:
+			print_if_false(!this->mVel.vx && !this->mVel.vz, "nonzerovel");
+
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->field_38C = G_MECHLIST_PLAYER->mPos.vy;
+				this->field_230 = 10;
+				this->field_1F8 = Rnd(3) + 1;
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->field_230 < this->field_80)
+			{
+				this->field_230 = 0;
+				this->PlaySingleAnim(10, 0, -1);
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->field_230 -= this->field_80;
+			}
+			break;
+		case 3:
+			if (this->mFrame >= 26)
+			{
+				CSVector aim;
+				Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST_PLAYER->mPos);
+
+				VECTOR mouth;
+				mouth.vx = 0;
+				mouth.vy = 0;
+				mouth.vz = 0;
+				M3dUtils_GetHookPosition(&mouth, this, 0);
+
+				aim.vy = this->mAngles.vy;
+				aim.vz = 0;
+
+				new CLizManSpit(*reinterpret_cast<CVector*>(&mouth), aim, 96, 100);
+				SFX_PlayPos(32901, reinterpret_cast<CVector*>(&mouth), 0);
+				this->dumbAssPad++;
+			}
+			break;
+		case 4:
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 0xFFFF)
+				return;
+
+			if (--this->field_1F8 != 0 && this->PlayerIsVisible())
+			{
+				this->field_324 = 450 - Rnd(150);
+
+				i32 dist = Utils_CrapXZDist(this->mPos, G_MECHLIST_PLAYER->mPos);
+				i32 dy = G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000;
+
+				if ((G_GLOBAL_LIZ_MAN && G_GLOBAL_LIZ_MAN != this)
+						|| (dist < 650 && my_abs(dy) < 819200))
+				{
+					this->dumbAssPad = 0;
+					this->field_31C.bothFlags = 25;
+				}
+				else
+				{
+					this->PlaySingleAnim(10, 0, -1);
+					this->dumbAssPad--;
+				}
+			}
+			else
+			{
+				this->field_324 = 450 - Rnd(150);
+
+				i32 node = 0;
+				if (Rnd(100) < 4 * this->field_3AC)
+					node = this->ScanNearbyNodesForJumpTarget();
+
+				if (node)
+				{
+					CVector target;
+					target.vx = 0;
+					target.vy = 0;
+					target.vz = 0;
+
+					this->field_1F0 = 0;
+					Trig_GetPosition(&target, node);
+					this->field_1F4 = node;
+					this->CalculateJumpPositionArray(&target);
+					this->dumbAssPad = 0;
+					this->field_31C.bothFlags = 23;
+				}
+				else
+				{
+					this->dumbAssPad = 0;
+					this->field_31C.bothFlags = 25;
+				}
+			}
+			break;
+		case 6:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+				this->dumbAssPad = 0;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
