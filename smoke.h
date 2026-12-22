@@ -18,6 +18,7 @@ class CSmokeJet : public CTexturedRibbon
 	public:
 		EXPORT CSmokeJet(const CVector&, const CSVector&, i32, u16, i32, i32, i32, i32, u8, u32);
 		EXPORT virtual ~CSmokeJet(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		SSmokeJetPulse mPulse[10];
 		i32 mBaseX[10];

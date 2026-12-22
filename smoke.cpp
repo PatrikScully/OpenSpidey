@@ -90,6 +90,109 @@ CSmokeJet::~CSmokeJet(void)
 {
 }
 
+// @NotOk
+// Behaviour follows the original (0x4AF750), 47 mnemonic diffs left.
+// Waves the jet, scrolls the texture and hurts what it touches.
+void CSmokeJet::Move(void)
+{
+	if (this->mLifetime == 0xFFFF)
+	{
+		i32 dx = (this->mpPoints[0].Pos.vx - G_MECHLIST->mPos.vx) >> 12;
+		if (dx < 0)
+			dx = -dx;
+
+		i32 dz = (this->mpPoints[0].Pos.vz - G_MECHLIST->mPos.vz) >> 12;
+		if (dz < 0)
+			dz = -dz;
+
+		i32 dist = dx >= dz ? dx + dz / 2 : dz + dx / 2;
+		if (dist > 10000)
+		{
+			this->mHidden = 1;
+			return;
+		}
+	}
+	else
+	{
+		if (this->mLifetime != 0)
+			this->mLifetime--;
+		if (this->mLifetime == 0)
+			this->Die();
+	}
+
+	this->mHidden = 0;
+	if (this->field_40->Checksum != 0x68B7B136)
+		this->field_48 = 32 * Sine(16 * G_TTIME) / 4096;
+	this->field_4C += this->mScrollSpeed;
+
+	i32 i;
+	for (i = 0; i < 10; i++)
+	{
+		i32 wave = Sine(this->mPhase[i] + G_TTIME * this->mSpeed[i]);
+		this->mpPoints[i].Pos.vx = this->mBaseX[i] + ((this->mAmplitude[i] * wave / 4096) << 12);
+	}
+
+	this->mpPoints[0].Width = 20;
+	this->mpPoints[0].WidthB = 60;
+	this->mPulse[0].mTargetWidth = Rnd(60) + 20;
+
+	for (i = 1; i < 10; i++)
+	{
+		SRibbonPoint* pPoint = &this->mpPoints[i];
+		pPoint->Width += (this->mPulse[i].mTargetWidth - pPoint->Width) / 8;
+		pPoint->WidthB = pPoint->Width + 40;
+
+		if ((G_TTIME & 0xF) == this->mPulse[i].mTimer)
+		{
+			this->mPulse[i].mTimer = Rnd(16);
+			this->mPulse[i].mTargetWidth = 148 * this->mPulse[i - 1].mTargetWidth / 128;
+		}
+	}
+
+	if (this->mHitDelay)
+		this->mHitDelay--;
+
+	if (this->mHitDelay || !this->mDamage)
+		return;
+
+	CVector start = this->mpPoints[0].Pos;
+	CVector end = this->mpPoints[9].Pos;
+	CVector dir = (end - start) >> 12;
+	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+
+	CVector hitPos;
+	hitPos.vx = 0;
+	hitPos.vy = 0;
+	hitPos.vz = 0;
+
+	CBody* pHit = M3dColij_LineToSphere(&start, &end, &hitPos, reinterpret_cast<CBody*>(G_MECHLIST), 0, 4096);
+	if (pHit)
+	{
+		SHitInfo hitInfo;
+		hitInfo.field_0 = 14;
+		hitInfo.field_4 = 30;
+		hitInfo.field_8 = this->mDamage;
+		hitInfo.field_C = dir;
+		pHit->Hit(&hitInfo);
+		this->mHitDelay = 15;
+	}
+
+	if (this->mHitsBaddies)
+	{
+		pHit = M3dColij_LineToSphere(&start, &end, &hitPos, G_BADDY_LIST, 0, 4096);
+		if (pHit)
+		{
+			SHitInfo hitInfo;
+			hitInfo.field_0 = 14;
+			hitInfo.field_4 = 30;
+			hitInfo.field_8 = this->mDamage;
+			hitInfo.field_C = dir;
+			pHit->Hit(&hitInfo);
+			this->mHitDelay = 15;
+		}
+	}
+}
+
 void validate_CSmokeJet(void)
 {
 	VALIDATE_SIZE(CSmokeJet, 0x164);
