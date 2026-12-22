@@ -1491,6 +1491,14 @@ CSimbyBase::CSimbyBase(CVector* pPos, CSVector* pAngles, CSimby* pOwner)
 	this->field_32C = Mem_MakeHandle(pOwner);
 }
 
+// @Ok
+// @Matching
+// 0x4ACEA0
+CSimbyBase::~CSimbyBase(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
