@@ -189,15 +189,14 @@ public:
 };
 
 
+class CSmokeJet;
+
 class CScriptOnlyBaddy : public CBaddy {
 
 public:
-	// Owned object the destructor deletes through vtable slot 0 (0x407789:
-	// `mov ecx,[edi+324h]; test; mov eax,[ecx]; push 1; call [eax]`). Nothing
-	// decompiled writes it yet, so its concrete class is unknown; CClass is
-	// the smallest base with that virtual destructor. Zero from CItem's
-	// operator new, like in the original.
-	CClass* field_324;
+	// The smoke jet made by the C_SMOKEJET_ON commands, deleted by the
+	// destructor. Zero from CItem's operator new, like in the original.
+	CSmokeJet* field_324;
 
 	i32 field_328;
 	i16 field_32C;

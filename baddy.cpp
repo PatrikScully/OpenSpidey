@@ -23,6 +23,7 @@
 #include "panel.h"
 #include "simby.h"
 #include "spidey.h"
+#include "smoke.h"
 
 // @Ok
 // @Matching
@@ -1350,7 +1351,8 @@ tail:
 	}
 }
 
-// @Ok
+// @NotOk
+// Behaviour follows the original, 233 mnemonic diffs left.
 // 0x407A50, 1077 bytes (IDB: CScriptOnlyBaddy_ExecuteCommand). The actor's
 // own script commands; everything else goes to CBaddy::ExecuteCommand.
 // Operands are read from field_24C as 16 bit words. Sound handles live in
@@ -1368,14 +1370,21 @@ int CScriptOnlyBaddy::ExecuteCommand(u16 cmd)
 		{
 			print_if_false(this->field_324 == 0, "CSmokeJet on command when a smoke jet already exists");
 
-			// @TODO Phase 2: the original does
-			//   new(CBit::operator new(0x164)) CSmokeJet(&mPos, &mAngles,
-			//       p[0], 0xFFFF, p[1], p[2], p[3], p[4], *(u8*)&p[5], ...)
-			// (0x4AF470) and for 0x429B sets the jet's byte at +0x3A to 1.
-			// CSmokeJet::CSmokeJet is not decompiled yet (smoke.h is padding
-			// only), so the effect is skipped; the six operand words are
-			// still consumed so the script stays in sync.
-			this->field_324 = 0;
+			u16* pArgs = reinterpret_cast<u16*>(this->field_24C);
+			this->field_324 = new CSmokeJet(
+					this->mPos,
+					this->mAngles,
+					pArgs[0],
+					0xFFFF,
+					pArgs[1],
+					pArgs[2],
+					pArgs[3],
+					pArgs[4],
+					static_cast<u8>(pArgs[5]),
+					cmd == 0x429B ? 0xB159E2AB : 0x68B7B136);
+			if (cmd == 0x429B)
+				this->field_324->mProtected = 1;
+
 			this->field_24C += 6;
 			return 1;
 		}
