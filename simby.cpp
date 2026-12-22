@@ -1282,6 +1282,71 @@ CSimbyFireDeath::~CSimbyFireDeath(void)
 		Mem_Delete(this->field_44);
 }
 
+// @NotOk
+// Behaviour follows the original, 86 mnemonic diffs.
+// 0x4A38F0
+void CSimbyFireDeath::Move(void)
+{
+	CSimby* pSimby = static_cast<CSimby*>(Mem_RecoverPointer(&this->field_3C));
+	if (!pSimby)
+	{
+		this->Die();
+		return;
+	}
+
+	i32 groundY = pSimby->field_156 << 12;
+
+	i32 red = ((100 * G_RCOSSIN_TBL[this->field_48 & 0xFFF].sin) >> 12) + 206;
+	this->field_48 += 80;
+	if (red > 255)
+		red = 255;
+
+	pSimby->mFlags |= 0x400;
+	pSimby->mRGB = red | ((123 * red) & 0xFFFFFF00);
+
+	for (i32 n = 2; n != 0; n--)
+	{
+		CVector pos;
+		i32 part = Rnd(G_PSXREGION[pSimby->mRegion].NumParts);
+		u8* pModel = reinterpret_cast<u8*>(G_PSXREGION[pSimby->mRegion].ppModels[part]);
+		i32 vert = Rnd(*reinterpret_cast<u16*>(pModel + 2));
+
+		SHook hook;
+		hook.Offset = static_cast<i16>(part);
+		hook.Part = *reinterpret_cast<CSVector*>(pModel + 8 * vert + 0x1C);
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), pSimby, &hook);
+
+		pos.vy = groundY;
+		new CEmber(&pos, 256);
+	}
+
+	if (++this->mAge > 30)
+	{
+		pSimby->mPos.vy += 0x4000;
+		if (pSimby->mPos.vy > ((pSimby->field_156 + 100) << 12))
+		{
+			pSimby->Die(0);
+			this->Die();
+		}
+
+		CVector* pPoint = this->field_44;
+		for (u32 i = G_PSXREGION[pSimby->mRegion].NumParts; i != 0; i--)
+		{
+			i32 y = pPoint->vy;
+			pPoint->vy = y + 0x4000;
+			if (y <= groundY && y + 0x4000 > groundY)
+			{
+				CVector splatPos;
+				splatPos.vx = pPoint->vx;
+				splatPos.vy = groundY;
+				splatPos.vz = pPoint->vz;
+				new CSimbyMeltSplat(&splatPos);
+			}
+			pPoint++;
+		}
+	}
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
