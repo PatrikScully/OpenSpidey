@@ -7862,7 +7862,8 @@ static i32 * const gPshellForceLevelExit = (i32*)0x68293C;
 // unclear.
 static u8 * const gSynthInputScriptFlag = (u8*)0x60F770;
 
-// @Ok
+// @NotOk
+// 1138 mnemonic diffs
 // Byte-code VM, same idiom as CSpClone::SynthesizeAnalogueInput
 // (spclone.cpp) and CBlackCat::SynthesizeAnalogueInput (blackcat.cpp),
 // reverse engineered from IDA decompile+disasm of 0x4BC300 (4109 bytes).
@@ -8371,6 +8372,7 @@ void CPlayer::SynthesizeAnalogueInput(void)
 				VectorNormal(
 						reinterpret_cast<VECTOR*>(&delta),
 						reinterpret_cast<VECTOR*>(&this->mVel));
+				this->mVel *= block[5];
 
 				block = reinterpret_cast<i32*>(block[block[1] - 1]);
 				break;
@@ -8516,12 +8518,12 @@ void CPlayer::SynthesizeAnalogueInput(void)
 
 	if (!this->field_1BC && !this->field_1B4)
 	{
-		// 31900664/34009330/4915200 are plain fixed-point world-space
+		// 31706104/33895154/4915200 are plain fixed-point world-space
 		// constants (IDA mislabeled them unk_1E3CBF8/unk_20532F2/
 		// loc_4B0000 because they happen to look like valid addresses).
 		if (Trig_GetLevelId() != 1795 || !G_MECHLIST
-				|| my_abs(31900664 + G_MECHLIST->mPos.vx) >= 4915200
-				|| my_abs(G_MECHLIST->mPos.vz - 34009330) >= 4915200)
+				|| my_abs(31706104 + G_MECHLIST->mPos.vx) >= 4915200
+				|| my_abs(G_MECHLIST->mPos.vz - 33895154) >= 4915200)
 		{
 			this->field_1AC = 0;
 		}
