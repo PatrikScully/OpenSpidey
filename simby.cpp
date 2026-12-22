@@ -3562,6 +3562,78 @@ i32 CSimby::StillTouchingCeiling(void)
 	return 1;
 }
 
+// @Ok
+// @Matching
+// 0x4AD210. Stretches the two hand joints towards Spidey. Returns 1 when he
+// is out of reach.
+i32 CSimby::DoStretch(i32 jointA, i32 jointB)
+{
+	this->mFlags |= 4;
+	this->field_3A0 |= 1;
+
+	CVector target = G_MECHLIST_PLAYER->mPos;
+	target.vy -= 0x22000;
+
+	this->mpJoints[jointB].Displacement.vz = 0;
+	this->mpJoints[jointB].Displacement.vy = 0;
+	this->mpJoints[jointB].Displacement.vx = 0;
+	this->mpJoints[jointA].Displacement.vz = 0;
+	this->mpJoints[jointA].Displacement.vy = 0;
+	this->mpJoints[jointA].Displacement.vx = 0;
+
+	this->ApplyPose(gSimbyLinks);
+
+	CVector hookPos;
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+#ifdef SPIDEY_STANDALONE
+	// the original leaves it unset when no attack flag is on
+	hook.Offset = 0;
+#endif
+	switch (this->field_218 & 0x700)
+	{
+		case 0x100:
+			hook.Offset = 14;
+			break;
+		case 0x200:
+			hook.Offset = 11;
+			break;
+		case 0x400:
+			hook.Offset = 8;
+			break;
+	}
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hookPos), this, &hook);
+
+	CVector reach = ((target - hookPos) >> 12) * this->field_230 * this->field_3B0;
+	CVector end = reach + hookPos;
+	reach >>= 12;
+
+	if (this->DistanceToPlayer(2) <= 525
+			&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) <= 0x190000
+			&& Utils_LineOfSight(&this->mPos, &end, 0, 0))
+	{
+		MATRIX invTransform;
+		M3dMaths_TransposeMatrix1(&this->mTransform, &invTransform);
+		gte_SetRotMatrix(&invTransform);
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&reach));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&reach));
+
+		this->mpJoints[jointA].Displacement.vx = static_cast<i16>((reach.vx << 4) / 2);
+		this->mpJoints[jointA].Displacement.vy = static_cast<i16>((reach.vy << 4) / 2);
+		this->mpJoints[jointA].Displacement.vz = static_cast<i16>((reach.vz << 4) / 2);
+		this->mpJoints[jointB].Displacement.vx = static_cast<i16>((reach.vx << 4) / 2);
+		this->mpJoints[jointB].Displacement.vy = static_cast<i16>((reach.vy << 4) / 2);
+		this->mpJoints[jointB].Displacement.vz = static_cast<i16>((reach.vz << 4) / 2);
+		return 0;
+	}
+
+	this->dumbAssPad = 4;
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
