@@ -468,6 +468,100 @@ i32 CJonah::GetNextWaypointPlease(void)
 	return 0;
 }
 
+// @NotOk
+// 0x444840. Behaviour follows the original.
+// What to do at the waypoint Jonah just reached. 1 if it took over.
+// 140 mnemonic diffs left.
+i32 CJonah::DoArrivalActionPlease(void)
+{
+	switch (this->field_2F8)
+	{
+		case 1:
+			if (this->LinkedHidingPlaceStillExists(1) && this->field_298.Bytes[1] != 1)
+			{
+				this->field_218 |= 0x80;
+				this->RunAnim(0xB, 0, -1);
+				this->field_294.Int = gJonahSetup[0];
+				this->field_298.Int = gJonahSetup[1];
+				this->dumbAssPad = 5;
+				return 1;
+			}
+			break;
+		case 2:
+		{
+			SLinkInfo links[4];
+
+			i32 num = reinterpret_cast<i32>(Trig_GetLinkInfoList(this->field_1F4, links, 4));
+			i32 i;
+			for (i = 0; i < num; i++)
+			{
+				if (links[i].field_8 == 4)
+					break;
+			}
+
+			if (i < num)
+			{
+				this->field_370 = 1;
+				this->field_36C = links[i].field_0;
+			}
+			else
+			{
+				print_if_false(0, "No path to next room in hiding place!");
+			}
+
+			this->Neutralize();
+
+			i32 hiding = this->LinkedHidingPlaceStillExists(0);
+			if (!(this->field_218 & 0x200) && hiding)
+			{
+				this->field_218 &= ~0x20;
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+				return 1;
+			}
+
+			if (this->field_218 & 0x220)
+			{
+				if (!this->field_370)
+					print_if_false(0, "Missing next room node!");
+
+				this->field_218 = (this->field_218 & ~0x20) | 2;
+				if (this->StartRunningToNextRoom())
+					return 1;
+			}
+
+			this->field_218 |= 0x20;
+			this->RunAnim(0x14, 0, -1);
+			this->dumbAssPad = 5;
+			return 1;
+		}
+		case 6:
+			this->field_218 &= ~0x80;
+			this->TellScorpToSmashWall();
+			this->field_218 = (this->field_218 & ~0x222) | 0x400;
+			SFX_PlayPos(0x80B5, &this->mPos, 0);
+			this->field_218 |= 0x2000;
+			this->field_330 = 0;
+			return 0;
+		case 3:
+			if (!(this->field_218 & 8))
+				return 0;
+		case 4:
+			this->field_218 &= ~0x80;
+			if (this->field_298.Bytes[1])
+			{
+				this->RunAnim(9, 0, -1);
+				this->field_294.Int = gJonahRunSetup[0];
+				this->field_298.Int = gJonahRunSetup[1];
+				this->dumbAssPad = 5;
+				return 1;
+			}
+			break;
+	}
+
+	return 0;
+}
+
 // @Bogus
 // Inlined in the original (PleadForYourLife), Mac has it on its own.
 // Lines 7 to 10 when field_218 has 0x100, else lines 4 to 6.
