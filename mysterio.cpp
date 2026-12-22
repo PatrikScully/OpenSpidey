@@ -2283,6 +2283,38 @@ void CMysterio::DieMyst(void)
 	}
 }
 
+// @Ok
+// @Matching
+// Original at 0x45E3B0.
+// Spidey's AI while Mysterio holds him.
+void SpideyAI_ThrownByMysterio(CPlayer* pPlayer)
+{
+	G_MECHLIST_PLAYER->mFlags &= 0xF7FF;
+
+	if (G_MECHLIST_PLAYER->mAnimFinished)
+		G_MECHLIST_PLAYER->PlaySingleAnim(0x97, 0, -1);
+
+	if (pPlayer->mFlags & 4)
+		pPlayer->ApplyPose(G_UNK_POSE);
+	else
+		M3d_BuildTransform(pPlayer);
+
+	i32 ground = Utils_GetGroundHeight(&pPlayer->mPos, 0, 0x2000, 0);
+	if (ground != -1)
+	{
+		pPlayer->field_158 = 1;
+		pPlayer->mShadowPos.vx = pPlayer->mPos.vx;
+		pPlayer->mShadowPos.vy = ground;
+		pPlayer->mShadowPos.vz = pPlayer->mPos.vz;
+	}
+	else
+	{
+		pPlayer->field_158 = 0;
+	}
+
+	pPlayer->DoMGSShadow();
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 

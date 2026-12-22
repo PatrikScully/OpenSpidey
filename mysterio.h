@@ -306,6 +306,7 @@ class CDamagedSoftSpotEffect : public CNonRenderedBit
 };
 
 EXPORT void Mysterio_Stomp(CVector*);
+EXPORT void SpideyAI_ThrownByMysterio(CPlayer*);
 
 void validate_CMystFoot(void);
 void validate_CMysterio(void);
