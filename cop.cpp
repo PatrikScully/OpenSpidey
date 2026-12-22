@@ -2397,6 +2397,119 @@ void CCop::DieCop(i32 instant)
 	}
 }
 
+// @NotOk
+// 0x42DD50. Behaviour follows the exe, instruction matching is pending.
+void CCop::Fall(void)
+{
+	this->field_38C |= 2;
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->ClearAttackFlags();
+			this->field_310 = 0;
+			if (!(this->field_218 & 0x2002) && !Rnd(3))
+			{
+				this->dumbAssPad = 3;
+				return;
+			}
+			// fall through
+		case 1:
+			this->mAcc.vy = 147456;
+			new CAIProc_Fall(this, 4);
+			if (!(this->field_218 & 2))
+				this->CycleAnim(17, 1);
+			this->field_2A8 &= ~1;
+			this->dumbAssPad++;
+			this->field_1F8 = 65;
+			if (!(this->field_2A8 & 0x400) || this->field_308 > this->mPos.vy + 1024000)
+				SFX_Play(0x8018, 0x3FFF, 0);
+			return;
+		case 2:
+			this->mAngles.vx += 40;
+			if (this->mVel.vy >= 1228800)
+				this->mVel.vy = 1228800;
+			this->RunTimer(&this->field_1F8);
+			if (this->field_288 & 4)
+			{
+				this->field_288 &= ~4;
+				this->Neutralize();
+				this->mHealth = 0;
+				this->SendDeathPulse();
+				this->field_2A8 |= 0x8000;
+				SFX_Play(0x802E, 0x3FFF, 0);
+				this->field_1F8 = 50;
+				this->dumbAssPad = 5;
+			}
+			else if (!this->field_1F8)
+			{
+				this->Neutralize();
+				this->mHealth = 0;
+				this->SendDeathPulse();
+				SFX_Play(0x802E, 0x3FFF, 0);
+				this->field_1F8 = 50;
+				this->dumbAssPad = 6;
+			}
+			return;
+		case 3:
+			this->field_1F8 = 0;
+			SFX_PlayPos(0x8010, &this->mPos, 0);
+			this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+			this->dumbAssPad++;
+			return;
+		case 4:
+			if (this->mpJoints)
+			{
+				i16* joints = reinterpret_cast<i16*>(this->mpJoints);
+				if (!this->field_1F8)
+				{
+					joints[6] += 90;
+					if (joints[6] >= 900)
+					{
+						this->field_1F8 = 1;
+						return;
+					}
+				}
+				else
+				{
+					joints[6] -= 90;
+					if (joints[6] <= 0)
+					{
+						this->mFlags &= ~4;
+						this->dumbAssPad = 1;
+						return;
+					}
+				}
+			}
+			this->mFlags |= 4;
+			this->ApplyPose(this->mType != 306 ? gSwatMessagePose : gPoliceMessagePose);
+			return;
+		case 5:
+			this->mFlags |= 1;
+			this->RunTimer(&this->field_1F8);
+			if (!this->field_1F8)
+			{
+				SFX_Play(0x802C, 1023, 0);
+				this->field_31C.bothFlags = 27;
+				this->dumbAssPad = 0;
+			}
+			return;
+		case 6:
+			this->mFlags |= 1;
+			this->RunTimer(&this->field_1F8);
+			if (!this->field_1F8)
+			{
+				SFX_Play(0x802C, 1023, 0);
+				this->field_2A8 |= 0x8000;
+				this->field_31C.bothFlags = 27;
+				this->dumbAssPad = 0;
+			}
+			return;
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
