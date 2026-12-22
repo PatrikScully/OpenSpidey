@@ -84,6 +84,7 @@ class CScorpion : public CBaddy {
 		EXPORT void SmackManipOb(CBody* pOb, i32 i);
 		EXPORT i32 CheckTailSmack(void);
 		EXPORT i32 MonitorTail(void);
+		EXPORT void SetUpTailCollisionList(void);
 
 
 		i32 field_324;

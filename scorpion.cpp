@@ -1546,6 +1546,58 @@ i32 CScorpion::MonitorTail(void)
 	return nothingLeft;
 }
 
+// @NotOk
+// 0x485B40. Behaviour follows the original. Makes the list of things the tail
+// can hit: Spidey, Jonah and up to some close loose objects.
+// 112 mnemonic diffs left.
+void CScorpion::SetUpTailCollisionList(void)
+{
+	print_if_false(1, "Not enough slots for collide objects for player and jonah!");
+
+	this->field_3B0[0].Done = 0;
+	this->field_3B0[0].Handle = Mem_MakeHandle(G_MECHLIST_PLAYER);
+	i32 count = 1;
+
+	if (this->field_BF8 != 3)
+	{
+		SHandle jonah;
+		if (this->SetJonahHandle(&jonah))
+		{
+			this->field_3B0[1].Done = 0;
+			count = 2;
+			this->field_3B0[1].Handle = jonah;
+		}
+	}
+
+	for (CBody* pOb = G_ENVIRONMENTAL_OBJECT_LIST; pOb; pOb = reinterpret_cast<CBody*>(pOb->mNextItem))
+	{
+		if (count >= 5)
+			break;
+
+		CVector obSpot;
+		obSpot = pOb->mPos;
+		obSpot.vy -= 0x96000;
+
+		CVector mySpot;
+		mySpot = this->mPos;
+		mySpot.vy -= 0x96000;
+
+		if (pOb->mType == 401
+				&& static_cast<u32>(Utils_CrapXZDist(this->mPos, pOb->mPos)) < 550
+				&& (Utils_LineOfSight(&this->mPos, &pOb->mPos, 0, 1)
+					|| Utils_LineOfSight(&mySpot, &obSpot, 0, 1)))
+		{
+			this->field_3B0[count].Done = 0;
+			this->field_3B0[count].Handle = Mem_MakeHandle(pOb);
+			count++;
+		}
+	}
+
+	if (count < 5)
+		this->field_3B0[count].Done = 666;
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
