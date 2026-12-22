@@ -495,7 +495,8 @@ int CBaddy::YawTowards(int a2, int a3){
 	v5 = (a3 * v4) >> 8;
 	this->mAngles.vy += v5;
 	v4 -= v5;
-	if ( v5 && ((int)this->mAngles.vy - a2 > 0) != (vy - a2> 0))
+	// keep the step while we did not pass the target (original: jz at 0x403134)
+	if ( v5 && ((int)this->mAngles.vy - a2 > 0) == (vy - a2> 0))
 	{
 		return v4;
 	}
