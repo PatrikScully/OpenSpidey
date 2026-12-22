@@ -4021,6 +4021,284 @@ void CLizMan::DoAISwitchLogic(void)
 	}
 }
 
+#include "ps2m3d.h"
+
+// @NotOk
+// 0x451350. Behaviour follows the original, 349 mnemonic diffs left.
+void CLizMan::AI(void)
+{
+	// field_324 counts the time it has been near on this one level
+	if (this->field_328 == 0x1103 && this->field_31C.bothFlags != 4)
+		this->field_324 += this->field_80;
+
+	this->HandleAnimationFollowOn();
+
+	if (*gLizManShooter == this && this->field_31C.bothFlags != 7)
+		*gLizManShooter = 0;
+
+	if (this->field_344 > this->field_80)
+		this->field_344 -= this->field_80;
+	else
+		this->field_344 = 0;
+
+	this->field_3A2 = 0;
+	this->field_3A3 = 0;
+	this->UpdateFootstepBits();
+
+	if (!(this->CheckStateFlags(gLizManStateFlags, 19) & 4))
+		this->DoLizmanPhysics();
+
+	if (!(this->mFlags & 4))
+		M3d_BuildTransform(this);
+
+	this->PlaySounds();
+
+	if (this->field_394 & 2)
+	{
+		// the shadow shrinks while it is in the air
+		if (this->mShadowScale >= 5)
+			this->mShadowScale -= 5;
+		else
+			this->mShadowScale = 0;
+	}
+	else
+	{
+		this->mShadowScale += 10;
+		if (this->mShadowScale > 0x30)
+			this->mShadowScale = 0x30;
+
+		this->mShadowPos.vx = this->mPos.vx;
+		this->mShadowPos.vy = this->mPos.vy + (this->field_21E << 12);
+		this->mShadowPos.vz = this->mPos.vz;
+	}
+
+	if (this->pMessage)
+		this->ProcessMessages();
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	if (this->field_31C.bothFlags)
+		this->DoAISwitchLogic();
+
+	this->field_2A8 &= ~0x20;
+	this->field_394 = 0;
+
+	if (!this->field_390)
+	{
+		if ((this->CheckStateFlags(gLizManStateFlags, 19) & 0x80)
+				|| ((this->field_218 & 0x8000)
+					&& (this->CheckStateFlags(gLizManStateFlags, 19) & 0x100)))
+			this->SetHeight(0, 0x64, 0x258);
+	}
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					if (this->field_2F0 & 0x20)
+					{
+						i32 next = this->GetNextWaypoint();
+						print_if_false(next != 0, "No linked climb node");
+						this->field_31C.bothFlags = 2;
+						this->dumbAssPad = 0;
+					}
+					else if (!(G_ATTACK_RELATED - this->field_32C > 10 && (G_ATTACK_RELATED & 0xF)))
+					{
+						i32 ground = Utils_GetGroundHeight(&this->mPos, 300, 300, 0);
+						if (ground != -1)
+						{
+							this->mPos.vy = ground - (this->field_21E << 12);
+							this->field_29C = this->mPos.vy;
+							this->field_2A0 = ground;
+							this->SetHeight(1, 0x64, 0x258);
+							this->dumbAssPad++;
+							this->PlaySingleAnim(0, 0, -1);
+						}
+					}
+					break;
+				case 1:
+					if (!this->field_1F0 && !this->GetNextWaypoint())
+						this->field_31C.bothFlags = 1;
+					else
+						this->field_31C.bothFlags = 2;
+					this->dumbAssPad = 0;
+					break;
+				default:
+					print_if_false(0, "Unknown sub-state!");
+					break;
+			}
+			break;
+		case 1:
+			this->Guard();
+			break;
+		case 2:
+			this->FollowWaypoints();
+			break;
+		case 3:
+			this->field_2A8 |= 0x20;
+			this->field_374 = G_TIMER_RELATED;
+			this->ChasePlayer();
+			break;
+		case 4:
+			this->field_2A8 |= 0x20;
+			this->field_374 = G_TIMER_RELATED;
+			this->AttackPlayer();
+			break;
+		case 7:
+			this->field_374 = G_TIMER_RELATED;
+			this->field_2A8 |= 0x20;
+			this->ShootPlayer();
+			break;
+		case 8:
+			this->field_2A8 |= 0x20;
+			this->field_374 = G_TIMER_RELATED;
+			this->TakeHit();
+			break;
+		case 9:
+			this->BackpedalPlease();
+			break;
+		case 10:
+		case 11:
+			this->field_2A8 |= 0x20;
+			this->GetYankedBySpidey();
+			this->field_374 = G_TIMER_RELATED;
+			break;
+		case 12:
+			this->GetWhippedLikeTheWhoreYouAre();
+			break;
+		case 13:
+			this->field_2A8 |= 0x20;
+			this->field_374 = G_TIMER_RELATED;
+			this->FlyAcrossRoom();
+			break;
+		case 14:
+			this->field_374 = G_TIMER_RELATED;
+			this->field_2A8 |= 0x20;
+			this->GetTrapped();
+			break;
+		case 15:
+			this->field_374 = G_TIMER_RELATED;
+			this->field_2A8 |= 0x20;
+
+			if (!(this->field_2A8 & 8))
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->StandStill();
+			}
+			break;
+		case 16:
+			this->field_374 = G_TIMER_RELATED;
+			this->field_2A8 |= 0x20;
+
+			if (!(this->field_2A8 & 0x40))
+			{
+				this->field_31C.bothFlags = 9;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->GettingGrabbed();
+			}
+			break;
+		case 17:
+			this->Acknowledge();
+			break;
+		case 18:
+			this->Fall();
+			break;
+		case 19:
+			this->ControlledDrop();
+			break;
+		case 20:
+			this->DieLizMan(0);
+			break;
+		case 21:
+			this->DieLizMan(1);
+			break;
+		case 22:
+			this->ClimbUp();
+			break;
+		case 23:
+			this->Jump();
+			break;
+		case 24:
+			this->SubwayFlyback();
+			break;
+		default:
+			print_if_false(0, "Unknown state!");
+			break;
+	}
+
+	if ((this->CheckStateFlags(gLizManStateFlags, 19) & 0x40) || this->field_390)
+	{
+		this->field_2A8 |= 0x10200;
+		this->field_394 |= 1;
+	}
+	else
+	{
+		this->field_2A8 &= 0xFFFEFDFF;
+	}
+
+	if (this->field_394 & 1)
+	{
+		this->mCBodyFlags &= ~0x10;
+	}
+	else
+	{
+		this->mCBodyFlags |= 0x10;
+		this->mRMinor = 128;
+	}
+
+	// claw trails while it swipes
+	if (this->field_3A2)
+	{
+		VECTOR claw;
+		claw.vx = 0;
+		claw.vy = 0;
+		claw.vz = 0;
+		M3dUtils_GetHookPosition(&claw, this, 3);
+
+		if (!this->field_3A4)
+			this->field_3A4 = new CSmokeTrail(reinterpret_cast<CVector*>(&claw), 3, 8, 0x20, 8);
+		else
+			this->field_3A4->SetPos(*reinterpret_cast<CVector*>(&claw));
+	}
+	else if (this->field_3A4)
+	{
+		this->field_3A4->mFadeAway = 1;
+		this->field_3A4 = 0;
+	}
+
+	if (this->field_3A3)
+	{
+		VECTOR claw;
+		claw.vx = 0;
+		claw.vy = 0;
+		claw.vz = 0;
+		M3dUtils_GetHookPosition(&claw, this, 2);
+
+		if (!this->field_3A8)
+			this->field_3A8 = new CSmokeTrail(reinterpret_cast<CVector*>(&claw), 3, 8, 0x20, 8);
+		else
+			this->field_3A8->SetPos(*reinterpret_cast<CVector*>(&claw));
+	}
+	else if (this->field_3A8)
+	{
+		this->field_3A8->mFadeAway = 1;
+		this->field_3A8 = 0;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
@@ -4079,18 +4357,13 @@ void validate_CLizMan(void){
 
 // @Bogus
 // What stays in the exe here.
-// The constructor: our CLizMan declares no virtuals at all, but the original
-// vtable at 0x53B9AC overrides seven slots (dtor 0x44AD60, AI 0x451350, Hit
-// 0x44BA00, CreateCombatImpactEffect 0x451AD0, TugImpulse 0x44B4F0,
-// SetParamByIndex 0x44AF90, Grab 0x44B490). Stamping our vtable would fall
-// back to CBaddy for all of them. LizMan_CreateLizMan and
-// LizMan_RelocatableModuleInit go with it, they build (or hand out the
-// pointer that builds) that same object.
+// The constructor, LizMan_CreateLizMan and LizMan_RelocatableModuleInit. The
+// C++ class now has all the overrides of the exe vtable at 0x53B9AC, but they
+// are not tested in the Windows dll, so the exe still builds the lizard man.
+// The standalone build uses ours.
 // Guard and ScanNearbyNodesForJumpTarget: both walk the trig node array with
 // NumNodes (0x6B4670, trig.h). Nothing in our dll ever writes NumNodes, so our
 // copy is always 0 and the walk finds nothing.
-// CheckFallBack: it does new CAIProc_RotY, and our CAIProc_RotY::Execute is an
-// empty inline body while the exe has a real one at 0x401110 (see patch_ai).
 void patch_lizman(void)
 {
 	PATCH_PUSH_RET(0x0044A5C0, LizMan_RelocatableModuleClear);
