@@ -2289,6 +2289,60 @@ void CScorpion::ShootPlayer(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x487B80. The death scene.
+void CScorpion::DieScorp(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->RunAnim(0x1A, 0, -1);
+			this->field_310 = 0;
+			this->Neutralize();
+			this->StopMyXA();
+			Redbook_XAPlayPos(15, 1, &this->mPos, 0);
+			this->mCBodyFlags &= ~0x10;
+			this->dumbAssPad++;
+			G_MECHLIST_PLAYER->SetIgnoreInputTimer(0x8000);
+
+			CCamera* pCamera = G_CAMERA_LIST;
+			if (pCamera)
+			{
+				pCamera->SetMode(static_cast<ECameraMode>(3));
+				pCamera->field_100 = 1;
+				pCamera->mTripod = this;
+				pCamera->field_140 = 1;
+				pCamera->field_13C = this;
+				pCamera->SetCamXOffset(0, 0);
+				pCamera->SetCamYOffset(0, 0);
+				pCamera->SetCamZOffset(0, 0);
+				pCamera->SetCamXZDistance(450, 0);
+				pCamera->SetCamYDistance(50, 0);
+			}
+			break;
+		}
+		case 1:
+			if (G_CAMERA_LIST)
+				G_CAMERA_LIST->SetCamAngle(G_CAMERA_LIST->field_236 + 32 * this->field_80, 16);
+
+			if (this->mAnimFinished)
+			{
+				if (!(this->field_2A8 & 0x4000))
+					this->SendDeathPulse();
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)

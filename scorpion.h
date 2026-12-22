@@ -92,6 +92,7 @@ class CScorpion : public CBaddy {
 		EXPORT void WebTug(void);
 		EXPORT void SetUpTailShot(void);
 		EXPORT void ShootPlayer(void);
+		EXPORT void DieScorp(void);
 
 
 		i32 field_324;
