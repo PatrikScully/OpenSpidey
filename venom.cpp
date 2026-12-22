@@ -1650,6 +1650,19 @@ void SpideyGrabLickThrowAI(CPlayer* pPlayer)
 	Venom_UpdateHeldSpidey(pPlayer);
 }
 
+// @NotOk
+// Behaviour follows the original (0x4f0ca0). 49 mnemonic diffs left.
+// CPlayer::AI replacement during the stretch grab: Spidey stays in the hand.
+void SpideyStretchGrabChokeDropAttackAI(CPlayer* pPlayer)
+{
+	G_MECHLIST->mFlags &= ~0x800;
+
+	CVenom* pVenom = Venom_FindVenom();
+
+	pPlayer->mPos = pVenom->field_418;
+	Venom_UpdateHeldSpidey(pPlayer);
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
