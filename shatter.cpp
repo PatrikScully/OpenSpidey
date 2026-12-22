@@ -502,7 +502,8 @@ i32 Shatter_Item(CItem *item, i32 a2, i32 a3)
 	return anyShattered;
 }
 
-// @Ok
+// @NotOk
+// 447 mnemonic diffs left.
 // 2026-08-31: session bar is functional decomp, not byte match (see task instructions).
 // Implemented via IDA Hex-Rays decompile + raw disasm of 0x48C730 (1920 bytes,
 // tools/functions/4769584.bin). Supersedes the previous @BIGTODO note below (kept for
@@ -637,16 +638,25 @@ void Split(
 	CSVector deltaB((i16)(cornerB.vx - center.vx), (i16)(cornerB.vy - center.vy), (i16)(cornerB.vz - center.vz));
 	CSVector deltaC((i16)(cornerC.vx - center.vx), (i16)(cornerC.vy - center.vy), (i16)(cornerC.vz - center.vz));
 
-	i16 jitterScale = G_SHATTER_VELOCITY_SCALE[2];
+	// normal * Rnd(100) >> 12, the product is cut to 16 bits before the shift
+	CSVector *deltas[3];
+	deltas[0] = &deltaA;
+	deltas[1] = &deltaB;
+	deltas[2] = &deltaC;
+	for (i32 i = 0; i < 3; i++)
+	{
+		i32 rnd = Rnd(100);
+		i16 *normal = G_SHATTER_VELOCITY_SCALE;
+		deltas[i]->vx += (i16)(rnd * normal[0]) >> 12;
+		deltas[i]->vy += (i16)(rnd * normal[1]) >> 12;
+		deltas[i]->vz += (i16)(rnd * normal[2]) >> 12;
+	}
 
-	CSVector jitterA(0, 0, (i16)((Rnd(100) * jitterScale) >> 12));
-	deltaA += jitterA;
-	CSVector jitterB(0, 0, (i16)((Rnd(100) * jitterScale) >> 12));
-	deltaB += jitterB;
-	CSVector jitterC(0, 0, (i16)((Rnd(100) * jitterScale) >> 12));
-	deltaC += jitterC;
+	center <<= 12;
 
+	G_TOTALBITUSAGE = 0;
 	CShatterBit *bit = new CShatterBit(deltaA, deltaB, deltaC, center, 0);
+	G_TOTALBITUSAGE = 1;
 
 	// SetRGB/SetUVs are non-virtual on CChunkBit (not in its vtable), so this is a normal
 	// statically-resolved call, matching the original's "not through a vtable" call shape
