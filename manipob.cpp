@@ -615,6 +615,24 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 	this->SendPulse();
 }
 
+// @NotOk
+// Behaviour follows the original (0x457490), 12 mnemonic diffs left.
+// Heavy objects ignore hits with flag 2.
+i32 CManipOb::Hit(SHitInfo* pHitInfo)
+{
+	if (pHitInfo->field_0 & 2)
+	{
+		if (!(this->field_10C & 8))
+			this->Smash();
+	}
+	else
+	{
+		this->Smash();
+	}
+
+	return 1;
+}
+
 // @Ok
 INLINE void CManipOb::TurnOffShadow(void)
 {
@@ -655,6 +673,7 @@ void validate_CManipOb(void)
 	VALIDATE(CManipOb, field_100, 0x100);
 
 	VALIDATE(CManipOb, field_104, 0x104);
+	VALIDATE(CManipOb, field_106, 0x106);
 	VALIDATE(CManipOb, field_108, 0x108);
 
 	VALIDATE(CManipOb, field_10C, 0x10C);

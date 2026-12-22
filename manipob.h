@@ -24,6 +24,7 @@ class CManipOb : public CBody
 
 		EXPORT CManipOb(i16*, i32);
 		EXPORT virtual ~CManipOb(void);
+		EXPORT virtual i32 Hit(SHitInfo*);
 
 		EXPORT virtual void Smash(void);
 
@@ -34,7 +35,8 @@ class CManipOb : public CBody
 		i32 field_100;
 
 		i16 field_104;
-		PADDING(2);
+		// wall bounces of a heavy object, shakes the camera on the first
+		i16 field_106;
 
 		i16 field_108;
 
