@@ -1593,6 +1593,31 @@ void CSimbySlimeBase::SetPos(CVector* pPos, CSVector* pAngles, i32 a4)
 }
 
 // @Ok
+// @Matching
+// 0x4A53E0
+void CSimbySlimeBase::Move(void)
+{
+	this->field_A0 += this->field_A4;
+	if (this->field_A0 > 256)
+	{
+		this->field_A0 = 256;
+		this->field_A4 = 0;
+	}
+
+	if (this->field_A0 < 0)
+	{
+		this->field_A0 = 0;
+		this->field_A4 = 0;
+		if (!this->field_9C)
+			return;
+		this->Die();
+	}
+
+	if (this->field_9C)
+		this->SetPos(&this->field_88, &this->field_94, 0);
+}
+
+// @Ok
 void CSimbySlimeBase::ScaleUp(void)
 {
 	this->field_A4 = 32;
