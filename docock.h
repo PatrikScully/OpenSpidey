@@ -43,6 +43,7 @@ public:
 	EXPORT void ThreeArmStandardAttack(void);
 	EXPORT void TwoArmStandardAttack(void);
 	EXPORT void OneArmStandardAttack(void);
+	EXPORT void FourArmStandardAttack(void);
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;

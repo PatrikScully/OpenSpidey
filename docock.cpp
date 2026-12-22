@@ -1492,6 +1492,135 @@ void CDocOc::OneArmStandardAttack(void)
 	}
 }
 
+// @NotOk
+// 0x436DD0, behaviour follows the original, register diffs not checked.
+// Walking attack with all arms, register 0 is the animation whose arm pair
+// is active. Nothing in the exe enters state 8, kept for completeness.
+void CDocOc::FourArmStandardAttack(void)
+{
+	this->AttackTick();
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->PlaySingleAnim(36, 0, -1);
+			this->realRegisterArr[0] = 36;
+			this->realRegisterArr[2] = 999;
+			this->realRegisterArr[3] = 0;
+			this->TrackArm(0, 6, 0x7E000);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->field_540[0] || this->field_540[1]
+					|| this->field_540[2] || this->field_540[3])
+			{
+				this->HitPlayer(8);
+				this->realRegisterArr[3] = 1;
+			}
+
+			if (this->mAnimFinished)
+			{
+				if ((this->field_218 & 8) || this->field_55C > 600)
+					this->realRegisterArr[3] = 1;
+
+				switch (this->mAnim)
+				{
+					case 36:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(37, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(40, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+					case 37:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(39, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(38, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+					case 39:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(37, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(40, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+				}
+			}
+
+			if (this->mFrame >= this->realRegisterArr[2])
+			{
+				if (this->realRegisterArr[0] == 36)
+				{
+					this->TrackArm(2, 6, 0x7E000);
+					this->TrackArm(3, 6, 0x7E000);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+				else if (this->realRegisterArr[0] == 37)
+				{
+					this->TrackArm(0, 6, 0x7E000);
+					this->TrackArm(1, 6, 0x7E000);
+					this->TrackArm(3, 0, 0);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+				else if (this->realRegisterArr[0] == 39)
+				{
+					this->TrackArm(2, 6, 0x7E000);
+					this->TrackArm(3, 6, 0x7E000);
+					this->TrackArm(1, 0, 0);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+			}
+			break;
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->TrackArm(0, 0, 0);
+				this->TrackArm(1, 0, 0);
+				this->TrackArm(2, 0, 0);
+				this->TrackArm(3, 0, 0);
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
