@@ -1474,6 +1474,16 @@ void CSimby::ExplosionReaction(void)
 
 // @Ok
 // @Matching
+// 0x4A4B00
+CSimbySlimeBase::~CSimbySlimeBase(void)
+{
+	delete this->field_B8;
+	delete this->field_BC;
+	delete this->field_C0;
+}
+
+// @Ok
+// @Matching
 // 0x4A4B80
 void CSimbySlimeBase::SetQuadCoords(void)
 {
