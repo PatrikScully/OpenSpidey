@@ -184,11 +184,9 @@ CSymbioteBlade::~CSymbioteBlade(void)
 	this->DeleteFrom(gEffectBodyList);
 }
 
-// @Ok
-// residue: field_138's optional trail sub-object (sub_4088A0/sub_410F50/sub_410E80, none
-// decompiled) is skipped entirely (left null) rather than conditionally allocated -- see the
-// @NotOk tag on the class declaration in carnage.h, which is the honest place to track that.
-// Everything else here (the implicit CBody::CBody() base call, field_F8, mCurvePts[0]/[3], mPos,
+// @NotOk
+// Behaviour follows the original (0x41AE40), 52 mnemonic diffs left.
+// (the implicit CBody::CBody() base call, field_F8, mCurvePts[0]/[3], mPos,
 // InitItem, mModel via Spool_GetModel, AttachTo, and the real GenerateControlPoints curve
 // builder) is implemented directly off the 0x41AE40 disasm:
 // - InitItem's name arg is *gCurrentItemName (read as a value, not the global's address).
@@ -219,9 +217,8 @@ CSymbioteBlade::CSymbioteBlade(const CVector& a2, const CVector& a3)
 
 	this->GenerateControlPoints();
 
-	// @FIXME the original conditionally builds an ~88 byte secondary trail sub-object here
-	// (sub_4088A0/sub_410F50/sub_410E80, not decompiled) and stores its handle in field_138.
-	this->field_138 = 0;
+	this->mTrail = new CSmokeTrail(&this->mPos, 6, 96, 32, 32);
+	this->mTrail->SetScale(512);
 }
 
 // @Ok
@@ -3411,7 +3408,8 @@ void validate_CSymbioteBlade(void)
 	VALIDATE(CSymbioteBlade, mCurveNumSteps, 0x100);
 	VALIDATE(CSymbioteBlade, mCurveStepDelta, 0x104);
 	VALIDATE(CSymbioteBlade, mCurvePts, 0x108);
-	VALIDATE(CSymbioteBlade, field_138, 0x138);
+	VALIDATE(CSymbioteBlade, mTrail, 0x138);
+	VALIDATE(CSymbioteBlade, mCurveStep, 0xFC);
 }
 
 

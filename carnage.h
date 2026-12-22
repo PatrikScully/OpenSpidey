@@ -31,7 +31,7 @@
 // CDummy); all of them are CBody (or CBody-derived) constructors.
 //
 // CSymbioteBlade's own fields (past CBody's 0xF4 bytes), from the 0x41AE40 disasm:
-// - field_F8 (1 byte, zeroed only).
+// - field_F8 (1 byte), set by AI when the blade leaves the curve.
 // - mCurveNumSteps (i32 at 0x100) / mCurveStepDelta (i32 at 0x104): filled in by
 //   GenerateControlPoints (see below), consumed by the sibling CSymbioteBlade::DerivePosition
 //   (0x41B280, not part of this task, decompiled far enough to confirm the field meaning: it
@@ -42,8 +42,7 @@
 //   the 4 control points of a cubic Bezier curve (confirmed via DerivePosition's Bernstein-basis
 //   evaluation, not a Catmull-Rom spline or plain interpolation as earlier sessions guessed from
 //   the shape alone); mCurvePts[1]/[2] are filled in by GenerateControlPoints.
-// - field_138 (i32): a handle to an optional ~88 byte secondary sub-object (own vtable
-//   off_53B400, built only if sub_4088A0(88) succeeds), not decompiled.
+// - mTrail (0x138): the CSmokeTrail behind the blade.
 //
 // SOLVED 2026-08-31: sub_41AFF0 is CSymbioteBlade::GenerateControlPoints(void) (confirmed by
 // idbs/spideypc_names.txt "0041aff0: CSymbioteBlade_GenerateControlPoints" and the Mac symbol
@@ -76,12 +75,6 @@
 class CSymbioteBlade : public CBody
 {
 	public:
-		// @NotOk
-		// residue: field_138's optional trail sub-object (sub_4088A0/sub_410F50/sub_410E80, none
-		// decompiled) is skipped entirely (left null) instead of being conditionally allocated.
-		// Everything else (base CBody::CBody, mPos/mCurvePts[0]/[3], InitItem, mModel via
-		// Spool_GetModel, AttachTo, and the real GenerateControlPoints curve builder below) is
-		// implemented against the real disasm.
 		EXPORT CSymbioteBlade(const CVector&, const CVector&);
 		EXPORT virtual ~CSymbioteBlade(void);
 
@@ -90,16 +83,18 @@ class CSymbioteBlade : public CBody
 
 		PADDING(0xF8 - 0xF4);
 
+		// set when the curve is done and the blade flies straight
 		u8 field_F8;
 
-		PADDING(0x100 - 0xF9);
+		PADDING(0xFC - 0xF9);
 
+		i32 mCurveStep;
 		i32 mCurveNumSteps;
 		i32 mCurveStepDelta;
 
 		CVector mCurvePts[4];
 
-		i32 field_138;
+		CSmokeTrail* mTrail;
 };
 
 class CSonicRipple : public CGPolyLine
