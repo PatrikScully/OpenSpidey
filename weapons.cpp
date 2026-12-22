@@ -257,10 +257,11 @@ void CGouraudRibbon::Display(void)
 			pRing->scaledWidth = (400 * (i32)pPt->Width) / depth;
 		}
 
-		f32 inVec[3];
+		f32 inVec[4];
 		inVec[0] = (f32)pPt->Pos.vx / 4096.0f;
 		inVec[1] = (f32)pPt->Pos.vy / 4096.0f;
 		inVec[2] = (f32)pPt->Pos.vz / 4096.0f;
+		inVec[3] = 1.0f;
 
 		f32 outVec[4];
 		Algebra_Transform4(outVec, inVec);
