@@ -2240,6 +2240,99 @@ void CLizMan::ClimbUp(void)
 	}
 }
 
+// Drops off a wall
+// @NotOk
+// 0x44F850. Behaviour follows the original, 105 mnemonic diffs left.
+void CLizMan::ControlledDrop(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_394 |= 1;
+
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 37)
+			{
+				this->ClearAttackFlags();
+
+				i16 a = this->mTransform.m[2][2];
+				i16 b = this->mTransform.m[0][2];
+
+				this->dumbAssPad++;
+				this->field_310 = 0;
+				this->mAcc.vy = 0x10000;
+				this->field_1F8 = 120;
+
+				this->mTransform.m[0][1] = 0;
+				this->mTransform.m[1][1] = 4096;
+				this->mTransform.m[2][1] = 0;
+				this->mTransform.m[0][0] = a;
+				this->mTransform.m[1][0] = 0;
+				this->mTransform.m[2][0] = b;
+			}
+			break;
+		case 1:
+		{
+			if (this->mVel.vy >= 0x80000)
+				this->mVel.vy = 0x80000;
+
+			i32 ground = Utils_GetGroundHeight(
+					&this->mPos,
+					128,
+					this->field_21E + (this->mVel.vy >> 12),
+					0);
+
+			if (ground == -1)
+			{
+				if (this->field_1F8 <= this->field_80)
+				{
+					print_if_false(0, "Didn't hit ground during controlled drop");
+					this->field_1F8 = 0;
+					this->mHealth = 0;
+					this->Neutralize();
+					this->field_31C.bothFlags = 21;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->field_1F8 -= this->field_80;
+				}
+			}
+			else
+			{
+				this->mPos.vy = ground - (this->field_21E << 12);
+				this->field_29C = this->mPos.vy;
+				this->field_2A0 = ground;
+				this->SetHeight(1, 0x64, 0x258);
+				this->Neutralize();
+				this->mRMinor = 128;
+				SFX_PlayPos(32900, &this->mPos, 0);
+				this->PlaySingleAnim(39, 0, -1);
+				this->ShadowOn();
+				this->dumbAssPad++;
+			}
+			break;
+		}
+		case 2:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->SwitchFromMatrixToEuler();
+				this->field_390 = 0;
+				this->field_1F4 = -1;
+				SFX_PlayPos((135 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+				this->dumbAssPad = 0;
+
+				if (G_MECHLIST_PLAYER->field_57C)
+					this->field_31C.bothFlags = 1;
+				else
+					this->field_31C.bothFlags = 3;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
