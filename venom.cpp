@@ -2172,6 +2172,147 @@ void CVenom::LookingToAttack(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4edbc0). 11 mnemonic diffs left.
+// Like LookingToAttack, but starts at the walkabout point farthest from Spidey
+// (or the one the level script asked for).
+void CVenom::Walkabout(void)
+{
+	if (this->dumbAssPad > 1
+			&& Utils_CanSee(this, G_MECHLIST, 1024, 1024, 2048)
+			&& Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0))
+	{
+		this->field_218 &= ~1;
+		this->mVel.vz = 0;
+		this->mVel.vy = 0;
+		this->mVel.vx = 0;
+		this->field_31C.bothFlags = 32;
+		this->dumbAssPad = 0;
+		this->field_3E0 = G_TIMER_RELATED;
+		return;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->RunAnim(0xC, 0, -1);
+			this->field_218 |= 0x80;
+
+			u32 line;
+			do
+				line = gVenomXaWalkabout[Rnd(4)];
+			while (line == this->field_43C);
+			this->field_43C = line;
+			Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+			if (this->field_3B4)
+			{
+				i16 wanted = this->field_3B4;
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = wanted;
+			}
+			else
+			{
+				i16 node;
+				u32 best = 0;
+				for (i32 i = 1; i < NumNodes; i++)
+				{
+					i16* pData = G_OFFSETLIST[i];
+					if (pData[0] == 1002 && pData[1] == 2)
+					{
+						CVector pos;
+						Trig_GetPosition(&pos, i);
+						u32 dist = Utils_Dist(pos, G_MECHLIST->mPos);
+						if (dist > best)
+						{
+							best = dist;
+							node = i;
+						}
+					}
+				}
+				print_if_false(best != 0, "No suitable ID_WALKABOUT_TO IDSCRIPTPOINT found");
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[0] = node;
+			}
+
+			print_if_false(1, "Bad register index");
+			Trig_GetPosition(&this->mPos, this->realRegisterArr[0]);
+			i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 0x2000, 0);
+			if (ground != -1)
+				this->mPos.vy = ground - (this->field_21E << 12);
+
+			SFX_PlayPos(0x80F0, &this->mPos, 0);
+
+			print_if_false(1, "Bad register index");
+			u16* pLinks = Trig_GetLinksPointer(this->realRegisterArr[0]);
+			print_if_false(*pLinks != 0, "No linked node for Walkabout path");
+			print_if_false(*pLinks == 1, "More than 1 linked node for Walkabout path");
+
+			i16 next = pLinks[1];
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = next;
+
+			Trig_GetPosition(&this->field_240, pLinks[1]);
+			ground = Utils_GetGroundHeight(&this->field_240, 0, 0x2000, 0);
+			if (ground != -1)
+				this->field_240.vy = ground - (this->field_21E << 12);
+
+			CSVector aim;
+			Utils_CalcAim(&aim, &this->mPos, &this->field_240);
+			this->mAngles.vy = aim.vy;
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			if (!(this->field_218 & 0x80))
+			{
+				this->field_218 |= 1;
+				this->dumbAssPad = 2;
+			}
+			break;
+
+		case 2:
+			if (Utils_CrapDist(this->mPos, this->field_240) < 0x80)
+			{
+				print_if_false(1, "Bad register index");
+				u16* pLinks = Trig_GetLinksPointer(this->realRegisterArr[0]);
+				if (*pLinks)
+				{
+					print_if_false(*pLinks == 1, "More than 1 linked node for Venom Walkabout path");
+					i16 next = pLinks[1];
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = next;
+
+					Trig_GetPosition(&this->field_240, pLinks[1]);
+					i32 ground = Utils_GetGroundHeight(&this->field_240, 0, 0x2000, 0);
+					if (ground != -1)
+						this->field_240.vy = ground - (this->field_21E << 12);
+				}
+				else
+				{
+					this->mPos = this->field_240;
+					this->field_218 &= ~1;
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+
+					u32 line;
+					do
+						line = gVenomXaArrived[Rnd(3)];
+					while (line == this->field_448);
+					this->field_448 = line;
+					Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+					this->field_31C.bothFlags = 1;
+					this->dumbAssPad = 0;
+				}
+			}
+			break;
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
