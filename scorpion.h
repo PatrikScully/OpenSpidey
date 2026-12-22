@@ -35,6 +35,7 @@ class CScorpion : public CBaddy {
 
 		EXPORT CScorpion(i16 *,i32);
 		EXPORT CScorpion(void);
+		EXPORT virtual ~CScorpion(void);
 		EXPORT void NextRoom(void);
 		EXPORT void* GetCurrentTarget(void);
 		EXPORT CSuper* FindJonah(void);
@@ -87,12 +88,16 @@ class CScorpion : public CBaddy {
 
 		CItem field_440;
 
+		// second tail geometry buffer, freed with field_440 by ~CScorpion
+		PADDING(0x488-0x440-sizeof(CItem));
+		STailGeometry* field_488;
+
 		// Both constructors zero this whole range (0x480-0xBD4) with three
 		// dword-triple loops in the disasm (this+0x48C x4, this+0x4BC x23,
 		// this+0x5D0 x128); no struct is known for the parts still left as
 		// padding, so the ctors zero it with raw memset calls instead of
 		// guessing field names.
-		PADDING(0x4BC-0x440-sizeof(CItem));
+		PADDING(0x4BC-0x488-4);
 
 		// 0x4BC, the "x23" loop above. The tail node positions. TailRenderer
 		// puts the tail item at the midpoint of the first and the last one and

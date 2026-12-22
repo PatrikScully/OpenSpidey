@@ -10,6 +10,7 @@
 #include "camera.h"
 #include "panel.h"
 #include "m3dutils.h"
+#include "spool.h"
 #include "ps2m3d.h"
 #include <cstring>
 
@@ -132,6 +133,39 @@ CScorpion::CScorpion(void)
 	this->field_194 = 0xFE0000;
 }
 
+
+// @Bogus
+// Frees one tail region, the original inlines it twice in ~CScorpion.
+static void Scorpion_FreeTailRegion(u8 region, STailGeometry* pGeometry)
+{
+	G_PSXREGION[region].Filename[0] = 0;
+	G_PSXREGION[region].Usable = 0;
+	G_PSXREGION[region].Protected = 0;
+	Mem_Delete(pGeometry);
+	G_PSXREGION[region].ppModels = 0;
+	Mem_Delete(G_PSXREGION[region].pColourTable);
+	G_PSXREGION[region].pColourTable = 0;
+	G_PSXREGION[region].NumParts = 0;
+}
+
+// @Ok
+// 0x4836D0. Without it a deleted scorpion stays linked in BaddyList.
+CScorpion::~CScorpion(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	if (this->field_3F8.mRegion != 0xFF)
+		Scorpion_FreeTailRegion(this->field_3F8.mRegion, this->mpTailGeometry);
+
+	if (this->field_440.mRegion != 0xFF)
+		Scorpion_FreeTailRegion(this->field_440.mRegion, this->field_488);
+
+	Panel_DestroyHealthBar();
+	gBossRelated = 0;
+
+	if (G_CAMERA_LIST)
+		G_CAMERA_LIST->SetMode(CAMERAMODE_DEMO);
+}
 
 // @Ok
 // @Matching
@@ -1054,6 +1088,7 @@ void validate_CScorpion(void){
 
 	VALIDATE(CScorpion, field_3F8, 0x3F8);
 	VALIDATE(CScorpion, field_440, 0x440);
+	VALIDATE(CScorpion, field_488, 0x488);
 
 	VALIDATE(CScorpion, field_BD4, 0xBD4);
 	VALIDATE(CScorpion, field_BD8, 0xBD8);
