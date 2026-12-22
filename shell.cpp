@@ -3253,7 +3253,7 @@ void Shell_DrawKiddy(SAnimFrame* pAnim, i32 x, i32 y, i32 kidMode, i32 scale)
 }
 
 // @NotOk
-// 494 mnemonic diffs.
+// 491 mnemonic diffs.
 i32 Shell_Difficulty(i32 a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
