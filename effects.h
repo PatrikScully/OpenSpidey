@@ -81,6 +81,8 @@ class CElectrify : public CSimpleTexturedRibbon
 {
 	public:
 		EXPORT CElectrify(CSuper*, int a2);
+		EXPORT virtual ~CElectrify(void);
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		EXPORT void ChooseRandomPositions(i32, i32);
 

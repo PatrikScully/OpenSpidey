@@ -9,6 +9,7 @@
 #include "camera.h"
 #include "exp.h"
 #include "web.h"
+#include "ps2m3d.h"
 
 #include "validate.h"
 
@@ -1062,6 +1063,61 @@ CElectrify::CElectrify(CSuper* pSuper, i32 a2)
 	}
 
 	this->ChooseRandomPositions(0, 1);
+}
+
+// @NotOk
+// 0x004390E0. Behaviour follows the exe, instruction matching is pending.
+CElectrify::~CElectrify(void)
+{
+	Mem_Delete(this->field_4C);
+	Mem_Delete(this->field_54);
+
+	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(reinterpret_cast<SHandle*>(&this->field_5C)));
+	if (pSuper)
+		pSuper->field_114 = Mem_MakeHandle(0);
+}
+
+// @NotOk
+// 0x00439410. Behaviour follows the exe, instruction matching is pending.
+void CElectrify::Move(void)
+{
+	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(reinterpret_cast<SHandle*>(&this->field_5C)));
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	M3d_BuildTransform(pSuper);
+
+	if (this->mAge & 1)
+	{
+		for (i32 i = 0; i < this->field_3C; i++)
+		{
+			switch (Rnd(3))
+			{
+				case 0:
+					this->SetTexturei(i, Spool_FindTextureChecksum("RhinoBolt_01"));
+					break;
+				case 1:
+					this->SetTexturei(i, Spool_FindTextureChecksum("RhinoBolt_02"));
+					break;
+				case 2:
+					this->SetTexturei(i, Spool_FindTextureChecksum("RhinoBolt_03"));
+					break;
+			}
+		}
+	}
+
+	this->mAge++;
+
+	if (pSuper->mType == 50)
+		this->ChooseRandomPositions(0, 1);
+	else
+		this->ChooseRandomPositions(static_cast<i16>(this->mAge) % 4, 4);
+
+	this->SetWidth(0x19);
+	this->SetRGB(0, 0x20, 0x80);
 }
 
 // keep the MSVC inliner away, same trick as shell.cpp/PCShell.cpp: this stub
