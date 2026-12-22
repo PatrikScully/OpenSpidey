@@ -1264,6 +1264,12 @@ CSimbyFireDeath::CSimbyFireDeath(CSimby* pSimby)
 
 	CVector firePos = pSimby->mPos;
 	firePos.vy += 0x64000;
+#ifdef SPIDEY_STANDALONE
+	// original defect: not every level loads "fire" (l7a2 does not), the burn
+	// item then has region -1 and drawing it can crash
+	if (Spool_FindRegion("fire") == -1)
+		return;
+#endif
 	new CSymBurn(&firePos);
 }
 
