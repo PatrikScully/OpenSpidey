@@ -2005,7 +2005,8 @@ CSimby::CSimby(void)
 // bitmask of the slots live Simbys hold, one bit per CSimby::field_3AC
 static i32 * const gSimbySlotMask = reinterpret_cast<i32*>(0x682C68);
 
-// @Ok
+// @NotOk
+// 4 mnemonic diffs left.
 // 0x4A7AE0. Without it a dead Simby stays linked in BaddyList.
 CSimby::~CSimby(void)
 {
