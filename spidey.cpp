@@ -2307,7 +2307,8 @@ i32 CPlayer::CheckJump(void)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 157 mnemonic diffs against 0x4C0EE0.
 // verified against the IDA disasm of 0x4C0EE0 (1408 bytes). Returns 1 when
 // a zip web was started, 0 if not, so the header's void return was wrong
 // and is fixed.
@@ -2396,7 +2397,7 @@ u8 CPlayer::CheckJumpingR1ZipWeb(void)
 
 		if (pOld != 0)
 		{
-			(*(void(**)(i32*, i32))*pOld)(pOld, 1);
+			delete reinterpret_cast<CSwinger*>(pOld);
 			this->field_E64 = 0;
 			this->field_54C = 0;
 			G_CAMERA_LIST->field_12C = -1;
