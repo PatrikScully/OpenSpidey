@@ -22,10 +22,14 @@ public:
 	PADDING(0x32C - 0x328 - 1);
 };
 
+class CSimbySlimeBase;
+class CSimpleTexturedRibbon;
+
 class CSimby : public CBaddy {
 public:
 	EXPORT CSimby(i32*, i32);
 	EXPORT CSimby(void);
+	EXPORT virtual ~CSimby(void);
 	// The only two virtuals CSimby adds beyond CBaddy's 17 (vtable 0x53C0B4
 	// slots 17 and 18, the next dword is CSimbyBase's vtable). Flash is
 	// 0x4AF260 (Mac: Flash__6CSimbyFiUcUcUc), ExplosionReaction is a
@@ -55,7 +59,10 @@ public:
 	i16 field_32E;
 	i32 field_330;
 
-	PADDING(0x344-0x330-4);
+	PADDING(0x340-0x330-4);
+
+	// owned effects, freed by ~CSimby
+	CSimpleTexturedRibbon* field_340;
 
 	i32 field_344;
 
@@ -88,7 +95,12 @@ public:
 
 	i32 field_3A0;
 
-	PADDING(0x3B8-0x3A4);
+	PADDING(0x3AC-0x3A4);
+
+	// 1 based slot bit in the dword at 0x682C68, released by ~CSimby
+	i32 field_3AC;
+
+	PADDING(0x3B8-0x3AC-4);
 
 	i32 field_3B8;
 	i32 field_3BC;
@@ -99,11 +111,14 @@ public:
 	i32 field_3CC;
 	i32 field_3D0;
 
-	PADDING(0x3DC-0x3D0-4);
+	PADDING(0x3D8-0x3D0-4);
+
+	CSimbySlimeBase* field_3D8;
 
 	CVector field_3DC;
 
-	PADDING(0x3EC-0x3E8);
+	// never written by any code I found, but ~CSimby deletes it
+	CBit* field_3E8;
 
 	i32 field_3EC;
 

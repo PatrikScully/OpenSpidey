@@ -1371,6 +1371,27 @@ CSimby::CSimby(void)
 	(*gSimbyCount)++;
 }
 
+// bitmask of the slots live Simbys hold, one bit per CSimby::field_3AC
+static i32 * const gSimbySlotMask = reinterpret_cast<i32*>(0x682C68);
+
+// @Ok
+// 0x4A7AE0. Without it a dead Simby stays linked in BaddyList.
+CSimby::~CSimby(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+	this->ClearAttackData();
+
+	delete this->field_3E8;
+	gBossRelated = 0;
+	delete this->field_3D8;
+	delete this->field_340;
+
+	*gSimbySlotMask &= ~(1 << (this->field_3AC - 1));
+
+	print_if_false(*gSimbyCount != 0, "What the hell?");
+	(*gSimbyCount)--;
+}
+
 // @Ok
 void Simby_CreateSimby(const unsigned int *stack, unsigned int *result)
 {
@@ -1685,6 +1706,11 @@ void validate_CSimby(void){
 	VALIDATE(CSimby, field_38C, 0x38C);
 	VALIDATE(CSimby, field_390, 0x390);
 	VALIDATE(CSimby, field_394, 0x394);
+
+	VALIDATE(CSimby, field_340, 0x340);
+	VALIDATE(CSimby, field_3AC, 0x3AC);
+	VALIDATE(CSimby, field_3D8, 0x3D8);
+	VALIDATE(CSimby, field_3E8, 0x3E8);
 
 	VALIDATE(CSimby, field_398, 0x398);
 
