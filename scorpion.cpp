@@ -1439,7 +1439,7 @@ i32 CScorpion::CheckTailSmack(void)
 		if (pOb->mType != 401)
 			this->field_218 |= 0x800;
 
-		if (pOb->mCBodyFlags & 2)
+		if (pOb->mFlags & 2)
 		{
 			this->SmackSuper(pOb, 0);
 
@@ -1507,7 +1507,7 @@ i32 CScorpion::MonitorTail(void)
 
 			nothingLeft = 0;
 
-			if (pOb->mCBodyFlags & 2)
+			if (pOb->mFlags & 2)
 			{
 				if (Utils_LineOfSight(&this->mPos, &pOb->mPos, 0, 1)
 						&& Web_CollideWithSuper(pOb, pPrev, pCur, &hook, 0x2000))
