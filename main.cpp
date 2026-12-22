@@ -1455,6 +1455,7 @@ extern "C" EXPORT int run_assertions(void)
 	validate_CMysterioLaserSpark();
 	validate_Font();
 	validate_CTurretLaser();
+	validate_CTurretChunk();
 	validate_CLaserFence();
 	validate_CGoldFish();
 	validate_CPowerUp();

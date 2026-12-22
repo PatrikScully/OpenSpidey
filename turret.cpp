@@ -221,6 +221,42 @@ void CTurretBase::AI(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E41F0), 6 mnemonic diffs left.
+CTurretChunk::CTurretChunk(CVector* pPos, CSVector* pAngles, CVector* pVel)
+{
+	this->InitItem("turret");
+	this->AttachTo(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	this->mFlags = static_cast<u16>((this->mFlags & 0xFFFD) | 0x200);
+	this->mModel = 1;
+	this->mRMinor = 0;
+	this->mType = 401;
+	this->mFric.vx = 12;
+	this->mFric.vy = 12;
+	this->mFric.vz = 12;
+	this->mScale.vx = 256;
+	this->mScale.vy = 256;
+	this->mScale.vz = 256;
+	this->mPos = *pPos;
+	this->mAngles = *pAngles;
+
+	this->mVel.vy = -131072;
+	this->mVel.vx = 32 * pVel->vx;
+	this->mVel.vz = 32 * pVel->vz;
+	this->mAcc.vy = 4096;
+	this->mAngVel.vx = static_cast<i16>(64 - Rnd(32));
+	this->mAngVel.vy = static_cast<i16>(64 - Rnd(32));
+	this->field_F8 = 120;
+}
+
+// @Ok
+// @Matching
+CTurretChunk::~CTurretChunk(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
@@ -239,6 +275,12 @@ void validate_CTurretBase(void)
 		VALIDATE(CTurretBase, field_F8, 0xF8);
 }
 
+void validate_CTurretChunk(void)
+{
+	VALIDATE_SIZE(CTurretChunk, 0xFC);
+
+	VALIDATE(CTurretChunk, field_F8, 0xF8);
+}
 
 void validate_CTurretLaser(void)
 {

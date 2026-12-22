@@ -70,6 +70,18 @@ class CTurretBase : public CBody
 		i32 field_F8; // ticks since the turret died
 };
 
+// the top of a destroyed turret, it falls off
+class CTurretChunk : public CBody
+{
+	public:
+		EXPORT CTurretChunk(CVector*, CSVector*, CVector*);
+		EXPORT virtual ~CTurretChunk(void);
+
+		PADDING(0xF8 - 0xF4);
+
+		i32 field_F8; // life in ticks
+};
+
 class CTurretLaser : public CNonRenderedBit
 {
 	public:
@@ -85,6 +97,7 @@ class CTurretLaser : public CNonRenderedBit
 void validate_CTurret(void);
 void validate_CTurretBase(void);
 void validate_CTurretLaser(void);
+void validate_CTurretChunk(void);
 
 EXPORT void Turret_CreateTurret(const u32 *,u32 *);
 EXPORT void Turret_RelocatableModuleClear(void);
