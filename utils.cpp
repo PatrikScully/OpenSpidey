@@ -1024,6 +1024,7 @@ const f32 PI = 3.1415927;
 
 // Verified against the IDA decompile of 0x4E6700: acos(val / 4096.0) * 2048 / PI.
 // @Ok
+// @Matching
 int Utils_ArcCos(int val){
 	f32 inp = val;
 	f32 res = acos(inp / FOUR_NINETY_SIX);
