@@ -2486,7 +2486,8 @@ CSearchlight::~CSearchlight(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_CONTROL_BADDY_LIST));
 }
 
-// @Ok
+// @NotOk
+// 194 mnemonic diffs left.
 // @Note: checked field by field against the Hex-Rays decompile of
 // tools/functions/4337392.bin (0x422ef0). The kill-flag check, waypoint timer
 // (field_100/0xF0, field_104/field_110 swap, field_11C step), CalcAim, and
@@ -2503,9 +2504,9 @@ CSearchlight::~CSearchlight(void)
 // components, matching the original (it does not re-roll per component).
 void CSearchlight::AI(void)
 {
-	if (this->mFlags & 1)
+	if (this->mInputFlags & 1)
 	{
-		this->mFlags &= ~1;
+		this->mInputFlags &= ~1;
 		this->Die();
 		return;
 	}
