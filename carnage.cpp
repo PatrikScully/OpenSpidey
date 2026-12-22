@@ -858,10 +858,11 @@ void CCarnage::AxeHandSlash(void)
 			{
 				this->field_218 |= 1;
 
-				CSVector dir;
-				dir.vx = G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx;
+				// 0x41E1D6: a 32 bit vector in whole units
+				CVector dir;
+				dir.vx = (G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx) >> 12;
 				dir.vy = 0;
-				dir.vz = G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz;
+				dir.vz = (G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz) >> 12;
 				VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
 
 				this->field_240.vx = G_MECHLIST_PLAYER->mPos.vx - 150 * dir.vx;
