@@ -211,7 +211,8 @@ static u8 * const gOldStyleBoundingBoxFound = (u8 *)0x5FC1EC;
 // binary, so its own writer was not chased down this session; tentative.
 static i16 * const gDefaultModelZMax = (i16 *)0x55001C;
 
-// @Ok
+// @NotOk
+// 322 mnemonic diffs against 0x4534A0.
 // @Note: retagged @Ok under the functional-correctness bar (2026-08-31
 // session). The translation is complete and mechanically faithful (see the
 // confidence notes below); the ~319 cmpsum mnemonic diffs are codegen
@@ -378,7 +379,7 @@ void M3dInit_ParsePSX(i32 a1)
 		if (pPart->NextLOD == 0xFFFF)
 			shortLodCount++;
 
-		print_if_false((pPart->Flags & 8) == 0, "Old-style bounding box found");
+		print_if_false((pPart->Flags & 8) != 0, "Old-style bounding box found");
 
 		if (pPart->zMax == -1)
 			pPart->zMax = *gDefaultModelZMax;
