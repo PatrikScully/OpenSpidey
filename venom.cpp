@@ -2313,6 +2313,137 @@ void CVenom::Walkabout(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4edff0). 7 mnemonic diffs left.
+// l6a4: walk to one of the switches that is off and flick it to raise the water.
+void CVenom::GoToSwitch(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->RunAnim(0xC, 0, -1);
+			this->field_218 |= 0x80;
+			SFX_PlayPos(0x80F0, &this->mPos, 0);
+
+			u32 line;
+			do
+				line = gVenomXaGoToSwitch[Rnd(3)];
+			while (line == this->field_440);
+			this->field_440 = line;
+			Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+			print_if_false(this->field_3B8 != 0, "No available switches");
+
+			this->field_3B8 = 0;
+			for (u32 i = 0; i < this->field_3CC; i++)
+			{
+				this->field_3B8 |=
+					static_cast<CSwitch*>(this->field_3D0[i])->field_100 == 1 ? 1 << i : 0;
+			}
+
+			i32 pick;
+			for (pick = Rnd(this->field_3CC);
+					!((1 << pick) & this->field_3B8);
+					pick = Rnd(this->field_3CC))
+				;
+			this->field_3B8 &= ~(1 << pick);
+
+			i16 node = this->field_3BC[pick];
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = node;
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[1] = pick;
+
+			print_if_false(1, "Bad register index");
+			Trig_GetPosition(&this->mPos, this->realRegisterArr[0]);
+			i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 0x2000, 0);
+			if (ground != -1)
+				this->mPos.vy = ground - (this->field_21E << 12);
+
+			print_if_false(1, "Bad register index");
+			u16* pLinks = Trig_GetLinksPointer(this->realRegisterArr[0]);
+			print_if_false(*pLinks != 0, "No linked node for Venom GoToSwitch path");
+			print_if_false(*pLinks == 1, "More than 1 linked node for Venom GoToSwitch path");
+
+			i16 next = pLinks[1];
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = next;
+
+			Trig_GetPosition(&this->field_240, pLinks[1]);
+			ground = Utils_GetGroundHeight(&this->field_240, 0, 0x2000, 0);
+			if (ground != -1)
+				this->field_240.vy = ground - (this->field_21E << 12);
+
+			CSVector aim;
+			Utils_CalcAim(&aim, &this->mPos, &this->field_240);
+			this->mAngles.vy = aim.vy;
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			if (!(this->field_218 & 0x80))
+			{
+				this->field_218 |= 1;
+				this->dumbAssPad = 2;
+			}
+			break;
+
+		case 2:
+			if (Utils_CrapDist(this->mPos, this->field_240) < 0x80)
+			{
+				print_if_false(1, "Bad register index");
+				u16* pLinks = Trig_GetLinksPointer(this->realRegisterArr[0]);
+				if (*pLinks)
+				{
+					print_if_false(*pLinks == 1, "More than 1 linked node for Venom GoToSwitch path");
+					i16 next = pLinks[1];
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = next;
+
+					Trig_GetPosition(&this->field_240, pLinks[1]);
+				}
+				else
+				{
+					this->mPos = this->field_240;
+					this->field_218 &= ~1;
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->RunAnim(0x26, 0, -1);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+
+		case 3:
+			if (this->mFrame >= 20)
+			{
+				print_if_false(1, "Bad register index");
+				static_cast<CSwitch*>(this->field_3D0[this->realRegisterArr[1]])->Flick();
+
+				u32 line;
+				do
+					line = gVenomXaFlickSwitch[Rnd(3)];
+				while (line == this->field_444);
+				this->field_444 = line;
+				Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 4:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
