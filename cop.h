@@ -51,6 +51,7 @@ public:
 	EXPORT i32 WallHitCheck(CVector*, CVector*, i32);
 	EXPORT void CheckFallBack(void);
 	EXPORT void AutoAimPlease(CVector*, CVector*, CVector*, i32);
+	EXPORT i32 LaserCollision(SLineInfo*, CVector*, i32);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

@@ -2021,6 +2021,52 @@ void CCop::AutoAimPlease(CVector* origin, CVector* target, CVector* direction, i
 	*target = *origin + *direction;
 }
 
+// @NotOk
+// 0x42B460. Returns -1 if a wall is between the cop and the gun, 1 if the
+// shot hits the player, else 0. Instruction matching is pending.
+i32 CCop::LaserCollision(SLineInfo* line, CVector* direction, i32 checkPlayer)
+{
+	i32 hitPlayer = 0;
+	CVector start = line->StartCoords;
+	CVector end = line->EndCoords;
+
+	line->EndCoords = start;
+	line->StartCoords = this->mPos;
+	M3dColij_InitLineInfo(line);
+	M3dZone_LineToItem(line, 1);
+	if (line->pItem)
+		return -1;
+
+	line->StartCoords = start;
+	line->EndCoords = end;
+	if (checkPlayer && Utils_CheckObjectCollision(&line->StartCoords, &line->EndCoords, G_MECHLIST_PLAYER, 0))
+	{
+		CVector toPlayer;
+		toPlayer = G_MECHLIST_PLAYER->mPos - line->StartCoords;
+		i32 distance = toPlayer.Length() << 12;
+		i32 scale = distance / direction->Length();
+		*direction >>= 12;
+		*direction *= scale;
+		hitPlayer = 1;
+		line->EndCoords = line->StartCoords + *direction;
+	}
+
+	M3dColij_InitLineInfo(line);
+	M3dZone_LineToItem(line, 1);
+	if (line->pItem && line->pItem != G_MECHLIST_PLAYER && line->pItem != this)
+	{
+		line->EndCoords = line->Position;
+		return 0;
+	}
+
+	if (!hitPlayer)
+	{
+		*direction >>= 3;
+		line->EndCoords = line->StartCoords + *direction;
+	}
+	return hitPlayer;
+}
+
 #include "my_patch.h"
 
 // @Bogus
