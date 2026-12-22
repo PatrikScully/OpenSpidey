@@ -508,7 +508,8 @@ void PCGfx_ClipTriToNearPlane(_DXVERT **verts, _DXVERT *const *out)
 	}
 }
 
-// @Ok
+// @NotOk
+// 197 mnemonic diffs against 0x509760.
 // @Validate
 void PCGfx_DoModelPreview(void)
 {
@@ -531,17 +532,12 @@ void PCGfx_DoModelPreview(void)
 
 	for (i32 j = 0; j < freeIndex; j++)
 	{
-		// @FIXME
-		// remove
-		break;
-
 		i32 v8 = PSXRegion[j].pPSX[2];
 		v24[j] = v8;
 		totalSomething += v8;
 	}
 
-	//if (totalSomething && freeIndex)
-	if (true)
+	if (totalSomething && freeIndex > 0)
 	{
 		PCGfx_SetSkyColor(0xFF800080);
 		i32 idx = 0;
@@ -549,8 +545,6 @@ void PCGfx_DoModelPreview(void)
 		i32 v9;
 		for (v9 = 0; v9 < freeIndex; v9++)
 		{
-			//@FIXME
-			break;
 			if (v24[v9] > 0)
 			{
 				if (!PSXRegion[v9].IsSuper)
@@ -558,18 +552,16 @@ void PCGfx_DoModelPreview(void)
 					SuperItem = reinterpret_cast<CSuper*>(PSXRegion[v9].pSuper);
 					SuperItemNext = reinterpret_cast<CSuper*>(SuperItem->mNextItem);
 					SuperItem->mNextItem = 0;
+					break;
 				}
 
 				SuperItem = createSuperItem(PSXRegion[v9].pSuper);
 			}
 		}
 
-		//@FIXME
-		/*
 		G_MIKE_CAMERA[0].Position.vx = SuperItem->mPos.vx >> 12;
 		G_MIKE_CAMERA[0].Position.vy = SuperItem->mPos.vy >> 12;
 		G_MIKE_CAMERA[0].Position.vz = (SuperItem->mPos.vz >> 12) - 1;
-		*/
 
 		G_MIKE_CAMERA[0].Angles.vx = 0;
 		G_MIKE_CAMERA[0].Angles.vy = 0;
@@ -587,13 +579,13 @@ void PCGfx_DoModelPreview(void)
 			}
 			else if (G_SCONTROL[0].Right.Pressed)
 			{
-				G_MIKE_CAMERA[0].Angles.vy -= 16;
+				G_MIKE_CAMERA[0].Angles.vy += 16;
 				G_MIKE_CAMERA[0].Angles.vy &= 0xFFF;
 			}
 
 			if (G_SCONTROL[0].Up.Pressed)
 			{
-				if (!PCINPUT_IsKeyPressed(0x42, 0) && !PCINPUT_IsKeyPressed(0x36, 0))
+				if (!PCINPUT_IsKeyPressed(0x2Au, 0) && !PCINPUT_IsKeyPressed(0x36, 0))
 				{
 					i32 v14 = G_MIKE_CAMERA[0].Angles.vy & 0xFFF;
 					G_MIKE_CAMERA[0].Position.vx += (32 * G_RCOSSIN_TBL[v14].sin) >> 12;
@@ -608,7 +600,7 @@ void PCGfx_DoModelPreview(void)
 			}
 			else if (G_SCONTROL[0].Down.Pressed)
 			{
-				if (!PCINPUT_IsKeyPressed(0x2Au, 0) && !PCINPUT_IsKeyPressed(0x36u, 0))
+				if (PCINPUT_IsKeyPressed(0x2Au, 0) || PCINPUT_IsKeyPressed(0x36u, 0))
 				{
 					 G_MIKE_CAMERA[0].Angles.vx = (G_MIKE_CAMERA[0].Angles.vx - 16) & 0xFFF;
 				}
@@ -669,8 +661,6 @@ void PCGfx_DoModelPreview(void)
 			}
 			else
 			{
-				// @FIXME
-				/*
 				if (doModelSwap)
 				{
 					if (PSXRegion[SuperItem->mRegion].IsSuper)
@@ -704,7 +694,6 @@ void PCGfx_DoModelPreview(void)
 					modelTickUpdate = GetTickCount();
 					doModelSwap = 0;
 				}
-				*/
 
 				PCGfx_RenderModelPreview(SuperItem, PSXRegion[v9].Filename, idx);
 			}
