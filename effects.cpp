@@ -1337,6 +1337,83 @@ void Effects_Electrify(CSuper* pSuper)
 	}
 }
 
+// @Ok
+// 0x43AD20, only the vtable and the CQuadBit destructor.
+CSkinGoo::~CSkinGoo(void)
+{
+}
+
+// @NotOk
+// Behaviour follows the original (0x43AD30).
+// Keeps the two ends of the goo strand on two model vertices and grows it
+// out along the direction from the owner to the middle of the strand.
+void CSkinGoo::Move(void)
+{
+	CSuper* pSuper = reinterpret_cast<CSuper*>(
+			Mem_RecoverPointer(reinterpret_cast<SHandle*>(&this->field_84)));
+
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	if (pSuper->mFlags & 0x800)
+	{
+		this->mCodeBGR |= 0x40;
+		this->SetTransparency(static_cast<u8>(pSuper->mRGB));
+	}
+
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->mPosC),
+			pSuper,
+			reinterpret_cast<SHook*>(&this->field_A4));
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->mPosD),
+			pSuper,
+			reinterpret_cast<SHook*>(&this->field_AC));
+
+	CVector dir = (this->mPosC + this->mPosD) >> 1;
+	dir -= pSuper->mPos;
+	dir += *reinterpret_cast<CVector*>(&this->field_CC);
+
+	i32 length = dir.Length();
+	if (length)
+		dir /= length;
+
+	this->field_B4 += this->field_BC;
+	if (this->field_B4 > 2048)
+		this->field_B4 = 2048;
+
+	this->field_B8 += this->field_C0;
+	if (this->field_B8 > 2048)
+		this->field_B8 = 2048;
+
+	if (this->field_B4 == 2048 && this->field_B8 == 2048)
+	{
+		if (++this->mAge >= 5)
+			this->Die();
+	}
+
+	this->mPos = this->mPosC
+		+ dir * ((this->field_C4 * rcossin_tbl[this->field_B4 & 0xFFF].sin) >> 12);
+	this->mPosB = this->mPosD
+		+ dir * ((this->field_C4 * rcossin_tbl[this->field_B8 & 0xFFF].sin) >> 12);
+
+	CVector* pPrevPos = reinterpret_cast<CVector*>(&this->field_8C);
+	CVector* pPrevPosB = reinterpret_cast<CVector*>(&this->field_98);
+
+	if (this->field_C8)
+	{
+		this->mPos = *pPrevPos + ((this->mPos - *pPrevPos) >> 2);
+		this->mPosB = *pPrevPosB + ((this->mPosB - *pPrevPosB) >> 2);
+	}
+
+	*pPrevPos = this->mPos;
+	this->field_C8 = 1;
+	*pPrevPosB = this->mPosB;
+}
+
 void validate_CElectrify(void)
 {
 	VALIDATE_SIZE(CElectrify, 0x64);
@@ -1371,6 +1448,10 @@ void validate_CSkinGoo(void)
 	VALIDATE(CSkinGoo, field_AE, 0xAE);
 	VALIDATE(CSkinGoo, field_B0, 0xB0);
 	VALIDATE(CSkinGoo, field_B2, 0xB2);
+
+	VALIDATE(CSkinGoo, field_B4, 0xB4);
+	VALIDATE(CSkinGoo, field_B8, 0xB8);
+	VALIDATE(CSkinGoo, field_C8, 0xC8);
 
 	VALIDATE(CSkinGoo, field_BC, 0xBC);
 	VALIDATE(CSkinGoo, field_C0, 0xC0);

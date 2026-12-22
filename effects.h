@@ -146,13 +146,16 @@ class CSkinGoo : public CQuadBit
 	public:
 		EXPORT CSkinGoo(CSuper*, SSkinGooSource*, i32, SSkinGooParams*);
 		EXPORT CSkinGoo(CSuper*, SSkinGooSource2*, i32, SSkinGooParams*);
+		EXPORT virtual ~CSkinGoo(void);
+
+		EXPORT virtual void Move(void);
 
 		// SHandle wrapping the owning CSuper
 		void *field_84;
 		u32 field_88;
 
-		// @FIXME unknown, zeroed by the constructor and never written again
-		// in either overload seen so far
+		// field_8C..field_94 and field_98..field_A0 are two CVectors, the
+		// corners of the last frame (Move, 0x43AD30).
 		i32 field_8C;
 		i32 field_90;
 		i32 field_94;
@@ -174,13 +177,18 @@ class CSkinGoo : public CQuadBit
 
 		u16 field_B2;
 
-		PADDING(8);
+		// angles that stretch the two ends out, clamped to 2048
+		i32 field_B4;
+		i32 field_B8;
 
+		// speeds of the two angles and the stretch length
 		i32 field_BC;
 		i32 field_C0;
 		i32 field_C4;
 
-		PADDING(4);
+		// set once the previous corners are valid
+		u8 field_C8;
+		PADDING(3);
 
 		// launch velocity, fixed point (<<12)
 		i32 field_CC;
