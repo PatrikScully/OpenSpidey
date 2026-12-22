@@ -9106,11 +9106,9 @@ static SLight * const gLightType303_719 = reinterpret_cast<SLight*>(0x552EC0);
 static SLight * const gLightScorpionClaw = reinterpret_cast<SLight*>(0x552EF8);
 // Scorpion (mType 310, "scimpact"): print_if_false(..., "Scorpion not lit?") right before.
 static SLight * const gLightScorpion = reinterpret_cast<SLight*>(0x552FE0);
-// Read (not written) by CDummy_ctor when the model has any spark-flagged face part (mFlags bit
-// 0x400/0x80 set via the PSXRegion walk below); a genuine global VARIABLE holding an SLight*
-// (the original reads its value, not its address), presumably filled in by another subsystem
-// not investigated this session.
-static SLight ** const gLightElectrifiedSlot = reinterpret_cast<SLight**>(0x552BE8);
+// Light used by CDummy when the model has any spark-flagged face part. The original stores
+// this address in mpLight (mov dword ptr [esi+3Ch], 552BE8h at 0x490FC2).
+static SLight * const gLightSpark = reinterpret_cast<SLight*>(0x552BE8);
 
 // Utils_Jumble(gDummyTrackShuffle, 5) is called unconditionally, once, by every CDummy_ctor
 // call. Purpose beyond "a 5-entry table gets shuffled here" not investigated this session (not
@@ -9200,7 +9198,7 @@ CDummy::CDummy(const char* pName, i16 mTypeArg, i16 scale, i32 posY, i32 default
 
 	if (hasSpark)
 	{
-		this->mpLight = *gLightElectrifiedSlot;
+		this->mpLight = gLightSpark;
 		this->mFlags |= 0x480;
 	}
 
