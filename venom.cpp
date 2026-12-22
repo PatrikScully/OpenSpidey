@@ -2029,6 +2029,8 @@ static const u32 * const gVenomXaWalkabout = (const u32*)0x0055A500;
 static const u32 * const gVenomXaGoToSwitch = (const u32*)0x0055A514;
 static const u32 * const gVenomXaFlickSwitch = (const u32*)0x0055A528;
 static const u32 * const gVenomXaArrived = (const u32*)0x0055A53C;
+static const u32 * const gVenomXaWrap = (const u32*)0x0055A570;
+static const u32 * const gVenomXaWrapWhatIf = (const u32*)0x0055A580;
 
 // @NotOk
 // Behaviour follows the original (0x4ed790). 109 mnemonic diffs left.
@@ -2561,6 +2563,315 @@ jump:
 webYank:
 	this->field_31C.bothFlags = 512;
 	this->dumbAssPad = 0;
+}
+
+// @Bogus
+// Written out in every case of ImmediateAttack that uses it: field_3E8 is the
+// point between Venom's two hands, where the wrap holds Spidey.
+static INLINE void Venom_UpdateHoldPos(CVenom* pVenom)
+{
+	M3d_BuildTransform(pVenom);
+
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+	hook.Offset = 14;
+
+	CVector hand;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&hand), pVenom, &hook);
+	hook.Offset = 11;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pVenom->field_3E8), pVenom, &hook);
+	pVenom->field_3E8 += (hand - pVenom->field_3E8) / 2;
+}
+
+// @NotOk
+// Behaviour follows the original (0x4ee7b0). 646 mnemonic diffs left.
+// Close attacks: a swipe from the side or a claw in front. In front, if his
+// hands reach Spidey, he wraps him, spins him and throws him.
+void CVenom::ImmediateAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_218 &= ~3;
+
+			if (G_MECHLIST_PLAYER->field_E1C != 0x800000
+					&& !G_MECHLIST_PLAYER->field_36C
+					&& G_MECHLIST_PLAYER->mHealth > 0)
+			{
+				this->field_218 |= 4;
+
+				CSVector aim;
+				Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST->mPos);
+				i32 diff = aim.vy - this->mAngles.vy;
+				if (diff < -2048)
+					diff += 4096;
+				else if (diff > 2048)
+					diff -= 4096;
+
+				if (diff > 128 && diff < 512)
+				{
+					this->RunAnim(0x11, 0, -1);
+					SFX_PlayPos((Rnd(3) + 249) | 0x8000, &this->mPos, 0);
+					new CAIProc_MonitorAttack(this, 3, 0x7000, 12, 16);
+					this->field_218 &= ~4;
+					this->dumbAssPad++;
+				}
+				else if (diff < -128)
+				{
+					if (diff > -512)
+					{
+						this->RunAnim(0x12, 0, -1);
+						SFX_PlayPos((Rnd(3) + 249) | 0x8000, &this->mPos, 0);
+						new CAIProc_MonitorAttack(this, 3, 0xE00, 12, 16);
+						this->field_218 &= ~4;
+						this->dumbAssPad++;
+					}
+				}
+				else if (diff <= 128)
+				{
+					this->RunAnim(0x22, 0, -1);
+					SFX_PlayPos((Rnd(3) + 249) | 0x8000, &this->mPos, 0);
+					this->field_218 &= ~4;
+					this->dumbAssPad = 3;
+				}
+			}
+			else
+			{
+				this->RunAnim(0xA, 0, -1);
+				SFX_PlayPos(0x80F2, &this->mPos, 0);
+				this->field_218 &= ~4;
+				this->dumbAssPad = 8;
+			}
+			break;
+
+		case 1:
+			// bit set by the CAIProc_MonitorAttack when the swipe connects
+			if (this->field_288 & 0x10)
+			{
+				this->field_288 &= ~0x10;
+
+				SHitInfo hit;
+				hit.field_0 = 14;
+				hit.field_4 = 11;
+				hit.field_C = G_MECHLIST->mPos - this->mPos;
+				hit.field_8 = 30;
+				G_MECHLIST->Hit(&hit);
+
+				this->dumbAssPad++;
+			}
+
+			if (this->mAnimFinished)
+			{
+				this->field_218 &= ~4;
+				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->field_218 &= ~4;
+				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 3:
+			if (this->mFrame >= 2)
+			{
+				Venom_UpdateHoldPos(this);
+
+				if (G_MECHLIST_PLAYER->field_E1C != 0x20000000
+						&& Utils_Dist(this->field_3E8, G_MECHLIST->mPos) <= 0x80)
+				{
+					CSVector aim;
+					Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST->mPos);
+					aim.vx = 0;
+
+					CVector dir;
+					Utils_GetVecFromMagDir(&dir, 4096, &aim);
+					dir >>= 12;
+					G_MECHLIST_PLAYER->PriorToVenomDistanceAttack(dir);
+					G_MECHLIST_PLAYER->RunAnim(0xB7, 0, -1);
+
+					this->field_218 |= 0x4000;
+					this->field_424 = G_MECHLIST_PLAYER->field_554;
+					G_MECHLIST_PLAYER->field_554 = SpideyGrabLickThrowAI;
+					this->field_3F8 = 0;
+					this->field_3E4 = new CVenomWrap(G_MECHLIST_PLAYER, 0);
+					this->field_194 |= 0x4800;
+
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = 0;
+					this->dumbAssPad++;
+				}
+				else
+				{
+					this->RunAnim(0x25, 0, -1);
+					this->dumbAssPad--;
+				}
+			}
+			break;
+
+		case 4:
+			Venom_UpdateHoldPos(this);
+
+			if (this->mAnimFinished)
+			{
+				u32 line;
+				do
+				{
+					// 0x0060CFC5 is gWhatIf
+					if (*reinterpret_cast<u8*>(0x0060CFC5))
+						line = gVenomXaWrapWhatIf[Rnd(2)];
+					else
+						line = gVenomXaWrap[Rnd(4)];
+				}
+				while (line == this->field_450);
+				this->field_450 = line;
+				Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+				this->RunAnim(0x23, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 5:
+			Venom_UpdateHoldPos(this);
+
+			if (this->mFrame >= 50)
+			{
+				print_if_false(1, "Bad register index");
+				if (!this->realRegisterArr[0])
+				{
+					SFX_PlayPos(0x80F3, &this->mPos, 0);
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = 1;
+				}
+			}
+
+			if (this->mAnimFinished)
+			{
+				// throw him forwards or backwards, whichever way has more room
+				SLineInfo lineInfo;
+				lineInfo.StartCoords = this->mPos;
+				this->field_3F4 = 0;
+
+				CVector end;
+				Utils_GetVecFromMagDir(&end, 2048, &this->mAngles);
+				end += this->mPos;
+				lineInfo.EndCoords = end;
+				M3dColij_InitLineInfo(&lineInfo);
+				M3dZone_LineToItem(&lineInfo, 1);
+
+				if (lineInfo.pItem)
+				{
+					i32 dist = lineInfo.Distance;
+
+					end -= this->mPos;
+					end = this->mPos - end;
+					lineInfo.EndCoords = end;
+					M3dColij_InitLineInfo(&lineInfo);
+					M3dZone_LineToItem(&lineInfo, 1);
+
+					if (!lineInfo.pItem)
+						goto throwBack;
+
+					if (dist > lineInfo.Distance)
+					{
+						if (dist < 1024)
+							this->field_3F4 = 1;
+					}
+					else
+					{
+						if (lineInfo.Distance < 1024)
+							this->field_3F4 = 1;
+						goto throwBack;
+					}
+				}
+
+				this->RunAnim(0x24, 0, -1);
+				this->dumbAssPad++;
+				break;
+
+throwBack:
+				this->RunAnim(0x27, 0, -1);
+				this->dumbAssPad += 2;
+			}
+			break;
+
+		case 6:
+			Venom_UpdateHoldPos(this);
+
+			if (this->mFrame >= 26)
+			{
+				G_MECHLIST_PLAYER->field_554 = this->field_424;
+				this->field_218 &= ~0x4000;
+
+				SHitInfo hit;
+				hit.field_0 = 4;
+				hit.field_8 = 20;
+				G_MECHLIST->Hit(&hit);
+
+				this->field_3E4->Die();
+				this->field_3E4 = 0;
+				this->field_194 &= ~0x4800;
+				G_MECHLIST_PLAYER->field_E1C = 0x800000;
+				G_MECHLIST_PLAYER->PlaySingleAnim(0xB0, 0, -1);
+
+				Utils_GetVecFromMagDir(&G_MECHLIST->mVel, this->field_3F4 ? 150 : 300, &this->mAngles);
+				G_MECHLIST->mVel.vy = -65536;
+				this->dumbAssPad += 2;
+			}
+			break;
+
+		case 7:
+			Venom_UpdateHoldPos(this);
+
+			if (this->mFrame >= 21)
+			{
+				G_MECHLIST_PLAYER->field_554 = this->field_424;
+				this->field_218 &= ~0x4000;
+
+				SHitInfo hit;
+				hit.field_0 = 4;
+				hit.field_8 = 20;
+				G_MECHLIST->Hit(&hit);
+
+				this->field_3E4->Die();
+				this->field_3E4 = 0;
+				this->field_194 &= ~0x4800;
+				G_MECHLIST_PLAYER->field_E1C = 0x800000;
+				G_MECHLIST_PLAYER->PlaySingleAnim(0xB0, 0, -1);
+
+				Utils_GetVecFromMagDir(&G_MECHLIST->mVel, this->field_3F4 ? 150 : 300, &this->mAngles);
+				G_MECHLIST->mVel.vx = -G_MECHLIST->mVel.vx;
+				G_MECHLIST->mVel.vy = -65536;
+				G_MECHLIST->mVel.vz = -G_MECHLIST->mVel.vz;
+
+				this->field_218 |= 0x2000;
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 8:
+			if (this->mAnimFinished)
+			{
+				// threw him behind, turn around
+				if (this->field_218 & 0x2000)
+				{
+					this->field_218 &= ~0x2000;
+					this->mAngles.vy = (this->mAngles.vy - 2048) & 0xFFF;
+					this->RunAnim(9, 0, -1);
+				}
+				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+	}
 }
 
 void validate_CVenom(void){
