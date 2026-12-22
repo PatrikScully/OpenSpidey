@@ -1570,6 +1570,42 @@ CSymBlob::~CSymBlob(void)
 	this->DeleteFrom(&G_BULLET_LIST);
 }
 
+// @Ok
+// @Matching
+// 0x4A6C90. Falls, then flattens on the ground. Dies after 20 frames.
+void CSymBlob::AI(void)
+{
+	this->mPos += this->mVel;
+	this->mVel.vy += 0x7390;
+
+	if (this->mPos.vy > this->field_F8)
+	{
+		this->mPos.vy = this->field_F8;
+		this->mVel.vx >>= 1;
+		this->mVel.vz >>= 1;
+
+		if (!this->field_100)
+		{
+			this->mScale.vy = 0;
+			this->mAngles.vx = 0;
+			this->mAngles.vy = Rnd(0x1000);
+			this->mAngles.vz = 0;
+		}
+
+		this->field_100 = 1;
+	}
+
+	if (!this->field_100)
+	{
+		this->mAngles.vx += this->mAngVel.vx;
+		this->mAngles.vy += this->mAngVel.vy;
+		this->mAngles.vz += this->mAngVel.vz;
+	}
+
+	if (++this->field_FC > 20)
+		this->Die();
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
