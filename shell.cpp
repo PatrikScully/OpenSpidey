@@ -2357,12 +2357,13 @@ static const char * const gCostumeLocked       = (const char*)0x0054BF98; // "??
 // CDummy animation track lists (u16 animation ids, 0xffff terminated).
 static const u16 gCostumeTrackA[] = { 0x0000, 0x0001, 0x0015, 0x0015, 0x0015, 0x000B, 0xFFFF };
 static const u16 gCostumeTrackB[] = { 0x0000, 0x0004, 0x0032, 0x0033, 0x0032, 0x0033, 0x0032, 0x0033, 0x0014, 0xFFFF };
-static const u16 gCostumeTrackC[] = { 0x0122, 0x0123, 0x0124, 0xFFFF };
+static const u16 gCostumeTrackC[] = { 0x0000, 0x0122, 0x0123, 0x0124, 0xFFFF };
 // Alternative texture set table (0x552830), shared with Shell_CharacterViewer.
 static u32 * const gAltTextureSet = (u32*)0x00552830;
 // PC icon texture ids (PCTex.cpp), used for the on-screen control hints.
 EXPORT extern i32 gPcIcons[5];
-// @Ok
+// @NotOk
+// 530 mnemonic diffs at 0x49DBC0.
 void Shell_CostumeViewer(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_CostumeViewer() without shell initialised");
@@ -2427,7 +2428,7 @@ void Shell_CostumeViewer(void)
 		(u16*)gCostumeTrackA, (u16*)gCostumeTrackB, (u16*)gCostumeTrackC, 0, 0, 0, 0);
 
 	i32 texTransition = 0;
-	pDummy->field_1D4 = 1;
+	pDummy->field_1D8 = 1;
 
 	G_MIKE_CAMERA[0].Position.vx = 0;
 	G_MIKE_CAMERA[0].Position.vy = 0;
