@@ -172,6 +172,7 @@ class CGoldFish : public CBody
 		// CMysterioHeadGlow::CMysterioHeadGlow (baddy.cpp), the only call
 		// site (0x45AB3B). Read straight off that inlined block.
 		EXPORT CGoldFish(void);
+		EXPORT virtual ~CGoldFish(void);
 
 		EXPORT void AngryMode(void);
 		EXPORT void NormalMode(void);

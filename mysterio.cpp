@@ -954,6 +954,13 @@ CGoldFish::CGoldFish(void)
 }
 
 // @Ok
+// 0x45A5B0. Without it a deleted goldfish stays linked in MiscList.
+CGoldFish::~CGoldFish(void)
+{
+	this->DeleteFrom(&MiscList);
+}
+
+// @Ok
 void INLINE CGoldFish::AngryMode(void)
 {
 	this->field_F8 = 1;
