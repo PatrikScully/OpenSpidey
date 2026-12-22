@@ -499,6 +499,17 @@ void CChopper::SetDesiredPosForTrackMode(void)
 }
 
 // @Ok
+// @Matching
+// Only hits with flag 4 take health away. Always returns 0.
+i32 CChopper::Hit(SHitInfo* pHitInfo)
+{
+	if (pHitInfo->field_0 & 4)
+		this->mHealth -= pHitInfo->field_8;
+
+	return 0;
+}
+
+// @Ok
 // @Note: checked against the Hex-Rays decompile of tools/functions/4350624.bin
 // (0x4262a0). Two real bugs fixed: (1) the field_328 SFX block had the
 // condition inverted and was missing the field_384 gate entirely, the
@@ -2820,6 +2831,7 @@ void validate_CChopper(void){
 	VALIDATE(CChopper, field_3CC, 0x3CC);
 	VALIDATE(CChopper, field_3D0, 0x3D0);
 
+	VALIDATE_VTABLE(CChopper, Hit, 3);
 	VALIDATE_VTABLE(CChopper, FireMissileAtWaypoint, 17);
 	VALIDATE_VTABLE(CChopper, FireMachineGunAtWaypoint, 18);
 	VALIDATE_VTABLE(CChopper, SetFlag, 19);

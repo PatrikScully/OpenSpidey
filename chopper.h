@@ -15,6 +15,7 @@ public:
 	EXPORT CChopper(i16*, i32);
 	EXPORT virtual ~CChopper(void);
 	EXPORT virtual void AI(void);
+	EXPORT virtual i32 Hit(SHitInfo*);
 
 	EXPORT void SetHeightMode(int);
 	EXPORT void AdjustSineWaveAmplitude(int, int);
