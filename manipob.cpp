@@ -633,6 +633,122 @@ i32 CManipOb::Hit(SHitInfo* pHitInfo)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4574D0, DoPhysics is inlined in it),
+// 247 mnemonic diffs left.
+// Moves a thrown or dropped object and breaks it on the first enemy or wall.
+void CManipOb::AI(void)
+{
+	if (!(this->field_10C & 1))
+		return;
+
+	CVector prevPos = this->mPos;
+
+	if (this->pVectors)
+	{
+		this->field_100 += this->field_80;
+
+		if (static_cast<u32>(this->field_100) < static_cast<u32>(this->mNumVectors))
+		{
+			this->mPos = this->pVectors[this->field_100];
+		}
+		else
+		{
+			this->mVel = this->pVectors[this->mNumVectors - 1] - this->pVectors[this->mNumVectors - 2];
+
+			i32 extraSteps = this->field_100 - this->mNumVectors + 1;
+			this->mPos = this->pVectors[this->mNumVectors - 1] + extraSteps * this->mVel;
+
+			Mem_Delete(this->pVectors);
+			this->pVectors = 0;
+		}
+	}
+	else
+	{
+		for (i32 i = 0; i < this->field_80; i++)
+		{
+			this->mVel += this->mAcc;
+			this->mVel %= this->mFric;
+			this->mPos += this->mVel;
+		}
+	}
+
+	for (i32 j = 0; j < this->field_80; j++)
+		this->mAngles += this->mAngVel;
+
+	CVector dir = (this->mPos - prevPos) >> 12;
+	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+
+	CVector ahead = this->mPos + 128 * dir;
+
+	if (!(this->field_10C & 0x10))
+	{
+		CVector hitPos;
+		CBody* pHit = M3dColij_LineToSphere(&prevPos, &ahead, &hitPos, G_BADDY_LIST, 0, 6144);
+		if (pHit)
+		{
+			switch (pHit->mType)
+			{
+				case 304:
+				case 307:
+				case 310:
+				case 312:
+				case 313:
+				case 317:
+				case 324:
+				{
+					SHitInfo hitInfo;
+					hitInfo.field_C.vx = dir.vx;
+					hitInfo.field_0 = 30;
+					hitInfo.field_C.vy = 0;
+					hitInfo.field_C.vz = dir.vz;
+					VectorNormal(
+							reinterpret_cast<VECTOR*>(&hitInfo.field_C),
+							reinterpret_cast<VECTOR*>(&hitInfo.field_C));
+
+					hitInfo.field_4 = 23;
+					hitInfo.field_18 = (this->field_10C & 8) ? 500 : 350;
+					hitInfo.field_1A = (this->field_10C & 8) ? 15 : 8;
+					hitInfo.field_8 = (this->field_10C & 8) ? 100 : 50;
+					pHit->Hit(&hitInfo);
+
+					SLineInfo bounce;
+					bounce.Normal.vx = static_cast<i16>(-dir.vx);
+					bounce.Normal.vy = static_cast<i16>(-dir.vy);
+					bounce.Normal.vz = static_cast<i16>(-dir.vz);
+					this->Chunk(&bounce, &this->mVel);
+					this->Die();
+					return;
+				}
+			}
+		}
+	}
+
+	SLineInfo line;
+	line.StartCoords = prevPos;
+	line.EndCoords = ahead;
+	M3dColij_InitLineInfo(&line);
+	M3dZone_LineToItem(&line, 1);
+
+	if (line.pItem)
+	{
+		this->mPos = line.Position;
+		this->mPos -= 128 * dir;
+
+		if (this->field_10C & 8)
+			this->field_106++;
+
+		this->mAngVel.vx = Rnd(128) - 64;
+		this->mAngVel.vy = Rnd(2 * this->mAngVel.vy) - this->mAngVel.vy;
+
+		if (this->field_106 == 1)
+			G_CAMERA_LIST->Shake(this->mPos, CAMERASHAKE_SMALL);
+
+		this->Chunk(&line, &this->mVel);
+		this->Die();
+	}
+}
+
 // @Ok
 INLINE void CManipOb::TurnOffShadow(void)
 {

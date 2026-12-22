@@ -24,6 +24,7 @@ class CManipOb : public CBody
 
 		EXPORT CManipOb(i16*, i32);
 		EXPORT virtual ~CManipOb(void);
+		EXPORT virtual void AI(void);
 		EXPORT virtual i32 Hit(SHitInfo*);
 
 		EXPORT virtual void Smash(void);
