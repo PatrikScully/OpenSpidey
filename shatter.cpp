@@ -355,7 +355,8 @@ i32 Shatter_Face(CItem *item, u32 *faceArg, i32 splitDepth, i32 doGlowFlash, i32
 // 0x6A7658: last glass shatter position (for sound distance comparison).
 static CVector gLastGlassShatterPos;
 
-// @Ok
+// @NotOk
+// 230 mnemonic diffs left.
 i32 Shatter_Glass(i32 count, CVector const *pA, CVector const *pB, CVector const *pC, CVector const *pNormal, u8 r, u8 g, u8 b)
 {
     CVector center = (*pB + *pC) >> 1;
@@ -371,7 +372,7 @@ i32 Shatter_Glass(i32 count, CVector const *pA, CVector const *pB, CVector const
     lineInfo.StartCoords.vy = startY;
     lineInfo.StartCoords.vz = startZ;
     lineInfo.EndCoords.vx = startX;
-    lineInfo.EndCoords.vy = startY;
+    lineInfo.EndCoords.vy = startY + 0xBB8000;
     lineInfo.EndCoords.vz = startZ;
 
     M3dColij_InitLineInfo(&lineInfo);
@@ -416,8 +417,8 @@ i32 Shatter_Glass(i32 count, CVector const *pA, CVector const *pB, CVector const
         camPos.vy = G_MIKE_CAMERA[0].Position.vy;
         camPos.vz = G_MIKE_CAMERA[0].Position.vz;
         camPos <<= 12;
-        i32 dist1 = Utils_CrapDist(camPos, gLastGlassShatterPos);
-        i32 dist2 = Utils_CrapDist(camPos, center);
+        u32 dist1 = Utils_CrapDist(camPos, gLastGlassShatterPos);
+        u32 dist2 = Utils_CrapDist(camPos, center);
         if (dist2 < dist1)
         {
             gLastGlassShatterPos = center;
