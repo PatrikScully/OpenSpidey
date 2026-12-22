@@ -667,11 +667,14 @@ void M3d_Render(void* pList)
 #ifdef SPIDEY_STANDALONE
 	// Submit all loaded environment geometry by default. Keep near-plane
 	// clipping and region validity checks in the polygon renderer.
+	// Items the level hides (0x1001, see 0x46FAD0) stay hidden: showing them
+	// drew closed and open doors at once and a blue floor beside them.
 	const char* fullMapOption = getenv("SPIDEY_FULL_MAP");
 	bool fullMap = pItem == *gM3dEnviroList && (!fullMapOption || atoi(fullMapOption) != 0);
 	if (fullMap || getenv("SPIDEY_NOSPHERECULL"))
 		for (CItem* p = pItem; p; p = p->mNextItem)
-			p->mFlags &= ~0x8000;
+			if ((p->mFlags & 0x1001) == 0)
+				p->mFlags &= ~0x8000;
 #endif
 
 	// wibble the textures here so the bounding sphere cull has already run
