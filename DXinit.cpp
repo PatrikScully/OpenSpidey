@@ -2196,7 +2196,8 @@ u8 initDirect3D7(u32 a1)
 	return 1;
 }
 
-// @Ok
+// @NotOk
+// 1121 mnemonic diffs against 0x4FEDD0.
 void initDirectDraw7(HWND hwnd)
 {
 #ifdef _WIN32
@@ -2232,8 +2233,8 @@ void initDirectDraw7(HWND hwnd)
 		i32 entries = Context.mNumEntries;
 		while(entries)
 		{
-			free(Context.mEntry[entries].pDescription);
 			entries--;
+			free(Context.mEntry[entries].pDescription);
 		}
 	}
 
@@ -2371,6 +2372,7 @@ void initDirectDraw7(HWND hwnd)
 	}
 
 	DDBLTFX v122;
+	memset(&v122, 0, sizeof(v122));
 	v122.dwSize = sizeof(v122);
 	v122.dwFillColor = 0xFF000000;
 
