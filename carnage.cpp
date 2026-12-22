@@ -245,6 +245,12 @@ void CSymbioteBlade::GenerateControlPoints(void)
 	this->mCurvePts[2] = this->mCurvePts[0] + unitDir * ((2731 * dist) >> 12);
 
 	this->mCurveNumSteps = dist / 32;
+#ifdef SPIDEY_STANDALONE
+	// The original divides by zero here (idiv at 0x41B11C) when the target
+	// is 32 to 63 units away.
+	if (this->mCurveNumSteps == 1)
+		this->mCurveNumSteps = 2;
+#endif
 	this->mCurveStepDelta = 4096 / (this->mCurveNumSteps - 1);
 
 	CVector perp2;
