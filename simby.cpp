@@ -3114,6 +3114,69 @@ void CSimby::MoveInForAttack(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 37 mnemonic diffs.
+// 0x4AA4D0
+void CSimby::WalkToTarget(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			this->field_212 = 20;
+
+			SMoveToInfo info;
+			info.field_0 = this->field_35C;
+			info.field_C = 150;
+			info.field_10 = 80;
+			info.field_14 = 500;
+
+			new CAIProc_MoveTo(this, &info, 1);
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			this->RunAppropriateAnim();
+			if (this->mPlayerDist < static_cast<u32>(this->mRMinor) + G_MECHLIST_PLAYER->mRMinor)
+			{
+				this->Neutralize();
+				this->RegisterTargetPos(&this->mPos);
+
+				if (!G_MECHLIST_PLAYER->field_57C)
+				{
+					this->field_31C.bothFlags = 17;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->RunAnim(this->field_298.Bytes[0], 0, -1);
+					this->dumbAssPad++;
+				}
+			}
+			else if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
