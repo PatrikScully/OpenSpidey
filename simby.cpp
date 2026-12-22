@@ -1430,7 +1430,8 @@ void Simby_SplattyDeath(CSimby* pSimby)
 	}
 }
 
-// @Ok
+// @NotOk
+// 106 mnemonic diffs left against 0x4a6d50.
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
@@ -1473,6 +1474,9 @@ void Simby_SplattyExplosion(CVector *a1, CVector *a2, i32 a3)
 	{
 		surfaceVal = *reinterpret_cast<i32*>(reinterpret_cast<u8*>(G_LINE_INFO.pItem) + 100);
 	}
+
+	if (a3 <= 0)
+		return;
 
 	for (i32 i = a3; i != 0; i--)
 	{
