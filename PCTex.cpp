@@ -2154,9 +2154,9 @@ void PCTex_UnloadTextures(void)
 	}
 }
 
-// @Ok
-// @AlmostMatching: the original keeps zero in ebx for the stores, and the
-// PCTex_ReloadTextures call shows up inlined because it is still a printf stub
+// @NotOk
+// 3 mnemonic diffs left.
+// device caps fields are read in another order
 void PCTex_UpdateForSoftwareRenderer(void)
 {
 	if (G_LOWGRAPHICS)
