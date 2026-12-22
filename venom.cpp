@@ -1002,7 +1002,7 @@ void CVenom::PlayNextFootstepSFX(void)
 // *(__int16*)(this+542)<<12. ScanNodesForJumpTarget itself is not decompiled in this file yet
 // (separate function), this only validates GetTargetPosFromNode's own body, which the original
 // also compiles as a real out-of-line function on the Mac build (124 bytes per prototypes.json).
-i32 CVenom::GetTargetPosFromNode(CVector *pVector, i32 a3)
+INLINE i32 CVenom::GetTargetPosFromNode(CVector *pVector, i32 a3)
 {
 	Trig_GetPosition(pVector, a3);
 
@@ -1255,6 +1255,43 @@ void CVenom::CheckSlideParams(void)
 			this->field_378 = dist * this->field_378 / lineInfo.Length;
 		}
 	}
+}
+
+// @NotOk
+// Behaviour follows the original (0x4ecc60). 39 mnemonic diffs left.
+// Picks the jump point (ID script point 1002, type 3) closest to Spidey that is
+// in range, only if it is closer to him than we are now. Puts it in field_3A0.
+i32 CVenom::ScanNodesForJumpTarget(void)
+{
+	i32 node = 0;
+	i32 best = Utils_CrapDist(this->mPos, G_MECHLIST->mPos) - 0x100;
+	if (best <= 0)
+		return 0;
+
+	for (i32 i = 1; i < NumNodes; i++)
+	{
+		i16* pData = G_OFFSETLIST[i];
+		if (pData[0] == 1002 && pData[1] == 3)
+		{
+			CVector pos;
+			if (this->GetTargetPosFromNode(&pos, i))
+			{
+				i32 dist = Utils_CrapDist(pos, this->mPos);
+				if (dist >= 0x100 && dist <= 0x1000)
+				{
+					i32 toSpidey = Utils_CrapDist(pos, G_MECHLIST->mPos);
+					if (toSpidey < best)
+					{
+						best = toSpidey;
+						node = i;
+						this->field_3A0 = pos;
+					}
+				}
+			}
+		}
+	}
+
+	return node;
 }
 
 void validate_CVenom(void){
