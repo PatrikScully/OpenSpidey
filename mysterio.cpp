@@ -2810,6 +2810,84 @@ void CMysterio::KickAttack(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x45CFF0), 99 mnemonic diffs left.
+void CMysterio::StompAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->RunAnim(Rnd(2) ? 7 : 6, 0, -1);
+			this->dumbAssPad++;
+			return;
+
+		case 1:
+			if (this->mFrame >= 41)
+			{
+				SHook hook;
+				hook.Part.vx = static_cast<i16>(gMystStompHook[0]);
+				hook.Part.vy = static_cast<i16>(gMystStompHook[1]);
+				hook.Part.vz = static_cast<i16>(gMystStompHook[2]);
+				hook.Offset = this->mAnim != 7 ? 17 : 14;
+
+				CVector pos;
+				pos.vx = 0;
+				pos.vy = 0;
+				pos.vz = 0;
+				M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), this, &hook);
+
+				Mysterio_Stomp(&pos);
+				SFX_PlayPos(0x8136, &pos, 0);
+
+				// only hurts while Spidey is on the floor level
+				if (!this->field_378)
+				{
+					i32 state = G_MECHLIST_PLAYER->field_E1C;
+					if (state != 2 && state != 4)
+					{
+						this->field_390 = 150;
+
+						SHitInfo info;
+						info.field_C.vx = 0;
+						info.field_C.vy = 0;
+						info.field_C.vz = 0;
+						info.field_0 = 6;
+						info.field_4 = 9;
+						info.field_8 = 25;
+						G_MECHLIST_PLAYER->Hit(&info);
+
+						G_CAMERA_LIST->Shake(this->mPos, CAMERASHAKE_BIG);
+						this->ShakePad();
+
+						if (!this->field_39C)
+						{
+							if (Redbook_XAPlay(57, Rnd(2) ? 4 : 5, 120))
+							{
+								this->field_3A0 = 0;
+								this->field_39C = 480;
+							}
+						}
+					}
+				}
+
+				this->dumbAssPad++;
+			}
+			// fall through
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			return;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			return;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
