@@ -241,21 +241,16 @@ INLINE void NextInquiry(void)
 }
 
 
-// @Ok
+// @NotOk
+// 141 mnemonic diffs
 // Sets up a fresh SLineInfo for a line-vs-world collision query: resets the
 // nearest-hit trackers, clears the hit result fields, builds the line's
 // bounding box, builds the combined rotation matrix M3dAsm_LineColijPreprocessItems(Zoned)
 // uses to transform vertices into line-aligned space, and hands out a fresh
 // Inquiry token.
 //
-// The original builds the sin/cos-like terms via a leading-zero-count
-// normalize (gte_ldlzc/gte_stlzc), a table-precision M3dMaths_SquareRoot0
-// call on the normalized value, then a shift-back (PS2 hardware sqrt needs a
-// normalized operand for full precision). Our M3dMaths_SquareRoot0 already
-// does a real double sqrt with full precision (sqrt(x << 2k) == sqrt(x) << k
-// for the even shift counts used there, so the normalize/shift-back cancels
-// out algebraically), so we can call it directly on the plain squared
-// distance and get the same result.
+// The squared lengths are shifted up by an even count (gte_ldlzc) before the
+// integer square root, so short lines keep their precision.
 void M3dColij_InitLineInfo(SLineInfo *pInfo)
 {
 	pInfo->Distance = 0x7FFFFFFF;
@@ -280,10 +275,14 @@ void M3dColij_InitLineInfo(SLineInfo *pInfo)
 
 	if (horiz2 != 0)
 	{
-		i32 horizMag = M3dMaths_SquareRoot0(horiz2);
+		i32 lzc;
+		gte_ldlzc(horiz2);
+		gte_stlzc(&lzc);
+		i32 horizShift = (lzc - 1) >> 1;
+		i32 horizMag = M3dMaths_SquareRoot0(horiz2 << ((lzc - 1) & 0x1E));
 
-		i16 sinYaw = (i16)((i32)sdx * 4096 / horizMag);
-		i16 cosYaw = (i16)((i32)sdz * 4096 / horizMag);
+		i16 sinYaw = (i16)(((i32)sdx << (horizShift + 12)) / horizMag);
+		i16 cosYaw = (i16)(((i32)sdz << (horizShift + 12)) / horizMag);
 
 		gLineColijRotMatrix->m[0][0] = cosYaw;
 		gLineColijRotMatrix->m[0][1] = 0;
@@ -296,12 +295,15 @@ void M3dColij_InitLineInfo(SLineInfo *pInfo)
 		gLineColijRotMatrix->m[2][2] = cosYaw;
 
 		i32 full2 = horiz2 + sdy * sdy;
-		i32 fullMag = M3dMaths_SquareRoot0(full2);
+		gte_ldlzc(full2);
+		gte_stlzc(&lzc);
+		i32 fullShift = (lzc - 1) >> 1;
+		i32 fullMag = M3dMaths_SquareRoot0(full2 << ((lzc - 1) & 0x1E));
 
-		pInfo->Length = fullMag;
+		pInfo->Length = fullMag >> fullShift;
 
-		i16 sinPitch = (i16)((i32)sdy * 4096 / fullMag);
-		i16 cosPitch = (i16)(horizMag * 4096 / fullMag);
+		i16 sinPitch = (i16)(((i32)sdy << (fullShift + 12)) / fullMag);
+		i16 cosPitch = (i16)((horizMag << 12) / (fullMag << (horizShift - fullShift)));
 
 		pInfo->WorldCst.m[0][0] = 4096;
 		pInfo->WorldCst.m[0][1] = 0;
