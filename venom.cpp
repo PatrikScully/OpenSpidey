@@ -4360,6 +4360,473 @@ void CVenom::FollowDirections(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ec040). 572 mnemonic diffs left.
+void CVenom::AI(void)
+{
+	if (this->field_388)
+	{
+		this->field_388 -= this->field_80;
+		if (this->field_388 < 0)
+			this->field_388 = 0;
+	}
+
+	if (this->field_218 & 0x8000)
+	{
+		this->field_330 = 15;
+		Panel_CreateCompass(&this->mPos);
+	}
+
+	if (this->mAnim == 5)
+	{
+		if (this->mFrame < 7)
+		{
+			this->mFootstepFlags = 0;
+		}
+		else if (this->mFrame < 17 && !(this->mFootstepFlags & 1))
+		{
+			this->mFootstepFlags |= 1;
+			this->PlayNextFootstepSFX();
+		}
+		else if (this->mFrame >= 17 && !(this->mFootstepFlags & 2))
+		{
+			this->mFootstepFlags |= 2;
+			this->PlayNextFootstepSFX();
+		}
+	}
+
+	if (this->field_398)
+		this->field_398->AI();
+
+	this->DoPhysics();
+
+	CMessage* pMsg = this->pMessage;
+	if (pMsg)
+	{
+		do
+		{
+			if (this->field_31C.bothFlags != 0x1000)
+			{
+				switch (pMsg->field_14)
+				{
+					case 5:
+						// trapped in web
+						if (this->field_31C.bothFlags != 0x400)
+						{
+							this->field_218 &= ~7;
+							this->mVel.vz = 0;
+							this->mVel.vy = 0;
+							this->mVel.vx = 0;
+							this->field_31C.bothFlags = 0x400;
+							this->dumbAssPad = 0;
+						}
+						else
+						{
+							this->field_1F8 = 0;
+							this->dumbAssPad = 2;
+						}
+						break;
+
+					case 6:
+						// web tug
+						this->field_31C.bothFlags = 0x2000;
+						this->dumbAssPad = 0;
+						break;
+
+					case 14:
+						if (this->field_104.pWhatever)
+						{
+							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(
+									Mem_RecoverPointer(&this->field_104));
+							if (pWeb)
+								pWeb->Burst();
+							this->field_104.pWhatever = 0;
+						}
+						break;
+
+					case 15:
+						if (this->field_10C.pWhatever)
+						{
+							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(
+									Mem_RecoverPointer(&this->field_10C));
+							if (pWeb)
+								pWeb->Burst();
+							this->field_10C.pWhatever = 0;
+						}
+						break;
+				}
+			}
+
+			pMsg->field_10 |= 1;
+			pMsg = pMsg->mNext;
+		}
+		while (pMsg);
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 1:
+			this->Wait();
+			break;
+		case 2:
+			this->LookingToAttack();
+			break;
+		case 4:
+			this->Walkabout();
+			break;
+		case 8:
+			this->GoToSwitch();
+			break;
+		case 0x10:
+			this->Jump();
+			break;
+		case 0x20:
+			this->EnterFightMode();
+			break;
+		case 0x40:
+			this->ImmediateAttack();
+			break;
+		case 0x80:
+			this->GetWithinAttackRange();
+			break;
+		case 0x100:
+			this->StretchGrabChokeDropAttack();
+			break;
+		case 0x200:
+			this->WebYankAndPunchAttack();
+			break;
+		case 0x400:
+			this->GetTrapped();
+			break;
+		case 0x800:
+			this->TakeHit();
+			break;
+		case 0x1000:
+			this->VenomDie();
+			break;
+
+		case 0x2000:
+			// web tugged
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					this->field_218 &= ~7;
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->dumbAssPad++;
+				case 1:
+					// set by TugImpulse
+					if (this->field_218 & 0x200)
+					{
+						this->field_218 &= ~0x200;
+
+						if (this->field_10C.pWhatever)
+						{
+							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(
+									Mem_RecoverPointer(&this->field_10C));
+							if (pWeb)
+								pWeb->Burst();
+							this->field_10C.pWhatever = 0;
+						}
+
+						this->field_31C.bothFlags = 32;
+						this->dumbAssPad = 0;
+					}
+					break;
+			}
+			break;
+
+		case 0x4000:
+			this->FollowDirections();
+			break;
+
+		case 0x8000:
+			// lost sight of Spidey, look around
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					this->field_218 &= ~7;
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->RunAnim(8, 0, -1);
+					this->dumbAssPad++;
+					break;
+
+				case 1:
+					if (this->mAnimFinished)
+					{
+						this->field_31C.bothFlags = 32;
+						this->dumbAssPad = 0;
+					}
+					break;
+
+				default:
+					print_if_false(0, "Unknown substate!");
+					break;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown state");
+			break;
+	}
+
+	if (this->field_330 > this->field_80)
+	{
+		this->field_330 -= this->field_80;
+		if (!this->field_334)
+			this->field_334 = new CVenomElectrified(this);
+	}
+	else
+	{
+		this->field_330 = 0;
+		if (this->field_334)
+		{
+			delete this->field_334;
+			this->field_334 = 0;
+		}
+	}
+
+	// fade out and in, he does it to move around
+	if (this->field_218 & 0x100)
+	{
+		print_if_false(!(this->field_218 & 0x80), "Both fade flags set");
+
+		this->field_45C += this->field_80;
+		this->mCBodyFlags &= ~0x10;
+		this->field_458 = 0;
+		this->mRMinor = 0;
+
+		if (this->field_45C < 50)
+		{
+			this->OutlineOn();
+			this->field_3AC += 2 * this->field_80;
+			if (this->field_3AC > 255)
+				this->field_3AC = 255;
+			this->SetOutlineRGB(this->field_3AC / 2, this->field_3AC / 2, this->field_3AC);
+			this->SetOutlineSemiTransparent();
+		}
+		else
+		{
+			this->field_454 -= 4 * this->field_80;
+			this->mFlags = (this->mFlags & ~0x80) | 0xC00;
+
+			if (this->field_454 <= 0)
+			{
+				this->field_454 = 0;
+				this->SetOutlineSemiTransparent();
+				this->field_3AC -= 2 * this->field_80;
+				if (this->field_3AC < 0)
+				{
+					this->OutlineOff();
+					this->mFlags |= 1;
+					this->field_218 &= ~0x100;
+					this->field_3AC = 0;
+					this->field_45C = 0;
+					this->field_33D = 0;
+				}
+				else
+				{
+					this->SetOutlineRGB(this->field_3AC / 2, this->field_3AC / 2, this->field_3AC);
+				}
+			}
+
+			this->mRGB = this->field_454 | ((this->field_454 | (this->field_454 << 8)) << 8);
+		}
+	}
+	else if (this->field_218 & 0x80)
+	{
+		print_if_false(!(this->field_218 & 0x100), "Both fade flags set");
+
+		this->mFlags &= ~1;
+		this->field_458 += this->field_80;
+		this->field_33D = 1;
+		this->field_45C = 0;
+
+		if (this->field_458 < 50)
+		{
+			this->mFlags |= 0xC00;
+			this->OutlineOn();
+			this->field_3AC += 2 * this->field_80;
+			if (this->field_3AC > 255)
+				this->field_3AC = 255;
+			this->SetOutlineRGB(this->field_3AC / 2, this->field_3AC / 2, this->field_3AC);
+			this->SetOutlineSemiTransparent();
+		}
+		else if (this->mFlags & 0x800)
+		{
+			this->field_454 += 4 * this->field_80;
+			this->mRMinor = 192;
+
+			if (this->field_454 >= 255)
+			{
+				this->field_454 = 255;
+				this->mFlags = (this->mFlags & ~0x800) | 0x480;
+
+				if (Trig_GetLevelID() == 0x502 || Trig_GetLevelID() == 0x604)
+					G_MECHLIST_PLAYER->SetFocusLockTarget(this);
+			}
+			else
+			{
+				this->mRGB = this->field_454 | ((this->field_454 | (this->field_454 << 8)) << 8);
+			}
+
+			this->field_3AC = 128;
+			this->SetOutlineRGB(this->field_3AC, this->field_3AC, this->field_3AC);
+		}
+		else
+		{
+			this->SetOutlineSemiTransparent();
+			this->field_3AC -= 2 * this->field_80;
+			if (this->field_3AC < 0)
+			{
+				this->OutlineOff();
+				this->mCBodyFlags |= 0x10;
+				this->field_218 &= ~0x80;
+				this->mFlags &= ~0x800;
+				this->field_3AC = 0;
+				this->field_458 = 0;
+			}
+			else
+			{
+				this->SetOutlineRGB(this->field_3AC / 2, this->field_3AC / 2, this->field_3AC);
+			}
+		}
+	}
+
+	// turn the head to the node he is told to look at
+	CSVector look;
+	look.vx = 0;
+	look.vy = 0;
+	look.vz = 0;
+
+	if (this->field_360)
+	{
+		SHook head;
+		head.Part.vx = 0;
+		head.Part.vy = 0;
+		head.Part.vz = 0;
+		head.Offset = 16;
+
+		CVector headPos;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&headPos), this, &head);
+
+		CVector nodePos;
+		Trig_GetPosition(&nodePos, this->field_360);
+
+		MATRIX transposed;
+		M3dMaths_TransposeMatrix1(&this->mTransform, &transposed);
+		gte_SetRotMatrix(&transposed);
+
+		nodePos.vx = (nodePos.vx - headPos.vx) >> 12;
+		nodePos.vy = (nodePos.vy - headPos.vy) >> 12;
+		nodePos.vz = (nodePos.vz - headPos.vz) >> 12;
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&nodePos));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&nodePos));
+
+		CVector origin;
+		nodePos <<= 12;
+		Utils_CalcAim(&look, &origin, &nodePos);
+	}
+
+	if (!this->mpJoints)
+		this->ApplyPose(gVenomStretchPose);
+
+	i16* pPose = reinterpret_cast<i16*>(this->mpJoints);
+
+	i32 turn = look.vx - pPose[18];
+	if (turn > 2048)
+		turn -= 4096;
+	else if (turn < -2048)
+		turn += 4096;
+	if (turn)
+	{
+		if (turn > 48)
+			turn = 48;
+		else if (turn < -48)
+			turn = -48;
+		pPose[18] += turn;
+	}
+
+	pPose = reinterpret_cast<i16*>(this->mpJoints);
+	turn = look.vy - pPose[19];
+	if (turn > 2048)
+		turn -= 4096;
+	else if (turn < -2048)
+		turn += 4096;
+	if (turn)
+	{
+		if (turn > 48)
+			turn = 48;
+		else if (turn < -48)
+			turn = -48;
+		pPose[19] += turn;
+	}
+
+	if ((this->mFlags & 4)
+			&& this->field_34D
+			&& !(reinterpret_cast<i16*>(this->mpJoints)[19] | reinterpret_cast<i16*>(this->mpJoints)[18]))
+	{
+		this->mFlags &= ~4;
+	}
+
+	if (this->mFlags & 4)
+		this->ApplyPose(gVenomStretchPose);
+	else
+		M3d_BuildTransform(this);
+
+	if (this->mAnim == 7)
+		this->field_430 = Utils_GetGroundHeight(&this->mPos, 0, 0x2000, 0);
+	else
+		this->field_430 = this->mPos.vy + (this->field_21E << 12);
+
+	this->DoMGSShadow();
+
+	// l6a4: the open switches raise the water
+	if (this->field_33C)
+	{
+		i32 open = 0;
+		this->field_3B8 = 0;
+
+		for (u32 i = 0; i < this->field_3CC; i++)
+		{
+			i32 state = static_cast<CSwitch*>(this->field_3D0[i])->field_100;
+			if (state == 1)
+				this->field_3B8 |= state << i;
+			else if (state == 2)
+				open++;
+		}
+
+		i32 rise;
+		if (G_DIFFICULTY_LEVEL == 2)
+			rise = (open * this->field_80) << 6;
+		else if (G_DIFFICULTY_LEVEL == 1 || G_DIFFICULTY_LEVEL == 0)
+			rise = (open * this->field_80) << 5;
+		else
+			rise = open * this->field_80 * 72;
+
+		this->field_338 += rise;
+		if (this->field_338 > 0x39000)
+		{
+			this->field_338 = 0x39000;
+			this->PulseL6A4Node(1);
+		}
+
+		this->AdjustWaterModel();
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 

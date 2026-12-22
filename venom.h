@@ -56,6 +56,7 @@ class CVenom : public CBaddy
 
 		EXPORT CVenom(i32*, i32);
 		EXPORT virtual ~CVenom(void) OVERRIDE;
+		EXPORT virtual void AI(void) OVERRIDE;
 		EXPORT virtual i32 Hit(SHitInfo *) OVERRIDE;
 
 		EXPORT void FollowDirections(void);
