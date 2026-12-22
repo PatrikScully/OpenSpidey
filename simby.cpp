@@ -2726,6 +2726,138 @@ i32 CSimby::SetAttackData(void)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original, 404 mnemonic diffs.
+// 0x4A9A10. Checks if a jump to field_35C is free and lands on flat ground.
+i32 CSimby::TryJumpToTargetPos(void)
+{
+	CVector hit;
+
+	if (this->field_218 & 0x400000)
+		return 0;
+	if (this->field_2A4)
+		return 0;
+	if (Utils_CrapDist(this->mPos, this->field_35C) < 200)
+		return 0;
+
+	if (this->field_31C.bothFlags != 2
+			&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 409600
+			&& this->DistanceToPlayer(3) < 500)
+		return 0;
+
+	i32 groundY = Utils_GetGroundHeight(&this->field_35C, 280, 280, 0);
+	if (groundY == -1)
+		return 0;
+
+	this->field_35C.vy = groundY - (this->mRMinor >> 1);
+
+	// top of the jump arc
+	CVector mid = (this->mPos >> 1) + (this->field_35C >> 1);
+	mid.vy -= 0x118000;
+	this->field_3A8 = 280;
+
+	if (!Utils_LineOfSight(&this->mPos, &mid, &hit, 0))
+	{
+		this->field_3A8 = ((this->mPos.vy - hit.vy) >> 12) - 50;
+		if (this->field_3A8 < 800)
+			return 0;
+		mid.vy = hit.vy + 0x32000;
+	}
+
+	this->field_2A8 |= 0x20000;
+
+	CVector landHit;
+	CVector start;
+	start.vx = this->mPos.vx;
+	start.vy = this->mPos.vy - 0x30000;
+	start.vz = this->mPos.vz;
+
+	if (this->field_31C.bothFlags != 2
+			&& (Utils_CheckObjectCollision(&this->mPos, &mid, G_MECHLIST_PLAYER, this)
+				|| Utils_CheckObjectCollision(&mid, &this->field_35C, G_MECHLIST_PLAYER, this)))
+	{
+#ifdef SPIDEY_STANDALONE
+		// the original returns with the path check flag still set
+		this->field_2A8 &= ~0x20000;
+#endif
+		return 0;
+	}
+
+	i32 upBlocked = this->PathCheck(&start, &mid, 0, 55);
+	i32 downBlocked = 0;
+	if (!upBlocked)
+		downBlocked = this->PathCheck(&mid, &this->field_35C, &landHit, 55);
+
+	this->field_2A8 &= ~0x20000;
+
+	if (upBlocked)
+		return 0;
+
+	if (!downBlocked)
+	{
+		CBody* pBody;
+		i32 y = Utils_GetGroundHeight(&this->field_35C, 280, 280, &pBody);
+		if (y == -1)
+			return 0;
+
+		CVector probe;
+		probe.vx = this->field_35C.vx + 0x1000;
+		probe.vy = this->field_35C.vy;
+		probe.vz = this->field_35C.vz + 0x1000;
+		if (my_abs(Utils_GetGroundHeight(&probe, 280, 280, 0) - y) > 0x2000)
+			return 0;
+
+		probe.vx -= 0x2000;
+		if (my_abs(Utils_GetGroundHeight(&probe, 280, 280, 0) - y) > 0x2000)
+			return 0;
+
+		if (pBody)
+			return 0;
+
+		if (!this->RegisterTargetPos(&this->field_35C))
+			return 0;
+
+		this->field_35C.vy = y;
+	}
+	else
+	{
+		if (downBlocked != 2)
+			return 0;
+
+		if (Utils_CrapXZDist(landHit, this->field_35C) < 30)
+			landHit -= this->field_368 * (this->mRMinor >> 1);
+
+		i32 y = Utils_GetGroundHeight(&landHit, 280, 280, 0);
+		if (y == -1)
+			return 0;
+
+		CVector probe;
+		probe.vx = this->field_35C.vx + 0x1000;
+		probe.vy = this->field_35C.vy;
+		probe.vz = this->field_35C.vz + 0x1000;
+		if (my_abs(Utils_GetGroundHeight(&probe, 280, 280, 0) - y) > 0x2000)
+			return 0;
+
+		probe.vx -= 0x2000;
+		if (my_abs(Utils_GetGroundHeight(&probe, 280, 280, 0) - y) > 0x2000)
+			return 0;
+
+		this->field_35C = landHit;
+		if (!this->RegisterTargetPos(&this->field_35C))
+			return 0;
+
+		this->field_35C.vy = y;
+	}
+
+	i32 frames = Utils_CrapXZDist(this->mPos, this->field_35C);
+	frames = frames > 24 ? frames / 24 : 1;
+	this->field_3CC = frames;
+	if (frames < 14)
+		this->field_3CC = 14;
+	this->field_3D0 = 4096 / this->field_3CC;
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
