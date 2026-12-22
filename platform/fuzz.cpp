@@ -186,6 +186,17 @@ static void scriptRun(CPlayer* player, const char* command)
 		Trig_GetPosition(&pos, a);
 		scriptMove(player, pos);
 	}
+	else if (!strcmp(name, "die"))
+	{
+		// lethal damage, for the retry screen (SPIDEY_GOD=2 keeps it working)
+		SHitInfo hit;
+		memset(&hit, 0, sizeof(hit));
+		hit.field_0 = 4;
+		hit.field_8 = 10000;
+		hit.field_C.vx = 1 << 12;
+		player->Hit(&hit);
+		printf("SCRIPT die hp now %d\n", player->mHealth);
+	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
 	else if (!strncmp(command, "goto:", 5))
@@ -338,11 +349,12 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (nowMs >= nextState)
 	{
 		nextState = nowMs + 5000;
-		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d\n", nowMs,
+		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d restart=%d/%.20s\n", nowMs,
 			player->field_1AC, gPausedMenu != 0, player->mHealth,
 			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12,
 			G_DIFFICULTY_LEVEL, *reinterpret_cast<i32*>(0x0068293C),
-			*reinterpret_cast<i32*>(0x00682950), gLevelStatus);
+			*reinterpret_cast<i32*>(0x00682950), gLevelStatus, G_RESTARTNODE,
+			G_SAVE_GAME.mRestartPointName);
 	}
 
 	if (player->field_1AC)
