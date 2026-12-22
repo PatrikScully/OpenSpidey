@@ -6908,7 +6908,8 @@ void Shell_SFXMusic(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 937 mnemonic diffs left against 0x49faf0.
 // Memory card save machine. States: 0 intro, 1 card load, 4 format confirm,
 // 7 card error, 8 slot menu, 9 overwrite confirm, 10 writing, 11 write failed,
 // 12 save complete, 13 card full, 14 formatting, 15 format failed, 16 format
@@ -6984,7 +6985,7 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 					Mess_SetRGB(0x45, 0x3C, 0x6B, 0);
 					Mess_SetRGBBottom(0x28, 35, 62);
 					Mess_SetTextJustify(1);
-					Mess_DrawText(216, 70, "Okay to overwrite", 0, 0x1000);
+					Mess_DrawText(216, 70, "replace", 0, 0x1000);
 					Mess_SetRGB(0x80, 0x80, 0x80, 0);
 					Mess_SetRGBBottom(0x45, 60, 107);
 					Shell_DisplayGameInfo(190, 85, pSlot);
@@ -6994,9 +6995,9 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 				Mess_SetRGBBottom(0x28, 35, 62);
 				Mess_SetTextJustify(1);
 				if (slotValid != 0)
-					Mess_DrawText(216, 115, "previously saved game", 0, 0x1000);
+					Mess_DrawText(216, 115, "with", 0, 0x1000);
 				else
-					Mess_DrawText(190, 70, "in this save slot ?", 0, 0x1000);
+					Mess_DrawText(190, 70, "save", 0, 0x1000);
 				Mess_SetRGB(0x80, 0x80, 0x80, 0);
 				Mess_SetRGBBottom(0x45, 60, 107);
 				Shell_DisplayGameInfo(190, slotValid != 0 ? 130 : 85, &G_SAVE_GAME);
@@ -7379,7 +7380,7 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 			{
 				state = 7;
 			}
-			else if (vAny != 0 || PCSHELL_CheckTriggers(256, 1, 1))
+			if (vAny != 0 || PCSHELL_CheckTriggers(256, 1, 1))
 			{
 				exiting = 1;
 			}
@@ -7393,8 +7394,13 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 		default:
 			break;
 		}
-		if (exiting != 0)
+		// the back key leaves from every state, a finished save leaves without the sound
+		if (vBack != 0)
+			exiting = 1;
+
+		if (exiting != 0 && result == 0)
 			SFX_Play(0x23, 0x2000, 0);
+
 		if (exiting == 0)
 		{
 			if (G_VBLANKS == vblanks)
