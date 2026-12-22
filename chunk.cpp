@@ -192,7 +192,8 @@ void CChunkControl::AddChunk(CItem* pItem)
 	}
 }
 
-// @Ok
+// @NotOk
+// 60 mnemonic diffs left.
 void CChunkControl::AI(void)
 {
 	i8 v1 = 1;
@@ -211,11 +212,11 @@ void CChunkControl::AI(void)
 			{
 				v1 = 0;
 				entry->field_1C = entry->field_1C - this->field_80;
-				entry->pItem->mPos = entry->field_4;
+				entry->pItem->mPos += entry->field_4;
 
 				entry->field_4.vy += 0x8000;
 
-				entry->pItem->mAngles = entry->field_14;
+				entry->pItem->mAngles += entry->field_14;
 			}
 		}
 	}
