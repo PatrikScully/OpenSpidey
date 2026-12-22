@@ -4,6 +4,17 @@
 #include "validate.h"
 #include "trig.h"
 #include "mem.h"
+#include "m3dutils.h"
+#include "m3dcolij.h"
+#include "ps2m3d.h"
+#include "ps2funcs.h"
+#include "ps2redbook.h"
+#include "utils.h"
+
+// guess: the torch pose table, 16 joint records of 6 i16. Only CTorch::AI
+// pushes this address. ApplyPose resolves it in place, so it has to be the
+// exe's object.
+static i16 * const gTorchPose = reinterpret_cast<i16*>(0x00557F20);
 
 EXPORT SLight M3d_TorchLight =
 {
@@ -197,6 +208,109 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 	this->field_350 = 0;
 }
 
+// @NotOk
+// 0x4DD760, same MGS shadow as CSpClone::DoMGSShadow with its own hooks and
+// minimum box (x -32..32, z -64..64). The original also rotates a height
+// vector that it never uses. That dead math is left out.
+void CTorch::DoMGSShadow(void)
+{
+	CVector box[4];
+	i32 i;
+	for (i = 0; i < 4; i++)
+	{
+		box[i].vx = 0;
+		box[i].vy = 0;
+		box[i].vz = 0;
+	}
+
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	hook.Offset = 3;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[0]), this, &hook);
+	hook.Offset = 7;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[1]), this, &hook);
+	hook.Offset = 17;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[2]), this, &hook);
+	hook.Offset = 13;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[3]), this, &hook);
+
+	box[0] -= this->mPos;
+	box[1] -= this->mPos;
+	box[2] -= this->mPos;
+	box[3] -= this->mPos;
+
+	i32 maxX = 32;
+	i32 maxZ = 64;
+	i32 minX = -32;
+	i32 minZ = -64;
+
+	MATRIX localMat;
+	M3dMaths_TransposeMatrix1(&this->mTransform, &localMat);
+	gte_SetRotMatrix(&localMat);
+
+	for (i = 0; i < 4; i++)
+	{
+		box[i] >>= 12;
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&box[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&box[i]));
+
+		if (box[i].vx > maxX)
+			maxX = box[i].vx;
+		else if (box[i].vx < minX)
+			minX = box[i].vx;
+
+		if (box[i].vz > maxZ)
+			maxZ = box[i].vz;
+		else if (box[i].vz < minZ)
+			minZ = box[i].vz;
+	}
+
+	box[0].vx = minX;
+	box[0].vy = 0;
+	box[0].vz = maxZ;
+	box[1].vx = minX;
+	box[1].vy = 0;
+	box[1].vz = minZ;
+	box[2].vx = maxX;
+	box[2].vy = 0;
+	box[2].vz = maxZ;
+	box[3].vx = maxX;
+	box[3].vy = 0;
+	box[3].vz = minZ;
+
+	print_if_false(1, "Bad register index");
+	i32 groundY = this->realRegisterArr[0] << 12;
+
+	gte_SetRotMatrix(&this->mTransform);
+
+	for (i = 0; i < 4; i++)
+	{
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&box[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&box[i]));
+
+		box[i] <<= 12;
+		box[i].vx += this->mPos.vx;
+		box[i].vy = groundY;
+		box[i].vz += this->mPos.vz;
+	}
+
+	if (!this->gTorchQuadBit)
+	{
+		this->gTorchQuadBit = new CQuadBit();
+		this->gTorchQuadBit->SetTexture(0, 0);
+		this->gTorchQuadBit->mFrigDeltaZ = 32;
+	}
+
+	this->gTorchQuadBit->SetTransparency(0x40);
+	this->gTorchQuadBit->SetSubtractiveTransparency();
+	this->gTorchQuadBit->SetCorners(box[0], box[1], box[2], box[3]);
+}
+
 void validate_CTorch(void){
 	VALIDATE_SIZE(CTorch, 0x354);
 
@@ -219,25 +333,10 @@ void validate_CTorch(void){
 }
 
 // @Bogus
-// Big gap found here, not something this session can fix: CTorch's vtable
-// (0x53C5BC) has slot 2 (AI) pointing at a real 1191 byte function at
-// 0x4DC6B0 named "CTorch::AI" in names.json, and there is a matching
-// "CTorch::SynthesizeAnalogueInput" (0x4DCB60, 2345 bytes) and
-// "CTorch::DoMGSShadow" (0x4DD760, 842 bytes). None of the three exist
-// anywhere in our torch.h/torch.cpp. The original CTorch looks like it has
-// a full CSpClone-style walk-script AI (same slot 11
-// Shouldnt_DoPhysics_Be_Virtual-jumps-to-DoPhysics shape as CSpClone too),
-// our repo only ever implemented the physics/cleanup half. Per the
-// constructor rule: since our class does not declare AI, stamping our
-// vtable via the constructor would silently fall back to CBaddy's default
-// AI and drop the torch's real behavior, so the constructor, destructor
-// and Torch_CreateTorch (it does `new CTorch(...)`) all stay in the exe.
-// Shouldnt_DoPhysics_Be_Virtual and DoPhysics are still safe to hook on
-// their own addresses: dispatch to them goes through the exe's own
-// (untouched) vtable regardless of who built the object.
+// Torch_CreateTorch is not hooked, but the hooked module init installs our
+// creator, so the DLL builds CTorch objects from this file too.
 // GetNewCommandBlock, KillCommandBlock and KillAllCommandBlocks have no
-// standalone address, same inlined-at-call-site shape as CSpClone/
-// CBlackCat's equivalents.
+// standalone address, they are inlined at the call sites.
 void patch_torch(void)
 {
 	PATCH_PUSH_RET(0x004DC400, Torch_RelocatableModuleInit);
