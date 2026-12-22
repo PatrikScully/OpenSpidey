@@ -439,7 +439,8 @@ static void SpawnChunkSmokeBurst(CVector *pos, CVector *dirA, CVector *dirB, i32
 	}
 }
 
-// @Ok
+// @NotOk
+// 348 mnemonic diffs left.
 // was sub_456E90 (0x456E90, ~1600 bytes). Full trace of the resolved
 // helpers: sub_471EA0=SFX_PlayPos, sub_4E6840=Utils_GetGroundHeight,
 // sub_43CF90=Exp_Big3DExplosion, sub_4E6220=Utils_CrapDist,
@@ -514,7 +515,7 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 
 		for (CBaddy *pBaddy = BaddyList; pBaddy; pBaddy = static_cast<CBaddy*>(pBaddy->mNextItem))
 		{
-			if (!(pBaddy->mCBodyFlags & 0x1000))
+			if (!(pBaddy->mCBodyFlags & 0x10))
 				continue;
 
 			i32 dy = (this->mPos.vy - pBaddy->mPos.vy) >> 12;
@@ -535,7 +536,7 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 				hitInfo.field_8 = static_cast<u16>(50 * dist / 1024);
 
 				hitInfo.field_C.vx = (pBaddy->mPos.vx - this->mPos.vx) >> 12;
-				hitInfo.field_C.vy = (pBaddy->mPos.vy - this->mPos.vy) >> 12;
+				hitInfo.field_C.vy = 0;
 				hitInfo.field_C.vz = (pBaddy->mPos.vz - this->mPos.vz) >> 12;
 				VectorNormal(reinterpret_cast<VECTOR*>(&hitInfo.field_C), reinterpret_cast<VECTOR*>(&hitInfo.field_C));
 
