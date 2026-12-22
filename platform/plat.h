@@ -26,6 +26,10 @@ i32 Plat_Yield(void);
 u32 Plat_Ticks(void);   // milliseconds
 void Plat_Sleep(u32 ms);
 
+// Camera yaw last set by mouse or right stick look, -1 before the first one.
+// While the camera still has it, camera.cpp keeps Spidey's legs in view.
+extern i32 gPlatManualCamYaw;
+
 // ----------------------------------------------------------------- timer
 
 // Calls fn(user) every periodMs milliseconds from a separate thread, like

@@ -13,6 +13,9 @@
 #include "SpideyDX.h"
 #include "PCInput.h"
 #include "baddy.h"
+#ifdef SPIDEY_STANDALONE
+#include "platform/plat.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 SViewport gViewport;
@@ -1393,7 +1396,53 @@ void CCamera::CM_Boss3(void)
 	this->CM_Normal();
 }
 
-// @Ok
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+static i32 standaloneCameraRay(const CVector &from, const CVector &to)
+{
+	SLineInfo line;
+	line.StartCoords = from;
+	line.EndCoords = to;
+	M3dColij_InitLineInfo(&line);
+	G_CAMERA_COLLISION_CHECK = 1;
+	M3dZone_LineToItem(&line, 1);
+	G_CAMERA_COLLISION_CHECK = 0;
+	return line.pItem != 0;
+}
+
+// The one collision ray of MoveToDesiredPos starts at Spidey's middle, so it
+// can pass just over a low wall that hides the rest of him. The original
+// camera stays behind him and rarely ends up there, mouse look can. Returns
+// the largest distance from focus along dir that still sees a point near his
+// feet. A closer camera looks over the wall more steeply, so when no distance
+// is clear it returns the closest one.
+// @Bogus
+static i32 standaloneLegsDistance(const CVector &body, const CVector &focus, const CVector &dir, i32 full)
+{
+	CVector legs = body;
+	legs.vy += 85 << 12;
+
+	// something between body and legs: not standing on a floor
+	if (standaloneCameraRay(body, legs))
+		return full;
+
+	// 200 is where the game starts to draw Spidey see-through
+	if (full <= 200)
+		return full;
+
+	i32 distance = full;
+	while (distance > 200 && standaloneCameraRay(legs, focus + dir * distance))
+	{
+		distance = distance * 7 / 8;
+		if (distance < 200)
+			distance = 200;
+	}
+	return distance;
+}
+#endif
+
+// @NotOk
+// 503 mnemonic diffs against 0x416B10.
 // 0x416B10 (3064 bytes). Functional decomp from Hex-Rays plus the raw
 // disassembly for the this-pointers it dropped: the two operator<<= calls are
 // on the rotated back vector and on the (never read again) rotated right
@@ -1419,6 +1468,9 @@ void CCamera::MoveToDesiredPos(void)
 	}
 
 	CVector oldPos = this->mPos;
+#ifdef SPIDEY_STANDALONE
+	i32 oldDistance = this->field_1D0;
+#endif
 
 	this->field_204 = this->field_1E4;
 	if (this->mCameraMode == CAMERAMODE_FRONT)
@@ -1613,6 +1665,25 @@ void CCamera::MoveToDesiredPos(void)
 			this->mPos = this->field_104;
 		}
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (this->mCameraMode == CAMERAMODE_DEMO && this->field_100
+			&& this->field_236 == gPlatManualCamYaw)
+	{
+		CVector focus = *gCameraOffset + this->field_104;
+		i32 full = this->field_1D4;
+		i32 distance = standaloneLegsDistance(this->field_104, focus, dir, full);
+		if (distance < full)
+		{
+			i32 eased = oldDistance + (distance - oldDistance) / 2;
+			if (eased < this->field_1D0)
+			{
+				this->field_1D0 = eased;
+				this->mPos = focus + dir * eased;
+			}
+		}
+	}
+#endif
 
 	if (this->field_F9)
 	{

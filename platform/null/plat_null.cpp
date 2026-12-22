@@ -287,6 +287,8 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 	Plat_InputMapCutsceneSkip(dikState);
 }
 
+i32 gPlatManualCamYaw = -1;
+
 void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 {
 	*dx = 0;

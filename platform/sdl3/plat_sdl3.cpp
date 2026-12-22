@@ -1027,6 +1027,8 @@ static f32 lookAxis(SDL_GamepadAxis axis)
 	return 0.0f;
 }
 
+i32 gPlatManualCamYaw = -1;
+
 // @Bogus
 void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 {
@@ -1072,6 +1074,8 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 			if (height > 600) height = 600;
 			camera->SetCamYDistance((i16)height, 0);
 		}
+		if (lookX || lookY)
+			gPlatManualCamYaw = camera->field_236;
 	}
 
 	*dx = (i32)fx;
