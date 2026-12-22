@@ -3601,6 +3601,92 @@ void CCop::FollowWaypoints(void)
 	}
 }
 
+// @NotOk
+// 0x42AEA0. Behaviour follows the exe, instruction matching is pending.
+void CCop::AttackPlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_310 = 20;
+			this->Neutralize();
+			this->SetAnimMode(3, 1);
+			this->mCBodyFlags |= 0x10;
+			this->dumbAssPad++;
+			// fall through
+		case 1:
+			if (G_MECHLIST_PLAYER->mHealth > 0)
+			{
+				new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 100, 0);
+				this->field_1F8 = 120;
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->field_31C.bothFlags = 28;
+				this->dumbAssPad = 0;
+			}
+			return;
+		case 2:
+			if (!this->RunTimer(&this->field_1F8))
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+				return;
+			}
+			if (this->mAnimFinished)
+				this->CycleAnim(static_cast<u8>(this->field_294.Bytes[1]), 1);
+			if (!(this->field_288 & 2))
+				return;
+			this->field_288 &= ~2;
+			this->MarkAIProcList(0, 256, 0);
+			this->mAngVel.vy = 0;
+			this->mAngAcc.vy = 0;
+			this->RunAnim(30, 0, -1);
+			new CAIProc_MonitorAttack(this, 6, 142, 6, 0);
+			SFX_PlayPos(0x8014, &this->mPos, 0);
+			this->dumbAssPad++;
+			return;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+				this->dumbAssPad++;
+				if (!this->TooCloseToSpidey())
+				{
+					this->field_31C.bothFlags = 28;
+					this->dumbAssPad = 0;
+				}
+			}
+			return;
+		case 4:
+			this->field_31C.bothFlags = 28;
+			this->dumbAssPad = 0;
+			return;
+		case 5:
+			if (this->mAnimFinished)
+				this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+			if (this->field_230-- <= 0)
+				this->dumbAssPad = 1;
+			return;
+		case 6:
+			if (this->mAnimFinished)
+				this->CycleAnim(static_cast<u8>(this->field_294.Bytes[1]), 1);
+			if (--this->field_1F8)
+			{
+				this->mPos.vx += (this->field_1A8[this->field_1F0].vx - this->mPos.vx) >> 1;
+				this->mPos.vz += (this->field_1A8[this->field_1F0].vz - this->mPos.vz) >> 1;
+			}
+			else
+				this->dumbAssPad = 4;
+			return;
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
