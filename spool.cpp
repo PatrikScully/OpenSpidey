@@ -545,7 +545,8 @@ static const PCTex_CreateTexturePVRById_t PCTex_CreateTexturePVRById =
 	reinterpret_cast<PCTex_CreateTexturePVRById_t>(0x0050ECE0);
 #endif
 
-// @Ok
+// @NotOk
+// 636 mnemonic diffs against 0x4C9A60.
 // Full re-decompile of 0x4C9A60 (2688 bytes) done with idalib this session,
 // cross-checked against the disassembly for every field offset quoted
 // below. All ~17 magic texture-checksum constants from the previous
@@ -1158,6 +1159,7 @@ void ProcessNewPSX(i32 a1)
 					{
 						pByte[4 * n]     = gConvertedColors[pByte[4 * n]];
 						pByte[4 * n + 1] = gConvertedColors[pByte[4 * n + 1]];
+						pByte[4 * n + 2] = gConvertedColors[pByte[4 * n + 2]];
 					}
 					break;
 				}
