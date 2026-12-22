@@ -1107,7 +1107,8 @@ EXPORT void gsub_514DB0(
 	*gLowGraphicsColor16 = color16;
 }
 
-// @Ok
+// @NotOk
+// 83 mnemonic diffs
 void DXPOLY_BeginScene(void)
 {
 #if defined(_WIN32) && !defined(SPIDEY_STANDALONE)
