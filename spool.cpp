@@ -1866,12 +1866,13 @@ void texLoadChecksums(char *pTexName)
 							break;
 					}
 				}
+
+				// 0x4C98D7: a slot that is in use keeps the line for the next one
+				gTextureEntries[checksumIndex].Active = 1;
+				v3 = GetNextLine(v3);
 			}
 
-			gTextureEntries[checksumIndex].Active = 1;
-
 			checksumIndex++;
-			v3 = GetNextLine(v3);
 		}
 	}
 }
