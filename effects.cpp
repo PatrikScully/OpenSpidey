@@ -9,7 +9,9 @@
 #include "camera.h"
 #include "exp.h"
 #include "web.h"
+#include "m3dcolij.h"
 #include "ps2m3d.h"
+#include "spidey.h"
 
 #include "validate.h"
 
@@ -1120,6 +1122,124 @@ void CElectrify::Move(void)
 	this->SetRGB(0, 0x20, 0x80);
 }
 
+// @NotOk
+// 0x00439670. Behaviour follows the exe, instruction matching is pending.
+// Shakes the inner points of the line and scrolls the face textures.
+void CElectro::Move(void)
+{
+	u32 colour = this->pColours[0];
+	i32 r = colour & 0xFF;
+	i32 g = (colour >> 8) & 0xFF;
+	i32 b = (colour >> 16) & 0xFF;
+	i32 width = this->field_44[0].mWidth;
+
+	CVector *points = reinterpret_cast<CVector*>(this->field_54);
+	i32 jitter = *reinterpret_cast<u16*>(reinterpret_cast<u8*>(this) + 0x64);
+
+	this->field_44[0].mPos = points[0];
+	this->field_44[this->field_3C].mPos = points[this->field_3C];
+
+	i32 i;
+	for (i = 1; i < this->field_3C; i++)
+	{
+		SSimpleRibbonParams *pParam = &this->field_44[i];
+
+		i32 offset = Rnd(2 * jitter + 1) - jitter;
+		pParam->mPos.vx = points[i].vx + offset * pParam->mPerp.vx;
+		pParam->mPos.vy = points[i].vy + offset * pParam->mPerp.vy;
+		pParam->mPos.vz = points[i].vz + offset * pParam->mPerp.vz;
+
+		i32 shade = Rnd(192) + 64;
+		this->pColours[i] = ((g * shade) & ~0xFF)
+			| ((r * shade) >> 8)
+			| (((b * shade) & ~0xFF) << 8);
+
+		pParam->mWidth = (width * (Rnd(56) + 200)) >> 8;
+	}
+
+	for (i = 0; i < this->field_3C - 1; i++)
+	{
+		SRibbonTexture *pDst = &this->pTextures[i];
+		SRibbonTexture *pSrc = &this->pTextures[i + 1];
+
+		pDst->u0 = pSrc->u0;
+		pDst->v0 = pSrc->v0;
+		pDst->mClut = pSrc->mClut;
+		pDst->u1 = pSrc->u1;
+		pDst->v1 = pSrc->v1;
+		pDst->mPage = pSrc->mPage;
+		pDst->u2 = pSrc->u2;
+		pDst->v2 = pSrc->v2;
+		pDst->u3 = pSrc->u3;
+		pDst->v3 = pSrc->v3;
+		pDst->mTexWin = pSrc->mTexWin;
+	}
+
+	i32 texture = Rnd(this->field_4C);
+	this->SetTexturei(this->field_3C - 1, reinterpret_cast<Texture**>(this->field_50)[texture]);
+}
+
+// @NotOk
+// 0x00439B50. Behaviour follows the exe, instruction matching is pending.
+// Damages Spidey when the line touches him and field_68 is set.
+void CElectroLine::Move(void)
+{
+	this->CElectro::Move();
+
+	if (!this->field_68)
+		return;
+
+	CPlayer *pPlayer = G_MECHLIST_PLAYER;
+	if (!pPlayer)
+		return;
+
+	CVector *pStart = &this->field_44[0].mPos;
+	CVector *pEnd = &this->field_44[this->field_3C].mPos;
+
+	CVector hit;
+	hit.vx = 0;
+	hit.vy = 0;
+	hit.vz = 0;
+
+	if (!M3dColij_LineToSphere(pStart, pEnd, &hit, pPlayer, 0, 4096))
+		return;
+
+	VECTOR line;
+	line.vx = (pEnd->vx - pStart->vx) >> 12;
+	line.vy = (pEnd->vy - pStart->vy) >> 12;
+	line.vz = (pEnd->vz - pStart->vz) >> 12;
+	line.pad = 0;
+	gte_ldopv1(&line);
+
+	VECTOR toPlayer;
+	toPlayer.vx = (pPlayer->mPos.vx - pStart->vx) >> 12;
+	toPlayer.vy = (pPlayer->mPos.vy - pStart->vy) >> 12;
+	toPlayer.vz = (pPlayer->mPos.vz - pStart->vz) >> 12;
+	toPlayer.pad = 0;
+	gte_ldopv2(&toPlayer);
+	gte_op0();
+	gte_stlvnl(&toPlayer);
+
+	SHitInfo info;
+	info.field_0 = 14;
+	info.field_1 = 0;
+	info.field_4 = 26;
+	info.field_8 = this->field_68;
+
+	if (toPlayer.vy >= 0)
+	{
+		info.field_C.vx = -this->field_58.vx;
+		info.field_C.vy = -this->field_58.vy;
+		info.field_C.vz = -this->field_58.vz;
+	}
+	else
+	{
+		info.field_C = this->field_58;
+	}
+
+	pPlayer->Hit(&info);
+}
+
 // keep the MSVC inliner away, same trick as shell.cpp/PCShell.cpp: this stub
 // lives in the same TU as its caller (CElectrify::CElectrify), and the
 // original calls it as a real out-of-line function.
@@ -1370,8 +1490,8 @@ void validate_CVertexWobble(void)
 //
 // 2. A hooked constructor stamps our vtable into the object. Some virtuals of
 //    these classes are missing from this file, so our vtable would inherit the
-//    base version: CElectrify has no Move (0x00439410) and no destructor
-//    (0x004390E0), CElectro has no Move (0x00439670), CSkinGoo has no Move
+//    base version. CElectrify and CElectro have their Move now, but nothing
+//    of them was tested hooked. CSkinGoo has no Move
 //    (0x0043AD30) and no destructor (0x0043AD20), CVertexWobble has no
 //    destructor (0x0043BA70). That rules out those constructors, and
 //    Effects_Electrify with them, since it does new CElectrify.

@@ -15,7 +15,9 @@ struct SSimpleRibbonParams
 	// offset 0x0, confirmed against the raw disasm at 0x40aa00: v8[0..2], where v8 is
 	// this->field_44 cast to int*).
 	CVector mPos;
-	PADDING(0xC);
+	// Display writes the side vector of the segment that ends at this point.
+	// CElectro::Move uses it to shake the line.
+	CVector mPerp;
 	// Per-point ribbon half-width scale (confirmed by CSimpleTexturedRibbon::SetWidth/i,
 	// which write it, and Display, which multiplies it by the per-segment unit-length
 	// perpendicular vector from Utils_CalcUnitFacingCamera). Was field_18.

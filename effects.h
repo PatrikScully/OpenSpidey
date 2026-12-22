@@ -195,6 +195,7 @@ class CElectro : public CSimpleTexturedRibbon
 		EXPORT virtual ~CElectro(void);
 
 		EXPORT void Setup(i32, i32, u32*, u8, u8, u8, u16, u16);
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		i32 field_4C;
 
@@ -210,6 +211,7 @@ class CElectroLine : public CElectro
 	public:
 		EXPORT CElectroLine(u16, u16, u16, u8, u8 ,u8, i32, i32, i32, i32, i32, u32*);
 		EXPORT virtual ~CElectroLine(void);
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		// offset 0x64: CElectro::Setup's a8 (u16), written through a raw
 		// offset cast in Setup, not named here to keep Setup untouched.

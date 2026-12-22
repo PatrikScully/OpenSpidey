@@ -2087,7 +2087,9 @@ void CSimpleTexturedRibbon::Display(void)
 
 	for (i32 i = 0; i < this->field_3E; i++)
 	{
-		Utils_CalcUnitFacingCamera(&spine[i + 1].mPos, &spine[i].mPos, &crossVec);
+		// the exe keeps the result in the point, CElectro::Move reads it
+		Utils_CalcUnitFacingCamera(&spine[i + 1].mPos, &spine[i].mPos, &spine[i + 1].mPerp);
+		crossVec = spine[i + 1].mPerp;
 		width = (i32)spine[i].mWidth;
 
 		i32 dx = width * crossVec.vx;
@@ -5562,6 +5564,7 @@ void validate_SSimpleRibbonParams(void)
 	VALIDATE_SIZE(SSimpleRibbonParams, 0x1C);
 
 	VALIDATE(SSimpleRibbonParams, mPos, 0x0);
+	VALIDATE(SSimpleRibbonParams, mPerp, 0xC);
 	VALIDATE(SSimpleRibbonParams, mWidth, 0x18);
 }
 
