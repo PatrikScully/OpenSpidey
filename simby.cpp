@@ -3309,6 +3309,235 @@ i32 CSimby::ScaleUpFromSlinkPlease(void)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original, 116 mnemonic diffs.
+// 0x4AABF0. Sinks into a puddle, stretches to field_35C and rises there.
+void CSimby::SlinkToTarget(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->CycleAnim(this->field_298.Bytes[0], 1);
+			new CAIProc_LookAt(this, this->field_398, 2, 80, 20);
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+
+				this->field_350 = this->mPos;
+				this->field_2A0 = this->mPos.vy + (this->field_21E << 12);
+				this->field_3F8 = this->field_35C - this->mPos;
+				this->field_410 = this->field_3F8.Length();
+				this->field_3F8 >>= 12;
+
+				i32 frames = this->field_410 / 35;
+				if (!frames)
+					frames = 5;
+				this->field_444 = 4096 / frames;
+
+				for (i32 i = 0; i < gSimbyLinks[1]; i++)
+				{
+					this->mpJoints[i].Displacement.vz = 0;
+					this->mpJoints[i].Displacement.vy = 0;
+					this->mpJoints[i].Displacement.vx = 0;
+				}
+
+				memset(this->field_418, 0, 7 * sizeof(i32));
+				this->mFlags |= 0x200;
+				this->mScale.vx = this->mScale.vy = this->mScale.vz = 4096;
+				this->field_448 = 0;
+				this->field_218 |= 0x10000;
+				this->field_334 = 30;
+
+				if (!this->field_338)
+				{
+					this->field_338 = new CSimbyBase(&this->mPos, &this->mAngles, this);
+					this->field_218 |= 0x20000;
+					this->field_338->field_324 = 1;
+					this->field_338->field_328 = 4096;
+				}
+
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+		{
+			this->field_334 -= this->field_80;
+			if (this->field_334 < 0)
+				this->field_334 = 0;
+
+			i16 scale = static_cast<i16>(136 * this->field_334);
+			this->mScale.vy = this->mScale.vz = this->mScale.vx = scale;
+			this->field_21E = static_cast<i16>((100 * scale) >> 12);
+			i32 y = this->field_2A0 - scale * this->field_21E;
+			this->field_350.vy = y;
+			this->mPos.vy = y;
+
+			if (this->field_338)
+				this->field_338->field_328 = ((1904 * (4096 - scale)) >> 12) + 4096;
+
+			if (this->field_334 > 0)
+				break;
+
+			if (this->field_338)
+				this->field_338->field_328 = 6000;
+			this->field_218 |= 0x40000;
+
+			this->field_340 = new CSimpleTexturedRibbon(6);
+			this->field_340->mProtected = 1;
+			this->field_340->SetTexture(gAnimTable[24][2].pTexture);
+			this->field_340->SetOpaque();
+			this->field_340->SetRGB(0x6A, 0x11, 0x98);
+			this->field_340->SetWidth(10);
+
+			if (this->field_3D8)
+			{
+				this->field_3D8->ScaleDownAndDie();
+				this->field_3D8 = 0;
+			}
+
+			SFX_PlayPos(0x8162, &this->mPos, 0);
+			this->dumbAssPad++;
+		}
+		// falls through
+		case 3:
+		{
+			this->field_3A0 |= 0x10;
+
+			i32 carry = 0;
+			i32 active = 0;
+			for (i32 i = 0; i < 7; i++)
+			{
+				if (this->field_418[i] < 585)
+				{
+					active = 1;
+					i32 step = carry ? carry : this->field_444 * this->field_80;
+					carry = 0;
+					this->field_418[i] += step;
+
+					if (this->field_418[i] > 585)
+					{
+						carry = this->field_418[i] - 585;
+						this->field_418[i] = 585;
+					}
+					else
+					{
+						if (this->field_338)
+						{
+							this->field_338->field_328 =
+								(6000 * (4681 - 585 * i - this->field_418[i])) >> 12;
+							print_if_false(this->field_338->field_328 > 0, "Shit, base is scaling to zero!");
+						}
+						i = 7;
+					}
+				}
+			}
+
+			this->DrawTheSlinkySomBitch();
+
+			if (!active)
+			{
+				this->dumbAssPad++;
+
+				// the old puddle shrinks away and deletes itself
+				if (this->field_338)
+					this->field_338->field_328 = 0;
+
+				this->field_338 = new CSimbyBase(&this->field_35C, &this->mAngles, this);
+				this->field_338->field_328 = 100;
+				this->field_338->field_324 = 1;
+				this->field_338->mScale.vz = 100;
+				this->field_338->mScale.vy = 100;
+				this->field_338->mScale.vx = 100;
+
+				this->field_21E = 0;
+				this->field_334 = 0;
+				this->mPos = this->field_35C;
+				this->field_2A0 = this->field_35C.vy;
+			}
+			break;
+		}
+
+		case 4:
+		{
+			this->field_3A0 |= 0x10;
+
+			i32 carry = 0;
+			i32 active = 0;
+			for (i32 i = 6; i >= 0; i--)
+			{
+				i32 old = this->field_418[i];
+				if (old > 0)
+				{
+					active = 1;
+					if (!carry)
+						carry = this->field_444 * this->field_80;
+					this->field_418[i] -= carry;
+					carry = 0;
+
+					if (this->field_418[i] >= 0)
+					{
+						this->field_448 += old - this->field_418[i];
+						i = -1;
+					}
+					else
+					{
+						carry = -this->field_418[i];
+						this->field_418[i] = 0;
+						this->field_448 += old;
+					}
+				}
+			}
+
+			if (this->field_338)
+				this->field_338->field_328 = (6000 * this->field_448) >> 12;
+
+			this->DrawTheSlinkySomBitch();
+
+			if (!active)
+			{
+				this->RunAnim(0, 0, -1);
+
+				if (!this->field_3D8)
+				{
+					this->field_3D8 = new CSimbySlimeBase(&this->field_35C, &this->mAngles, 0);
+					this->field_3D8->mProtected = 1;
+					this->field_3D8->ScaleUp();
+				}
+
+				this->field_218 &= ~0x40000;
+
+				if (this->field_340)
+					delete this->field_340;
+				this->field_340 = 0;
+
+				this->dumbAssPad++;
+			}
+			break;
+		}
+
+		case 5:
+			if (this->ScaleUpFromSlinkPlease())
+			{
+				if (this->field_31C.bothFlags == 24)
+					this->field_31C.bothFlags = 2;
+				else
+					this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!\n");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
