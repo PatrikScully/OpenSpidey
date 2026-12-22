@@ -1408,6 +1408,69 @@ void CScorpion::SmackManipOb(CBody* pOb, i32 i)
 	}
 }
 
+// @NotOk
+// 0x4855F0. Behaviour follows the original. Looks for things near the tip of
+// the tail. Returns 1 for Spidey, 2 for Jonah and 4 for an object.
+// 89 mnemonic diffs left.
+i32 CScorpion::CheckTailSmack(void)
+{
+	i32 flags = 0;
+
+	print_if_false(1, "Scorp tail has changed.");
+
+	for (i32 i = 0; i < 5; i++)
+	{
+		if (this->field_3B0[i].Done == 666)
+			break;
+
+		CSuper* pOb = static_cast<CSuper*>(Mem_RecoverPointer(&this->field_3B0[i].Handle));
+		if (!pOb)
+			continue;
+
+		CVector spot;
+		spot = pOb->mPos;
+		if (pOb->mType == 401)
+			spot.vy = this->mPos.vy + ((this->field_21E - 50) << 12);
+
+		if (Utils_CrapDist(this->mTailNodes[22], spot) >= 350
+				|| !Utils_LineOfSight(&this->mPos, &spot, 0, 1))
+			continue;
+
+		if (pOb->mType != 401)
+			this->field_218 |= 0x800;
+
+		if (pOb->mCBodyFlags & 2)
+		{
+			this->SmackSuper(pOb, 0);
+
+			if (pOb == G_MECHLIST_PLAYER)
+			{
+				flags |= 1;
+				this->field_3B0[i].Done = 1;
+				continue;
+			}
+
+			if (pOb->mType == 316)
+			{
+				if (pOb->mHealth <= 0)
+				{
+					Redbook_XAPlayPos(8, 4, &this->mPos, 0);
+					this->field_218 |= 0x1000;
+				}
+				flags |= 2;
+			}
+			this->field_3B0[i].Done = 1;
+		}
+		else if (pOb->mType == 401)
+		{
+			flags |= 4;
+			this->SmackManipOb(pOb, i);
+		}
+	}
+
+	return flags;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
