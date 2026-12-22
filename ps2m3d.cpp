@@ -2423,7 +2423,8 @@ static volatile i32 * const gM3dWibbleFrame = (i32*)0x0065CFA4;
 static volatile i32 * const gM3dWibbleScroll = (i32*)0x0065F724;
 static u8 * const * const gM3dWibbleModelData = (u8* const*)0x005F6764;
 
-// @Ok
+// @NotOk
+// 443 mnemonic diffs against 0x475FB0.
 // (0x00475FB0, 1848 bytes). Preprocesses the wibble (texture animation)
 // packets for a PSX region. For each wibble packet it reads the per-face
 // wibble indices, looks them up in gWibbleTables (offset by the frame),
