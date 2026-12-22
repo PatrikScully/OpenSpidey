@@ -368,6 +368,7 @@ void Pad_InitAtStart(void)
 
 // @Ok
 // @Matching
+// @Matching
 INLINE void Pad_SetAnalogueMapping(
 		SControl *pControl,
 		u8 a2,
@@ -379,17 +380,15 @@ INLINE void Pad_SetAnalogueMapping(
 		i32 a8,
 		i32 a9)
 {
-	/*
-	pControl->field_160 = a2;
-	pControl->field_161 = a3;
-	pControl->field_162 = a4;
-	pControl->field_163 = a5;
+	pControl->AnaloguePotMapping[0] = a2;
+	pControl->AnaloguePotMapping[1] = a3;
+	pControl->AnaloguePotMapping[2] = a4;
+	pControl->AnaloguePotMapping[3] = a5;
 
-	pControl->field_150 = a6;
-	pControl->field_154 = a7;
-	pControl->field_158 = a8;
-	pControl->field_15C = a9;
-	*/
+	pControl->AnalogueMapping[0] = a6;
+	pControl->AnalogueMapping[1] = a7;
+	pControl->AnalogueMapping[2] = a8;
+	pControl->AnalogueMapping[3] = a9;
 }
 
 void validate_SControl(void)
