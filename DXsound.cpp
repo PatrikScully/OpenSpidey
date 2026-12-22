@@ -1326,10 +1326,22 @@ void DXPOLY_EnableTexAlpha(bool a1)
 // Two callees this function needs that are outside our assigned range
 // (0x513FF0, 0x511860). Forwarded to the original rather than guessed at,
 // same pattern as ClearRegion in spool.cpp.
-typedef i32 (*func_513FF0_t)(i32, i32, void*, i32);
+typedef i32 (*func_513FF0_t)(f32*, i32, i32, i32);
 static const func_513FF0_t gsub_513FF0 = (func_513FF0_t)0x00513FF0;
 typedef void (*func_511860_t)(i32, i32);
 static const func_511860_t gsub_511860 = (func_511860_t)0x00511860;
+
+// The software polygon calls of renderScene, forwarded the same way.
+typedef void (*func_514B10_t)(SDXPolyField*, DWORD, i32, u32, LPDIRECTDRAWSURFACE7);
+static const func_514B10_t gsub_514B10 = (func_514B10_t)0x00514B10;
+typedef void (*func_514C60_t)(SDXPolyField*, DWORD, i32, u32);
+static const func_514C60_t gsub_514C60 = (func_514C60_t)0x00514C60;
+typedef u8 (*func_514DA0_t)(void);
+static const func_514DA0_t gsub_514DA0 = (func_514DA0_t)0x00514DA0;
+
+// Colour of the background quad (red, blue, green, alpha, 0..1), written by
+// gsub_514ED0. Our guess from the stores.
+#define gLowGraphicsQuadColor (reinterpret_cast<f32*>(0x02E0458C))
 
 // One entry of the per scanline table gsub_514DB0 allocates into
 // gLowGraphicsRelated (16 bytes/row). mReady gates whether the row
@@ -1352,60 +1364,73 @@ struct SLowGraphicsTexNode
 	u16 mRowWords;
 };
 
-// @Ok
-// Low graphics frame flush: builds an 8 bit RGB fade color from the packed
-// 16 bit gLowGraphicsColor16 (skips everything if it is negative), hands a
-// small local table of it to gsub_513FF0/gsub_511860 (both out of scope, not
-// attempted, real purpose unclear beyond "fog/fade related"), then walks
-// gLowGraphicsRelated's per scanline texture node chains and MMX-copies each
-// node's 0x40 byte row into the destination surface at gLowGraphicsSurface.
-// Verified the scanline copy loop (the part that actually writes visible
-// pixels) against Hex-Rays at 0x514ED0 this session and fixed two bugs: the
-// copy size per row was rounded UP to the next 64 byte block, the original
-// rounds DOWN (plain integer division, `2*width/64*64`, no +0x3F); and the
-// mReady gate only tests bit 0 of the scanline flags byte (`& 1`), not the
-// whole byte's truth value. The fade table section that feeds
-// gsub_513FF0/gsub_511860 is still a best effort translation (its exact
-// field layout is only confirmed for the color/fade values that matter to
-// the copy loop, not the two forwarded callees themselves, which are out of
-// this session's assigned range and were not decompiled). See
-// dxsound.attempts.md.
+// @NotOk
+// 230 mnemonic diffs left.
+// Low graphics frame flush: queues a full screen quad in the background
+// colour (0x513FF0 clips it, 0x511860 adds it to the scanline lists, both
+// forwarded), then runs the row writers of every scanline. Rows with bit 0
+// set are drawn in a scratch line and copied to the surface in 64 byte blocks
+// (block count rounded down).
 void gsub_514ED0(void)
 {
 	i32 color = *gLowGraphicsColor16;
 
 	if (color >= 0)
 	{
-		i32 color16 = color & 0xFFFF;
+		u32 color16 = color & 0xFFFF;
 
-		i32 r8 = ((color16 >> 11) & 0x1F) * 255 / 31;
-		i32 g8 = ((color16 >> 5) & 0x3F) * 255 / 63;
-		i32 b8 = (color16 & 0x1F) * 255 / 31;
+		u32 r8 = ((color16 >> 11) & 0x1F) * 255 / 31;
+		u32 g8 = ((color16 >> 5) & 0x3F) * 255 / 63;
+		u32 b8 = (color16 & 0x1F) * 255 / 31;
+		u32 argb = ((((r8 | 0xFFFFFF00) << 8) | g8) << 8) | b8;
 
-		f32 fadeShade = gLowGraphicsFadeColor / 128000.0f;
+		f32 z = gLowGraphicsFadeColor / 128000.0f;
+		f32 width = (f32)gLowGraphicsWidth;
+		f32 height = (f32)gLowGraphicsHeight;
 
-		// Best effort only, exact field usage of this local table is not
-		// confirmed (see dxsound.attempts.md).
-		i32 fadeTable[5][7] = {0};
-		for (i32 i = 0; i < 5; i++)
-		{
-			fadeTable[i][0] = (i32)fadeShade;
-			fadeTable[i][1] = r8;
-			fadeTable[i][2] = g8;
-		}
+		// a full screen quad in the background colour
+		SDXPolyField quad[4];
+		memset(quad, 0, sizeof(quad));
+		quad[0].field_8 = z;
+		quad[0].field_10 = argb;
+		quad[1].field_0 = width;
+		quad[1].field_8 = z;
+		quad[1].field_10 = argb;
+		quad[2].field_0 = width;
+		quad[2].field_4 = height;
+		quad[2].field_8 = z;
+		quad[2].field_10 = argb;
+		quad[3].field_4 = height;
+		quad[3].field_8 = z;
+		quad[3].field_10 = argb;
 
 		if (gLowGraphicsPixelCount > 0)
 		{
-			for (i32 i = 3; i >= 0; i--)
-				fadeTable[i][3] = b8;
+			// 11 floats per vertex: the source vertex and its colour as
+			// red, blue, green, alpha. 0x513FF0 clips it in place and may add
+			// vertices, the buffer has the original's 0x160 bytes.
+			f32 verts[8 * 11];
 
-			i32 result = gsub_513FF0(0, 0, fadeTable, 4);
-			if (result >= 3)
+			for (i32 i = 0; i < 4; i++)
 			{
-				stateLog("%s", (char*)0x563D88);
+				f32* v = &verts[i * 11];
+				u32 c = quad[i].field_10;
+
+				memcpy(v, &quad[i], sizeof(SDXPolyField));
+				v[7] = (f32)((c >> 16) & 0xFF) / 255.0f;
+				v[8] = (f32)(c & 0xFF) / 255.0f;
+				v[9] = (f32)((c >> 8) & 0xFF) / 255.0f;
+				v[10] = (f32)(c >> 24) / 255.0f;
 			}
 
-			gsub_511860(0, 0);
+			if (gsub_513FF0(verts, 4, 0, 0) >= 3)
+			{
+				gLowGraphicsQuadColor[2] = verts[9];
+				gLowGraphicsQuadColor[0] = verts[7];
+				gLowGraphicsQuadColor[1] = verts[8];
+				gLowGraphicsQuadColor[3] = verts[10];
+				gsub_511860(0, 0);
+			}
 		}
 	}
 
