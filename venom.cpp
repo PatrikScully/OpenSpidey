@@ -23,6 +23,7 @@
 #include "m3dutils.h"
 #include "m3dcolij.h"
 #include "m3dzone.h"
+#include "ps2m3d.h"
 
 
 
@@ -1394,6 +1395,141 @@ void CVenom::GetWithinAttackRange(void)
 			}
 			break;
 		}
+	}
+}
+
+// @NotOk
+// Behaviour follows the original (0x4f1040). 8 mnemonic diffs left.
+// Box shadow under Venom, fitted around the hands and feet. Same code shape as
+// CCarnage::DoMGSShadow.
+void CVenom::DoMGSShadow(void)
+{
+	if (!(this->mFlags & 1) && this->field_430 != -1 && this->mAnim != 14 && this->mAnim != 15)
+	{
+		CVector box[4];
+
+		SHook hook;
+		hook.Part.vx = 0;
+		hook.Part.vy = 0;
+		hook.Part.vz = 0;
+
+		hook.Offset = 6;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[0]), this, &hook);
+
+		hook.Offset = 3;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[1]), this, &hook);
+
+		hook.Offset = 14;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[2]), this, &hook);
+
+		hook.Offset = 11;
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&box[3]), this, &hook);
+
+		// rotated below but never used, dead in the original too
+		CVector height;
+		height.vy = this->field_21E << 12;
+
+		box[0] -= this->mPos;
+		box[1] -= this->mPos;
+		box[2] -= this->mPos;
+		box[3] -= this->mPos;
+
+		i32 maxX = 32;
+		i32 maxZ = 64;
+		i32 minX = -32;
+		i32 minZ = -64;
+
+		MATRIX localMat;
+		M3dMaths_TransposeMatrix1(&this->mTransform, &localMat);
+		gte_SetRotMatrix(&localMat);
+
+		i32 i;
+		for (i = 0; i < 4; i++)
+		{
+			box[i] >>= 12;
+			gte_ldlvl(reinterpret_cast<VECTOR*>(&box[i]));
+			gte_rtir();
+			gte_stlvnl(reinterpret_cast<VECTOR*>(&box[i]));
+
+			if (box[i].vx > maxX)
+				maxX = box[i].vx;
+			else if (box[i].vx < minX)
+				minX = box[i].vx;
+
+			if (box[i].vz > maxZ)
+				maxZ = box[i].vz;
+			else if (box[i].vz < minZ)
+				minZ = box[i].vz;
+		}
+
+		height >>= 12;
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&height));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&height));
+
+		box[0].vx = minX;
+		box[1].vx = minX;
+		box[1].vz = minZ;
+		box[3].vz = minZ;
+		box[2].vx = maxX;
+		box[3].vx = maxX;
+		box[0].vy = 0;
+		box[0].vz = maxZ;
+		box[1].vy = 0;
+		box[2].vy = 0;
+		box[2].vz = maxZ;
+		box[3].vy = 0;
+
+		i32 ground = this->field_430;
+		gte_SetRotMatrix(&this->mTransform);
+
+		for (i = 0; i < 4; i++)
+		{
+			gte_ldlvl(reinterpret_cast<VECTOR*>(&box[i]));
+			gte_rtir();
+			gte_stlvnl(reinterpret_cast<VECTOR*>(&box[i]));
+
+			box[i] <<= 12;
+			box[i].vx += this->mPos.vx;
+			box[i].vy = ground;
+			box[i].vz += this->mPos.vz;
+		}
+
+		if (!this->field_434)
+		{
+			this->field_434 = new CQuadBit();
+			this->field_434->SetTexture(0, 0);
+			this->field_434->mFrigDeltaZ = 32;
+		}
+
+		// follow the fade in and out of Venom
+		i32 transparency = this->field_458;
+		if (transparency)
+		{
+			if (transparency > 64)
+				transparency = 64;
+		}
+		else if (this->field_45C)
+		{
+			transparency = 64 - this->field_45C;
+			if (transparency < 0)
+				transparency = 0;
+		}
+		else
+		{
+			transparency = 64;
+		}
+
+		this->field_434->SetTransparency(transparency);
+		this->field_434->SetSubtractiveTransparency();
+		this->field_434->SetCorners(box[0], box[1], box[2], box[3]);
+		return;
+	}
+
+	if (this->field_434)
+	{
+		delete this->field_434;
+		this->field_434 = 0;
 	}
 }
 
