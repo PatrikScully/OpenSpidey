@@ -1486,6 +1486,7 @@ extern "C" EXPORT int run_assertions(void)
 	validate_CTexturedRibbon();
 	validate_CDomeShockWave();
 	validate_CMysterioHeadCircle();
+	validate_CMysterioHeadGlow();
 	validate_SAnimFrame();
 	validate_CFadePalettes();
 	validate_CSimpleTexturedRibbon();

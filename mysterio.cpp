@@ -3339,6 +3339,17 @@ void validate_CGoldFish(void)
 	VALIDATE(CGoldFish, field_F8, 0xF8);
 }
 
+void validate_CMysterioHeadGlow(void)
+{
+	VALIDATE(CMysterioHeadGlow, mSectionSpeed, 0x5C);
+	VALIDATE(CMysterioHeadGlow, mSectionPhase, 0x7C);
+	VALIDATE(CMysterioHeadGlow, field_A4, 0xA4);
+	VALIDATE(CMysterioHeadGlow, mOwnerHandle, 0xA8);
+	VALIDATE(CMysterioHeadGlow, field_B0, 0xB0);
+	VALIDATE(CMysterioHeadGlow, field_B8, 0xB8);
+	VALIDATE_SIZE(CMysterioHeadGlow, 0xBC);
+}
+
 void validate_CMysterioHeadCircle(void)
 {
 	VALIDATE(CMysterioHeadCircle, mSpinAngle, 0x84);

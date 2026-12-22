@@ -4022,6 +4022,7 @@ CMysterioHeadGlow::CMysterioHeadGlow(CMysterio *owner)
 }
 
 // @Ok
+// @Matching
 // 0x45ADD0. The head circles are protected bits, only this frees them.
 CMysterioHeadGlow::~CMysterioHeadGlow(void)
 {

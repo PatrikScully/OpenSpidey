@@ -69,6 +69,8 @@ class CMysterioHeadGlow : public CGlow
 		i32 mSectionSpeed[8]; // 0x5C
 		i32 mSectionPhase[8]; // 0x7C
 
+		PADDING(0xA4-0x9C);
+
 		// set when the dome soft spot is hit (CMysterio::AI), the glow pulses
 		// harder and throws sparks
 		i32 field_A4;
@@ -323,6 +325,7 @@ void validate_CMysterioLaser(void);
 void validate_CMysterioLaserSpark(void);
 void validate_CGoldFish(void);
 void validate_CMysterioHeadCircle(void);
+void validate_CMysterioHeadGlow(void);
 void validate_CFadePalettes(void);
 void validate_CAngrySpark(void);
 void validate_CDamagedSoftSpotEffect(void);
