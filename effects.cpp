@@ -90,14 +90,13 @@ CElectroLine::CElectroLine(u16 a1, u16 a2, u16 a3, u8 a4, u8 a5, u8 a6, i32 a7, 
 	*reinterpret_cast<CVector*>(&params[a10]) = end;
 }
 
-// @Ok
+// @NotOk
+// 82 mnemonic diffs left.
 // Functional decompile (session-wide bar 2026-08-30: correctness, not byte
 // match). Globals (G_PSXREGION) and field semantics worked out from the
 // disasm, see effects.attempts.md. Cross-checked against CVertexWobble::
 // Move, which consumes every field this constructor fills. Remaining byte
-// residue (85/193 mnemonic diffs) is register allocation and loop-pointer
-// scheduling only (ebx/ebp swap, pointer-advance-early shape); not a
-// functional bug.
+// residue is register allocation and loop-pointer scheduling.
 CVertexWobble::CVertexWobble(u32 a1, u32 a2, u32 a3, u8* a4, i32 a5, i32 a6, i32 a7, i32 a8)
 {
 	print_if_false(a1 < static_cast<u32>(MAXPSX), "Region out of range");
@@ -118,7 +117,6 @@ CVertexWobble::CVertexWobble(u32 a1, u32 a2, u32 a3, u8* a4, i32 a5, i32 a6, i32
 	for (i = 0; i < a3; i++)
 		print_if_false(a4[i] < *reinterpret_cast<u16*>(reinterpret_cast<u8*>(this->field_4C) + 2), "Vertex index out of range");
 
-	this->field_50 = a3;
 	this->field_54 = DCMem_New(a3 * sizeof(SVertexWobbleEntry), 0, 1, 0, 1);
 
 	this->field_58.vx = 0;
@@ -141,9 +139,9 @@ CVertexWobble::CVertexWobble(u32 a1, u32 a2, u32 a3, u8* a4, i32 a5, i32 a6, i32
 		this->field_58.vy += entry->vy;
 		this->field_58.vz += entry->vz;
 
-		entry->amplitude = static_cast<u16>(Rnd(a7) + a7);
-		entry->phaseSpeed = static_cast<i16>(Rnd(a8) + a8);
-		entry->phase = static_cast<i16>(Rnd(a5 + a6));
+		entry->amplitude = static_cast<u16>(Rnd(a6) + a5);
+		entry->phaseSpeed = static_cast<i16>(Rnd(a8) + a7);
+		entry->phase = static_cast<i16>(Rnd(a7 + a8));
 	}
 
 	this->field_58 /= static_cast<i32>(a3);
@@ -152,13 +150,21 @@ CVertexWobble::CVertexWobble(u32 a1, u32 a2, u32 a3, u8* a4, i32 a5, i32 a6, i32
 	{
 		SVertexWobbleEntry *entry = &entries[i];
 
-		entry->dx = static_cast<i16>(entry->vx - this->field_58.vx);
-		entry->dy = static_cast<i16>(entry->vy - this->field_58.vy);
-		entry->dz = static_cast<i16>(entry->vz - this->field_58.vz);
+		i32 dx = entry->vx - this->field_58.vx;
+		i32 dy = entry->vy - this->field_58.vy;
+		i32 dz = entry->vz - this->field_58.vz;
 
-		i32 sq = entry->dx * entry->dx + entry->dy * entry->dy + entry->dz * entry->dz;
+		entry->dx = static_cast<i16>(dx);
+		entry->dy = static_cast<i16>(dy);
+		entry->dz = static_cast<i16>(dz);
+
+		i32 sq = dx * dx + dy * dy + dz * dz;
 		entry->distance = static_cast<i16>(M3dMaths_SquareRoot0(sq));
 	}
+
+	this->field_48 = a2;
+	this->field_44 = a1;
+	this->field_50 = a3;
 }
 
 // @NotOk
@@ -1569,6 +1575,8 @@ void validate_CVertexWobble(void)
 
 	VALIDATE(CVertexWobble, field_3C, 0x3C);
 	VALIDATE(CVertexWobble, field_40, 0x40);
+	VALIDATE(CVertexWobble, field_44, 0x44);
+	VALIDATE(CVertexWobble, field_48, 0x48);
 	VALIDATE(CVertexWobble, field_4C, 0x4C);
 	VALIDATE(CVertexWobble, field_50, 0x50);
 	VALIDATE(CVertexWobble, field_54, 0x54);

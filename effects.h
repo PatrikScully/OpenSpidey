@@ -240,7 +240,9 @@ class CVertexWobble : public CNonRenderedBit
 		void *field_3C;
 		u32 field_40;
 
-		PADDING(8);
+		// region and model index the constructor was given
+		u32 field_44;
+		u32 field_48;
 
 		// SModel* for the chosen model piece (G_PSXREGION[Region].ppModels[a2])
 		void *field_4C;
