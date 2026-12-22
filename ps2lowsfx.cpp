@@ -581,9 +581,8 @@ INLINE i32 SFX_AllocVoice(i32 a1, bool a2)
 	return -1;
 }
 
-// @Ok
-// @AlmostmAtching: something about amheapFree is making it not match
-// it dumps the result into the stack before pushing
+// @NotOk
+// 72 mnemonic diffs against 0x4712D0, the amHeapFree result is stored before the push.
 INLINE void SFX_CloseBank(SSFXBank *pBank)
 {
 	SFX_StopAll();
