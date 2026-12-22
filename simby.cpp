@@ -2907,6 +2907,136 @@ i32 CSimby::AttemptAttackMethod(i32 method)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 333 mnemonic diffs.
+// 0x4A9F00. 0 jumps away from a wall, 1 runs off it, 2 climbs to the ceiling.
+i32 CSimby::GetToTarget(i32 step)
+{
+	switch (step)
+	{
+		case 0:
+			this->field_35C = this->mPos + this->field_368 * 1000;
+			return this->TryJumpToTargetPos();
+
+		case 1:
+		{
+			CVector hit;
+			CVector start;
+
+			this->field_35C = this->mPos + this->field_368 * 1200;
+
+			start.vx = this->mPos.vx;
+			start.vy = this->mPos.vy;
+			start.vz = this->mPos.vz;
+
+			if (!(this->field_218 & 0x200000))
+			{
+				i32 dy = (this->field_21E - 50) << 12;
+				start.vy += dy;
+				this->field_35C.vy += dy;
+			}
+
+			if (my_abs(this->mPos.vy - this->field_35C.vy) > 614400)
+				return 0;
+
+			i32 res = this->PathCheck(&start, &this->field_35C, &hit, 50);
+			if (!res)
+				return 1;
+
+			if (res != 2
+					|| Utils_CrapXZDist(this->mPos, hit) <= 280
+					|| (!(this->field_218 & 0x200000) && this->PathCheck(&this->mPos, &hit, 0, 50)))
+				return 0;
+
+			this->field_218 |= 1;
+			this->field_35C = hit - this->field_368 * 140;
+
+			CSVector aim;
+			aim.vx = 0;
+			aim.vy = 0;
+			aim.vz = 0;
+
+			CVector normal;
+			normal.vx = line_info.Normal.vx;
+			normal.vy = line_info.Normal.vy;
+			normal.vz = line_info.Normal.vz;
+
+			CVector from = this->mPos - (normal << 14);
+			Utils_CalcAim(&aim, &this->mPos, &from);
+			this->field_398 = (this->mAngles.vy + aim.vy) >> 1;
+			return 1;
+		}
+
+		case 2:
+		{
+			if (this->field_218 & 0x400000)
+				return 0;
+
+			CVector hit;
+			CVector top;
+			top.vx = this->mPos.vx;
+			top.vy = this->mPos.vy - 0x5DC000;
+			top.vz = this->mPos.vz;
+
+			this->field_2A8 |= 0x20000;
+			i32 res = this->PathCheck(&this->mPos, &top, &this->field_380, 55);
+			this->field_2A8 &= ~0x20000;
+
+			if (res != 2)
+				return 0;
+
+			if (this->mPos.vy - this->field_380.vy <= 3072000)
+				return 0;
+
+			SLineInfo info;
+			info.StartCoords.vx = this->field_380.vx;
+			info.StartCoords.vy = this->field_380.vy;
+			info.StartCoords.vz = this->field_380.vz;
+			info.EndCoords.vx = this->field_380.vx;
+			info.EndCoords.vy = this->field_380.vy - (this->mRMinor << 12);
+			info.EndCoords.vz = this->field_380.vz;
+
+			M3dColij_InitLineInfo(&info);
+			info.RecordTriggerZoneHits = 0;
+			M3dZone_LineToItem(&info, 1);
+			if (info.pItem)
+				this->field_380.vy = info.Position.vy + 0x5000;
+
+			this->field_2A8 |= 0x20000;
+			this->field_35C = this->mPos + this->field_368 * 1500;
+			this->field_35C.vy = this->field_380.vy;
+			res = this->PathCheck(&this->field_380, &this->field_35C, &hit, 55);
+			this->field_2A8 &= ~0x20000;
+
+			if (!res)
+				return this->RegisterTargetPos(&this->field_35C) != 0;
+
+			if (res != 2)
+				return 0;
+
+			hit -= this->field_368 * this->mRMinor;
+			if (Utils_CrapXZDist(this->mPos, hit) <= 250)
+				return 0;
+
+			if (!this->RegisterTargetPos(&hit))
+				return 0;
+
+			i32 frames = (this->mPos.vy - this->field_35C.vy) >> 12;
+			frames = frames > 50 ? frames / 50 : 1;
+			this->field_3CC = frames;
+			if (frames < 14)
+				this->field_3CC = 14;
+			this->field_3D0 = 4096 / this->field_3CC;
+			this->field_35C = hit;
+			return 1;
+		}
+
+		default:
+			print_if_false(0, "Unknown step in GetToTarget");
+			return 0;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
