@@ -243,7 +243,8 @@ static i32 gsub_43B740(CVector *a1, i32 a2)
 #endif
 }
 
-// @Ok
+// @NotOk
+// 572 mnemonic diffs against 0x469690.
 // (0x00469690, 2239 bytes). Command dispatcher for platform scripts. The IDB
 // decompiler misread the single u16 command arg as two args (a2/a3); the
 // prologue reads exactly one stack arg (retn 4) and the default case pushes
@@ -258,7 +259,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 			{
 				if (this->field_33C != 0)
 					SFX_Stop(this->field_33C);
-				i16 sound = *this->field_24C;
+				u16 sound = *this->field_24C;
 				this->field_24C++;
 				this->field_33C = SFX_Play(sound, 0x2000, 0);
 				this->field_340 = -1;
@@ -277,7 +278,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 				}
 				i16 a = *this->field_24C;
 				this->field_24C++;
-				i16 b = *this->field_24C;
+				u16 b = *this->field_24C;
 				this->field_24C++;
 				this->field_324 = b;
 				i16 scale;
@@ -300,7 +301,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 				}
 				i16 a = *this->field_24C;
 				this->field_24C++;
-				i16 b = *this->field_24C;
+				u16 b = *this->field_24C;
 				this->field_24C++;
 				this->field_326 = b;
 				i16 scale;
@@ -323,7 +324,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 				}
 				i16 a = *this->field_24C;
 				this->field_24C++;
-				i16 b = *this->field_24C;
+				u16 b = *this->field_24C;
 				this->field_24C++;
 				this->field_328 = b;
 				i16 scale;
@@ -358,9 +359,9 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 		{
 			if (this->field_33C != 0)
 				SFX_Stop(this->field_33C);
-			i16 sound = *this->field_24C;
+			u16 sound = *this->field_24C;
 			this->field_24C++;
-			i16 vol = *this->field_24C;
+			u16 vol = *this->field_24C;
 			this->field_24C++;
 			this->field_340 = vol;
 			this->field_33C = SFX_PlayPos(sound, &this->mPos, 0);
@@ -379,7 +380,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 				SFX_Stop(this->field_33C);
 			i16 sound = *this->field_24C;
 			this->field_24C++;
-			i16 vol = *this->field_24C;
+			u16 vol = *this->field_24C;
 			this->field_24C++;
 			this->field_340 = vol;
 			this->field_33C = SFX_PlayPos(sound | 0x8000, &this->mPos, 0);
@@ -489,11 +490,11 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 		return 0;
 	case 0x4302:
 	{
-		i16 x = *this->field_24C;
+		u16 x = *this->field_24C;
 		this->field_24C++;
-		i16 y = *this->field_24C;
+		u16 y = *this->field_24C;
 		this->field_24C++;
-		i16 z = *this->field_24C;
+		u16 z = *this->field_24C;
 		this->field_24C++;
 		this->field_350.vx = (x << 12) >> 1;
 		this->field_350.vy = (y << 12) >> 1;
@@ -516,7 +517,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 		}
 		i16 a = *this->field_24C;
 		this->field_24C++;
-		i16 b = *this->field_24C;
+		u16 b = *this->field_24C;
 		this->field_24C++;
 		this->field_324 = b;
 		this->field_326 = b;
