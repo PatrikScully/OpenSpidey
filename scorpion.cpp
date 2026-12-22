@@ -1148,6 +1148,71 @@ void CScorpion::FollowWaypoints(void)
 }
 
 
+// @NotOk
+// 0x484EF0. Behaviour follows the original. Jumps close to a far target that
+// can be reached on a straight line. Returns 1 when the jump started.
+// 121 mnemonic diffs left.
+i32 CScorpion::ShouldJumpToTarget(CVector* pTarget)
+{
+	CVector pathOut;
+
+	i32 dist = Utils_CrapXZDist(this->mPos, *pTarget);
+	if (dist - 550 < 550)
+		return 0;
+
+	i32 res = this->ScorpPathCheck(&this->mPos, pTarget, &pathOut, 20);
+	if (res && (res != 2 || Utils_CrapXZDist(*pTarget, pathOut) >= 550))
+		return 0;
+
+	CVector dir;
+	dir = *pTarget - this->mPos;
+
+	CVector unit;
+	CVector spot;
+
+	dist = dir.Length();
+	dir >>= 10;
+	dir.vy = 0;
+	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
+	unit = dir;
+
+	if (dist > 2000)
+		dist = 2000;
+	dir *= dist;
+	this->field_36C = this->mPos + dir;
+
+	i32 left = Utils_CrapXZDist(*pTarget, this->field_36C);
+	if (left < 550)
+	{
+		unit *= 550 - left;
+		this->field_36C -= unit;
+	}
+
+	this->field_378 = this->mPos;
+	this->dumbAssPad = 666;
+	this->Neutralize();
+
+	spot = this->field_36C + dir;
+	new CAIProc_LookAt(this, 0, &spot, 2, 50, 56);
+	this->field_384 = 2;
+
+	return 1;
+}
+
+// @Bogus
+// Inlined by the original at both callers: the physics check must see the other
+// baddies while the scorpion chases Jonah.
+INLINE i32 CScorpion::GonnaHitWall(i32 a2)
+{
+	if (this->field_2A8 & 0x2000)
+		G_BADDY_COLLISION_CHECK = 1;
+
+	i32 res = this->GonnaHitWallGuts(a2);
+	G_BADDY_COLLISION_CHECK = 0;
+
+	return res;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)

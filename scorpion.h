@@ -76,6 +76,8 @@ class CScorpion : public CBaddy {
 		EXPORT i32 GonnaHitWallGuts(i32 a2);
 		EXPORT void LookAround(void);
 		EXPORT void FollowWaypoints(void);
+		EXPORT i32 ShouldJumpToTarget(CVector* pTarget);
+		INLINE i32 GonnaHitWall(i32 a2);
 
 
 		i32 field_324;
