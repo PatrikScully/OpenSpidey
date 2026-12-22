@@ -421,7 +421,8 @@ void CLizMan::RunToWhereActionIs(CVector* pTarget)
 	}
 
 	{
-		i32 result = this->PathCheck(&this->mPos, &adjustedTarget, NULL, 0x37);
+		// the hit point replaces the target when the path is blocked
+		i32 result = this->PathCheck(&this->mPos, &adjustedTarget, &adjustedTarget, 0x37);
 
 		if (result == 0)
 		{
