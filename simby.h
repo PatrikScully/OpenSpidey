@@ -79,6 +79,10 @@ public:
 	EXPORT void DieWhileFalling(void);
 	EXPORT void DieSimby(void);
 	EXPORT void SlideFromHit(i32, i32, CVector*);
+	void DoFirewebXA(void);
+	void DoImpactWebXA(void);
+	void SetHitDirectionFlag(CVector*);
+	EXPORT virtual i32 Hit(SHitInfo*);
 
 
 	i32 field_324;

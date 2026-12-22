@@ -22,6 +22,7 @@
 #include "ps2funcs.h"
 #include "bullet.h"
 #include "m3dcolij.h"
+#include "message.h"
 
 // Simby's state flag table. The IDB names 0x00555564 gSimbyFlags, and
 // CSimby::AI (0x4AE3D0) and CSimby::Hit (0x4A8AB0) push that address into
@@ -5040,6 +5041,184 @@ void CSimby::SlideFromHit(i32 speed, i32 frames, CVector* pDir)
 	this->dumbAssPad = 0;
 }
 
+// the lines of XA group 59 the Simbys say when fire web hits them
+static const i32 gSimbyFirewebXAIds[6] = { 5, 6, 7, 8, 10, 14 };
+
+// @Ok
+// Inlined in CSimby::Hit on PC.
+void INLINE CSimby::DoFirewebXA(void)
+{
+	i32 line = Rnd(6);
+	u32 tries = 0;
+
+	// the original condition is odd: it only plays a line when the flags are
+	// exactly 0x3FF
+	while (*gSimbyXASaidFlags != 0x3FF && (1 << line))
+	{
+		if (static_cast<u32>(++line) >= 6)
+			line = 0;
+
+		if (++tries >= 6)
+			return;
+	}
+
+	if (Redbook_XAPlayPos(59, gSimbyFirewebXAIds[line], &G_MECHLIST_PLAYER->mPos, 100))
+	{
+		G_MECHLIST_PLAYER->AttachXA(59, gSimbyFirewebXAIds[line]);
+		*gSimbyXASaidFlags |= (1 << line) + 0x3FF;
+	}
+}
+
+// @Ok
+// Inlined in CSimby::Hit on PC.
+void INLINE CSimby::DoImpactWebXA(void)
+{
+	if ((*gSimbyXASaidFlags & 6) == 6)
+		return;
+
+	switch (Rnd(2))
+	{
+		case 0:
+			if (!(*gSimbyXASaidFlags & 2)
+					&& G_MECHLIST_PLAYER->CanITalkRightNow()
+					&& Redbook_XAPlayPos(47, 5, &G_MECHLIST_PLAYER->mPos, 100))
+			{
+				G_MECHLIST_PLAYER->AttachXA(47, 5);
+				*gSimbyXASaidFlags |= 2;
+			}
+			break;
+
+		case 1:
+			if (!(*gSimbyXASaidFlags & 4)
+					&& G_MECHLIST_PLAYER->CanITalkRightNow()
+					&& Redbook_XAPlayPos(47, 6, &G_MECHLIST_PLAYER->mPos, 100))
+			{
+				G_MECHLIST_PLAYER->AttachXA(47, 6);
+				*gSimbyXASaidFlags |= 4;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown impact web xa");
+			break;
+	}
+}
+
+// @Ok
+// Inlined in CSimby::Hit on PC. Picks which side the hit came from.
+void INLINE CSimby::SetHitDirectionFlag(CVector* pDir)
+{
+	CSVector aim;
+	CVector from = this->mPos + (*pDir << 12);
+	Utils_CalcAim(&aim, &this->mPos, &from);
+
+	i32 diff = aim.vy - this->mAngles.vy;
+	if (diff < -2048)
+		diff += 4096;
+	else if (diff > 2048)
+		diff -= 4096;
+
+	if (diff < -455)
+		this->field_218 |= 0x10;
+	else if (diff > 455)
+		this->field_218 |= 0x20;
+}
+
+// @NotOk
+// Behaviour follows the original, 258 mnemonic diffs left.
+i32 CSimby::Hit(SHitInfo* pInfo)
+{
+	if ((this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 8) && !(this->field_3A0 & 8))
+		return 0;
+
+	if (this->mHealth <= 0)
+		return 0;
+
+	this->field_318 = (pInfo->field_0 & 2) ? pInfo->field_4 : 0;
+	this->SetAlertModeTimer(2400);
+
+	if (this->field_318 == 7)
+	{
+		this->DoFirewebXA();
+		this->field_31C.bothFlags = 23;
+		this->dumbAssPad = 0;
+		return 1;
+	}
+
+	if (this->field_318 == 23)
+	{
+		pInfo->field_8 = static_cast<u16>((2000 * pInfo->field_8) >> 12);
+	}
+	else if (this->field_318 == 6)
+	{
+		this->DoImpactWebXA();
+		pInfo->field_8 = static_cast<u16>((1200 * pInfo->field_8) >> 12);
+	}
+
+	this->mHealth -= (pInfo->field_0 & 4) ? pInfo->field_8 : 0;
+	if (this->mHealth <= 0)
+	{
+		if (this->field_318 == 22)
+		{
+			this->field_31C.bothFlags = 23;
+			this->dumbAssPad = 0;
+		}
+		else
+		{
+			this->field_31C.bothFlags = 22;
+			this->dumbAssPad = 0;
+		}
+		return 0;
+	}
+
+	SFX_PlayPos((353 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+
+	if (this->field_318 == 3 && this->mHealth > 0)
+	{
+		for (i32 i = 0; i < gSimbyLinks[1]; i++)
+		{
+			this->mpJoints[i].Displacement.vz = 0;
+			this->mpJoints[i].Displacement.vy = 0;
+			this->mpJoints[i].Displacement.vx = 0;
+		}
+
+		new CMessage(this, this, 20, 0);
+		return 0;
+	}
+
+	this->field_218 &= ~0x70;
+	if (pInfo->field_0 & 8)
+		this->SetHitDirectionFlag(&pInfo->field_C);
+
+	this->field_31C.bothFlags = 10;
+	this->dumbAssPad = 0;
+	this->Neutralize();
+
+	if (!(pInfo->field_0 & 0x18))
+	{
+		if (this->field_318 == 2 || this->field_318 == 6 || this->field_318 == 23)
+		{
+			CVector diff;
+			CVector normal;
+			diff.vx = this->mPos.vx - G_MECHLIST_PLAYER->mPos.vx;
+			diff.vz = this->mPos.vz - G_MECHLIST_PLAYER->mPos.vz;
+			diff >>= 12;
+			VectorNormal(reinterpret_cast<VECTOR*>(&diff), reinterpret_cast<VECTOR*>(&normal));
+			normal *= 10;
+			this->SlideFromHit(10, 15, &normal);
+		}
+	}
+	else
+	{
+		if (this->field_318 == 2 && G_MECHLIST_PLAYER->mAnim == 124)
+			pInfo->field_18 = static_cast<i16>((8000 * pInfo->field_18) >> 12);
+
+		this->SlideFromHit(pInfo->field_18, pInfo->field_1A, &pInfo->field_C);
+	}
+
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
@@ -5058,6 +5237,7 @@ void validate_CSimbyDrop(void){
 
 void validate_CSimby(void){
 	VALIDATE_SIZE(CSimby, 0x460);
+	VALIDATE_VTABLE(CSimby, Hit, 3);
 	VALIDATE_VTABLE(CSimby, Grab, 10);
 	VALIDATE_VTABLE(CSimby, Flash, 17);
 	VALIDATE_VTABLE(CSimby, ExplosionReaction, 18);
