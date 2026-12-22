@@ -318,7 +318,8 @@ static SModel *** const gM3dRegionModelArray = (SModel***)0x006B2454;
 // compute their real dot product. Meaning beyond that not investigated.
 static i32 * const gM3dCornerTestBypass = (i32*)0x006150E8;
 
-// @Ok
+// @NotOk
+// 483 mnemonic diffs left.
 // (0x46FAD0, ~0x900 bytes.) Per-frame view-frustum visibility cull. Walks
 // the CItem list starting at pList; for each item, does up to two 6-plane
 // tests against the 6 clip-plane normals in gM3dClipScratchA/B (planes
@@ -489,7 +490,7 @@ void M3dAsm_BoundingSpherePreprocessing(CItem* pList)
 			(skipPlane0 || (n0x * cornerX[sign0 & 1] + n0y * cornerY[(sign0 >> 1) & 1] + n0z * cornerZ[(sign0 >> 2) & 1] + curOffX >= 0)) &&
 			(n1x * cornerX[sign1 & 1] + n1y * cornerY[(sign1 >> 1) & 1] + n1z * cornerZ[(sign1 >> 2) & 1] + curOffY >= 0) &&
 			(n2x * cornerX[sign2 & 1] + n2y * cornerY[(sign2 >> 1) & 1] + n2z * cornerZ[(sign2 >> 2) & 1] + curOffZ >= 0) &&
-			(((flags & 0x2000) != 0) || (n3x * cornerX[sign3 & 1] + n3y * cornerY[(sign3 >> 1) & 1] + n3z * cornerZ[(sign3 >> 2) & 1] >= 0)) &&
+			(n3x * cornerX[sign3 & 1] + n3y * cornerY[(sign3 >> 1) & 1] + n3z * cornerZ[(sign3 >> 2) & 1] >= 0) &&
 			(n4x * cornerX[sign4 & 1] + n4y * cornerY[(sign4 >> 1) & 1] + n4z * cornerZ[(sign4 >> 2) & 1] >= 0) &&
 			(n5x * cornerX[sign5 & 1] + n5y * cornerY[(sign5 >> 1) & 1] + n5z * cornerZ[(sign5 >> 2) & 1] >= 0);
 
