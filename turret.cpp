@@ -665,6 +665,24 @@ void CTurret::ProcessPattern(void)
 	}
 }
 
+// @Ok
+// @Matching
+void CTurret::DeleteStuff(void)
+{
+	CTurretLaser *pLaser = reinterpret_cast<CTurretLaser*>(Mem_RecoverPointer(&this->field_370));
+	if (pLaser)
+	{
+		delete pLaser;
+		this->field_370.pWhatever = 0;
+	}
+
+	if (this->field_340)
+	{
+		SFX_Stop(this->field_340);
+		this->field_340 = 0;
+	}
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE(CTurret, field_33C, 0x33C);
