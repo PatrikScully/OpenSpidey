@@ -505,7 +505,8 @@ CAIProc_MoveTo::CAIProc_MoveTo(CBaddy* pBaddy, SMoveToInfo* pMove, int a4)
 }
 
 
-// @Ok
+// @NotOk
+// 53 mnemonic diffs against 0x401AD0.
 void CAIProc_MoveTo::Execute(void)
 {
 	print_if_false((this->pBaddy->field_27C.vx | this->pBaddy->field_27C.vz) == 0, "Shitfucker");
@@ -571,7 +572,7 @@ void CAIProc_MoveTo::Execute(void)
 		}
 		else
 		{
-			this->pBaddy->field_2A8 |= 0x80000000;
+			this->pBaddy->field_2A8 |= 0x8000000;
 			this->pBaddy->field_2AC |= 0x40000;
 		}
 	}
