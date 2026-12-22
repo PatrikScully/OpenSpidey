@@ -199,7 +199,7 @@ INLINE void closeFilePKR(i32 id)
 	i--;
 	if (G_OPEN_FILES[i].mBuf)
 	{
-		delete G_OPEN_FILES[i].mBuf;
+		delete[] G_OPEN_FILES[i].mBuf;
 		G_OPEN_FILES[i].mBuf = 0;
 		G_OPEN_FILES[i].mOffset = 0;
 		G_OPEN_FILES[i].mEnd = 0;
