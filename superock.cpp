@@ -371,7 +371,8 @@ i32 CSuperDocOck::Hit(SHitInfo* a2)
 	return 1;
 }
 
-// @Ok
+// @NotOk
+// 59 mnemonic diffs left.
 // @Test
 void CSuperDocOck::DoPhysics(void)
 {
@@ -430,7 +431,7 @@ void CSuperDocOck::DoPhysics(void)
 		this->mAngles += this->mAngVel;
 	}
 
-	this->mAngles.KillSmall();
+	this->mAngles.Mask();
 }
 
 // @Ok
