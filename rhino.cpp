@@ -1660,7 +1660,8 @@ static i32 * const gRhinoWallChunk2Count = reinterpret_cast<i32*>(0x0055AD54);
 static i32 * const gRhinoWallChunk3 = reinterpret_cast<i32*>(0x0055AD44);
 static i32 * const gRhinoWallChunk3Count = reinterpret_cast<i32*>(0x0055AD60);
 
-// @Ok
+// @NotOk
+// 232 mnemonic diffs left.
 // Rewritten from the disasm (0x47E8A0); the earlier draft had several real
 // bugs, not just residue: StartCoords must be the pre-physics field_2FC
 // snapshot, not the post-DoPhysics mPos; MinCoords/MaxCoords must be zeroed,
@@ -1674,10 +1675,7 @@ static i32 * const gRhinoWallChunk3Count = reinterpret_cast<i32*>(0x0055AD60);
 // 8) once mHealth drops to 0 or below. The vtable call at slot 5 is
 // CBaddy::PlayerIsVisible (confirmed by baddy.cpp's own
 // VALIDATE_VTABLE(CBaddy, PlayerIsVisible, 5)), same as FuckUpSomeBarrels
-// and StompGround's identical barrel loop. Residue: VectorNormal is
-// declared void in ps2funcs.h but the original checks its return value to
-// skip the whole probe on a degenerate (zero-length) direction; not
-// reproduced since fixing the signature is a repo-wide header change.
+// and StompGround's identical barrel loop.
 i32 CRhino::GonnaHitWall(i32 a2)
 {
 	this->field_2FC = this->mPos;
@@ -1689,7 +1687,13 @@ i32 CRhino::GonnaHitWall(i32 a2)
 
 	VectorNormal(reinterpret_cast<VECTOR*>(&dir), reinterpret_cast<VECTOR*>(&dir));
 
-	CVector probe = this->mPos + (dir / 0x80);
+	// VectorNormal gives (0, 0x1000, 0) for a zero vector.
+	if (dir.vy != 0)
+	{
+		return 0;
+	}
+
+	CVector probe = this->mPos + (dir * 0x80);
 
 	SLineInfo lineInfo;
 
