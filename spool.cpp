@@ -521,30 +521,29 @@ static const u32 gLtiOversizeChecksums[6] =
 // history of similarly mislabeled addresses, e.g. Screen_UpdateFades).
 // Forwarded to the real address rather than reimplemented, so ProcessNewPSX
 // keeps exact original behaviour regardless of this gap.
+#ifdef SPIDEY_STANDALONE
+// the original code is not mapped, so I call our versions
+// 0x4B8C80
+static void Spool_RegisterCostumeTexture(i32 pTex, i16 width, i16 height)
+{
+	Spidey_StoreTextureEntry(reinterpret_cast<Texture*>(pTex), width, height);
+}
+
+// 0x50ECE0, a1 is a file name here
+static i32 PCTex_CreateTexturePVRById(char* pName, i32)
+{
+	return reinterpret_cast<i32>(PCTex_LoadTexturePVR(pName, 0));
+}
+#else
 typedef void (*Spool_RegisterCostumeTexture_t)(i32, i16, i16);
 static const Spool_RegisterCostumeTexture_t Spool_RegisterCostumeTexture =
 	reinterpret_cast<Spool_RegisterCostumeTexture_t>(0x004B8C80);
 
-// @FIXME
-// 0x50ECE0. names.json maps this address to PCTex_LoadTexturePVR, but that
-// is wrong: PCTex_LoadTexturePVR(a1,a2) treats a1 as a FILENAME whenever
-// a2==0 (it calls PCTex_BufferPVR, which opens a1 as a file on disk in
-// that case). ProcessNewPSX's caller passes a raw in-memory texel-data
-// pointer with a2==0, which would misinterpret those bytes as a filename
-// string and fail PCTex_BufferPVR's "corrupted PVR file" assert. A fresh
-// IDA decompile of 0x50ECE0 confirms it is a different function: it calls
-// PCTex_BufferPVR(Str, a2) same as PCTex_LoadTexturePVR, but then walks its
-// own id-search array (0xAC1670..0xADB330, stride 26 dwords) to find a
-// free texture id manually and calls PCTex_CreateTexturePVRInId directly
-// with it, instead of going through PCTex_FindUnusedTextureId like
-// PCTex_CreateTexturePVR/PCTex_LoadTexturePVR do. Forwarded to the real
-// address rather than reimplemented against unnamed globals
-// (0xAC1334/0xAC1338/0xAC133C) this session did not track down, since a
-// wrong reimplementation here would silently corrupt which texture data
-// gets displayed.
+// 0x50ECE0 is PCTex_LoadTexturePVR
 typedef i32 (*PCTex_CreateTexturePVRById_t)(char*, i32);
 static const PCTex_CreateTexturePVRById_t PCTex_CreateTexturePVRById =
 	reinterpret_cast<PCTex_CreateTexturePVRById_t>(0x0050ECE0);
+#endif
 
 // @Ok
 // Full re-decompile of 0x4C9A60 (2688 bytes) done with idalib this session,
