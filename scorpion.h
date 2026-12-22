@@ -32,6 +32,7 @@ struct STailGeometry
 
 
 class CQuadBit;
+struct SHook;
 
 class CScorpion : public CBaddy {
 	public:
@@ -79,6 +80,7 @@ class CScorpion : public CBaddy {
 		EXPORT i32 ShouldJumpToTarget(CVector* pTarget);
 		INLINE i32 GonnaHitWall(i32 a2);
 		EXPORT void ChaseTarget(CBody* pTarget);
+		EXPORT i32 SmackSuper(CSuper* pTarget, SHook* pHook);
 
 
 		i32 field_324;

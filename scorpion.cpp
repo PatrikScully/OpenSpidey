@@ -22,6 +22,8 @@
 #include "m3dzone.h"
 #include "trig.h"
 #include "chunk.h"
+#include "manipob.h"
+#include "jonah.h"
 #include <cstring>
 
 
@@ -625,6 +627,10 @@ struct SScorpionJump
 	i32 MinDist;
 	i32 MaxDist;
 };
+
+// The 6 tail points of the frame before, set by CScorpion::AI and used by
+// CScorpion::MonitorTail. 6 CVectors, 0x6A73F8..0x6A7440 (our name).
+static CVector * const gScorpionTailPrev = reinterpret_cast<CVector*>(0x006A73F8);
 
 static const SScorpionJump gScorpionJumps[3] =
 {
@@ -1323,6 +1329,47 @@ void CScorpion::ChaseTarget(CBody* pTarget)
 	}
 }
 
+
+// @NotOk
+// 0x485470. Behaviour follows the original. The tail hit pTarget (Spidey,
+// Jonah or another object). pHook is the hit spot on the target, or 0.
+// 76 mnemonic diffs left.
+i32 CScorpion::SmackSuper(CSuper* pTarget, SHook* pHook)
+{
+	if (pTarget == G_MECHLIST_PLAYER)
+	{
+		if (pHook)
+		{
+			CVector spot;
+			spot = G_MECHLIST_PLAYER->mPos;
+			spot.vx += pHook->Part.vx;
+			spot.vy += pHook->Part.vy;
+			spot.vz += pHook->Part.vz;
+			G_MECHLIST_PLAYER->CreateCombatImpactEffect(&spot, 0);
+		}
+
+		this->field_C10 = 0;
+
+		if (this->SetJonahHandle(&this->hCurrentTarget))
+			this->field_BF8 = 1;
+	}
+
+	SHitInfo info;
+	info.field_0 = 14;
+	if (pHook)
+	{
+		info.field_0 = 15;
+		info.field_1 = static_cast<u8>(pHook->Offset);
+	}
+
+	info.field_C = pTarget->mPos - this->mPos;
+	info.field_8 = this->field_1FC;
+	info.field_4 = 15;
+
+	SFX_PlayPos(16, &pTarget->mPos, 0);
+
+	return pTarget->Hit(&info);
+}
 
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
