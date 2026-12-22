@@ -1010,6 +1010,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		gScriptNext++;
 		dikState[gScriptKeyDown] = 0x80;
 	}
+	Plat_InputFuzz(dikState, now);
 	Plat_InputMapCutsceneSkip(dikState);
 }
 
