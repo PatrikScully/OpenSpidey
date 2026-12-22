@@ -22,6 +22,7 @@
 #include "../../front.h"
 #include "../../utils.h"
 #include "../../ps2gamefmv.h"
+#include "../../trig.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -69,7 +70,8 @@ static i32 VideoSetting(const char* name, i32 fallback, i32 minimum, i32 maximum
 	return (i32)value;
 }
 
-// set when the window loses the focus, used to open the pause menu
+// set when the window loses the focus, used to open the pause menu. The
+// value is the number of tries left
 static i32 gPauseForFocus;
 static u32 gPauseKeyUntil;
 
@@ -381,7 +383,7 @@ i32 Plat_Yield(void)
 		if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
 			UpdateViewport();
 		if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
-			gPauseForFocus = VideoSetting("SPIDEY_PAUSE_ON_FOCUS_LOSS", 1, 0, 1);
+			gPauseForFocus = 5 * VideoSetting("SPIDEY_PAUSE_ON_FOCUS_LOSS", 1, 0, 1);
 		if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
 			gPauseForFocus = 0;
 	}
@@ -1052,10 +1054,15 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 	// Alt tab and the like: the original kept running, open the pause menu
 	// instead. Wait for gameplay (not a scene or a movie, Escape would skip
 	// those) as long as the window stays in the background.
-	if (gPauseForFocus && G_MECHLIST_PLAYER && !G_MECHLIST_PLAYER->field_1AC &&
-		!gWideScreen && !gPausedMenu && !G_GAME_FMV_ACTIVE)
-	{
+	// The game can miss the key (the first frame after a scene does), so try
+	// again until the menu is there.
+	if (gPausedMenu)
 		gPauseForFocus = 0;
+	if (gPauseForFocus && G_MECHLIST_PLAYER && !G_MECHLIST_PLAYER->field_1AC &&
+		!gWideScreen && !G_GAME_FMV_ACTIVE && !gLevelStatus &&
+		(u32)SDL_GetTicks() >= gPauseKeyUntil + 500)
+	{
+		gPauseForFocus--;
 		gPauseKeyUntil = (u32)SDL_GetTicks() + 120;
 	}
 	if ((u32)SDL_GetTicks() < gPauseKeyUntil)

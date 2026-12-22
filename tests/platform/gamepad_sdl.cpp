@@ -1,8 +1,10 @@
 // SDL virtual gamepad against the controller poll, no game assets needed.
 #include "../../platform/sdl3/plat_sdl3.cpp"
 #include <cassert>
+#include <sys/mman.h>
 
 i32 gWideScreen;
+i32 gLevelStatus;
 CMenu* gPausedMenu;
 
 // @Bogus
@@ -13,6 +15,9 @@ void Plat_MovieStop(void) {}
 
 // @Bogus
 void Plat_InputMapCutsceneSkip(u8*) {}
+
+// @Bogus
+void Plat_InputFuzz(u8*, u32) {}
 
 // @Bogus
 void PCINPUT_GetKeyboardMappingForAction(u32, u32*) {}
@@ -40,6 +45,51 @@ static void expectOnly(const char* name, i32 index)
 		}
 	}
 	printf("PASS %s -> %d\n", name, index);
+}
+
+// Focus lost in gameplay must press Escape until the pause menu is there.
+// The pause code reads two game addresses, map zero pages for them.
+// @Bogus
+static void testFocusPause(void)
+{
+	static u8 player[0x2000];
+	const u32 pages[2] = { 0x6A9000, 0x615000 };
+	for (i32 i = 0; i < 2; i++)
+		assert(mmap((void*)pages[i], 0x1000, PROT_READ | PROT_WRITE,
+				MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == (void*)pages[i]);
+	G_MECHLIST_PLAYER = reinterpret_cast<CPlayer*>(player);
+
+	u8 dik[256];
+	SDL_Delay(600);
+	Plat_InputPollKeyboard(dik);
+	assert(!dik[0x01]);
+
+	SDL_Event e;
+	memset(&e, 0, sizeof(e));
+	e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+	assert(SDL_PushEvent(&e));
+	Plat_InputPollKeyboard(dik);
+	assert(dik[0x01]);
+	SDL_Delay(200);
+	Plat_InputPollKeyboard(dik);
+	assert(!dik[0x01]);
+	// the game missed it, so it is pressed again
+	SDL_Delay(500);
+	Plat_InputPollKeyboard(dik);
+	assert(dik[0x01]);
+	printf("PASS focus lost presses Escape again\n");
+
+	// the menu is up: no more presses, also after it is closed
+	gPausedMenu = reinterpret_cast<CMenu*>(player);
+	SDL_Delay(700);
+	Plat_InputPollKeyboard(dik);
+	assert(!dik[0x01]);
+	gPausedMenu = 0;
+	SDL_Delay(700);
+	Plat_InputPollKeyboard(dik);
+	assert(!dik[0x01]);
+	printf("PASS no Escape after the pause menu\n");
+	G_MECHLIST_PLAYER = 0;
 }
 
 // @Bogus
@@ -109,6 +159,8 @@ int main(void)
 	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, true);
 	poll();
 	expectOnly("south after replug", 3);
+
+	testFocusPause();
 
 	Plat_Shutdown();
 	return 0;

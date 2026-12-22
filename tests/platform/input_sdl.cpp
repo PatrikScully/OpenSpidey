@@ -3,6 +3,7 @@
 #include <cassert>
 
 i32 gWideScreen;
+i32 gLevelStatus;
 CMenu* gPausedMenu;
 
 // @Bogus

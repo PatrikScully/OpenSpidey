@@ -97,7 +97,9 @@ part of this platform fixture.
 The gamepad fixture attaches an SDL virtual gamepad, so it needs no real
 device. It checks the button numbers the game receives against its default
 controller mapping, both triggers, the left stick and the d-pad, then
-unplugs the pad with a button held and plugs it back in.
+unplugs the pad with a button held and plugs it back in. It also sends a
+focus lost event and checks that Escape is pressed until the pause menu is
+there.
 
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
