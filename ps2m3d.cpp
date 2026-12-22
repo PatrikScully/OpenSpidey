@@ -2325,6 +2325,12 @@ struct SColourPulseInfo
 
 void M3d_PreprocessPulsingColours(i32 Region)
 {
+#ifdef SPIDEY_STANDALONE
+	// original defect: callers pass a byte, so "no region" arrives as 255
+	// and passes the -1 check below
+	if (static_cast<u32>(Region) >= 40)
+		return;
+#endif
 	if (Region == -1)
 	{
 		return;
@@ -2436,6 +2442,12 @@ static u8 * const * const gM3dWibbleModelData = (u8* const*)0x005F6764;
 // the DCFace output pointer between faces.
 void M3d_PreprocessWibblyTextures(i32 region)
 {
+#ifdef SPIDEY_STANDALONE
+	// original defect: callers pass a byte, so "no region" arrives as 255
+	// and passes the -1 check below
+	if (static_cast<u32>(region) >= 40)
+		return;
+#endif
 	if (region == -1)
 		return;
 
