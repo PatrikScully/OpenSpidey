@@ -1814,6 +1814,111 @@ void CVenom::Jump(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ed590). 18 mnemonic diffs left.
+// Standing state. Hides (fades out), then picks the next attack after a while or
+// does what the level script asked for.
+void CVenom::Wait(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 1:
+			if (this->field_3B0)
+			{
+				if (this->field_3B0 == 2)
+				{
+					this->field_31C.bothFlags = 2;
+					this->dumbAssPad = 0;
+					this->field_3B0 = 0;
+					return;
+				}
+
+				if (this->field_3B0 == 4)
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+				}
+				this->field_3B0 = 0;
+				return;
+			}
+
+			if (!(this->field_218 & 0x100))
+			{
+				print_if_false(1, "Bad register index");
+				i32 time = this->realRegisterArr[0] - this->field_80;
+				if (time > 0)
+				{
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[0] = time;
+					return;
+				}
+
+				switch (Trig_GetLevelID())
+				{
+					case 0x604:
+					{
+						i32 chance;
+						if (G_DIFFICULTY_LEVEL == 2)
+							chance = 33;
+						else
+							chance = (G_DIFFICULTY_LEVEL == 1 || G_DIFFICULTY_LEVEL == 0) ? 50 : 20;
+
+						i32 roll = Rnd(100);
+						if (roll < 33)
+						{
+							this->field_31C.bothFlags = 2;
+							this->dumbAssPad = 0;
+						}
+						else if (roll < chance + 33 || !this->field_3B8)
+						{
+							this->field_31C.bothFlags = 4;
+							this->dumbAssPad = 0;
+						}
+						else
+						{
+							this->field_31C.bothFlags = 8;
+							this->dumbAssPad = 0;
+						}
+						break;
+					}
+
+					case 0x502:
+						this->field_31C.bothFlags = 2;
+						this->dumbAssPad = 0;
+						break;
+
+					case 0x603:
+						print_if_false(1, "Bad register index");
+						this->realRegisterArr[0] = 1800;
+						break;
+				}
+			}
+			break;
+
+		case 0:
+		{
+			i16 time = this->field_460 + Rnd(this->field_464 - this->field_460);
+			print_if_false(1, "Bad register index");
+			this->realRegisterArr[0] = time;
+
+			this->dumbAssPad++;
+			this->field_218 &= 0xFFFFFFF8;
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+
+			if (!(this->field_218 & 0x100))
+			{
+				this->field_218 &= ~0x80;
+				this->RunAnim(0xD, 0, -1);
+				this->field_218 |= 0x100;
+				SFX_PlayPos(0x80F1, &this->mPos, 0);
+			}
+			break;
+		}
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
