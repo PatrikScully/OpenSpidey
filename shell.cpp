@@ -1296,7 +1296,8 @@ static void Shell_TrainingMenuClose(CMenu* pMenu)
 	Pad_ClearTriggers(G_SCONTROL);
 }
 
-// @Ok
+// @NotOk
+// 261 mnemonic diffs left.
 // 0x499AB0. Shell_ChooseSpeedTraining__Fi in the Mac build (same place in the
 // function order), the PC names list has no entry for it.
 i32 Shell_ChooseSpeedTraining(i32 fromHighScores)
