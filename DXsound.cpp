@@ -946,10 +946,20 @@ i32 DXINPUT_SetupKeyboard(i32 exclusive, i32 buffered)
 }
 
 // @Ok
+// @Matching
 i32 DXINPUT_SetupMouse(i32 exclusive)
 {
 #if defined(_WIN32) && !defined(SPIDEY_STANDALONE)
 	HRESULT hr = g_pDI->CreateDevice(GUID_SysMouse, &g_pMouse, NULL);
+	DI_ERROR_LOG_AND_QUIT(hr);
+
+	hr = g_pMouse->SetCooperativeLevel(gDxInputHwnd,
+			exclusive ? 
+				DISCL_FOREGROUND | DISCL_EXCLUSIVE :
+				DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
+	DI_ERROR_LOG_AND_QUIT(hr);
+
+	hr = g_pMouse->SetDataFormat(&c_dfDIMouse);
 	DI_ERROR_LOG_AND_QUIT(hr);
 
 	DIPROPDWORD v12;
@@ -960,15 +970,6 @@ i32 DXINPUT_SetupMouse(i32 exclusive)
 	v12.diph.dwHow = 0;
 
 	hr = g_pMouse->SetProperty(DIPROP_BUFFERSIZE, &v12.diph);
-	DI_ERROR_LOG_AND_QUIT(hr);
-
-	hr = g_pMouse->SetDataFormat(&c_dfDIMouse);
-	DI_ERROR_LOG_AND_QUIT(hr);
-
-	hr = g_pMouse->SetCooperativeLevel(gDxInputHwnd,
-			exclusive ? 
-				DISCL_FOREGROUND | DISCL_EXCLUSIVE :
-				DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
 	DI_ERROR_LOG_AND_QUIT(hr);
 
 	hr = g_pMouse->Acquire();
