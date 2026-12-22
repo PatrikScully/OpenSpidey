@@ -2036,9 +2036,8 @@ void validate_CDocOc(void){
 
 // @Bogus
 // Three things stay in the exe here.
-// The constructor, because our CDocOc is missing two virtuals the original
-// vtable at 0x53B740 has: AI (0x435610, slot 2) and Hit (0x4389A0, slot 3).
-// Stamping our vtable would give the boss CBaddy::AI and CBaddy::Hit.
+// The constructor. AI and Hit exist now, but they have not been run inside the
+// original game, so nothing switches the boss over to our vtable yet.
 // DocOck_CreateDocOck and DocOck_RelocatableModuleInit go with it, they build
 // (or hand out the pointer that builds) that same object.
 // The destructor, because it clears gBossRelated (0x56E998, baddy.cpp) and

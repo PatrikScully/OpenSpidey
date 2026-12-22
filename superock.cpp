@@ -2404,11 +2404,10 @@ void validate_CSuperDocOck(void){
 }
 
 // @Bogus
-// The constructor stays in the exe. Our CSuperDocOck is missing AI, which the
-// original vtable at 0x53C4D0 has in slot 2 (CSuperDocOck_AI, 0x4CCF80), so
-// stamping our vtable would give the boss CBaddy::AI and it would stand still.
-// SuperDocOck_CreateSuperDocOck and SuperDocOck_RelocatableModuleInit go with
-// it, they build (or hand out the pointer that builds) that same object.
+// The constructor stays in the exe. AI exists now, but it has not been run
+// inside the original game, so nothing switches the boss over to our vtable
+// yet. SuperDocOck_CreateSuperDocOck and SuperDocOck_RelocatableModuleInit go
+// with it, they build (or hand out the pointer that builds) that same object.
 // Shouldnt_DoPhysics_Be_Virtual is skipped too: the exe has it as a 5 byte jmp
 // thunk at 0x4CCDE0 and a hook needs 6.
 void patch_superock(void)
