@@ -674,7 +674,8 @@ CAngrySpark::~CAngrySpark(void)
 {
 }
 
-// @Ok
+// @NotOk
+// 50 mnemonic diffs left.
 // not matching but good enough
 i32 CMysterio::MonitorAttack(
 		i32 a2,
