@@ -17,6 +17,7 @@
 //                        tread:node        tell a platform it is stood on
 //                        diff:n            set the difficulty, 0 is kid mode
 //                        flick:node        flick a switch
+//                        put:node:x:z      pick up an object and drop it at x,z
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
@@ -36,6 +37,7 @@
 #include "../platform.h"
 #include "../utils.h"
 #include "../switch.h"
+#include "../manipob.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -197,6 +199,26 @@ static void scriptRun(CPlayer* player, const char* command)
 		save[0x79] = 0;
 		gLevelStatus = 1;
 	}
+	else if (!strcmp(name, "put"))
+	{
+		// pick an object up and let it fall somewhere else
+		CBody* p = scriptFindNode(a);
+		if (p && p->mType == 401)
+		{
+			CManipOb* ob = reinterpret_cast<CManipOb*>(p);
+			ob->Pickup();
+			ob->mPos.vx = b << 12;
+			ob->mPos.vz = c << 12;
+			ob->mFlags &= ~0x20;
+			CVector still;
+			still.vx = 0;
+			still.vy = 0;
+			still.vz = 0;
+			ob->Drop(&still);
+		}
+		else
+			printf("SCRIPT node %d is not a live object\n", a);
+	}
 	else if (!strcmp(name, "flick"))
 	{
 		CBody* p = scriptFindNode(a);
@@ -316,9 +338,11 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (nowMs >= nextState)
 	{
 		nextState = nowMs + 5000;
-		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d\n", nowMs,
+		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d\n", nowMs,
 			player->field_1AC, gPausedMenu != 0, player->mHealth,
-			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12);
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12,
+			G_DIFFICULTY_LEVEL, *reinterpret_cast<i32*>(0x0068293C),
+			*reinterpret_cast<i32*>(0x00682950), gLevelStatus);
 	}
 
 	if (player->field_1AC)
