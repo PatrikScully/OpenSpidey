@@ -2,6 +2,8 @@
 #include "my_patch.h"
 #include "m3dutils.h"
 #include "validate.h"
+#include "mem.h"
+#include "ps2lowsfx.h"
 
 // @Ok
 // Functional: turret constructor, logic verified against Hex-Rays.
@@ -36,6 +38,26 @@ CTurret::CTurret(i16 *a2, i32 a3)
 	this->field_2A8 |= 0x10200;
 
 	this->RunAnim(-1, 0, 0);
+}
+
+// @Ok
+// 0x4E4900. Without it a dead turret stays linked in BaddyList.
+CTurret::~CTurret(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	CItem* pOwned = reinterpret_cast<CItem*>(Mem_RecoverPointer(&this->field_370));
+	if (pOwned)
+	{
+		delete pOwned;
+		this->field_370.pWhatever = 0;
+	}
+
+	if (this->field_340)
+	{
+		SFX_Stop(this->field_340);
+		this->field_340 = 0;
+	}
 }
 
 // @Ok
@@ -106,6 +128,8 @@ void validate_CTurret(void)
 	VALIDATE_SIZE(CTurret, 0x37C);
 
 	VALIDATE(CTurret, field_324, 0x324);
+	VALIDATE(CTurret, field_340, 0x340);
+	VALIDATE(CTurret, field_370, 0x370);
 	VALIDATE(CTurret, field_344, 0x344);
 	VALIDATE(CTurret, field_378, 0x378);
 }

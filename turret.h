@@ -13,6 +13,7 @@ class CTurret : public CBaddy
 {
 	public:
 		EXPORT CTurret(i16 *,i32);
+		EXPORT virtual ~CTurret(void);
 
 		EXPORT void TargetLockAbsolute(const CVector &);
 		EXPORT void TargetLockDynamic(CBody *a2);
@@ -21,7 +22,10 @@ class CTurret : public CBaddy
 		CVector field_324;
 		CVector field_330;
 
-		PADDING(0x344 - 0x33C);
+		PADDING(0x340 - 0x33C);
+
+		// looping sound handle, stopped by ~CTurret
+		u32 field_340;
 
 		CVector field_344;
 		CVector field_350;
@@ -36,7 +40,10 @@ class CTurret : public CBaddy
 		u16 field_36A;
 		u16 field_36C;
 
-		PADDING(0x378 - 0x36E);
+		PADDING(0x370 - 0x36E);
+
+		// owned object, deleted by ~CTurret
+		SHandle field_370;
 
 		CBody *field_378;
 };
