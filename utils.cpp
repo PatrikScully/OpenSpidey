@@ -1027,7 +1027,13 @@ const f32 PI = 3.1415927;
 int Utils_ArcCos(int val){
 	f32 inp = val;
 	f32 res = acos(inp / FOUR_NINETY_SIX);
+#ifdef SPIDEY_STANDALONE
+	// the original calls __ftol, which keeps the low half of a 64 bit
+	// result, so val over 4096 gives 0. A 32 bit cast gives 0x80000000.
+	return static_cast<i32>(static_cast<long long>(res * TWO_FOURTY_EIGHT / PI));
+#else
 	return (res * TWO_FOURTY_EIGHT / PI);
+#endif
 }
 
 
