@@ -909,6 +909,33 @@ void CSimbyShotSplat::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A5C70
+CSimbyShotSplat::CSimbyShotSplat(CVector* pPos, CVector* pNormal)
+{
+	this->SetTexture(gAnimTable[6]->pTexture);
+	this->SetSemiTransparent();
+	this->SetTint(0x3B, 0xB, 0x37);
+
+	this->field_84 = Rnd(20) + 30;
+	this->field_8C = *pPos;
+
+	SVECTOR normal;
+	normal.vx = static_cast<i16>(pNormal->vx);
+	normal.vy = static_cast<i16>(pNormal->vy);
+	normal.vz = static_cast<i16>(pNormal->vz);
+
+	this->OrientUsing(&this->field_8C, &normal, 1, 1, Rnd(4096));
+
+	this->field_98 = (this->mPosB - this->mPos) >> 1;
+	this->field_A4 = (this->mPosC - this->mPos) >> 1;
+
+	this->Move();
+
+	this->mType = 17;
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
