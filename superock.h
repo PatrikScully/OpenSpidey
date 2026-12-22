@@ -34,6 +34,7 @@ public:
 	EXPORT void PlaySounds(void);
 	EXPORT void UniformCurveTesselator(CVector*, u32, SSimpleRibbonParams*);
 	EXPORT void BuildArms(void);
+	EXPORT void TrackArm(u32, u32, i32);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);

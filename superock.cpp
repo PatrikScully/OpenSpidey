@@ -866,6 +866,29 @@ void CSuperDocOck::BuildArms(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x4CCD50, like CDocOc::TrackArm. The original never tests these points
+// against the player, so the arm attacks of this boss cannot hurt.
+void CSuperDocOck::TrackArm(u32 arm, u32 count, i32 mask)
+{
+	print_if_false(arm < 4, "Bad arm");
+	this->field_3A4[arm] = mask;
+
+	if (this->field_3B4[arm])
+	{
+		Mem_Delete(this->field_3B4[arm]);
+		this->field_3B4[arm] = 0;
+	}
+
+	if (count)
+	{
+		this->field_3B4[arm] = static_cast<CVector*>(
+				DCMem_New(count * sizeof(CVector), 0, 1, 0, 1));
+		this->field_3A4[arm] |= 0x80000000;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
