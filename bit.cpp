@@ -3820,7 +3820,7 @@ void CGlow::SetFringeWidth(u32 Fringe, u32 Width)
 }
 
 // @Ok
-// @CloseMatching - bruh lea vs add
+// @Matching
 void CGlow::SetFringeRGB(
 		u32 Fringe,
 		u8 r,
@@ -3831,7 +3831,7 @@ void CGlow::SetFringeRGB(
 
 	u32 val = (((((0x3A << 8) | b) << 8) | g ) << 8) | r;
 
-	SFringeQuad* pFringe = &this->mpFringes[Fringe * this->mNumFringes];
+	SFringeQuad* pFringe = &this->mpFringes[Fringe * this->mNumSections];
 	for (u32 i = 0; i < this->mNumSections; i++)
 	{
 		pFringe[i].CodeBGR = val;
