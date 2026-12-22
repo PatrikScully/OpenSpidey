@@ -2190,6 +2190,18 @@ CSimbyBase::CSimbyBase(CVector* pPos, CSVector* pAngles, CSimby* pOwner)
 // 0x4ACEA0
 CSimbyBase::~CSimbyBase(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// original defect: the base can shrink to nothing and die while its simby
+	// still holds the pointer (DropDown on anim frame 0), forget it there
+	CSimby* pOwner = reinterpret_cast<CSimby*>(Mem_RecoverPointer(&this->field_32C));
+	if (pOwner)
+	{
+		if (pOwner->field_338 == this)
+			pOwner->field_338 = 0;
+		if (pOwner->field_33C == this)
+			pOwner->field_33C = 0;
+	}
+#endif
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 }
 
