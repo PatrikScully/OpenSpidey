@@ -6339,7 +6339,8 @@ u8 CPlayer::SelectAutoAimTarget(void)
 	return this->field_8EA;
 }
 
-// @Ok
+// @NotOk
+// 92 mnemonic diffs
 // 0x4C8410. Scores every baddy on G_BADDY_LIST by proximity (distWeight) plus a
 // view-cone bonus (coneWeight) for baddies in front of the camera matrix at
 // field_89C, and returns the highest-scoring one that has clear line of
@@ -6354,10 +6355,11 @@ CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight
 	{
 		if (baddy->mRMinor == 0 || (baddy->mCBodyFlags & 0x40) || !(baddy->mCBodyFlags & 0x10))
 			continue;
-		if (baddy->mPlayerDist >= maxDist)
+		i32 dist = baddy->mPlayerDist;
+		if (dist >= maxDist)
 			continue;
 
-		i32 score = (distWeight * (((maxDist - baddy->mPlayerDist) << 12) / maxDist)) >> 12;
+		i32 score = (distWeight * (((maxDist - dist) << 12) / maxDist)) >> 12;
 
 		if (coneWeight != 0)
 		{
@@ -6372,8 +6374,9 @@ CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight
 			gte_stlvnl(&dir);
 			dir.vy = 0;
 			VectorNormal(&dir, &dir);
-			if (-dir.vz >= coneThreshold)
-				score += (coneWeight * ((4096 - dir.vz) / 2)) >> 12;
+			if (-dir.vz < coneThreshold)
+				continue;
+			score += (coneWeight * ((4096 - dir.vz) / 2)) >> 12;
 		}
 
 		if (score > bestScore && Utils_LineOfSight(&this->mPos, &baddy->mPos, 0, 0) != 0)
