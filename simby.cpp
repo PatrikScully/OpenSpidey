@@ -21,6 +21,7 @@
 #include "switch.h"
 #include "ps2funcs.h"
 #include "bullet.h"
+#include "m3dcolij.h"
 
 // Simby's state flag table. The IDB names 0x00555564 gSimbyFlags, and
 // CSimby::AI (0x4AE3D0) and CSimby::Hit (0x4A8AB0) push that address into
@@ -735,6 +736,43 @@ CSimbyDrop::CSimbyDrop(CVector *a2, CVector *a3, i32 a4, i32 a5)
 	this->field_84 = 1;
 	this->field_8C = a5;
 	this->mType = 13;
+}
+
+// @NotOk
+// Behaviour follows the original, 31 mnemonic diffs.
+// 0x4A5660
+void CSimbyDropSplat::Move(void)
+{
+	this->field_8C.vy += this->mVel.vy;
+	this->field_88 += (this->field_84 - this->field_88) >> 2;
+
+	CVector u = this->field_88 * this->field_98;
+	CVector v = this->field_88 * this->field_A4;
+
+	this->mPos.vx = this->field_8C.vx - v.vx - u.vx;
+	this->mPos.vy = this->field_8C.vy - v.vy - u.vy;
+	this->mPos.vz = this->field_8C.vz - v.vz - u.vz;
+
+	this->mPosB.vx = u.vx + this->field_8C.vx - v.vx;
+	this->mPosB.vy = u.vy + this->field_8C.vy - v.vy;
+	this->mPosB.vz = u.vz + this->field_8C.vz - v.vz;
+
+	this->mPosC.vx = v.vx + this->field_8C.vx - u.vx;
+	this->mPosC.vy = v.vy + this->field_8C.vy - u.vy;
+	this->mPosC.vz = v.vz + this->field_8C.vz - u.vz;
+
+	this->mPosD.vx = u.vx + v.vx + this->field_8C.vx;
+	this->mPosD.vy = u.vy + v.vy + this->field_8C.vy;
+	this->mPosD.vz = u.vz + v.vz + this->field_8C.vz;
+
+	if (++this->mAge > 30)
+	{
+		this->SetSemiTransparent();
+		Bit_ReduceRGB(&this->mTint, 5);
+	}
+
+	if (!(0xFFFFFF & this->mTint))
+		this->Die();
 }
 
 // @Ok
@@ -1755,19 +1793,19 @@ void CSimbySlimeBase::SetPos(CVector* pPos, CSVector* pAngles, i32 a4)
 
 	this->field_F4[0] += this->field_104[0];
 	i32 r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[0] & 0xFFF].sin) >> 12) + 80)) >> 8;
-	CVector c0 = *pPos - CVector(r) * (fwd + side);
+	CVector c0 = *pPos - r * (fwd + side);
 
 	this->field_F4[1] += this->field_104[1];
 	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[1] & 0xFFF].sin) >> 12) + 80)) >> 8;
-	CVector c1 = *pPos + CVector(r) * (fwd - side);
+	CVector c1 = *pPos + r * (fwd - side);
 
 	this->field_F4[2] += this->field_104[2];
 	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[2] & 0xFFF].sin) >> 12) + 80)) >> 8;
-	CVector c2 = *pPos - CVector(r) * (fwd - side);
+	CVector c2 = *pPos - r * (fwd - side);
 
 	this->field_F4[3] += this->field_104[3];
 	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[3] & 0xFFF].sin) >> 12) + 80)) >> 8;
-	CVector c3 = *pPos + CVector(r) * (fwd + side);
+	CVector c3 = *pPos + r * (fwd + side);
 
 	CVector oldA = this->field_C4[0];
 	CVector oldC = this->field_C4[2];
@@ -1954,6 +1992,8 @@ void validate_CPunchOb(void){
 void validate_CSimbyDrop(void){
 	VALIDATE_SIZE(CSimbyDrop, 0x90);
 
+	VALIDATE_VTABLE(CSimbyDrop, Move, 1);
+
 	VALIDATE(CSimbyDrop, field_84, 0x84);
 	VALIDATE(CSimbyDrop, field_88, 0x88);
 	VALIDATE(CSimbyDrop, field_8C, 0x8C);
@@ -2072,6 +2112,8 @@ void validate_CSimbyShot(void)
 {
 	VALIDATE_SIZE(CSimbyShot, 0xB8);
 
+	VALIDATE_VTABLE(CSimbyShot, Move, 1);
+
 	VALIDATE(CSimbyShot, field_84, 0x84);
 	VALIDATE(CSimbyShot, field_88, 0x88);
 	VALIDATE(CSimbyShot, field_94, 0x94);
@@ -2079,6 +2121,30 @@ void validate_CSimbyShot(void)
 	VALIDATE(CSimbyShot, field_AC, 0xAC);
 	VALIDATE(CSimbyShot, field_B0, 0xB0);
 	VALIDATE(CSimbyShot, field_B4, 0xB4);
+}
+
+void validate_CSimbyDropSplat(void)
+{
+	VALIDATE_SIZE(CSimbyDropSplat, 0xB0);
+	VALIDATE_VTABLE(CSimbyDropSplat, Move, 1);
+
+	VALIDATE(CSimbyDropSplat, field_84, 0x84);
+	VALIDATE(CSimbyDropSplat, field_88, 0x88);
+	VALIDATE(CSimbyDropSplat, field_8C, 0x8C);
+	VALIDATE(CSimbyDropSplat, field_98, 0x98);
+	VALIDATE(CSimbyDropSplat, field_A4, 0xA4);
+}
+
+void validate_CSimbyShotSplat(void)
+{
+	VALIDATE_SIZE(CSimbyShotSplat, 0xB0);
+	VALIDATE_VTABLE(CSimbyShotSplat, Move, 1);
+
+	VALIDATE(CSimbyShotSplat, field_84, 0x84);
+	VALIDATE(CSimbyShotSplat, field_88, 0x88);
+	VALIDATE(CSimbyShotSplat, field_8C, 0x8C);
+	VALIDATE(CSimbyShotSplat, field_98, 0x98);
+	VALIDATE(CSimbyShotSplat, field_A4, 0xA4);
 }
 
 void validate_CSkidMark(void)

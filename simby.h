@@ -247,6 +247,7 @@ class CSimbyDrop : public CQuadBit
 {
 	public:
 		EXPORT CSimbyDrop(CVector*, CVector*, i32, i32);
+		EXPORT virtual void Move(void);
 
 		// always set to 1 by the constructor; purpose beyond that not
 		// determined (no reader found yet in this file's scope).
@@ -265,6 +266,7 @@ class CSimbyShot : public CQuadBit
 {
 	public:
 		EXPORT CSimbyShot(CVector*);
+		EXPORT virtual void Move(void);
 
 		// set to 1 when the spawn-to-target raycast (in the constructor) hits
 		// an item; gates the splat-spawning branch in CSimbyShot::Move
@@ -294,6 +296,40 @@ class CSimbyShot : public CQuadBit
 		// the 5000-unit-ahead point if nothing was hit); clamp bound for
 		// field_AC/field_B0.
 		i32 field_B4;
+};
+
+// puddle left where a CSimbyDrop lands (vtable 0x53C03C)
+class CSimbyDropSplat : public CQuadBit
+{
+	public:
+		EXPORT CSimbyDropSplat(CVector*, i32);
+		EXPORT virtual void Move(void);
+
+		// final and current size
+		i32 field_84;
+		i32 field_88;
+
+		// centre (slides down at mVel.vy) and the two half axes
+		CVector field_8C;
+		CVector field_98;
+		CVector field_A4;
+};
+
+// splat left where a CSimbyShot hits a wall (vtable 0x53C04C)
+class CSimbyShotSplat : public CQuadBit
+{
+	public:
+		EXPORT CSimbyShotSplat(CVector*, CVector*);
+		EXPORT virtual void Move(void);
+
+		// final and current size
+		i32 field_84;
+		i32 field_88;
+
+		// centre and the two half axes
+		CVector field_8C;
+		CVector field_98;
+		CVector field_A4;
 };
 
 class CSkidMark : public CQuadBit
@@ -368,6 +404,8 @@ void validate_CSimbySlimeBase(void);
 void validate_CEmber(void);
 void validate_CSimbyShot(void);
 void validate_CSkidMark(void);
+void validate_CSimbyDropSplat(void);
+void validate_CSimbyShotSplat(void);
 void validate_CFireySpark(void);
 void validate_CSimbyDroplet(void);
 void validate_CSymBurn(void);
@@ -380,6 +418,7 @@ EXPORT void Simby_CreateSimbyDroplet(const u32 *, u32 *);
 EXPORT void Simby_CreateSimbyPunchOb(const u32 *, u32 *);
 
 EXPORT void Simby_SplattyExplosion(CVector*, CVector*, i32);
+EXPORT void Simby_MakeDroplets(CVector*, i32);
 EXPORT void Simby_RelocatableModuleInit(reloc_mod*);
 EXPORT void Simby_RelocatableModuleClear(void);
 EXPORT void Simby_CreateFlamingImpactWeb(const u32 *,u32 *);
