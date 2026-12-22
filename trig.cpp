@@ -3199,7 +3199,8 @@ void Trig_ResetCPExecutedFlags(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 84 mnemonic diffs against 0x4DFE70.
 void* Trig_GetLinkInfoList(
 		i32 a1,
 		SLinkInfo* pLink,
@@ -3218,7 +3219,7 @@ void* Trig_GetLinkInfoList(
 		{
 			for (i32 i = 0; i<result && i < count; i++, v8++)
 			{
-				u16 *v11 = reinterpret_cast<u16*>(G_OFFSETLIST[*v8]);
+				i16 *v11 = reinterpret_cast<i16*>(G_OFFSETLIST[*v8]);
 
 				pLink[i].field_0 = *v8;
 				pLink[i].field_4 = *v11;
