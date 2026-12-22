@@ -576,7 +576,8 @@ static void PanelDisp_DrawIcon(SAnimFrame *pFrame, i32 x, i32 y, i32 w, i32 h)
 // a tenth, unused parameter, always passed as 0. panel.h declares nine; left
 // alone here since it changes nothing functionally, but it will matter when
 // somebody chases the bytes.
-// @Ok
+// @NotOk
+// 1180 mnemonic diffs
 void Panel_Display(void)
 {
 	print_if_false(reinterpret_cast<u8*>(G_PPOLY) <= G_POLY_BUFFER_END, "Poly buffer overflowed before Panel_Display");
@@ -688,7 +689,7 @@ void Panel_Display(void)
 	PanelDisp_DrawIcon(pHealthIcon, 67, *gPanelScreenY + 45, 28, 30);
 
 	for (i32 pip = 0; pip < 50; pip += 25)
-		PanelDisp_DrawIcon(&G_ANIM_SP[3], pip + 85, *gPanelScreenY + 36, 15, 15);
+		PanelDisp_DrawIcon(&G_ANIM_SP[3], pip + 84, *gPanelScreenY + 37, 16, 15);
 
 	PanelDisp_DrawIcon(&G_ANIM_SP[4], 132, *gPanelScreenY + 36, 11, 16);
 	PanelDisp_DrawIcon(&G_ANIM_SP[1], 53, *gPanelScreenY + 59, 14, 16);
