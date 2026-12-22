@@ -22,6 +22,7 @@ class CTurret : public CBaddy
 		EXPORT void TargetLockDynamic(CBody *a2);
 		EXPORT void ClearTargetLock(void);
 
+		EXPORT void CalculateBurstCharacteristics(void);
 
 		CVector field_324; // burst start
 		CVector field_330; // burst step per tick

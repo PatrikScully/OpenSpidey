@@ -463,6 +463,47 @@ i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
 	return hitPlayer != 0;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E4F20), 166 mnemonic diffs left.
+// The burst sweeps the laser from one side of Spidey to the other in 90 ticks.
+void CTurret::CalculateBurstCharacteristics(void)
+{
+	CVector delta = (G_MECHLIST_PLAYER->mPos - this->mPos) >> 12;
+
+	VECTOR dir;
+	dir.vx = delta.vx;
+	dir.vy = delta.vy;
+	dir.vz = delta.vz;
+	VectorNormal(&dir, &dir);
+
+	CVector perpA;
+	perpA.vx = 0;
+	perpA.vy = 0;
+	perpA.vz = 0;
+	CVector perpB;
+	perpB.vx = 0;
+	perpB.vy = 0;
+	perpB.vz = 0;
+	Utils_CalcPerps(reinterpret_cast<CVector*>(&dir), &perpA, &perpB);
+
+	i32 angle = Rnd(4096);
+
+	i32 c = Cosine(angle & 0xFFF);
+	i32 s = Sine(angle & 0xFFF);
+	CVector sideB = c * ((perpB * 256) >> 12);
+	CVector sideA = s * ((perpA * 256) >> 12);
+	this->field_324 = (G_MECHLIST_PLAYER->mPos + sideA) + sideB;
+
+	angle = (angle - 2048) & 0xFFF;
+	c = Cosine(angle);
+	s = Sine(angle);
+	sideB = c * ((perpB * 256) >> 12);
+	sideA = s * ((perpA * 256) >> 12);
+	CVector end = (G_MECHLIST_PLAYER->mPos + sideA) + sideB;
+
+	this->field_330 = (end - this->field_324) / 90;
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
