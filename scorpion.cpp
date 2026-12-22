@@ -806,6 +806,21 @@ INLINE void CConstantLaser::SetRGB(
 }
 
 
+// @Ok
+// @Matching
+// 0x48A7B0
+void CConstantLaser::Move(void)
+{
+	if (!this->field_44)
+	{
+		if (this->field_58)
+			SFX_Stop(this->field_58);
+		this->Die();
+	}
+
+	this->field_44 = 0;
+}
+
 // 0x00552404 and 0x0055241C. The four hook offsets TailRenderer rings the
 // first tail node with, and the hook at the middle of that ring. Read out of
 // the exe (they sit right after M3d_ScorpionLight, which ends at 0x00552404),
@@ -1169,7 +1184,9 @@ void validate_CConstantLaser(void)
 	VALIDATE(CConstantLaser, field_3C, 0x3C);
 	VALIDATE(CConstantLaser, field_40, 0x40);
 
+	VALIDATE(CConstantLaser, field_44, 0x44);
 	VALIDATE(CConstantLaser, field_4C, 0x4C);
+	VALIDATE(CConstantLaser, field_58, 0x58);
 
 	VALIDATE(CConstantLaser, field_5C, 0x5C);
 	VALIDATE(CConstantLaser, field_60, 0x60);

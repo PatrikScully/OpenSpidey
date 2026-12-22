@@ -147,18 +147,25 @@ class CConstantLaser : public CNonRenderedBit
 
 		EXPORT CConstantLaser(i32);
 		EXPORT virtual ~CConstantLaser(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 		EXPORT void SetRGB(u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8);
+		EXPORT void SetStartAndEnd(const CVector* pStart, const CVector* pEnd);
 
-		void* field_3C;
-		void* field_40;
+		// the outer beam and its core
+		CGouraudRibbon* field_3C;
+		CGouraudRibbon* field_40;
 
-		PADDING(8);
+		// set by SetStartAndEnd, the laser dies the first frame it is not set
+		u8 field_44;
+
+		PADDING(0x4C-0x44-1);
 
 		u8 field_4C[12];
 
-		PADDING(4);
+		// looping sound handle
+		u32 field_58;
 
-		void* field_5C;
+		CGlow* field_5C;
 		i32 field_60;
 };
 
