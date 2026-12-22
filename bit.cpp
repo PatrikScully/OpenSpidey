@@ -1064,10 +1064,11 @@ void DisplayGLineList(void** a1)
 					i16 x2 = (i16)sxy2;
 					i16 y2 = (i16)(sxy2 >> 16);
 
-					f32 rawPos1[3];
+					f32 rawPos1[4];
 					rawPos1[0] = (f32)pBit->mPos1.vx / 4096.0f;
 					rawPos1[1] = (f32)pBit->mPos1.vy / 4096.0f;
 					rawPos1[2] = (f32)pBit->mPos1.vz / 4096.0f;
+					rawPos1[3] = 1.0f;
 
 					f32 xf1[4];
 					Algebra_Transform4(xf1, rawPos1);
@@ -1078,10 +1079,11 @@ void DisplayGLineList(void** a1)
 					else
 						invZ1 = -1.0e12f;
 
-					f32 rawPos2[3];
+					f32 rawPos2[4];
 					rawPos2[0] = (f32)pBit->mPos2.vx / 4096.0f;
 					rawPos2[1] = (f32)pBit->mPos2.vy / 4096.0f;
 					rawPos2[2] = (f32)pBit->mPos2.vz / 4096.0f;
+					rawPos2[3] = 1.0f;
 
 					f32 xf2[4];
 					Algebra_Transform4(xf2, rawPos2);
@@ -1173,9 +1175,9 @@ void DisplayGlassList(void** a1)
 	CGlassBit* pBit = reinterpret_cast<CGlassBit*>(*a1);
 	while (pBit)
 	{
-		f32 rawA[3] = { (f32)pBit->mPosA.vx / 4096.0f, (f32)pBit->mPosA.vy / 4096.0f, (f32)pBit->mPosA.vz / 4096.0f };
-		f32 rawB[3] = { (f32)pBit->mPosB.vx / 4096.0f, (f32)pBit->mPosB.vy / 4096.0f, (f32)pBit->mPosB.vz / 4096.0f };
-		f32 rawC[3] = { (f32)pBit->mPosC.vx / 4096.0f, (f32)pBit->mPosC.vy / 4096.0f, (f32)pBit->mPosC.vz / 4096.0f };
+		f32 rawA[4] = { (f32)pBit->mPosA.vx / 4096.0f, (f32)pBit->mPosA.vy / 4096.0f, (f32)pBit->mPosA.vz / 4096.0f, 1.0f };
+		f32 rawB[4] = { (f32)pBit->mPosB.vx / 4096.0f, (f32)pBit->mPosB.vy / 4096.0f, (f32)pBit->mPosB.vz / 4096.0f, 1.0f };
+		f32 rawC[4] = { (f32)pBit->mPosC.vx / 4096.0f, (f32)pBit->mPosC.vy / 4096.0f, (f32)pBit->mPosC.vz / 4096.0f, 1.0f };
 
 		f32 xfA[4], xfB[4], xfC[4];
 		Algebra_Transform4(xfA, rawA);
@@ -1323,10 +1325,11 @@ void DisplayGlowList(void** a1)
 		gte_stlvnl(&stlv);
 		i32 depth = stlv.vz;
 
-		f32 rawPos[3];
+		f32 rawPos[4];
 		rawPos[0] = (f32)pBit->mPos.vx / 4096.0f;
 		rawPos[1] = (f32)pBit->mPos.vy / 4096.0f;
 		rawPos[2] = (f32)pBit->mPos.vz / 4096.0f;
+		rawPos[3] = 1.0f;
 
 		f32 xf[4];
 		Algebra_Transform4(xf, rawPos);
@@ -1539,10 +1542,11 @@ void DisplayChunkBitList(void** a1)
 		f32 sx[4], sy[4], iz[4];
 		for (i32 i = 0; i < 4; i++)
 		{
-			f32 worldPos[3];
+			f32 worldPos[4];
 			worldPos[0] = (f32)corners[i]->vx;
 			worldPos[1] = (f32)corners[i]->vy;
 			worldPos[2] = (f32)corners[i]->vz;
+			worldPos[3] = 1.0f;
 
 			f32 xf[4];
 			Algebra_Transform4(xf, worldPos);
@@ -2734,10 +2738,11 @@ void DisplayLinked2EndedBitListLeftover(void** a1)
 				break;
 		}
 
-		f32 rawPos[3];
+		f32 rawPos[4];
 		rawPos[0] = (f32)pBit->field_64.vx / 4096.0f;
 		rawPos[1] = (f32)pBit->field_64.vy / 4096.0f;
 		rawPos[2] = (f32)pBit->field_64.vz / 4096.0f;
+		rawPos[3] = 1.0f;
 
 		f32 xf[4];
 		Algebra_Transform4(xf, rawPos);
@@ -2808,10 +2813,11 @@ void DisplayPixelList(void** a1)
 	CPixel* pPixel = reinterpret_cast<CPixel*>(*a1);
 	while (pPixel)
 	{
-		f32 rawPos[3];
+		f32 rawPos[4];
 		rawPos[0] = (f32)pPixel->mPos.vx / 4096.0f;
 		rawPos[1] = (f32)pPixel->mPos.vy / 4096.0f;
 		rawPos[2] = (f32)pPixel->mPos.vz / 4096.0f;
+		rawPos[3] = 1.0f;
 
 		f32 xf[4];
 		Algebra_Transform4(xf, rawPos);
@@ -2942,10 +2948,11 @@ void DisplayPolyLineList(void** a1)
 			u32 color = (alpha << 24) | ((vert.mColorFlags & 0xFF) << 16) |
 					(((vert.mColorFlags >> 8) & 0xFF) << 8) | ((vert.mColorFlags >> 16) & 0xFF);
 
-			f32 rawPos1[3];
+			f32 rawPos1[4];
 			rawPos1[0] = (f32)pt1.vx / 4096.0f;
 			rawPos1[1] = (f32)pt1.vy / 4096.0f;
 			rawPos1[2] = (f32)pt1.vz / 4096.0f;
+			rawPos1[3] = 1.0f;
 
 			f32 xf1[4];
 			Algebra_Transform4(xf1, rawPos1);
@@ -2959,10 +2966,11 @@ void DisplayPolyLineList(void** a1)
 			f32 screen1X = xf1[0] * invZ1;
 			f32 screen1Y = xf1[1] * invZ1;
 
-			f32 rawPos2[3];
+			f32 rawPos2[4];
 			rawPos2[0] = (f32)pt2.vx / 4096.0f;
 			rawPos2[1] = (f32)pt2.vy / 4096.0f;
 			rawPos2[2] = (f32)pt2.vz / 4096.0f;
+			rawPos2[3] = 1.0f;
 
 			f32 xf2[4];
 			Algebra_Transform4(xf2, rawPos2);
