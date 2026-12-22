@@ -1332,6 +1332,29 @@ i32 CLizMan::Hit(SHitInfo* pHit)
 	return 1;
 }
 
+// The venom stain on the floor
+// @Ok
+// @Matching
+// 0x44A820.
+void CLizSpitSplat::Move(void)
+{
+	this->field_88 += (this->field_84 - this->field_88) >> 1;
+
+	CVector a = this->field_88 * this->field_98;
+	CVector b = this->field_88 * this->field_A4;
+
+	this->mPos = this->field_8C - a - b;
+	this->mPosB = this->field_8C + a - b;
+	this->mPosC = this->field_8C - a + b;
+	this->mPosD = this->field_8C + a + b;
+
+	if (++this->mAge > 10)
+		Bit_ReduceRGB(&this->mTint, 10);
+
+	if (!(this->mTint & 0xFFFFFF))
+		this->Die();
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
@@ -1371,6 +1394,11 @@ void validate_CLizMan(void){
 	VALIDATE(CLizMan, field_3AC, 0x3AC);
 	VALIDATE(CLizMan, field_3B0, 0x3B0);
 	VALIDATE(CLizMan, field_3B4, 0x3B4);
+
+	VALIDATE_SIZE(CLizSpitSplat, 0xB0);
+	VALIDATE(CLizSpitSplat, field_84, 0x84);
+	VALIDATE(CLizSpitSplat, field_8C, 0x8C);
+	VALIDATE(CLizSpitSplat, field_A4, 0xA4);
 }
 
 // @Bogus

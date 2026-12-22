@@ -98,6 +98,17 @@ public:
 	CVector* field_3B4;
 };
 
+class CLizSpitSplat : public CQuadBit
+{
+public:
+	EXPORT virtual void Move(void);
+
+	i32 field_84;			// size it grows to
+	i32 field_88;			// size now
+	CVector field_8C;		// centre
+	CVector field_98;		// first half edge
+	CVector field_A4;		// second half edge
+};
 
 
 
