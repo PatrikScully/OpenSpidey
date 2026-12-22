@@ -225,7 +225,8 @@ static u8 * const gCostumeId = (u8*)0x6B4678;
 // Shell_ComicCollection and CPowerUp::TakeEffect (which uses G_SAVE_GAME.field_8C).
 static i32 * const gCheatUnlockFlags = (i32*)0x6828E4;
 
-// @Ok
+// @NotOk
+// 198 mnemonic diffs left against 0x46afc0.
 // Verified 2026-08-31 against the real disassembly via IDA (function
 // starts at 0x46AFC0, matches tools/functions/4632512.bin). The switch's
 // jump table (jpt_46B1C7) and every case body were read directly from
@@ -426,6 +427,8 @@ CPowerUp::CPowerUp(
 			break;
 	}
 
+	this->AttachTo(reinterpret_cast<CBody**>(&G_POWER_UP_LIST));
+
 	if (!this->mIs3d)
 	{
 		this->mFlags |= 1;
@@ -455,8 +458,6 @@ CPowerUp::CPowerUp(
 			}
 		}
 	}
-
-	this->AttachTo(reinterpret_cast<CBody**>(&G_POWER_UP_LIST));
 }
 
 // @Ok
