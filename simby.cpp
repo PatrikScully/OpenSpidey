@@ -4368,6 +4368,76 @@ i32 CSimby::DetermineFightState(void)
 	return 1;
 }
 
+// @NotOk
+// 0x4AE180. Rises out of the symbiote.
+// Behaviour follows the original, 98 mnemonic diffs left.
+void CSimby::Emerge(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_3A0 |= 0x10;
+			new CSimbyEmerge(this);
+			this->dumbAssPad++;
+			this->CycleAnim(0, 1);
+			SFX_PlayPos(0x8167, &this->mPos, 0);
+			break;
+
+		case 1:
+			if (!(this->field_218 & 0x800))
+			{
+				this->field_218 &= ~0x100000;
+
+				if (this->DistanceToPlayer(0) <= this->field_3B8)
+				{
+					this->field_294.Int = gSimbyStandAnims[0];
+					this->field_298.Int = gSimbyStandAnims[1];
+					this->RunAnim(this->field_298.Bytes[0], 0, -1);
+				}
+				else
+				{
+					this->RunAnim(4, 0, -1);
+				}
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+			this->mCBodyFlags |= 0x10;
+			this->field_3A0 |= 8;
+
+			if (this->mAnimFinished || this->mAnim == this->field_298.Bytes[0])
+			{
+				if (!this->field_3D8)
+				{
+					CVector pos;
+					pos.vx = this->mPos.vx;
+					pos.vy = this->mPos.vy + (this->field_21E << 12);
+					pos.vz = this->mPos.vz;
+
+					this->field_3D8 = new CSimbySlimeBase(&pos, &this->mAngles, 256);
+					this->field_3D8->mProtected = 1;
+				}
+
+				if (this->field_1F0 || this->GetNextWaypoint())
+				{
+					this->field_31C.bothFlags = 2;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+				}
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Ok
 // @Matching
 // 0x4A7E80, vtable slot 10. The player grabs the Simby.
