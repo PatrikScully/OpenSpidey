@@ -1350,6 +1350,53 @@ u32 CVenom::CalculateGetWithinAttackRangePoint(void)
 	return best;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ef5a0). 6 mnemonic diffs left.
+void CVenom::GetWithinAttackRange(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			if (this->CalculateGetWithinAttackRangePoint() < 0xFFFFFFFF)
+			{
+				this->field_218 |= 1;
+				this->dumbAssPad++;
+				return;
+			}
+			this->field_31C.bothFlags = 32;
+			this->dumbAssPad = 0;
+			break;
+
+		case 1:
+		{
+			u32 dist = Utils_Dist(this->mPos, G_MECHLIST->mPos);
+			if (dist < 0xC0)
+			{
+				this->field_218 &= ~1;
+				this->mVel.vz = 0;
+				this->mVel.vy = 0;
+				this->mVel.vx = 0;
+				this->dumbAssPad = 0;
+				this->field_31C.bothFlags = 64;
+				return;
+			}
+
+			if (dist > 0x500 ||
+					((!Rnd(4) || Utils_Dist(this->mPos, this->field_240) < static_cast<u32>(12 * this->field_80)) &&
+					 this->CalculateGetWithinAttackRangePoint() == 0xFFFFFFFF))
+			{
+				this->field_218 &= ~1;
+				this->mVel.vz = 0;
+				this->mVel.vy = 0;
+				this->mVel.vx = 0;
+				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+	}
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
