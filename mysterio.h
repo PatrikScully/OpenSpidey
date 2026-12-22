@@ -278,6 +278,7 @@ class CAngrySpark : public CQuadBit
 	public:
 		EXPORT CAngrySpark(CVector*);
 		EXPORT virtual ~CAngrySpark(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 };
 
 class CDamagedSoftSpotEffect : public CNonRenderedBit

@@ -1549,6 +1549,22 @@ i32 CMysterioLaser::SetPos(CVector* pPos, CSVector* pAngles)
 	return hitPlayer != 0;
 }
 
+// @NotOk
+// Behaviour follows the original (0x45A4F0), 54 mnemonic diffs left.
+void CAngrySpark::Move(void)
+{
+	this->mPos += this->mVel;
+	this->mPosB += this->mVel;
+	this->mPosC += this->mVel;
+	this->mPosD += this->mVel;
+
+	if (++this->mAge > 0)
+		Bit_ReduceRGB(&this->mTint, 50);
+
+	if (!(this->mTint & 0xFFFFFF))
+		this->Die();
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
