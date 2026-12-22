@@ -21,6 +21,8 @@
 #include "ps2redbook.h"
 #include "bit2.h"
 #include "m3dutils.h"
+#include "m3dcolij.h"
+#include "m3dzone.h"
 
 
 
@@ -1222,6 +1224,37 @@ void CVenom::CalculateJumpPositionArray(CVector* pTarget, i32 Count)
 	}
 
 	this->field_394 = 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x4ebca0). 40 mnemonic diffs left.
+// Cuts the knockback short if a wall is in the way.
+void CVenom::CheckSlideParams(void)
+{
+	CVector end = this->mPos + this->field_37C * this->field_378;
+
+	SLineInfo lineInfo;
+	lineInfo.StartCoords = this->mPos;
+	lineInfo.EndCoords = end;
+
+	M3dColij_InitLineInfo(&lineInfo);
+	M3dZone_LineToItem(&lineInfo, 1);
+
+	if (lineInfo.pItem)
+	{
+		i32 dist = lineInfo.Distance - 0x100;
+		if (dist <= 0)
+		{
+			this->field_378 = 0;
+			this->field_37C.vx = 0;
+			this->field_37C.vy = 0;
+			this->field_37C.vz = 0;
+		}
+		else
+		{
+			this->field_378 = dist * this->field_378 / lineInfo.Length;
+		}
+	}
 }
 
 void validate_CVenom(void){
