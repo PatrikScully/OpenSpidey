@@ -490,6 +490,7 @@ class CShellSymBurn : public CSuper
 {
 	public:
 		EXPORT CShellSymBurn(CVector*);
+		EXPORT virtual ~CShellSymBurn(void);
 		EXPORT void AI(void);
 
 		i32 field_1A4;

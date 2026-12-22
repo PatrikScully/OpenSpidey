@@ -10995,6 +10995,13 @@ CShellSymBurn::CShellSymBurn(CVector* pVector)
 	this->AttachTo(&MiscList);
 }
 
+// @Ok
+// 0x4905F0. Without it a deleted fire stays linked in MiscList.
+CShellSymBurn::~CShellSymBurn(void)
+{
+	this->DeleteFrom(&MiscList);
+}
+
 SVECTOR gYAnglesRelated;
 
 // @Ok
