@@ -333,6 +333,28 @@ CSymbioteBladeWallSplat::~CSymbioteBladeWallSplat(void)
 {
 }
 
+// @Ok
+// @Matching
+// 0x41A890, grows the puddle towards its target size and fades it out.
+void CSymbioteBladeSplat::Move(void)
+{
+	this->mSize += (this->mTargetSize - this->mSize) >> 2;
+
+	CVector u = this->mSize * this->mAxisU;
+	CVector v = this->mSize * this->mAxisV;
+
+	this->mPos = this->mCentre - u - v;
+	this->mPosB = this->mCentre + u - v;
+	this->mPosC = this->mCentre - u + v;
+	this->mPosD = this->mCentre + u + v;
+
+	if (++this->mAge > 30)
+		Bit_ReduceRGB(&this->mTint, 10);
+
+	if (!(this->mTint & 0xFFFFFF))
+		this->Die();
+}
+
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
 // idb_globals.txt yet, but read straight out of the binary at 0x00548C34/0x00548C4C (IDA
 // get_bytes), right after gCarnageBurnInBubbleWhatIfXa (0x548AF4) and before gCarnageStretchJumpXa
