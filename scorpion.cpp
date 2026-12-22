@@ -294,6 +294,123 @@ void CScorpion::InitialiseTailPSX(void)
 	}
 }
 
+// @NotOk
+// 0x489370. Behaviour follows the original, the same body as
+// CDummy::InitialiseTailSweepPSX (shell.cpp). The "SW" region is the trail the
+// tail sweeps: a 4 by 23 vertex grid, a green ramp and 132 untextured quads.
+// 166 mnemonic diffs left.
+void CScorpion::InitialiseTailSweepPSX(void)
+{
+	i32 region = 0;
+	while (region < MAXPSX && G_PSXREGION[region].Filename[0] != 0)
+		region++;
+
+	if (region < MAXPSX)
+	{
+		this->field_440.mRegion = static_cast<u8>(region);
+
+		SPSXRegion* pRegion = &G_PSXREGION[region];
+		pRegion->Filename[0] = 'S';
+		pRegion->Filename[1] = 'W';
+		pRegion->Filename[2] = 0;
+		pRegion->IsSuper = 0;
+		pRegion->Usable = 1;
+		pRegion->Protected = 1;
+		pRegion->pPSX = 0;
+		pRegion->pAnimFile = 0;
+		pRegion->pHierarchy = 0;
+		pRegion->pTexWibData = 0;
+		pRegion->pColourPulseData = 0;
+		pRegion->NumParts = 1;
+		pRegion->Pad = 0;
+		pRegion->pHooks = 0;
+	}
+
+	print_if_false(this->field_440.mRegion != 0xFF, "No free region");
+
+	this->field_440.mFlags = 0;
+	this->field_440.mAngles.vz = 0;
+	this->field_440.mAngles.vy = 0;
+	this->field_440.mAngles.vx = 0;
+	this->field_440.mModel = 0;
+	this->field_440.mNextItem = 0;
+	this->field_440.mpLight = 0;
+
+	u32* pClut = static_cast<u32*>(DCMem_New(1024, 0, 1, 0, true));
+	G_PSXREGION[this->field_440.mRegion].pColourTable = pClut;
+	for (u32 c = 0; c < 256; c++)
+		pClut[c] = (c >> 1) | (c << 8) | ((c & 0xFFFFFFFE) << 15);
+
+	// header + 92 vertices + 132 faces
+	void* pSweep = DCMem_New(2884, 0, 1, 0, true);
+	this->field_484 = 1;
+	this->field_488 = pSweep;
+	G_PSXREGION[this->field_440.mRegion].ppModels =
+			reinterpret_cast<SModel**>(&this->field_488);
+
+	SModel* pModel = static_cast<SModel*>(pSweep);
+	pModel->Flags = 8;
+	pModel->NumVertices = 92;
+	pModel->NumNormals = 0;
+	pModel->NumFaces = 132;
+	pModel->Radius = 0x200000;
+	pModel->zMax = 0x7FFF;
+	pModel->NextLOD = 0xFFFF;
+
+	STailSweepFace* pFace = reinterpret_cast<STailSweepFace*>(
+			static_cast<u8*>(pSweep) + 764);
+
+	for (i32 strip = 0; strip < 3; strip++)
+	{
+		i32 base = 23 * strip;
+
+		u16 colour01;
+		u16 colour23;
+		if (strip == 0)
+		{
+			colour01 = 0x6060;
+			colour23 = 0x4040;
+		}
+		else if (strip == 1)
+		{
+			colour01 = 0x4040;
+			colour23 = 0x2020;
+		}
+		else
+		{
+			colour01 = 0x2020;
+			colour23 = 0;
+		}
+
+		for (i32 quad = 0; quad < 22; quad++)
+		{
+			pFace->mFlags = 0x8C0;
+			pFace->mSize = 16;
+			pFace->mVertices01 =
+					static_cast<u16>((base + quad) | ((base + quad + 1) << 8));
+			pFace->mVertices23 =
+					static_cast<u16>((base + quad + 23) | ((base + quad + 24) << 8));
+			pFace->mColour01 = colour01;
+			pFace->mColour23 = colour23;
+			pFace++;
+		}
+
+		// the same quads wound the other way
+		for (i32 back = 0; back < 22; back++)
+		{
+			pFace->mFlags = 0x8C0;
+			pFace->mSize = 16;
+			pFace->mVertices01 =
+					static_cast<u16>((base + back + 1) | ((base + back) << 8));
+			pFace->mVertices23 =
+					static_cast<u16>((base + back + 24) | ((base + back + 23) << 8));
+			pFace->mColour01 = colour01;
+			pFace->mColour23 = colour23;
+			pFace++;
+		}
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
