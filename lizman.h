@@ -55,6 +55,7 @@ public:
 	EXPORT u8 DetermineFightState(void);
 	EXPORT void SubwayFlyback(void);
 	EXPORT void Fall(void);
+	EXPORT void Jump(void);
 
 	i32 field_324;
 	i32 field_328;			// level id

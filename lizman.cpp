@@ -2107,6 +2107,74 @@ void CLizMan::Fall(void)
 	}
 }
 
+// Jumps along the arc made by CalculateJumpPositionArray
+// @NotOk
+// 0x44F420. Behaviour follows the original, 123 mnemonic diffs left.
+void CLizMan::Jump(void)
+{
+	this->field_394 |= 1;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			new CAIProc_LookAt(this, static_cast<CBody*>(0), &this->field_3B4[47], 2, 128, 200);
+
+			if (this->mAnim != 11)
+			{
+				this->PlaySingleAnim(11, 0, -1);
+				return;
+			}
+
+			if (this->mFrame >= 12)
+			{
+				SFX_PlayPos((Rnd(2) + 130) | 0x8000, &this->mPos, 0);
+				this->KillShadow();
+				this->mRMinor = 0;
+				this->dumbAssPad++;
+			}
+			break;
+		case 1:
+		{
+			this->field_394 |= 2;
+			this->field_3B0 += this->field_80;
+
+			i32 end = 0;
+			if (this->field_3B0 >= 48)
+			{
+				this->field_3B0 = 47;
+				end = 1;
+			}
+
+			this->mPos = this->field_3B4[this->field_3B0];
+
+			if (end)
+			{
+				SFX_PlayPos(32900, &this->mPos, 0);
+				this->mRMinor = 128;
+				this->SetHeight(1, 0x64, 0x258);
+				this->dumbAssPad++;
+			}
+			else if (this->mFrame > 32)
+			{
+				this->mFrame = 32;
+			}
+			break;
+		}
+		case 2:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				Mem_Delete(this->field_3B4);
+				this->field_3B4 = 0;
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
