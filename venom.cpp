@@ -3410,7 +3410,7 @@ void CVenom::StretchGrabChokeDropAttack(void)
 }
 
 // @NotOk
-// Behaviour follows the original (0x4eb7f0). 293 mnemonic diffs left.
+// Behaviour follows the original (0x4eb7f0). 287 mnemonic diffs left.
 i32 CVenom::Hit(SHitInfo* pInfo)
 {
 	if (!this->mRMinor)
@@ -3522,38 +3522,38 @@ i32 CVenom::Hit(SHitInfo* pInfo)
 			this->field_218 |= 8;
 		else if (diff > 256)
 			this->field_218 |= 0x10;
-	}
 
-	if ((pInfo->field_0 & 2) && pInfo->field_4 == 2)
-	{
-		pInfo->field_0 |= 0x10;
-		pInfo->field_18 = 600;
-		pInfo->field_1A = 16;
-		VectorNormal(
-				reinterpret_cast<VECTOR*>(&pInfo->field_C),
-				reinterpret_cast<VECTOR*>(&pInfo->field_C));
-	}
-
-	// knocked back, slide
-	if (pInfo->field_0 & 0x10)
-	{
-		this->field_37C = (pInfo->field_C * pInfo->field_18) / pInfo->field_1A;
-		this->field_378 = pInfo->field_1A;
-
-		if (pInfo->field_18 > 128)
+		if ((pInfo->field_0 & 2) && pInfo->field_4 == 2)
 		{
-			this->field_218 |= 0x20;
-
-			CVector end = this->mPos + pInfo->field_C * 512;
-			CSVector aim;
-			aim.vx = 0;
-			aim.vy = 0;
-			aim.vz = 0;
-			Utils_CalcAim(&aim, &this->mPos, &end);
-			this->mAngles.vy = (aim.vy - 2048) & 0xFFF;
+			pInfo->field_0 |= 0x10;
+			pInfo->field_18 = 600;
+			pInfo->field_1A = 16;
+			VectorNormal(
+					reinterpret_cast<VECTOR*>(&pInfo->field_C),
+					reinterpret_cast<VECTOR*>(&pInfo->field_C));
 		}
 
-		this->CheckSlideParams();
+		// knocked back, slide
+		if (pInfo->field_0 & 0x10)
+		{
+			this->field_37C = (pInfo->field_C * pInfo->field_18) / pInfo->field_1A;
+			this->field_378 = pInfo->field_1A;
+
+			if (pInfo->field_18 > 128)
+			{
+				this->field_218 |= 0x20;
+
+				CVector end = this->mPos + pInfo->field_C * 512;
+				CSVector aim;
+				aim.vx = 0;
+				aim.vy = 0;
+				aim.vz = 0;
+				Utils_CalcAim(&aim, &this->mPos, &end);
+				this->mAngles.vy = (aim.vy - 2048) & 0xFFF;
+			}
+
+			this->CheckSlideParams();
+		}
 	}
 
 	if (this->field_31C.bothFlags != 0x800)
