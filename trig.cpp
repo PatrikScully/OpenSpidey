@@ -520,7 +520,7 @@ static void Trig_SetCreatedObjectSubType(CBody* obj, i32 subType)
 }
 
 // @NotOk
-// 892 mnemonic diffs against 0x4DEE70.
+// 909 mnemonic diffs against 0x4DEE70.
 // Rewritten 2026-08-31 from a fresh IDA decompile + disassembly
 // cross-check of 0x4DEE70 (3504 bytes, the trigger-node object factory).
 // Session bar is functional parity, not byte match. Every field offset
