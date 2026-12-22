@@ -5,6 +5,7 @@
 
 #include "export.h"
 #include "baddy.h"
+#include "bit.h"
 
 #include "reloc.h"
 
@@ -19,8 +20,9 @@ class CTurret : public CBaddy
 		EXPORT void TargetLockDynamic(CBody *a2);
 		EXPORT void ClearTargetLock(void);
 
-		CVector field_324;
-		CVector field_330;
+
+		CVector field_324; // burst start
+		CVector field_330; // burst step per tick
 
 		PADDING(0x340 - 0x33C);
 
@@ -46,6 +48,13 @@ class CTurret : public CBaddy
 		SHandle field_370;
 
 		CBody *field_378;
+};
+
+// smoke that rises from a destroyed turret
+class CTurretSteam : public CFlatBit
+{
+	public:
+		EXPORT virtual void Move(void) OVERRIDE;
 };
 
 class CTurretBase : public CBody {

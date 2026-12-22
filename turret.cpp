@@ -4,6 +4,9 @@
 #include "validate.h"
 #include "mem.h"
 #include "ps2lowsfx.h"
+#include "utils.h"
+#include "ps2funcs.h"
+
 
 // @Ok
 // Functional: turret constructor, logic verified against Hex-Rays.
@@ -123,6 +126,42 @@ void INLINE CTurret::ClearTargetLock(void)
 	this->field_218 &= 0xFFFFFFE3;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E4520), 40 mnemonic diffs left.
+void CTurretSteam::Move(void)
+{
+	// one shot animation, stops on the last frame
+	if (this->mAnimSpeed)
+	{
+		i16 val = static_cast<i16>(((this->mFrame << 8) | this->mFrameFrac) + this->mAnimSpeed);
+		this->mFrameFrac = static_cast<u8>(val);
+
+		u8 numFrames = this->mNumFrames;
+		val >>= 8;
+		this->mFrame = static_cast<i8>(val);
+		if (static_cast<i8>(val) >= numFrames)
+		{
+			this->mAnimSpeed = 0;
+			this->mFrame = numFrames - 1;
+		}
+
+		this->mpPSXFrame = &this->mpPSXAnim[this->mFrame];
+	}
+
+	this->mPos += this->mVel;
+	this->mVel.vy -= 1024;
+
+	if (++this->mAge <= 30)
+	{
+		this->SetTransparency(static_cast<u8>(64 - 2 * static_cast<u8>(this->mAge)));
+		this->SetScale(static_cast<u16>(Rnd(8) + 8 * (this->mAge + 96)));
+	}
+	else
+	{
+		this->Die();
+	}
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
@@ -139,11 +178,13 @@ void validate_CTurretBase(void)
 		VALIDATE_SIZE(CTurretBase, 0xFC);
 }
 
+
 void validate_CTurretLaser(void)
 {
 		VALIDATE_SIZE(CTurretLaser, 0x64);
 
 		VALIDATE(CTurretLaser, field_4C, 0x4C);
+		VALIDATE_SIZE(CTurretSteam, 0x68);
 
 }
 
