@@ -25,6 +25,7 @@
 #include "manipob.h"
 #include "jonah.h"
 #include "message.h"
+#include "music.h"
 #include <cstring>
 
 
@@ -2457,6 +2458,434 @@ i32 CScorpion::Hit(SHitInfo* pInfo)
 	}
 
 	return 1;
+}
+
+
+// @NotOk
+// 0x488590. Behaviour follows the original.
+// 526 mnemonic diffs left.
+void CScorpion::AI(void)
+{
+	if (this->field_3EC)
+	{
+		this->field_3EC -= this->field_80;
+		if (this->field_3EC < 0)
+			this->field_3EC = 0;
+	}
+
+	if (this->field_31C.bothFlags && this->mPos.vy != this->field_29C)
+		this->mPos.vy = this->field_29C;
+
+	this->RunTimer(&this->field_C10);
+	this->RunTimer(&this->field_C14);
+	this->RunTimer(&this->field_C18);
+	this->RunTimer(&this->field_C1C);
+	this->RunTimer(&this->field_C20);
+
+	if (this->field_324 & 4)
+		this->field_480 = 1;
+	else
+		this->field_480 = 0;
+
+	// the boss camera, off while Spidey is on a wall or a ceiling
+	if (G_MECHLIST_PLAYER->field_AD4 && !G_MECHLIST_PLAYER->field_E18)
+	{
+		if (this->field_C0C)
+		{
+			if (G_CAMERA_LIST)
+			{
+				this->field_328 = G_CAMERA_LIST->GetCamXZDistance();
+				this->field_32A = G_CAMERA_LIST->GetCamYDistance();
+				G_CAMERA_LIST->SetMode(static_cast<ECameraMode>(3));
+				if (G_MECHLIST_PLAYER->field_A8.vy > 3400)
+					G_MECHLIST_PLAYER->SetCeilingCamera(16);
+				this->field_32C = 1;
+			}
+
+			gBossRelated = 0;
+			this->field_C0C = 0;
+		}
+	}
+	else if (!this->field_C0C && !G_MECHLIST_PLAYER->field_E18)
+	{
+		if (G_CAMERA_LIST)
+		{
+			if (!this->field_32C)
+			{
+				this->field_328 = G_CAMERA_LIST->GetCamXZDistance();
+				this->field_32A = G_CAMERA_LIST->GetCamYDistance();
+				this->field_32C = 1;
+			}
+
+			G_CAMERA_LIST->SetMode(static_cast<ECameraMode>(16));
+
+			CCamera* pCamera = G_CAMERA_LIST;
+			print_if_false(1, "bad value send to BossCamSpinRate");
+			pCamera->field_2A4 = 127;
+
+			G_CAMERA_LIST->SetCamXZDistance(this->field_328, 0);
+			G_CAMERA_LIST->SetCamYDistance(this->field_32A, 0);
+
+			pCamera = G_CAMERA_LIST;
+			print_if_false(1, "bad value send to BossCamStationaryRadius");
+			pCamera->field_2A8 = 0;
+		}
+
+		gBossRelated = reinterpret_cast<i32>(this);
+		this->field_C0C = 1;
+	}
+
+	if (G_CAMERA_LIST->mCameraMode == 16)
+	{
+		G_CAMERA_LIST->field_F9 = 1;
+	}
+	else
+	{
+		CCamera* pCamera = G_CAMERA_LIST;
+		pCamera->field_F9 = 0;
+
+		for (u32 i = 0; i < 8; i++)
+		{
+			CItem* pItem = pCamera->field_184[i];
+			if (!pItem)
+				break;
+
+			if (!G_MECHLIST_PLAYER || G_MECHLIST_PLAYER->mHeldObject != pItem)
+			{
+				pItem->mFlags &= ~0x800;
+				pCamera->field_184[i] = 0;
+			}
+		}
+	}
+
+	// pick the music for the fight
+	if (this->field_31C.bothFlags == 13 || !this->field_31C.bothFlags)
+	{
+		gMusicPhase = 2;
+	}
+	else if (this->field_BF8 == 2 && gMusicPhase != 0)
+	{
+		if (gMusicTrackEnding || gMusicPhase == 2)
+		{
+			gMusicPhase = 0;
+			G_SFX_GLOBAL = 6666;
+		}
+	}
+	else if (gMusicPhase != 1 && (gMusicTrackEnding || gMusicPhase == 2))
+	{
+		gMusicPhase = 1;
+		G_SFX_GLOBAL = 6666;
+	}
+
+	if (this->field_3F8.mRegion == 0xFF)
+		this->InitialiseTailPSX();
+
+	if (this->field_440.mRegion == 0xFF)
+		this->InitialiseTailSweepPSX();
+
+	if (!(this->CheckStateFlags(gScorpionStateFlags, 10) & 4))
+		this->DoPhysics(0);
+
+	M3d_BuildTransform(this);
+
+	if (this->field_218 & 0xC)
+		this->field_C10 = 0;
+
+	if ((this->field_218 & 4)
+			&& ((this->CheckStateFlags(gScorpionStateFlags, 10) & 0x20)
+				|| (this->field_31C.bothFlags == 3 && this->dumbAssPad < 666))
+			&& this->field_BF8 != 2)
+	{
+		this->Neutralize();
+		this->field_31C.bothFlags = 14;
+		this->dumbAssPad = 0;
+	}
+	else if ((this->field_218 & 8)
+			&& (this->field_31C.bothFlags == 2
+				|| (this->field_31C.bothFlags == 3 && this->dumbAssPad < 666))
+			&& this->field_BF8 != 2)
+	{
+		this->Neutralize();
+		this->field_31C.bothFlags = 15;
+		this->dumbAssPad = 0;
+	}
+	else if ((this->field_218 & 0x40)
+			&& ((this->CheckStateFlags(gScorpionStateFlags, 10) & 0x10)
+				|| (this->field_31C.bothFlags == 3 && this->dumbAssPad < 666)))
+	{
+		this->Neutralize();
+		this->field_31C.bothFlags = 20;
+		this->dumbAssPad = 0;
+		this->field_218 &= ~0x40;
+	}
+
+	CMessage* pMessage = this->pMessage;
+	if (pMessage)
+	{
+		for (; pMessage; pMessage = pMessage->mNext)
+		{
+			if (this->field_31C.bothFlags != 21 || pMessage->field_14 >= 11)
+			{
+				switch (pMessage->field_14)
+				{
+					case 5:
+						if (this->field_31C.bothFlags != 10)
+						{
+							this->Neutralize();
+							this->field_31C.bothFlags = 10;
+							this->dumbAssPad = 0;
+						}
+						else
+						{
+							// keep the message until the web is still on
+							if (!(this->field_324 & 2))
+								continue;
+							this->field_1F8 = 0;
+							this->dumbAssPad = 1;
+						}
+						break;
+					case 6:
+						if (this->field_31C.bothFlags == 12)
+						{
+							this->field_1F8 = 0;
+						}
+						else
+						{
+							this->Neutralize();
+							SFX_PlayPos(0x80A4, &this->mPos, 0);
+							this->field_31C.bothFlags = 12;
+							this->dumbAssPad = 0;
+						}
+						break;
+					case 8:
+						// Jonah: smash the wall at this node
+						this->field_218 |= 4;
+						this->field_1F4 = pMessage->mParams[0];
+						break;
+					case 9:
+						// Jonah: get out of the way
+						if (this->field_31C.bothFlags != 20 && this->field_31C.bothFlags != 1
+								&& this->field_31C.bothFlags != 16 && this->field_31C.bothFlags != 17)
+						{
+							this->field_218 |= 0x40;
+							this->field_33C = *reinterpret_cast<CVector*>(pMessage->mVects[0]);
+							this->field_348 = *reinterpret_cast<CVector*>(pMessage->mVects[1]);
+						}
+						break;
+					case 14:
+						if (this->field_104.pWhatever)
+						{
+							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+							if (pWeb)
+							{
+								pWeb->Burst();
+								SFX_PlayPos(0x80C6, &this->mPos, 0);
+							}
+							this->field_104.pWhatever = 0;
+						}
+						break;
+					case 15:
+						if (this->field_10C.pWhatever)
+						{
+							CTrapWebEffect* pWeb = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_10C));
+							if (pWeb)
+							{
+								pWeb->Burst();
+								SFX_PlayPos(0x80C6, &this->mPos, 0);
+							}
+							this->field_10C.pWhatever = 0;
+						}
+						break;
+				}
+			}
+
+			pMessage->field_10 |= 1;
+		}
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	this->field_2A8 &= ~0x20;
+	this->field_324 = 0;
+
+	// steps
+	if (this->mAnim == 2 && (this->mFrame == 2 || this->mFrame == 17))
+	{
+		i32 sound = Rnd(4) + 160;
+		if (sound == this->field_3AC && ++sound == 164)
+			sound = 160;
+		this->field_3AC = sound;
+		SFX_PlayPos(sound | 0x8000, &this->mPos, 0);
+	}
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+				{
+					this->field_C20 = 800;
+					i32 ground = Utils_GetGroundHeight(&this->mPos, 300, 300, 0);
+					if (ground != -1)
+					{
+						this->field_2A0 = ground;
+						this->mPos.vy = ground - (this->field_21E << 12);
+						this->field_29C = this->mPos.vy;
+						this->dumbAssPad++;
+						this->CycleAnim(this->field_298.Bytes[0], 1);
+					}
+					break;
+				}
+				case 1:
+					this->DetermineTarget();
+					this->field_31C.bothFlags = 13;
+					this->dumbAssPad = 0;
+					this->field_C18 = 500;
+					break;
+				default:
+					print_if_false(0, "Unknown sub-state!");
+					break;
+			}
+			break;
+		case 1:
+		case 15:
+			this->FollowWaypoints();
+			break;
+		case 2:
+			this->FindPathToTarget();
+			break;
+		case 3:
+			this->field_2A8 |= 0x20000000;
+			if (Mem_RecoverPointer(&this->hCurrentTarget))
+			{
+				this->ChaseTarget(static_cast<CBody*>(this->hCurrentTarget.pWhatever));
+			}
+			else
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 5:
+			this->field_2A8 |= 0x20000000;
+			if (Mem_RecoverPointer(&this->hCurrentTarget))
+			{
+				this->AttackTarget(static_cast<CBody*>(this->hCurrentTarget.pWhatever));
+			}
+			else
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 6:
+			this->ShootPlayer();
+			break;
+		case 9:
+			this->TakeHit();
+			break;
+		case 10:
+		case 11:
+			this->GetTrapped();
+			break;
+		case 12:
+			this->WebTug();
+			break;
+		case 13:
+			if (G_MECHLIST_PLAYER->field_1AC)
+			{
+				this->DoIntroSequence();
+			}
+			else
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 14:
+			this->FindPathToWall();
+			break;
+		case 16:
+		case 17:
+			this->LookAround();
+			break;
+		case 18:
+			this->Gloat();
+			break;
+		case 19:
+		{
+			// jumping down on to the floor
+			if (this->dumbAssPad == 0)
+			{
+				this->RunAnim(0xA, 0, -1);
+				this->dumbAssPad++;
+			}
+			else if (this->dumbAssPad != 1)
+			{
+				print_if_false(0, "Unknown substate!");
+				break;
+			}
+
+			this->field_2FC = this->mPos;
+			this->DoPhysics(1);
+
+			CSuper* pJonah = this->FindJonah();
+			if (pJonah
+					&& static_cast<u32>(Utils_CrapXZDist(this->mPos, pJonah->mPos))
+						< static_cast<u32>(static_cast<u16>(this->mRMinor) + static_cast<u16>(pJonah->mRMinor)))
+			{
+				this->mPos = this->field_2FC;
+				this->field_1F8 = 0;
+			}
+
+			if (!this->field_1F8)
+			{
+				this->mVel.vz = 0;
+				this->mVel.vy = 0;
+				this->mVel.vx = 0;
+				this->field_31C.bothFlags = 9;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		case 20:
+			this->GetOutOfPath();
+			break;
+		case 21:
+			this->DieScorp();
+			break;
+		default:
+			print_if_false(0, "Unknown state!");
+			break;
+	}
+
+	this->DoMGSShadow();
+
+	if (this->field_218 & 1)
+	{
+		for (i32 i = 0; i < 6; i++)
+			gScorpionTailPrev[i] = this->mTailNodes[2 + 4 * i];
+		this->field_218 &= ~1;
+	}
+
+	this->BuildTail();
+
+	if (this->field_218 & 0x800)
+	{
+		new CGameScorpExplosion(&this->mTailNodes[22]);
+		this->field_218 &= ~0x800;
+	}
+
+	this->field_BDC = this->field_BF8 == 2;
 }
 
 
