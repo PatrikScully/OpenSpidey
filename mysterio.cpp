@@ -1417,6 +1417,17 @@ CMysterioLaser::CMysterioLaser(void)
 	}
 }
 
+// @Ok
+// @Matching
+// Original at 0x45B560.
+CMysterioLaser::~CMysterioLaser(void)
+{
+	delete this->mpRibbon;
+	delete this->mpRibbonCore;
+
+	gMystLaserHandles[this->mIndex].pWhatever = 0;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 

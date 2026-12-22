@@ -161,6 +161,7 @@ class CMysterioLaser : public CNonRenderedBit
 {
 	public:
 		EXPORT CMysterioLaser(void);
+		EXPORT virtual ~CMysterioLaser(void) OVERRIDE;
 		EXPORT void SetDamage(int);
 
 		CGouraudRibbon *mpRibbon; // 0x3C
