@@ -799,12 +799,43 @@ unsigned char CVenom::TugImpulse(CVector *a2, CVector *a3, CVector *a4)
 }
 
 // @Ok
-CVenomElectrified::CVenomElectrified(CSuper* pSuper)
+// inlined into CVenom::AI on PC
+INLINE CVenomElectrified::CVenomElectrified(CSuper* pSuper)
 {
 	print_if_false(pSuper != 0, "NULL pSuper sent to CVenomWrap");
 	print_if_false((pSuper->mType == 313), "Non venom sent to CVenomElectrified");
 
 	this->field_3C = Mem_MakeHandle(pSuper);
+}
+
+// @Ok
+// @Matching
+CVenomElectrified::~CVenomElectrified(void)
+{
+}
+
+// Skin goo vertex list and parameters of Venom's electric sparks, read only by
+// CVenomElectrified::Move. Tentative names.
+static SSkinGooSource2 * const gVenomElectricGooSource = (SSkinGooSource2*)0x00559E98;
+static SSkinGooParams * const gVenomElectricGooParams = (SSkinGooParams*)0x0055A3A8;
+
+// @Ok
+// @Matching
+void CVenomElectrified::Move(void)
+{
+	CSuper* pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
+
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	if (++this->field_44 > 0)
+	{
+		new CSkinGoo(pSuper, gVenomElectricGooSource, 19, gVenomElectricGooParams);
+		this->field_44 = 0;
+	}
 }
 
 // Real address 0x6B4E58: confirmed via IDA disasm of the inlined body in CVenom_AI (0x4EC040,

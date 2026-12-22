@@ -39,6 +39,8 @@ class CVenomElectrified : public CNonRenderedBit
 {
 	public:
 		EXPORT CVenomElectrified(CSuper*);
+		EXPORT virtual ~CVenomElectrified(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 
 		SHandle field_3C;
 		i32 field_44;
