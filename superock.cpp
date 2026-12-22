@@ -2098,6 +2098,28 @@ void CSuperDocOck::ThreeArmCloseAttack(void)
 		SpideyThreeArmCloseAttackAI(G_MECHLIST_PLAYER);
 }
 
+// @NotOk
+// Behaviour follows the original, it has no address of its own.
+// Inline in AI. Keeps running on the same side, or switches between the
+// wall and the ground animation.
+INLINE void CSuperDocOck::SelectNextChaseAnim(void)
+{
+	if (this->field_354 == this->field_355)
+	{
+		this->PlaySingleAnim(this->field_354 ? 5 : 1, 0, -1);
+	}
+	else if (this->field_355)
+	{
+		this->PlaySingleAnim(4, 0, -1);
+		this->field_354 = 1;
+	}
+	else
+	{
+		this->PlaySingleAnim(6, 0, -1);
+		this->field_354 = 0;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
