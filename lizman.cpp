@@ -1002,6 +1002,33 @@ i32 CLizMan::WallHitCheck(CVector& dest, CVector& step, i32 maxFrames)
 	return result;
 }
 
+// @NotOk
+// 0x44B3B0. Behaviour follows the original, 54 mnemonic diffs left.
+i32 CLizMan::GetLaunched(CVector& vel, i32 noLook, i32 frames, i32)
+{
+	CVector dest;
+	dest.vx = this->mPos.vx + (frames + 1) * vel.vx;
+	dest.vy = this->mPos.vy;
+	dest.vz = this->mPos.vz + (frames + 1) * vel.vz;
+
+	i32 result = this->WallHitCheck(dest, vel, frames);
+	if (result == 3)
+		return 0;
+
+	this->Neutralize();
+	this->mVel.vx = vel.vx;
+	this->mVel.vz = vel.vz;
+	this->mVel.vy = 0;
+	this->mFric.vx = 31;
+	this->mFric.vy = 31;
+	this->mFric.vz = 31;
+
+	if (!noLook || result == 2)
+		new CAIProc_LookAt(this, static_cast<CBody*>(0), &dest, 0, 80, 200);
+
+	return result;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
