@@ -1579,7 +1579,8 @@ void CMenu::SetLine(char Line)
 // (see the comment on that function in PCShell.cpp).
 
 // Mac symbol Update__5CMenuFv, address 0x440600
-// @Ok
+// @NotOk
+// 183 mnemonic diffs
 // Functional decompile, verified field-by-field against the IDA decompile
 // at 0x440600 (2026-08-31): every raw offset (mLine 0x14, mNumLines 0x1A,
 // scrollbar_one 0x10, mEntry[i].unk_b/what/val_a/val_b/field_8/field_A,
@@ -1693,14 +1694,14 @@ skipMove:
 
 	for (i32 i = 0; i < this->mNumLines; i++)
 	{
-		if (this->mEntry[i].val_a >= this->mEntry[i].val_b)
+		if (this->mEntry[i].val_a < this->mEntry[i].val_b)
 		{
 			this->mEntry[i].val_a = this->mEntry[i].val_a + 40;
 			if (this->mEntry[i].val_a > this->mEntry[i].val_b)
 				this->mEntry[i].val_a = this->mEntry[i].val_b;
 		}
 
-		if (this->mEntry[i].val_a <= this->mEntry[i].val_b)
+		if (this->mEntry[i].val_a > this->mEntry[i].val_b)
 		{
 			this->mEntry[i].val_a = this->mEntry[i].val_a - 40;
 			if (this->mEntry[i].val_a < this->mEntry[i].val_b)
@@ -1727,11 +1728,8 @@ skipMove:
 
 			if (activeCount > this->field_1B)
 			{
-				if (this->mLine == 0)
-				{
-					this->mCursorLine = 0;
-				}
-				else
+				this->mCursorLine = this->mLine;
+				if (this->mLine != 0)
 				{
 					i32 visible = 0;
 
