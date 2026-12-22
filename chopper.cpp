@@ -510,7 +510,8 @@ i32 CChopper::Hit(SHitInfo* pHitInfo)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 109 mnemonic diffs left.
 // @Note: checked against the Hex-Rays decompile of tools/functions/4350624.bin
 // (0x4262a0). Two real bugs fixed: (1) the field_328 SFX block had the
 // condition inverted and was missing the field_384 gate entirely, the
@@ -2628,7 +2629,7 @@ INLINE void CChopper::WaitForTrigger(void)
 
 			if (this->field_218 & 4)
 			{
-				this->field_218 &= 0xFB;
+				this->field_218 &= ~4;
 				if (this->GetNextWaypoint())
 				{
 					this->dumbAssPad = 0;
