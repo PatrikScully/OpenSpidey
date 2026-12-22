@@ -33,6 +33,7 @@ public:
 	EXPORT void PleadForYourLife(void);
 	EXPORT void DieJonah(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
+	EXPORT void FretPussFace(void);
 
 
 	PADDING(0x328-0x324);

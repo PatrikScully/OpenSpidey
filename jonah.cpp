@@ -916,6 +916,144 @@ INLINE void CJonah::TellScorpToGetOutOfMyPath(CBaddy* pScorp)
 	new CMessage(this, pScorp, 9, &data);
 }
 
+// @NotOk
+// 0x445B80. Behaviour follows the original.
+// Scorpion is in the way.
+// 230 mnemonic diffs left.
+void CJonah::FretPussFace(void)
+{
+	CBaddy* pScorp = this->FindScorp();
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+
+			if (pScorp)
+			{
+				new CAIProc_LookAt(this, pScorp, 0, 0, 100, 10);
+				this->TellScorpToGetOutOfMyPath(pScorp);
+			}
+
+			if (!this->field_32C)
+			{
+				SFX_PlayPos(0x80B1, &this->mPos, 0);
+				this->field_32C = 120;
+			}
+
+			this->field_218 &= ~0x1000;
+		case 1:
+			switch (this->field_298.Bytes[1])
+			{
+				case 0:
+					this->RunAnim(0x13, 0, -1);
+					this->dumbAssPad = 5;
+					break;
+				case 1:
+					this->RunAnim(9, 0, -1);
+					this->dumbAssPad = 7;
+					break;
+				default:
+					print_if_false(0, "unspecified anim mode in fret state");
+					break;
+			}
+			break;
+		case 2:
+		{
+			this->field_1F8++;
+
+			// look for a spot to step aside to
+			if (!(this->field_218 & 0x1000))
+			{
+				CVector target = this->mPos;
+				i32 angle = Rnd(4096) & 0xFFF;
+				CVector hit;
+				hit.vx = 0;
+				hit.vy = 0;
+				hit.vz = 0;
+
+				target.vx += 400 * G_RCOSSIN_TBL[angle].cos;
+				target.vz += 400 * G_RCOSSIN_TBL[angle].sin;
+
+				i32 result = this->PathCheck(&this->mPos, &target, &hit, 55);
+				if (!result)
+				{
+					this->field_34C = target;
+					this->field_218 |= 0x1000;
+				}
+				else if (result == 2 && Utils_Dist(this->mPos, hit) > 100)
+				{
+					this->field_34C = hit;
+					this->field_218 |= 0x1000;
+				}
+			}
+
+			if (this->field_1F8 <= 10)
+				break;
+
+			CVector node;
+			node.vx = 0;
+			node.vy = 0;
+			node.vz = 0;
+			this->field_1F8 = 0;
+			Trig_GetPosition(&node, this->field_1F4);
+
+			if (!(this->field_218 & 0x2000))
+			{
+				CBaddy* pOther = this->FindScorp();
+				if (pOther && Utils_CheckObjectCollision(&this->mPos, &node, pOther, this) == pOther)
+				{
+					// still in the way
+					if (pScorp)
+						this->TellScorpToGetOutOfMyPath(pScorp);
+
+					if ((this->field_218 & 0x1000)
+							&& this->AddPointToPath(&this->mPos, 0)
+							&& this->AddPointToPath(&this->field_34C, 0))
+					{
+						this->field_31C.bothFlags = 1;
+						this->dumbAssPad = 0;
+					}
+					break;
+				}
+			}
+
+			this->RunAnim(0x14, this->mFrame, -1);
+			this->dumbAssPad = 10;
+			break;
+		}
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->CycleAnim(20, 1);
+				this->dumbAssPad = 2;
+			}
+			break;
+		case 7:
+			if (this->mAnimFinished)
+			{
+				this->field_294.Int = gJonahRunSetup[0];
+				this->field_298.Int = gJonahRunSetup[1];
+				this->dumbAssPad = 1;
+			}
+			break;
+		case 10:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0x15, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 11:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+	}
+}
+
 // @Bogus
 // One step of the offset towards the target, used by GoAroundScorp.
 static INLINE i32 Jonah_Ease(i32 cur, i32 target)
