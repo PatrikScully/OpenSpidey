@@ -1916,6 +1916,97 @@ void SpideyThreeArmCloseAttackAI(CPlayer* pPlayer)
 	}
 }
 
+// @NotOk
+// 0x4CE4C0, behaviour follows the original, register diffs not checked.
+// Grabs the player, lifts him with the arms and throws him. Never entered,
+// see FourArmStandardAttack.
+void CSuperDocOck::FourArmCloseAttack(void)
+{
+	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+	if (this->dumbAssPad < 2 && range < 1024)
+		this->mAnimSpeed = (((1024 - range) << 16) >> 10) + 0x10000;
+	else
+		this->mAnimSpeed = 0x10000;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->PlaySingleAnim(2, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->mFrame >= 12)
+			{
+				this->field_218 &= ~1;
+
+				CSVector aim;
+				aim.vx = 0;
+				aim.vy = 0;
+				aim.vz = 0;
+				Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST_PLAYER->mPos);
+				aim.vx = 0;
+
+				CVector dir;
+				dir.vx = 0;
+				dir.vy = 0;
+				dir.vz = 0;
+				Utils_GetVecFromMagDir(&dir, 4096, &aim);
+				dir >>= 12;
+
+				G_MECHLIST_PLAYER->PriorToVenomDistanceAttack(dir);
+				G_MECHLIST_PLAYER->PlaySingleAnim(183, 0, -1);
+				this->field_3F0 = G_MECHLIST_PLAYER->field_554;
+				G_MECHLIST_PLAYER->field_554 = SpideyFourArmCloseAttackAI;
+				this->dumbAssPad++;
+			}
+			// fall through
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->PlaySingleAnim(3, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->PlaySingleAnim(4, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 4:
+			if (this->mFrame >= 12)
+			{
+				G_MECHLIST_PLAYER->field_554 = this->field_3F0;
+
+				SHitInfo hit;
+				hit.field_0 = 4;
+				hit.field_8 = 20;
+#ifdef SPIDEY_STANDALONE
+				// the original leaves it as stack garbage
+				hit.field_4 = 0;
+#endif
+				G_MECHLIST_PLAYER->Hit(&hit);
+
+				G_MECHLIST_PLAYER->field_E1C = 0x800000;
+				G_MECHLIST_PLAYER->PlaySingleAnim(176, 0, -1);
+				Utils_GetVecFromMagDir(&G_MECHLIST_PLAYER->mVel, 256, &this->mAngles);
+				this->dumbAssPad++;
+			}
+			break;
+		case 5:
+			if (this->mAnimFinished)
+				this->PlayIdleOrGloatAnim();
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+
+	if (G_MECHLIST_PLAYER->field_554 == SpideyFourArmCloseAttackAI)
+		SpideyFourArmCloseAttackAI(G_MECHLIST_PLAYER);
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 

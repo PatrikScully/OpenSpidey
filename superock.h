@@ -45,6 +45,7 @@ public:
 	EXPORT void ZeroArmStandardAttack(void);
 	EXPORT void SynthesizeAnalogueInput(void);
 	EXPORT void GetNextTargetNode(void);
+	EXPORT void FourArmCloseAttack(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
