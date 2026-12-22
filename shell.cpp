@@ -4530,7 +4530,7 @@ extern char *gBadWords[30];
 extern char *gGoodWords[30];
 
 // @NotOk
-// 527 mnemonic diffs against 0x48DC10.
+// 528 mnemonic diffs against 0x48DC10.
 i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_InputName() without shell initialised");
