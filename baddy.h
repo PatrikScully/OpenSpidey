@@ -86,7 +86,7 @@ public:
 
 	u8 field_20C;
 
-	PADDING(0x1);
+	u8 field_20D; // set once the turret started its idle animation
 	u8 field_20E;
 
 	u8 field_20F;

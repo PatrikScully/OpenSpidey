@@ -26,6 +26,7 @@ class CTurret : public CBaddy
 		EXPORT void PointAtTarget(void);
 		EXPORT void ProcessPattern(void);
 		EXPORT virtual void DeleteStuff(void) OVERRIDE;
+		EXPORT virtual void AI(void) OVERRIDE;
 
 		CVector field_324; // burst start
 		CVector field_330; // burst step per tick

@@ -11,6 +11,7 @@
 #include "bit2.h"
 #include "spidey.h"
 #include "ob.h"
+#include "ps2m3d.h"
 
 // pose with the gun joint, in the exe data
 static i16 * const gTurretPose = reinterpret_cast<i16*>(0x00559870);
@@ -680,6 +681,103 @@ void CTurret::DeleteStuff(void)
 	{
 		SFX_Stop(this->field_340);
 		this->field_340 = 0;
+	}
+}
+
+// @NotOk
+// Behaviour follows the original (0x4E49F0), 128 mnemonic diffs left.
+void CTurret::AI(void)
+{
+	u16 input = this->mInputFlags;
+	this->field_214 = input;
+	if (input & 1)
+	{
+		this->field_210++;
+		this->mInputFlags = input & 0xFFFE;
+	}
+
+	if (this->pMessage)
+		this->CleanUpMessages(1, 0);
+
+	if (!this->field_20D)
+	{
+		this->mFlags |= 4;
+		this->field_20D = 1;
+		this->RunAnim(0, 0, -1);
+	}
+
+	this->ProcessPattern();
+
+	if (!(this->mFlags & 4))
+	{
+		M3d_BuildTransform(this);
+		return;
+	}
+
+	if (this->field_218 & 0x10)
+	{
+		this->field_344 = this->field_378->mPos;
+		this->PointAtTarget();
+	}
+	else if (this->field_218 & 4)
+	{
+		this->PointAtTarget();
+	}
+
+	CSVector *pAngles = reinterpret_cast<CSVector*>(&this->field_35C);
+	CSVector *pAngVel = reinterpret_cast<CSVector*>(&this->field_362);
+	CSVector *pAngAcc = reinterpret_cast<CSVector*>(&this->field_368);
+
+	*pAngles += *pAngVel;
+	pAngles->Mask();
+	*pAngVel += *pAngAcc;
+	*pAngVel %= this->mAngFric;
+	pAngVel->KillSmall();
+
+	this->ApplyPose(gTurretPose);
+
+	CTurretLaser *pLaser = reinterpret_cast<CTurretLaser*>(Mem_RecoverPointer(&this->field_370));
+
+	if (this->field_33C)
+	{
+		if (!pLaser)
+		{
+			pLaser = new CTurretLaser();
+			this->field_370 = Mem_MakeHandle(pLaser);
+			this->field_340 = SFX_PlayPos(0x81C3, &this->mPos, 0);
+		}
+
+		CSVector dir;
+		dir.vx = this->field_35C;
+		dir.vy = static_cast<i16>(this->mAngles.vy + this->field_35E);
+		dir.vz = 0;
+
+		// the original computes hook + aim too and never uses it
+		CVector aim;
+		aim.vx = 0;
+		aim.vy = 0;
+		aim.vz = 0;
+		Utils_GetVecFromMagDir(&aim, 4500, &dir);
+
+		CVector hook;
+		hook.vx = 0;
+		hook.vy = 0;
+		hook.vz = 0;
+		M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook), this, 1);
+		CVector unused = hook + aim;
+
+		pLaser->SetPos(&hook, &dir);
+	}
+	else if (pLaser)
+	{
+		delete pLaser;
+		this->field_370.pWhatever = 0;
+
+		if (this->field_340)
+		{
+			SFX_Stop(this->field_340);
+			this->field_340 = 0;
+		}
 	}
 }
 
