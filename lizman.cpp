@@ -321,7 +321,7 @@ void CLizMan::Guard(void)
 					v6.vz = 0;
 					this->field_1F0 = 0;
 
-					SFX_PlayPos((Rnd(2) + 134) | 0x80, &this->mPos, 0);
+					SFX_PlayPos((Rnd(2) + 134) | 0x8000, &this->mPos, 0);
 					Trig_GetPosition(&v6, target);
 					this->field_1F4 = target;
 
