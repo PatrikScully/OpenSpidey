@@ -1390,6 +1390,129 @@ i32 CJonah::Hit(SHitInfo* pHit)
 	return 0;
 }
 
+// @NotOk
+// 0x446470. Behaviour follows the original.
+// 175 mnemonic diffs left.
+void CJonah::AI(void)
+{
+	CBaddy* pScorp = this->FindScorp();
+
+	this->RunTimer(&this->field_328);
+	this->RunTimer(&this->field_32C);
+
+	if (this->field_31C.bothFlags == 5)
+		this->field_218 |= 0x800;
+	else
+		this->field_218 &= ~0x800;
+
+	// take off what GoAroundScorp added
+	this->mPos.vx -= this->field_334;
+	this->mPos.vz -= this->field_338;
+
+	if (!(this->CheckStateFlags(gJonahStateFlags, 3) & 2))
+		this->DoPhysics(0);
+
+	M3d_BuildTransform(this);
+
+	CMessage* pMessage = this->pMessage;
+	if (pMessage)
+	{
+		for (; pMessage; pMessage = pMessage->mNext)
+		{
+			if (!(this->field_31C.bothFlags == 8 && pMessage->field_14 < 11) && pMessage->field_14 == 8)
+			{
+				// Scorpion is coming for us
+				if (this->field_31C.bothFlags != 6
+						&& (!pScorp || !static_cast<CScorpion*>(pScorp)->field_BDC))
+					continue;
+
+				if (!(this->field_218 & 0x400))
+					this->field_218 |= 0x202;
+			}
+
+			pMessage->field_10 |= 1;
+		}
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	if (this->mAIProcList)
+	{
+		this->mAIProcList->Execute();
+		this->CleanUpAIProcList(0);
+	}
+
+	// steps
+	if (this->mAnim == 10 && (this->mFrame == 4 || this->mFrame == 14))
+	{
+		i32 sound = Rnd(4) + 173;
+		if (sound == this->field_358 && ++sound == 177)
+			sound = 173;
+		this->field_358 = sound;
+		SFX_PlayPos(sound | 0x8000, &this->mPos, 0);
+	}
+
+	switch (this->field_31C.bothFlags)
+	{
+		case 0:
+			if (G_MECHLIST_PLAYER->field_1AC)
+			{
+				this->InitState();
+				this->SetHeight(0, 100, 600);
+			}
+			else
+			{
+				this->field_1F8 = 120;
+				this->field_31C.bothFlags = 3;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 1:
+		case 7:
+			this->FollowWaypoints();
+			this->SetHeight(0, 100, 600);
+			break;
+		case 2:
+			switch (this->dumbAssPad)
+			{
+				case 0:
+					this->Neutralize();
+					this->CycleAnim(this->field_298.Bytes[0], 1);
+					this->dumbAssPad++;
+					break;
+				case 1:
+					break;
+				default:
+					print_if_false(0, "Unknown substate.");
+					break;
+			}
+			break;
+		case 3:
+			this->PleadForYourLife();
+			break;
+		case 4:
+			this->FretPussFace();
+			break;
+		case 5:
+			this->HideLikeThePussyYouAre();
+			break;
+		case 6:
+			this->TakeHit();
+			break;
+		case 8:
+			this->DieJonah();
+			break;
+		default:
+			print_if_false(0, "Unknown state!");
+			break;
+	}
+
+	if (pScorp)
+		this->GoAroundScorp(pScorp);
+
+	this->DoMGSShadow();
+}
+
 void validate_CJonah(void){
 	VALIDATE_SIZE(CJonah, 0x380);
 

@@ -39,6 +39,7 @@ public:
 	EXPORT void GoAroundScorp(CBody*);
 	EXPORT void DoMGSShadow(void);
 	EXPORT virtual i32 Hit(SHitInfo*) OVERRIDE;
+	EXPORT virtual void AI(void) OVERRIDE;
 
 
 	PADDING(0x328-0x324);
