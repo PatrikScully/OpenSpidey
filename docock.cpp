@@ -654,8 +654,9 @@ void CDocOc::DoArmCollision(void)
 	}
 }
 
-// @NotOk
-// 0x434F50, behaviour follows the original, register diffs not checked.
+// @Ok
+// @Matching
+// 0x434F50
 void CDocOc::PlayXA(i32 channel, i32 track, i32 chance)
 {
 	if (Rnd(100) <= chance)
