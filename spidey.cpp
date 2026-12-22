@@ -8287,6 +8287,34 @@ void CPlayer::SynthesizeAnalogueInput(void)
 					break;
 				}
 
+#ifdef SPIDEY_STANDALONE
+				// A wall in the way kept the scene (and the player) stuck here
+				// for ever. Go on when the player gets no closer for 5 seconds.
+				{
+					static CVector stuckTarget;
+					static i32 stuckBest, stuckTime;
+
+					i32 left = Utils_XZDist(&target, &this->mPos);
+					if (this->field_1B0 <= this->field_80
+						|| stuckTarget.vx != target.vx
+						|| stuckTarget.vz != target.vz
+						|| left < stuckBest - 16)
+					{
+						stuckTarget = target;
+						stuckBest = left;
+						stuckTime = 0;
+					}
+					stuckTime += this->field_80;
+					if (stuckTime > 300)
+					{
+						stuckTarget.vx = target.vx + 1;
+						block = this->KillCommandBlock(block);
+						this->field_1B4 = 1;
+						break;
+					}
+				}
+#endif
+
 				i32 dz = (block[3] - this->mPos.vz) >> 12;
 				i32 dx = (block[2] - this->mPos.vx) >> 12;
 				i32 idx = 2 * ((1024 - ratan2(dz, dx) - G_CAMERA_LIST->field_23A) & 0xFFF);
