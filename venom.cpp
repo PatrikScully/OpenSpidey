@@ -1663,6 +1663,28 @@ void SpideyStretchGrabChokeDropAttackAI(CPlayer* pPlayer)
 	Venom_UpdateHeldSpidey(pPlayer);
 }
 
+// @NotOk
+// Behaviour follows the original (0x4f0d70). 75 mnemonic diffs left.
+// CPlayer::AI replacement during the web yank: Spidey is pulled to the hand.
+void SpideyWebYankPunchAI(CPlayer* pPlayer)
+{
+	G_MECHLIST->mFlags &= ~0x800;
+
+	CVenom* pVenom = Venom_FindVenom();
+
+	if (pVenom->dumbAssPad >= 2)
+	{
+		CSVector aim;
+		Utils_CalcAim(&aim, &pPlayer->mPos, &pVenom->field_40C);
+
+		CVector vel;
+		Utils_GetVecFromMagDir(&vel, pVenom->field_42C, &aim);
+		pPlayer->mPos += vel;
+	}
+
+	Venom_UpdateHeldSpidey(pPlayer);
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
