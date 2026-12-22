@@ -53,6 +53,7 @@ class CMysterioHeadGlow : public CGlow
 {
 	public:
 		EXPORT CMysterioHeadGlow(CMysterio*);
+		EXPORT virtual ~CMysterioHeadGlow(void);
 
 		// two parallel 8-entry arrays, randomized in the ctor once per
 		// CGlow section (this->mNumSections, always 8 for the CVector-arg

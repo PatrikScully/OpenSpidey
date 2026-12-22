@@ -3987,6 +3987,20 @@ CMysterioHeadGlow::CMysterioHeadGlow(CMysterio *owner)
 }
 
 // @Ok
+// 0x45ADD0. The head circles are protected bits, only this frees them.
+CMysterioHeadGlow::~CMysterioHeadGlow(void)
+{
+	if (this->field_B0)
+		delete this->field_B0;
+
+	if (this->field_B4)
+		delete this->field_B4;
+
+	if (this->field_B8)
+		delete this->field_B8;
+}
+
+// @Ok
 // @Matching
 // Decompiled from CSoftSpot_CSoftSpot at 0x45F700 (369 bytes). Params
 // recovered from the disasm, not from a header: owner is the CBaddy that
