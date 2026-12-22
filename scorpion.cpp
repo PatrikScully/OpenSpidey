@@ -1213,6 +1213,117 @@ INLINE i32 CScorpion::GonnaHitWall(i32 a2)
 	return res;
 }
 
+// @NotOk
+// 0x485120. Behaviour follows the original. Runs at pTarget (Spidey or Jonah)
+// and jumps or slows down when close.
+// 185 mnemonic diffs left.
+void CScorpion::ChaseTarget(CBody* pTarget)
+{
+	CBaddy* pBaddy = reinterpret_cast<CBaddy*>(pTarget);
+
+	if (this->field_BF8 == 1 && (pBaddy->field_218 & 0x800) && this->dumbAssPad < 666)
+	{
+		this->DetermineTarget();
+		if (this->field_BF8 != 1)
+			return;
+	}
+	else if (this->field_BF8 == 2
+			&& G_MECHLIST_PLAYER->field_AD4
+			&& Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+	{
+		this->field_31C.bothFlags = 6;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			new CAIProc_LookAt(this, pTarget, 0, 2, 50, 170);
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+			break;
+		case 1:
+			this->DoPhysics(0);
+			if (Utils_CrapXZDist(pTarget->mPos, this->mPos) < 550)
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->field_218 &= ~2;
+				new CAIProc_AccZ(this, 15, -100, 0);
+				this->CycleAnim(this->field_294.Bytes[1], 1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+		{
+			if (!(G_ATTACK_RELATED & 3) && this->ShouldJumpToTarget(&pTarget->mPos))
+				break;
+
+			i32 res = this->GonnaHitWall(0);
+			if (!res)
+			{
+				if (Utils_CrapXZDist(this->mPos, pTarget->mPos) < 550)
+				{
+					new CAIProc_AccZ(this, 160, 0, 8);
+					this->dumbAssPad++;
+				}
+
+				if (pTarget == G_MECHLIST_PLAYER && !this->field_C10)
+					this->DetermineTarget();
+			}
+			else if (res != 2)
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		case 3:
+		{
+			i32 res = this->GonnaHitWall(0);
+			if (res)
+			{
+				if (res != 2)
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 2;
+					this->dumbAssPad = 0;
+				}
+			}
+			else if (this->field_288 & 8)
+			{
+				this->field_288 &= ~8;
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		case 666:
+		case 667:
+			this->DoJumpSubstate();
+			break;
+		case 668:
+			if (this->DoJumpSubstate())
+				this->dumbAssPad = 0;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
