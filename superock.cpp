@@ -737,6 +737,7 @@ INLINE void CSuperDocOck::KillAllCommandBlocks(void)
 // 0x4D09E0, behaviour follows the original, 58 mnemonic
 // diffs left.
 // Same integer bezier as CDocOc::UniformCurveTesselator.
+// 58 mnemonic diffs left.
 void CSuperDocOck::UniformCurveTesselator(CVector* pControl, u32 numPoints,
 		SSimpleRibbonParams* pOut)
 {
@@ -790,6 +791,7 @@ static const i16 gSuperDocOckArmHooks[4][7] =
 // 0x4CD7A0, behaviour follows the original (the unrolled hook reads are
 // written as a loop), 605 mnemonic
 // diffs left.
+// 605 mnemonic diffs left.
 void CSuperDocOck::BuildArms(void)
 {
 	for (i32 ribbon = 0; ribbon < 4; ribbon++)
@@ -895,6 +897,7 @@ void CSuperDocOck::TrackArm(u32 arm, u32 count, i32 mask)
 // 0x4D0BA0, behaviour follows the original, 155 mnemonic
 // diffs left.
 // Flat shadow quad around four model hooks, like CPlayer::DoMGSShadow.
+// 155 mnemonic diffs left.
 void CSuperDocOck::DoMGSShadow(void)
 {
 	CVector corners[4];
@@ -1029,6 +1032,7 @@ INLINE void CSuperDocOck::HitPlayer(i32 damage)
 // diffs left.
 // Nothing in the exe enters the arm attack states of this boss except
 // ZeroArmStandardAttack. Kept for completeness.
+// 289 mnemonic diffs left.
 void CSuperDocOck::FourArmStandardAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -1159,6 +1163,7 @@ void CSuperDocOck::FourArmStandardAttack(void)
 // @NotOk
 // 0x4CF360, behaviour follows the original, 203 mnemonic
 // diffs left.
+// 203 mnemonic diffs left.
 void CSuperDocOck::ThreeArmStandardAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -1214,6 +1219,7 @@ void CSuperDocOck::ThreeArmStandardAttack(void)
 // @NotOk
 // 0x4CF720, behaviour follows the original, 366 mnemonic
 // diffs left.
+// 366 mnemonic diffs left.
 void CSuperDocOck::TwoArmStandardAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -1331,6 +1337,7 @@ void CSuperDocOck::TwoArmStandardAttack(void)
 // @NotOk
 // 0x4CFDB0, behaviour follows the original, 364 mnemonic
 // diffs left.
+// 364 mnemonic diffs left.
 void CSuperDocOck::OneArmStandardAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -1451,6 +1458,7 @@ static const i32 gSuperDocOckZeroArmXA[6] = { 68, 13, 68, 14, 68, 15 };
 // @NotOk
 // 0x4D04C0, behaviour follows the original, 217 mnemonic
 // diffs left.
+// 217 mnemonic diffs left.
 void CSuperDocOck::ZeroArmStandardAttack(void)
 {
 	switch (this->dumbAssPad)
@@ -1516,6 +1524,7 @@ void CSuperDocOck::ZeroArmStandardAttack(void)
 // diffs left.
 // Script interpreter like CDocOc::SynthesizeAnalogueInput, with two more
 // commands: 2 walks to a node and 5 flies to a node.
+// 498 mnemonic diffs left.
 void CSuperDocOck::SynthesizeAnalogueInput(void)
 {
 	this->field_33C += this->field_80;
@@ -1778,6 +1787,7 @@ void CSuperDocOck::SynthesizeAnalogueInput(void)
 // Walks the links of the current chase node. Command points (type 1002) set
 // speeds, fire pulses and blow things up, the first one with flag 1 or 2 is
 // the next place to go.
+// 120 mnemonic diffs left.
 void CSuperDocOck::GetNextTargetNode(void)
 {
 	u16* pLinks = reinterpret_cast<u16*>(Trig_GetLinksPointer(this->field_368));
@@ -1893,11 +1903,11 @@ static void SuperDocOck_PlaceGrabbedPlayer(CPlayer* pPlayer)
 }
 
 // @NotOk
-// 0x4CE7D0, behaviour follows the original. Not exported, so not
-// compared.
+// 0x4CE7D0, behaviour follows the original, 61 mnemonic
+// diffs left.
 // Holds the player between the tips of the third and fourth arm, every
 // other call.
-void SpideyFourArmCloseAttackAI(CPlayer* pPlayer)
+EXPORT void SpideyFourArmCloseAttackAI(CPlayer* pPlayer)
 {
 	CSuperDocOck* pOck = SuperDocOck_FindForGrab();
 
@@ -1915,9 +1925,9 @@ void SpideyFourArmCloseAttackAI(CPlayer* pPlayer)
 }
 
 // @NotOk
-// 0x4CF270, behaviour follows the original. Not exported, so not
-// compared.
-void SpideyThreeArmCloseAttackAI(CPlayer* pPlayer)
+// 0x4CF270, behaviour follows the original, 32 mnemonic
+// diffs left.
+EXPORT void SpideyThreeArmCloseAttackAI(CPlayer* pPlayer)
 {
 	CSuperDocOck* pOck = SuperDocOck_FindForGrab();
 
@@ -1936,6 +1946,7 @@ void SpideyThreeArmCloseAttackAI(CPlayer* pPlayer)
 // diffs left.
 // Grabs the player, lifts him with the arms and throws him. Never entered,
 // see FourArmStandardAttack.
+// 89 mnemonic diffs left.
 void CSuperDocOck::FourArmCloseAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -2028,6 +2039,7 @@ void CSuperDocOck::FourArmCloseAttack(void)
 // diffs left.
 // Grabs the player, lifts him with the arms and throws him. Never entered,
 // see FourArmStandardAttack.
+// 89 mnemonic diffs left.
 void CSuperDocOck::ThreeArmCloseAttack(void)
 {
 	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
@@ -2241,6 +2253,7 @@ INLINE void CSuperDocOck::FollowDirections(void)
 // @NotOk
 // 0x4CCF80, behaviour follows the original, 478 mnemonic
 // diffs left.
+// 478 mnemonic diffs left.
 void CSuperDocOck::AI(void)
 {
 	if (this->pMessage)
