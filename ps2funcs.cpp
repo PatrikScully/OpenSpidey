@@ -410,7 +410,8 @@ EXPORT i32 gsub_46EB30(i32 a1, i32 a2, i32 a3, i32 a4, i32 a5, i32 a6,
 
 #pragma auto_inline(on)
 
-// @Ok
+// @NotOk
+// 143 mnemonic diffs against 0x46E7B0.
 // Fixed against Hex-Rays decompile of 0x0046E7B0 (2026-08-31): the old version had two
 // real bugs, not just register-allocation residue. (1) The "unused" bitmask local IS read
 // back: gsub_46E990 toggles bit i of it whenever it swaps axis i, and the caller then
@@ -441,9 +442,11 @@ void M3dAsm_LineColijPreprocessItemsZoned(CItem **ppItem, i32 ModelTable, SLineI
 		i32 swapFlags = 0;
 		gsub_46E990(reinterpret_cast<i32*>(&start), reinterpret_cast<i32*>(&end), &swapFlags);
 
+		// all items of a zone cell come from the same region
+		i32 **pRegionEntry = CItemRelatedList[pItem->mRegion * 17];
+
 		do
 		{
-			i32 **pRegionEntry = CItemRelatedList[pItem->mRegion * 17];
 
 			if (pItem->mFlags & 0x21)
 			{
