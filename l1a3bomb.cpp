@@ -45,7 +45,8 @@ CL1A3Bomb::~CL1A3Bomb(void)
 	gBombDieTimerRelated = G_TIMER_RELATED;
 }
 
-// @Ok
+// @NotOk
+// 209 mnemonic diffs left.
 // address 0x4470a0 (names.json), disassembled with IDA. Functional decomp
 // only, not byte matched (209 mnemonic diffs on cmpsum, mostly register
 // allocation and one confirmed-equivalent codegen fold: the original does
@@ -139,9 +140,9 @@ void CL1A3Bomb::DoPhysics(void)
 		line.StartCoords.vy = capturedPos.vy - (dir.vy << 7);
 		line.StartCoords.vz = capturedPos.vz - (dir.vz << 7);
 
-		line.EndCoords.vx = capturedPos.vx + (dir.vx << 6);
+		line.EndCoords.vx = this->mPos.vx + (dir.vx << 6);
 		line.EndCoords.vy = this->mPos.vy + (dir.vy << 6);
-		line.EndCoords.vz = capturedPos.vz + (dir.vz << 6);
+		line.EndCoords.vz = this->mPos.vz + (dir.vz << 6);
 
 		M3dColij_InitLineInfo(&line);
 		M3dZone_LineToItem(&line, 1);
