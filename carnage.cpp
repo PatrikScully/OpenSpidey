@@ -978,7 +978,7 @@ INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
 }
 
 // @NotOk
-// 274 mnemonic diffs left.
+// 251 mnemonic diffs left.
 // Verified against IDA decompile+disasm of 0x41C7F0 (CCarnage_AI). Fixed several real bugs:
 // - the pending-message switch dispatched on msg->field_14 - 5 (grouping fake ranges 0/1, 2/3,
 //   4/5/6). The original switches directly on msg->field_14 with exactly 4 handled values: 5, 6,
