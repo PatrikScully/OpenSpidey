@@ -470,6 +470,11 @@ void CPlayer::DoCrawlingPhysics(void)
 		if (groundInfo.pItem != 0 && (groundInfo.pFace[3] & 0x40000) == 0)
 		{
 			this->mLineInfo.pItem = groundInfo.pItem;
+#ifdef SPIDEY_STANDALONE
+			// original defect: it does not copy pFace here, and it can be
+			// NULL. CheckExteriorSurfaceTransition reads it next.
+			this->mLineInfo.pFace = groundInfo.pFace;
+#endif
 			this->mLineInfo.Position.vx = groundInfo.Position.vx;
 			this->mLineInfo.Position.vy = groundInfo.Position.vy;
 			this->mLineInfo.Position.vz = groundInfo.Position.vz;
