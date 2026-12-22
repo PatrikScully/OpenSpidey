@@ -91,3 +91,21 @@ Escape down/up, F12 down/up with quit state, and window close in a fresh
 process. Injecting only `SDL_PushEvent` keyboard events would miss the
 cached keyboard-state regression. Game timing and cover duration are not
 part of this platform fixture.
+
+The gamepad fixture attaches an SDL virtual gamepad, so it needs no real
+device. It checks the button numbers the game receives against its default
+controller mapping, both triggers, the left stick and the d-pad.
+
+```sh
+PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
+g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
+  -ffunction-sections -fdata-sections tests/platform/gamepad_sdl.cpp \
+  -Wl,--gc-sections -o gamepad_sdl \
+  $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
+  -lGL -lpthread
+```
+
+Run it on a test X11 display. The game itself accepts
+`SPIDEY_PAD="ms:start,ms:a"` for scripted gamepad runs, with the same
+timing as `SPIDEY_KEYS`. Button names are `a b x y back start l1 r1 l2 r2
+up down left right`.

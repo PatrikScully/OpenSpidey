@@ -86,6 +86,8 @@ static void UpdateViewport(void)
 	glViewport(gViewportX, gViewportY, gViewportWidth, gViewportHeight);
 }
 
+static void attachScriptedPad(void);
+
 // @Bogus
 i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 {
@@ -98,6 +100,7 @@ i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 	gWidth = width;
 	gHeight = height;
 	gQuit = 0;
+	attachScriptedPad();
 
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
@@ -958,6 +961,117 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 static SDL_Gamepad* gPad;
 static i32 gPadChecked;
 
+// SPIDEY_PAD="ms:a,ms:start,..." scripted gamepad, same timing as SPIDEY_KEYS.
+// Attaches an SDL virtual gamepad so that automated runs go through the normal
+// gamepad code. Rumble requests are printed.
+static SDL_Joystick* gVirtualPad;
+static struct { u32 atMs; u32 holdMs; i32 button; i32 axis; } gPadScript[64];
+static i32 gPadScriptCount, gPadScriptNext;
+static i32 gPadScriptActive = -1;
+static u32 gPadScriptUntil;
+
+static bool SDLCALL virtualRumble(void*, Uint16 low, Uint16 high)
+{
+	printf("Plat(sdl3): virtual rumble %u %u\n", low, high);
+	return true;
+}
+
+static void attachScriptedPad(void)
+{
+	const char* s = getenv("SPIDEY_PAD");
+	if (!s)
+		return;
+
+	static const struct { const char* name; i32 button; i32 axis; } names[] = {
+		{ "a", SDL_GAMEPAD_BUTTON_SOUTH, -1 }, { "b", SDL_GAMEPAD_BUTTON_EAST, -1 },
+		{ "x", SDL_GAMEPAD_BUTTON_WEST, -1 }, { "y", SDL_GAMEPAD_BUTTON_NORTH, -1 },
+		{ "back", SDL_GAMEPAD_BUTTON_BACK, -1 }, { "start", SDL_GAMEPAD_BUTTON_START, -1 },
+		{ "l1", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, -1 }, { "r1", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, -1 },
+		{ "l2", -1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER }, { "r2", -1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER },
+		{ "up", SDL_GAMEPAD_BUTTON_DPAD_UP, -1 }, { "down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1 },
+		{ "left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1 }, { "right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1 },
+	};
+
+	char buf[512];
+	strncpy(buf, s, sizeof(buf) - 1);
+	buf[sizeof(buf) - 1] = 0;
+	u32 t = 0;
+	for (char* tok = strtok(buf, ","); tok && gPadScriptCount < 64; tok = strtok(0, ","))
+	{
+		char* colon = strchr(tok, ':');
+		if (!colon)
+			continue;
+		*colon = 0;
+		t += (u32)atoi(tok);
+		char* name = colon + 1;
+		u32 hold = 120;
+		char* colon2 = strchr(name, ':');
+		if (colon2)
+		{
+			*colon2 = 0;
+			hold = (u32)atoi(colon2 + 1);
+		}
+		for (u32 i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+		{
+			if (strcmp(name, names[i].name))
+				continue;
+			gPadScript[gPadScriptCount].atMs = t;
+			gPadScript[gPadScriptCount].holdMs = hold;
+			gPadScript[gPadScriptCount].button = names[i].button;
+			gPadScript[gPadScriptCount].axis = names[i].axis;
+			gPadScriptCount++;
+		}
+	}
+
+	SDL_VirtualJoystickDesc desc;
+	SDL_INIT_INTERFACE(&desc);
+	desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+	desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+	desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+	desc.name = "OpenSpidey scripted pad";
+	desc.Rumble = virtualRumble;
+	SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+	if (id)
+		gVirtualPad = SDL_OpenJoystick(id);
+	if (!gVirtualPad)
+	{
+		printf("Plat(sdl3): virtual gamepad failed: %s\n", SDL_GetError());
+		return;
+	}
+	// triggers rest at the bottom of the axis range
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+	SDL_UpdateJoysticks();
+}
+
+static void pressScripted(i32 button, i32 axis, bool down)
+{
+	if (button >= 0)
+		SDL_SetJoystickVirtualButton(gVirtualPad, button, down);
+	else
+		SDL_SetJoystickVirtualAxis(gVirtualPad, axis, down ? 32767 : -32768);
+}
+
+static void stepScriptedPad(void)
+{
+	if (!gVirtualPad)
+		return;
+	u32 now = (u32)SDL_GetTicks();
+	if (gPadScriptActive >= 0 && now >= gPadScriptUntil)
+	{
+		pressScripted(gPadScript[gPadScriptActive].button, gPadScript[gPadScriptActive].axis, false);
+		gPadScriptActive = -1;
+	}
+	else if (gPadScriptActive < 0 && gPadScriptNext < gPadScriptCount &&
+		now >= gPadScript[gPadScriptNext].atMs)
+	{
+		gPadScriptActive = gPadScriptNext++;
+		gPadScriptUntil = now + gPadScript[gPadScriptActive].holdMs;
+		pressScripted(gPadScript[gPadScriptActive].button, gPadScript[gPadScriptActive].axis, true);
+	}
+	SDL_UpdateJoysticks();
+}
+
 static SDL_Gamepad* openPad(void)
 {
 	if (gPad)
@@ -995,23 +1109,35 @@ i32 Plat_InputPollController(i32* x, i32* y, u32* pov, u8 buttons[32], i32* numB
 		return 0;
 	}
 
+	stepScriptedPad();
+
 	*x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) * 1000 / 32767;
 	*y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) * 1000 / 32767;
 
-	// PlayStation layout the game was written for: 0 triangle, 1 circle,
-	// 2 cross, 3 square, 4 L1, 5 R1, 6 L2, 7 R2, 8 select, 9 start
+	// Button numbers that give PlayStation controls with the game's default
+	// mapping (0x53C8EC): jump 3, kick 4, punch 0, web 1, aim 6, zip line 9,
+	// swing 7, pause 11. Menus confirm with 3 and go back with 4.
 	static const SDL_GamepadButton order[] = {
-		SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH,
-		SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
-		SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
-		SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
+		SDL_GAMEPAD_BUTTON_WEST,           // 0 punch
+		SDL_GAMEPAD_BUTTON_NORTH,          // 1 web
+		SDL_GAMEPAD_BUTTON_MISC1,          // 2
+		SDL_GAMEPAD_BUTTON_SOUTH,          // 3 jump
+		SDL_GAMEPAD_BUTTON_EAST,           // 4 kick
+		SDL_GAMEPAD_BUTTON_BACK,           // 5
+		SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,  // 6 aim (or left trigger)
+		SDL_GAMEPAD_BUTTON_INVALID,        // 7 swing, right trigger
+		SDL_GAMEPAD_BUTTON_RIGHT_STICK,    // 8
+		SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, // 9 zip line
+		SDL_GAMEPAD_BUTTON_GUIDE,          // 10
+		SDL_GAMEPAD_BUTTON_START,          // 11 pause
 	};
 	memset(buttons, 0, 32);
 	for (u32 i = 0; i < sizeof(order) / sizeof(order[0]); i++)
 		buttons[i] = SDL_GetGamepadButton(pad, order[i]) ? 0x80 : 0;
 	buttons[6] |= SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000 ? 0x80 : 0;
-	buttons[7] |= SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000 ? 0x80 : 0;
-	*numButtons = 10;
+	buttons[7] = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000 ? 0x80 : 0;
+	buttons[8] |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) ? 0x80 : 0;
+	*numButtons = 12;
 
 	i32 up = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP);
 	i32 down = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
