@@ -1361,6 +1361,7 @@ CCop::~CCop(void)
 }
 
 // @Ok
+// @Matching
 i32 CCop::GetLaunched(CVector* a2, i32 a3, i32 a4, i32 a5)
 {
 	CVector v13;
@@ -1384,7 +1385,7 @@ i32 CCop::GetLaunched(CVector* a2, i32 a3, i32 a4, i32 a5)
 		new CAIProc_LookAt(this, 0, &v13, 0, 80, 200);
 	}
 
-	return 10;
+	return v10;
 }
 
 // @Ok
