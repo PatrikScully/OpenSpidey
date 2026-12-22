@@ -3604,6 +3604,7 @@ void CCop::FollowWaypoints(void)
 
 // @NotOk
 // 0x42AEA0. Behaviour follows the exe, instruction matching is pending.
+// 213 mnemonic diffs left.
 void CCop::AttackPlayer(void)
 {
 	switch (this->dumbAssPad)
@@ -3650,18 +3651,19 @@ void CCop::AttackPlayer(void)
 			this->dumbAssPad++;
 			return;
 		case 3:
-			if (this->mAnimFinished)
-			{
-				this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
-				this->dumbAssPad++;
-				if (!this->TooCloseToSpidey())
-				{
-					this->field_31C.bothFlags = 28;
-					this->dumbAssPad = 0;
-				}
-			}
-			return;
+			if (!this->mAnimFinished)
+				return;
+			this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+			this->dumbAssPad++;
+			if (this->TooCloseToSpidey())
+				return;
+			// fall through
 		case 4:
+			// The store of 1 is overwritten right below, it does that in the
+			// exe too (0x42B132). The DistanceToPlayer call updates its cache.
+			if (this->DistanceToPlayer(2) < (this->mType != 306 ? 300 : 200)
+					&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 204800)
+				this->dumbAssPad = 1;
 			this->field_31C.bothFlags = 28;
 			this->dumbAssPad = 0;
 			return;
