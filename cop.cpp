@@ -8,6 +8,9 @@
 #include "ai.h"
 #include "web.h"
 #include "m3dcolij.h"
+#include "m3dzone.h"
+#include "ps2m3d.h"
+#include "trig.h"
 
 #include <cstring>
 
@@ -1920,6 +1923,14 @@ void validate_CCop(void){
 	VALIDATE_SIZE(CCop, 0x394);
 
 	VALIDATE(CCop, field_324, 0x324);
+
+	VALIDATE(CCop, field_328, 0x328);
+	VALIDATE(CCop, field_330, 0x330);
+	VALIDATE(CCop, field_334, 0x334);
+	VALIDATE(CCop, field_338, 0x338);
+	VALIDATE(CCop, field_354, 0x354);
+	VALIDATE(CCop, field_358, 0x358);
+	VALIDATE(CCop, field_388, 0x388);
 
 	VALIDATE(CCop, field_340, 0x340);
 

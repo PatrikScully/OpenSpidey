@@ -59,9 +59,13 @@ public:
 
 	i32 field_324;
 
-	PADDING(0x32C-0x324-4);
+	// timer, set after a wall hit in FlyAcrossRoom
+	i32 field_328;
 	i32 field_32C;
-	PADDING(0x33C-0x32C-4);
+	// pitch and yaw speed while the cop flies and spins
+	i32 field_330;
+	i32 field_334;
+	i32 field_338;
 	i32 field_33C;
 
 	i32 field_340;
@@ -70,7 +74,9 @@ public:
 
 	SHandle field_34C;
 
-	PADDING(0x35C-0x34C-sizeof(SHandle));
+	// chase counter, also the web strand count while trapped
+	i32 field_354;
+	i32 field_358;
 	i32 field_35C;
 
 	i32 field_360;
@@ -86,7 +92,8 @@ public:
 	CGPolyLine* field_380;
 	CVector* field_384;
 
-	PADDING(0x38C - 0x384 - 4);
+	// last height the gun aimed at
+	i32 field_388;
 	i32 field_38C;
 
 	u8 field_390;
