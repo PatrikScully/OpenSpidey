@@ -616,7 +616,8 @@ static f32 * const gM3dDefaultTransform = (f32*)0x0064E518;
 // M3d_RenderBackground's gM3dBackgroundModelData.
 static u8 ** const gM3dRegionModelData = (u8**)0x005F6764;
 
-// @Ok
+// @NotOk
+// 739 mnemonic diffs
 // (0x004739A0, 3570 bytes.) Per-frame world renderer: culls the CItem list
 // against the view frustum, then walks it and submits every visible item.
 //
