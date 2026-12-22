@@ -2357,7 +2357,7 @@ static i32 gsub_4C9180(CPlayer *pMech, i32 x, i32 z)
 }
 
 // @NotOk
-// Behaviour follows the original, 1706 mnemonic diffs left (the original
+// Behaviour follows the original, 1532 mnemonic diffs left (the original
 // inlines the operand helpers).
 // Every opcode value the original switch handles is covered here
 // (no silently-dropped case), and every operand read/write and call has a
