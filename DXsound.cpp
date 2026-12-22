@@ -3064,17 +3064,16 @@ void DXPOLY_SetAddressUAndV(DWORD addressU, DWORD addressV)
 #endif
 }
 
-// @Ok
+// @NotOk
+// 219 mnemonic diffs left.
 // No standalone PC address (fully inlined into DXPOLY_EndScene, same as
 // loadWAV into DXSOUND_Load), not verifiable on its own. Decompiled
 // DXPOLY_EndScene itself (0x502A40) this session to check this: the real
 // non low graphics render pass walks gSceneBuffer BACKWARDS, from index
 // 4096 down to 0 inclusive (a previous session had flipped this to count
 // up, that was wrong: the forward 0-to-4096 walk belongs to the LOW
-// GRAPHICS branch instead, a different algorithm entirely that calls two
-// unnamed helpers (0x514B10, 0x514C60, chosen by a bit in pPoly->field_8)
-// and a third (0x514DA0) per polygon, none of which are in this session's
-// assigned range, so that branch is still a stub). The per polygon draw
+// GRAPHICS branch instead, which forwards every polygon to 0x514B10 or
+// 0x514C60 and stops when 0x514DA0 returns true). The per polygon draw
 // sequence in the real (non low graphics) branch does call SetFilterMode
 // (unlike DXPOLY_DrawPoly's immediate-draw path, which does not), so this
 // part of the translation was already right.
@@ -3083,7 +3082,22 @@ void renderScene(void)
 #if defined(_WIN32) && !defined(SPIDEY_STANDALONE)
 	if (gLowGraphics)
 	{
-		DXERR_printf("DO ME PLEASE renderScene");
+		// front to back, 0x514DA0 tells when the whole screen is covered
+		for (DXPOLY** pSlot = gSceneBuffer; pSlot <= &gSceneBuffer[4096]; pSlot++)
+		{
+			for (DXPOLY* pPoly = *pSlot; pPoly; pPoly = pPoly->pNext)
+			{
+				u32 flags = *reinterpret_cast<u32*>(&pPoly->mBlendMode);
+
+				if (flags & 2)
+					gsub_514B10(pPoly->field_10, pPoly->field_C, 0, flags, pPoly->field_4);
+				else
+					gsub_514C60(pPoly->field_10, pPoly->field_C, 0, flags);
+
+				if (gsub_514DA0())
+					return;
+			}
+		}
 	}
 	else
 	{
