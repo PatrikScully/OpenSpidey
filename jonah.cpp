@@ -184,6 +184,7 @@ CJonah::~CJonah(void)
 }
 
 // @Ok
+// @Matching
 void Jonah_CreateJonah(const u32 *stack, u32 *result)
 {
 	i16* v2 = reinterpret_cast<i16*>(*stack);
