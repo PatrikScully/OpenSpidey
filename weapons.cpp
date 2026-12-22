@@ -124,7 +124,7 @@ static INLINE void GouraudRibbon_DrawFadeQuad(
 			x2, y2, newNextInvZ, 0.0f, 1.0f, newNextColor,
 			x3, y3, newCurInvZ,  1.0f, 1.0f, newCurColor);
 
-	// Second draw: same corners, vertex 1 and 2 swapped (0x4F2160, 0x4F2560, 0x4F2A00).
+	// Second draw: same corners, vertex 1 and 2 swapped.
 	PCGfx_DrawQPoly3D(
 			x0, y0, oldNextInvZ, 0.0f, 0.0f, oldNextColor,
 			x2, y2, newNextInvZ, 0.0f, 1.0f, newNextColor,
