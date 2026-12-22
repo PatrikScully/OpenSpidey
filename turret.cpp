@@ -37,7 +37,7 @@ CTurret::CTurret(i16 *a2, i32 a3)
 	this->mHealth = 10;
 	this->field_2A8 |= 0x10200;
 
-	this->RunAnim(-1, 0, 0);
+	this->RunAnim(0, 0, -1);
 }
 
 // @Ok
