@@ -2120,6 +2120,30 @@ INLINE void CSuperDocOck::SelectNextChaseAnim(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, it has no address of its own.
+// Inline in AI (state 2). Runs from node to node.
+INLINE void CSuperDocOck::ChasePlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->GetNextTargetNode();
+			if (this->field_354 == this->field_355)
+				this->dumbAssPad++;
+			else if (this->field_31C.bothFlags != 2)
+				this->field_218 |= 0x200;
+			break;
+		case 1:
+			this->field_218 |= 0x100;
+			if (this->mAnimFinished)
+				this->SelectNextChaseAnim();
+			if (Utils_Dist(this->mPos, this->field_240) < 0x80)
+				this->GetNextTargetNode();
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 

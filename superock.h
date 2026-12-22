@@ -48,6 +48,7 @@ public:
 	EXPORT void FourArmCloseAttack(void);
 	EXPORT void ThreeArmCloseAttack(void);
 	EXPORT void SelectNextChaseAnim(void);
+	EXPORT void ChasePlayer(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
