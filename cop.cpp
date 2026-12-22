@@ -1521,8 +1521,8 @@ void CCopBulletTracer::SetWidth(void)
 	this->mpRibbon2->mpPoints[4].Width = 0;
 }
 
-// @Ok
-// @AlmostMatching: last loop slight different but overall awesome
+// @NotOk
+// 6 mnemonic diffs against 0x4282F0.
 CCopBulletTracer::CCopBulletTracer(
 		CVector* a2,
 		CVector* a3,
@@ -1566,7 +1566,7 @@ CCopBulletTracer::CCopBulletTracer(
 
 	this->mpRibbon2 = new CGouraudRibbon(5, 0);
 	this->mpRibbon2->mProtected = 1;
-	this->mpRibbon->SetRGB(255, 255, 255);
+	this->mpRibbon2->SetRGB(255, 255, 255);
 
 	this->mMaxWidth = 3;
 
