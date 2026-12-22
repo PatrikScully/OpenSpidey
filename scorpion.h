@@ -70,6 +70,7 @@ class CScorpion : public CBaddy {
 		EXPORT void DoMGSShadow(void);
 		EXPORT void SlideFromHit(i32 a2, i32 a3, CVector* pDir);
 		EXPORT i32 SeeIfJumpIsPossible(void);
+		EXPORT i32 DoJumpSubstate(void);
 
 
 		i32 field_324;

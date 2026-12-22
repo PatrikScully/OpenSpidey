@@ -685,6 +685,62 @@ i32 CScorpion::SeeIfJumpIsPossible(void)
 	return 1;
 }
 
+// @NotOk
+// 0x4840D0. Behaviour follows the original. The jump: substate 666 turns,
+// 667 flies, 668 waits for the landing. Returns 1 when it is over.
+// 67 mnemonic diffs left.
+i32 CScorpion::DoJumpSubstate(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 666:
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->RunAnim(gScorpionJumps[this->field_384].Anim, 0, -1);
+				this->field_378 = this->mPos;
+				this->dumbAssPad++;
+				SFX_PlayPos(0x80BF, &this->mPos, 0);
+			}
+			break;
+		case 667:
+		{
+			i32 frame = this->mFrame;
+			const SScorpionJump* pJump = &gScorpionJumps[this->field_384];
+
+			if (frame <= pJump->StartFrame)
+				break;
+
+			if (frame < pJump->EndFrame)
+			{
+				this->mPos.vx = this->field_378.vx
+						+ pJump->Speed * ((frame - pJump->StartFrame)
+								* ((this->field_36C.vx - this->field_378.vx) >> 12));
+				this->mPos.vz = this->field_378.vz
+						+ pJump->Speed * ((frame - pJump->StartFrame)
+								* ((this->field_36C.vz - this->field_378.vz) >> 12));
+			}
+			else
+			{
+				SFX_PlayPos(0x80C0, &this->mPos, 0);
+				this->mPos.vx = this->field_36C.vx;
+				this->dumbAssPad++;
+				this->mPos.vy = this->field_36C.vy;
+				this->mPos.vz = this->field_36C.vz;
+			}
+			break;
+		}
+		case 668:
+			if (this->mAnimFinished)
+				return 1;
+			break;
+	}
+
+	return 0;
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
