@@ -1980,6 +1980,27 @@ void validate_CCopLaserPing(void)
 	VALIDATE(CCopLaserPing, field_A0, 0xA0);
 }
 
+// @NotOk
+// 0x42D900. Same as CThug::CheckFallBack. Instruction matching is pending.
+void CCop::CheckFallBack(void)
+{
+	CVector offset;
+	CVector turned;
+
+	turned.vx = 0;
+	turned.vy = 0;
+	turned.vz = 0;
+
+	offset.vz = ((this->field_2A8 & 0x10) ? -75 : 75) << 12;
+	offset.vy = 0;
+	offset.vx = 0;
+
+	Utils_RotateY(&turned, &offset, this->mAngles.vy);
+
+	if (this->PathCheck(&this->mPos, &(this->mPos + turned), 0, 55) == 2)
+		new CAIProc_RotY(this, 2047, 4, 0);
+}
+
 #include "my_patch.h"
 
 // @Bogus
