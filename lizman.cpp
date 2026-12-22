@@ -1048,6 +1048,44 @@ u8 CLizMan::Grab(CVector* pPos)
 	return 1;
 }
 
+// @Ok
+// @Matching
+// 0x44B4F0.
+u8 CLizMan::TugImpulse(CVector*, CVector* pVel, CVector* pThrowPoints)
+{
+	this->field_2A8 &= ~8;
+
+	if (pThrowPoints)
+	{
+		this->field_31C.bothFlags = 12;
+		this->dumbAssPad = 0;
+
+		if (this->field_388)
+			Mem_Delete(this->field_388);
+
+		this->mHealth -= 50;
+		this->field_388 = pThrowPoints;
+		return 1;
+	}
+
+	i32 result = this->GetLaunched(*pVel, 0, 80, 0);
+	if (!result)
+		return 0;
+
+	this->mHealth -= 50;
+	if (this->mHealth <= 0)
+	{
+		if (result == 1)
+			this->field_2A8 |= 0x10;
+		else
+			this->field_2A8 &= ~0x10;
+	}
+
+	this->field_31C.bothFlags = 10;
+	this->dumbAssPad = 0;
+	return 1;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
