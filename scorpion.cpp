@@ -2343,6 +2343,14 @@ void CScorpion::DieScorp(void)
 }
 
 
+// @Ok
+// @Matching
+// 0x488580.
+i32 CScorpion::IsGoingForJonah(void)
+{
+	return this->field_BF8 == 1;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
@@ -3534,7 +3542,7 @@ void patch_scorpion(void)
 	PATCH_PUSH_RET(0x00487880, CScorpion::GetEnvironmentalObjectTarget);
 	PATCH_PUSH_RET(0x00487FC0, CScorpion::DoIntroSequence);
 	PATCH_PUSH_RET(0x00488140, CScorpion::DetermineTarget);
-	PATCH_PUSH_RET(0x00489810, CScorpion::TailRenderer);
+	PATCH_PUSH_RET_POLY(0x00489810, CScorpion::TailRenderer, "?TailRenderer@CScorpion@@UAEXXZ");
 
 	PATCH_PUSH_RET_POLY(0x0048A2D0, CConstantLaser::~CConstantLaser, "??1CConstantLaser@@UAE@XZ");
 }
