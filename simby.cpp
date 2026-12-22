@@ -1077,6 +1077,33 @@ void CSimbyEmergeSplat::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A2BA0
+CSimbyEmergeSplat::CSimbyEmergeSplat(CVector* pPos)
+{
+	this->SetTexture(gAnimTable[6]->pTexture);
+	this->SetSemiTransparent();
+	this->SetTint(0x64, 0, 0);
+
+	this->field_88 = Rnd(50) + 100;
+	this->field_94 = *pPos;
+
+	SVECTOR normal;
+	normal.vx = 0;
+	normal.vy = -4096;
+	normal.vz = 0;
+
+	this->OrientUsing(&this->field_94, &normal, 1, 1, Rnd(4096));
+
+	this->field_A0 = (this->mPosB - this->mPos) >> 1;
+	this->field_AC = (this->mPosC - this->mPos) >> 1;
+
+	this->Move();
+
+	this->mType = 19;
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
