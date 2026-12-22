@@ -393,6 +393,40 @@ CSymbioteBladeSplat::~CSymbioteBladeSplat(void)
 {
 }
 
+// @Ok
+// @Matching
+// 0x41AD30, falls, cycles its frames, leaves a puddle on the ground.
+void CSymbioteBladeSpark::Move(void)
+{
+	this->mPos.vx += this->mVel.vx;
+	this->mPos.vy += this->mVel.vy;
+	this->mPos.vz += this->mVel.vz;
+
+	if (this->mPos.vy > this->mGroundY)
+	{
+		CVector pos(this->mPos.vx, this->mGroundY, this->mPos.vz);
+		SVECTOR up;
+		up.vx = 0;
+		up.vy = -4096;
+		up.vz = 0;
+
+		new CSymbioteBladeSplat(&pos, &up);
+		this->Die();
+	}
+
+	this->mVel.vy += 14792;
+
+	if (++this->mFrame >= 8)
+		this->mFrame = 0;
+
+	this->mpPSXAnim->pTexture = this->mFrames[this->mFrame];
+
+	if (this->mLifetime)
+		this->mLifetime--;
+	else
+		this->Die();
+}
+
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
 // idb_globals.txt yet, but read straight out of the binary at 0x00548C34/0x00548C4C (IDA
 // get_bytes), right after gCarnageBurnInBubbleWhatIfXa (0x548AF4) and before gCarnageStretchJumpXa
