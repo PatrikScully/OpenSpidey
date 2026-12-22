@@ -123,3 +123,7 @@ g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
   -lGL -lpthread
 ./mixer_sdl
 ```
+
+`SPIDEY_TRACE_FPS=1` prints presented frames and game vblanks every second.
+Expect about 62 flips on the title screen (`SPIDEY_MAX_FPS`, 0 removes the
+limit), 30 in the menus and in gameplay, and about 60 vblanks.

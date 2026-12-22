@@ -20,6 +20,7 @@
 #include "../../camera.h"
 #include "../../ps2m3d.h"
 #include "../../front.h"
+#include "../../utils.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -530,9 +531,52 @@ void Plat_GfxEndScene(void)
 {
 }
 
+// The title and legal screens flip in a loop without any wait of their own,
+// the original relied on the vsync of its fullscreen Flip. Keep them at about
+// 60 frames per second on any monitor and with vsync off. Gameplay and the
+// menus already wait for 30. SPIDEY_MAX_FPS=0 removes the limit.
+static void limitFrameRate(void)
+{
+	static i32 maxFps = -1;
+	static Uint64 next;
+	if (maxFps < 0)
+		maxFps = VideoSetting("SPIDEY_MAX_FPS", 62, 0, 1000);
+	if (!maxFps)
+		return;
+	Uint64 now = SDL_GetTicksNS();
+	if (now < next)
+	{
+		SDL_DelayPrecise(next - now);
+		now = next;
+	}
+	next = now + 1000000000ull / maxFps;
+}
+
 void Plat_GfxFlip(void)
 {
+	limitFrameRate();
 	SDL_GL_SwapWindow(gWindow);
+
+	// SPIDEY_TRACE_FPS=1: presented frames and game vblanks per second (test aid)
+	static i32 trace = -1;
+	static Uint64 since;
+	static u32 flips, vblanks;
+	if (trace < 0)
+		trace = getenv("SPIDEY_TRACE_FPS") ? 1 : 0;
+	if (trace)
+	{
+		flips++;
+		Uint64 now = SDL_GetTicks();
+		if (now - since >= 1000)
+		{
+			if (since)
+				fprintf(stderr, "FPS t=%u flips=%u vblanks=%u ms=%u\n", (u32)now, flips,
+					G_VBLANKS - vblanks, (u32)(now - since));
+			since = now;
+			flips = 0;
+			vblanks = G_VBLANKS;
+		}
+	}
 }
 
 // DXPOLY_SetBlendMode's cases, D3DBLEND numbers in the comments
