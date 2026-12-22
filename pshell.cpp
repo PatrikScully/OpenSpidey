@@ -690,7 +690,7 @@ void PShell_EndTrainingDisplay(void)
 // session, beyond the offset+7 one already known: a word at offset+4
 // (mLevelId, matched against Trig_GetLevelID()'s result) gates the
 // entry-search loop before it even looks at mAreaId (offset+7), and a byte
-// at offset+0xC (mLowerIsBetter) picks the comparison direction in the
+// at offset+0xC (mHigherIsBetter) picks the comparison direction in the
 // score-insert search below (higher-is-better vs lower-is-better, e.g. for
 // Time challenges).
 //
@@ -699,7 +699,7 @@ void PShell_EndTrainingDisplay(void)
 // challenge's row has never been filled (mScores[0].field_0 == 0), stamp
 // the new score straight into slot 0 (gTrainingResultState = 1); otherwise
 // scan up to 5 rows for the first one that is empty or worse than the new
-// score (per mLowerIsBetter), shift every row from there down by one if it
+// score (per mHigherIsBetter), shift every row from there down by one if it
 // found a real (non-empty) row to beat (gTrainingResultState = 2) or write
 // straight in if it landed on an empty row (gTrainingResultState = 3); if
 // no row was found in 5, nothing is written. Landing at row 0 with
@@ -735,7 +735,8 @@ void PShell_EndTrainingDisplay(void)
 // spend that budget here. The call targets, argument order, table/struct
 // field accesses, and control flow (including the CRecordBox field order
 // and the top-5 score insert/shift logic) are believed correct.
-// @Ok
+// @NotOk
+// 126 mnemonic diffs at 0x47B720.
 void PShell_EndTrainingInit(void)
 {
 	print_if_false(1, "Bad pTrainingMission");
@@ -845,7 +846,7 @@ void PShell_EndTrainingInit(void)
 		}
 		else
 		{
-			i8 lowerIsBetter = gChallenges[idx2].mLowerIsBetter;
+			i8 higherIsBetter = gChallenges[idx2].mHigherIsBetter;
 			i32 pos;
 
 			for (pos = 0; pos < NUM_RECORDS_PER_CHALL; pos++)
@@ -855,14 +856,14 @@ void PShell_EndTrainingInit(void)
 
 				i32 rowScore = (i16)((pRow[pos].field_4 << 8) | pRow[pos].field_3);
 
-				if (!lowerIsBetter)
+				if (!higherIsBetter)
 				{
-					if (gTrainingScore > rowScore)
+					if (gTrainingScore < rowScore)
 						break;
 				}
 				else
 				{
-					if (gTrainingScore < rowScore)
+					if (gTrainingScore > rowScore)
 						break;
 				}
 			}

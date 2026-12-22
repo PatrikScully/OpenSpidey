@@ -869,12 +869,12 @@ struct STrainingMission
 	// Added 2026-08-27, found in PShell_EndTrainingInit (0x47B720, pshell.cpp):
 	// the score-insertion loop there reads this byte (gChallenges[i]+0xC) once
 	// per challenge and uses it to pick the comparison direction against the
-	// new score (flag==0: insert where the new score is greater, "jg";
-	// flag!=0: insert where the new score is less, "jl"). Our own guess:
-	// whether a lower value ranks better for this challenge (true for
-	// mScoreUnits==0, Time, false otherwise). Not confirmed against the
+	// new score (flag!=0: insert where the new score is greater, "jg";
+	// flag==0: insert where the new score is less, "jl"). Our own guess:
+	// a higher value ranks better for this challenge. It is 0 only for the
+	// speed training and item hunt times. Not confirmed against the
 	// maintainer's IDB.
-	i8 mLowerIsBetter;
+	i8 mHigherIsBetter;
 
 	PADDING(0x10 - 0xC - 1);
 };
