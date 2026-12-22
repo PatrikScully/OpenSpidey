@@ -2666,6 +2666,66 @@ i32 CSimby::RegisterTargetPos(CVector* pPos)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original, 81 mnemonic diffs.
+// 0x4A94B0. Picks one of the three sides of Spidey that no other Simby uses.
+i32 CSimby::SetAttackData(void)
+{
+	CSVector aim;
+	aim.vx = 0;
+	aim.vy = 0;
+	aim.vz = 0;
+
+	this->ClearAttackData();
+
+	i32 slot = -1;
+	i32 best = 5000;
+
+	if (G_MECHLIST_PLAYER->field_57C
+			|| (*gSimbyAttackData & 7) == 7
+			|| G_MECHLIST_PLAYER->mHealth <= 0)
+		return 0;
+
+	Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST_PLAYER->mPos);
+
+	for (i32 i = 0; i < 3; i++)
+	{
+		if (!(*gSimbyAttackData & (1 << i)))
+		{
+			i32 angle = 1365 * i;
+			i32 diff = angle - aim.vy;
+			if (diff < -2048)
+				diff += 4096;
+			else if (diff > 2048)
+				diff -= 4096;
+
+			diff = my_abs(diff);
+			if (diff < best)
+			{
+				this->field_39C = angle;
+				// the original keeps the angle here, not the difference
+				best = angle;
+				slot = i;
+				if (diff < 682)
+					i = 3;
+			}
+		}
+	}
+
+	if (slot == -1)
+		return 0;
+
+	this->field_3F0 |= 1 << slot;
+	*gSimbyAttackData |= 1 << slot;
+
+	CSVector dir;
+	dir.vx = 0;
+	dir.vy = static_cast<i16>(this->field_39C);
+	dir.vz = 0;
+	Utils_GetVecFromMagDir(&this->field_374, 1, &dir);
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
