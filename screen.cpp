@@ -126,7 +126,8 @@ extern u8 gCircularFadeRelatedFour;
 #define G_CIRCULAR_FADE_RELATED_FOUR (*reinterpret_cast<u8*>(0x006A7571))
 
 
-// @Ok
+// @NotOk
+// 47 mnemonic diffs
 // The arrow reads its own flag and its own target vector, not the reticle's:
 // 0x48AE30 starts with "mov al,[6A7573h]" and then loads 0x6A74D8/DC/E0,
 // while the reticle path (0x48AA40 / 0x48AA50 / 0x48AA90) uses 0x6A7572 and
@@ -155,7 +156,7 @@ void Screen_DrawArrow(void)
 	u8 *clip = G_VIEW_CLIP_INFO;
 	u16 clipMin = *(u16*)(clip + 8);
 	u16 clipMax = *(u16*)(clip + 0xA);
-	if ((u32)relPos.vy < clipMin || (u32)relPos.vy > clipMax)
+	if ((u32)stlv[0] < clipMin || (u32)stlv[0] > clipMax)
 		return;
 
 	i32 sxy;
@@ -166,7 +167,7 @@ void Screen_DrawArrow(void)
 	if (!gPrintStubbed)
 		gsub_46CB90((void*)"stubbed out: setPolyF3");
 
-	tri->code = 0xA0;
+	*(u32*)&tri->r0 = 0xA0;
 	tri->x0 = (i16)screenX;
 	tri->y0 = (i16)screenY;
 	tri->x1 = (i16)(screenX - 12);
@@ -177,7 +178,7 @@ void Screen_DrawArrow(void)
 	gsub_46CB90(G_RENDER_BUF);
 
 	POLY_F4 *quad = (POLY_F4*)((u8*)tri + 0x14);
-	quad->code = 0xA0;
+	*(u32*)&quad->r0 = 0xA0;
 
 	if (!gPrintStubbed)
 		gsub_46CB90((void*)"stubbed out: setPolyF4");
