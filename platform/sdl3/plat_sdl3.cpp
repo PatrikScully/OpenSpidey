@@ -918,6 +918,8 @@ static void parseScript(void)
 	}
 }
 
+static SDL_Gamepad* gPad;
+
 void Plat_InputPollKeyboard(u8 dikState[256])
 {
 	// Comic-cover waits poll input without entering the normal frame loop.
@@ -969,6 +971,15 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		if ((mouse & SDL_BUTTON_LMASK) && punch < 256) dikState[punch] = 0x80;
 		if ((mouse & SDL_BUTTON_RMASK) && web < 256) dikState[web] = 0x80;
 	}
+
+	// Movies are skipped with Escape. Let a gamepad do it too, the original
+	// only took keyboard keys.
+	// gPad first: the input test runs without the game's memory.
+	if (gPad && G_GAME_FMV_ACTIVE &&
+		(SDL_GetGamepadButton(gPad, SDL_GAMEPAD_BUTTON_SOUTH) ||
+		 SDL_GetGamepadButton(gPad, SDL_GAMEPAD_BUTTON_EAST) ||
+		 SDL_GetGamepadButton(gPad, SDL_GAMEPAD_BUTTON_START)))
+		dikState[0x01] = 0x80;
 
 	// Alt tab and the like: the original kept running, open the pause menu
 	// instead. Wait for gameplay (not a scene or a movie, Escape would skip
@@ -1036,7 +1047,6 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 	buttons[2] = (b & SDL_BUTTON_MMASK) ? 0x80 : 0;
 }
 
-static SDL_Gamepad* gPad;
 static i32 gPadChecked;
 
 // SPIDEY_PAD="ms:a,ms:start,..." scripted gamepad, same timing as SPIDEY_KEYS.
