@@ -20,6 +20,7 @@ public:
 	EXPORT i32* KillCommandBlock(i32*);
 	EXPORT i32* GetNewCommandBlock(u32);
 	EXPORT void KillAllCommandBlocks(void);
+	EXPORT void SynthesizeAnalogueInput(void);
 	EXPORT void DoMGSShadow(void);
 
 	i32 field_324;

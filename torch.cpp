@@ -209,6 +209,325 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 }
 
 // @NotOk
+// 0x4DCB60, follows the original behaviour. field_34C is the script stream,
+// field_350 the list of running command blocks (type, size, data, next).
+// Script ids: 1 teleport, 2 walk to node, 4 XA, 5 fly to node, 6 hold anim,
+// 8 look at node, 15 play anim once, 16 respawn node, 255 stop reading.
+void CTorch::SynthesizeAnalogueInput(void)
+{
+	this->field_344 += this->field_80;
+
+	if (G_SUBMARINER_DIE_RELATED)
+	{
+		this->field_348 = 0;
+		this->KillAllCommandBlocks();
+
+		if (this->field_328)
+		{
+			Trig_GetPosition(&this->mPos, this->field_328);
+			u16* links = Trig_GetLinksPointer(this->field_328);
+			if (*links)
+			{
+				CVector linkPos;
+				linkPos.vx = 0;
+				linkPos.vy = 0;
+				linkPos.vz = 0;
+				Trig_GetPosition(&linkPos, links[1]);
+				linkPos.vy = this->mPos.vy;
+				Utils_CalcAim(&this->mAngles, &this->mPos, &linkPos);
+			}
+		}
+	}
+
+	while (this->field_348)
+	{
+		i16* stream = reinterpret_cast<i16*>(this->field_34C);
+		i32 dueTime = stream[0];
+		if (dueTime != -1 && static_cast<u32>(dueTime) > static_cast<u32>(this->field_344))
+			break;
+
+		stream++;
+		this->field_344 = 0;
+		i32 opcode = stream[0];
+		stream++;
+		this->field_34C = reinterpret_cast<i32>(stream);
+
+		switch (opcode)
+		{
+			case 1:
+			{
+				i16 trigId = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				CVector target;
+				target.vx = 0;
+				target.vy = 0;
+				target.vz = 0;
+				Trig_GetPosition(&target, trigId);
+
+				i32 groundHeight = Utils_GetGroundHeight(&target, 0, 0x800, 0);
+				this->mPos.vx = target.vx;
+				this->mPos.vy = groundHeight - (this->field_21E << 12);
+				this->mPos.vz = target.vz;
+				break;
+			}
+
+			case 2:
+			{
+				i32* block = this->field_350;
+				while (block)
+				{
+					i32* next = reinterpret_cast<i32*>(block[block[1] - 1]);
+					if (block[0] == 6)
+						this->KillCommandBlock(block);
+					block = next;
+				}
+
+				i16 trigId = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				CVector trigPos;
+				trigPos.vx = 0;
+				trigPos.vy = 0;
+				trigPos.vz = 0;
+				Trig_GetPosition(&trigPos, trigId);
+
+				i32* newBlock = this->GetNewCommandBlock(5);
+				newBlock[0] = 2;
+				newBlock[1] = 5;
+				newBlock[2] = trigPos.vx;
+				newBlock[3] = trigPos.vz;
+
+				this->field_348 = 0;
+				this->RunAnim(0, 0, -1);
+				break;
+			}
+
+			case 4:
+			{
+				i16 group = *stream++;
+				i16 channel = *stream++;
+				i16 priority = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				Redbook_XAPlay(group, channel, priority);
+				break;
+			}
+
+			case 5:
+			{
+				i16 trigId = *stream++;
+				i16 speed = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				CVector target;
+				target.vx = 0;
+				target.vy = 0;
+				target.vz = 0;
+				Trig_GetPosition(&target, trigId);
+
+				i32* block = this->GetNewCommandBlock(7);
+				block[0] = 5;
+				block[1] = 7;
+				block[2] = target.vx;
+				block[3] = target.vy;
+				block[4] = target.vz;
+				block[5] = speed;
+
+				this->field_348 = 0;
+				break;
+			}
+
+			case 6:
+			case 8:
+			{
+				i16 param1 = *stream++;
+				i16 param2 = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				i32* block = this->GetNewCommandBlock(5);
+				block[0] = opcode;
+				block[1] = 5;
+				block[2] = param1;
+				block[3] = param2 + this->field_80;
+				break;
+			}
+
+			case 15:
+			{
+				i16 animId = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+
+				i32* block = this->GetNewCommandBlock(3);
+				block[0] = 15;
+				block[1] = 3;
+
+				this->field_348 = 0;
+				if (this->mAnim != animId)
+					this->RunAnim(animId, 0, -1);
+				break;
+			}
+
+			case 16:
+				this->field_328 = *stream++;
+				this->field_34C = reinterpret_cast<i32>(stream);
+				break;
+
+			case 255:
+				this->field_348 = 0;
+				break;
+		}
+	}
+
+	i32* block = this->field_350;
+	while (block)
+	{
+		switch (block[0])
+		{
+			case 2:
+			{
+				CVector target;
+				target.vx = block[2];
+				target.vy = 0;
+				target.vz = block[3];
+
+				if (Utils_XZDist(&target, &this->mPos) >= 64)
+				{
+					CVector flatPos;
+					flatPos.vx = this->mPos.vx;
+					flatPos.vy = 0;
+					flatPos.vz = this->mPos.vz;
+
+					CSVector dir;
+					dir.vx = 0;
+					dir.vy = 0;
+					dir.vz = 0;
+					Utils_CalcAim(&dir, &flatPos, &target);
+					Utils_GetVecFromMagDir(&this->mVel, 3, &dir);
+
+					Utils_TurnTowards(this->mAngles, &this->mAngVel, &this->mAngAcc, dir, 8);
+
+					if (this->mAnim == 0 && this->mAnimFinished)
+						this->CycleAnim(0, 1);
+
+					block = reinterpret_cast<i32*>(block[4]);
+				}
+				else
+				{
+					block = this->KillCommandBlock(block);
+
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->mAngVel.vz = 0;
+					this->mAngVel.vy = 0;
+					this->mAngVel.vx = 0;
+					this->mAngAcc.vz = 0;
+					this->mAngAcc.vy = 0;
+					this->mAngAcc.vx = 0;
+
+					this->field_348 = 1;
+					this->RunAnim(0, 0, -1);
+				}
+				break;
+			}
+
+			case 5:
+			{
+				i32 x = block[2];
+				i32 y = block[3];
+				i32 z = block[4];
+				i32 speed = block[5];
+
+				CVector target;
+				target.vx = x;
+				target.vy = y;
+				target.vz = z;
+
+				if (static_cast<i32>(Utils_Dist(target, this->mPos)) < 64)
+				{
+					block = this->KillCommandBlock(block);
+					this->field_348 = 1;
+					break;
+				}
+
+				CVector dest;
+				dest.vx = x;
+				dest.vy = y;
+				dest.vz = z;
+
+				CVector delta = (dest - this->mPos) >> 12;
+				VectorNormal(reinterpret_cast<VECTOR*>(&delta), reinterpret_cast<VECTOR*>(&this->mVel));
+				this->mVel *= speed;
+
+				block = reinterpret_cast<i32*>(block[block[1] - 1]);
+				break;
+			}
+
+			case 6:
+			{
+				i32 anim = block[2];
+				i32 timeLeft = block[3] - this->field_80;
+
+				if (timeLeft >= 0)
+				{
+					block[3] = timeLeft;
+					if (this->mAnimFinished || this->mAnim != anim)
+						this->RunAnim(anim, 0, -1);
+					block = reinterpret_cast<i32*>(block[block[1] - 1]);
+				}
+				else
+				{
+					block = this->KillCommandBlock(block);
+				}
+				break;
+			}
+
+			case 8:
+			{
+				i32 timeLeft = block[3] - this->field_80;
+
+				if (timeLeft >= 0)
+				{
+					this->mFlags |= 4;
+					block[3] = timeLeft;
+					this->field_324 = block[2];
+					block = reinterpret_cast<i32*>(block[block[1] - 1]);
+				}
+				else
+				{
+					block = this->KillCommandBlock(block);
+					this->field_324 = 0;
+				}
+				break;
+			}
+
+			case 15:
+				if (this->mInputFlags & 1)
+				{
+					this->mInputFlags &= ~1;
+					block = this->KillCommandBlock(block);
+					this->field_348 = 1;
+				}
+				else
+				{
+					if (this->mAnimFinished)
+						this->RunAnim(this->mAnim, 0, -1);
+					block = reinterpret_cast<i32*>(block[block[1] - 1]);
+				}
+				break;
+
+			default:
+				print_if_false(0, "Bad command");
+				break;
+		}
+	}
+
+	if (!this->field_350 && !this->field_348)
+		this->field_340 = 0;
+}
+
+// @NotOk
 // 0x4DD760, same MGS shadow as CSpClone::DoMGSShadow with its own hooks and
 // minimum box (x -32..32, z -64..64). The original also rotates a height
 // vector that it never uses. That dead math is left out.
