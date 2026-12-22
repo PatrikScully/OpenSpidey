@@ -106,7 +106,8 @@ u8 FileIO_FileExists(const char* pFileName)
 	return 1;
 }
 
-// @Ok
+// @NotOk
+// 50 mnemonic diffs left against 0x430890.
 void FileIO_Init(void)
 {
 	if (!G_FILE_IO_INIT)
@@ -124,10 +125,13 @@ void FileIO_Init(void)
 				DebugPrintfX("GD Not ready.");
 			}
 
-			if (v1 != -23 && v1 != -33 && iter-- != 0 )
-				continue;
+			else if (v1 == -23 || v1 == -33)
+			{
+				DCSetFatalError(2);
+			}
 
-			DCSetFatalError(2);
+			if (iter-- == 0)
+				DCSetFatalError(2);
 		}
 		while (v1);
 
