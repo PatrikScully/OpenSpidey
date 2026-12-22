@@ -632,7 +632,7 @@ static const SScorpionJump gScorpionJumps[3] =
 // @NotOk
 // 0x483E80. Behaviour follows the original. Picks the jump that fits the
 // direction to field_36C best, clamps the target to its range and turns there.
-// 93 mnemonic diffs left.
+// 87 mnemonic diffs left.
 i32 CScorpion::SeeIfJumpIsPossible(void)
 {
 	i32 dist = Utils_CrapXZDist(this->field_36C, this->mPos);
@@ -649,9 +649,10 @@ i32 CScorpion::SeeIfJumpIsPossible(void)
 	i32 best = 0x1000;
 	for (i32 i = 0; i < 3; i++)
 	{
-		if (my_abs(diff - gScorpionJumps[i].Angle) < my_abs(best))
+		i32 off = diff - gScorpionJumps[i].Angle;
+		if (my_abs(off) < my_abs(best))
 		{
-			best = diff - gScorpionJumps[i].Angle;
+			best = off;
 			this->field_384 = i;
 		}
 	}
