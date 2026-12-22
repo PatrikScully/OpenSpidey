@@ -1372,7 +1372,8 @@ static SAnimFrame * const * const gMenuBoxAnimSlot = (SAnimFrame* const*)0x0056E
 // @NotOk rather than force an @AlmostMatching claim for a residue this
 // broad; the semantics (call targets, argument counts/order, table
 // indices, field writes, control flow) are believed correct throughout.
-// @Ok
+// @NotOk
+// 474 mnemonic diffs.
 i32 PShell_DrawMenuBox(i32 x, i32 y, i32 width, i32 height, i32 a5, i32 hasScrollbar, i32 a7, i32 a8)
 {
 	i32 sort = G_SORT;
@@ -1414,11 +1415,12 @@ i32 PShell_DrawMenuBox(i32 x, i32 y, i32 width, i32 height, i32 a5, i32 hasScrol
 	if (hasScrollbar)
 	{
 		POLY_FT4* p1 = (POLY_FT4*)Panel_DrawTexturedPoly(&frames[0], x - 14, v1, G_SORT);
-		if (p1)
-			p1->code |= 2;
 		DCPanel_DrawTexturedPoly(depthBias, p1, &frames[0],
 				gMenuBoxSlices[1].a + x - 14, gMenuBoxSlices[1].b + y - 3,
 				gMenuBoxSlices[1].c, gMenuBoxSlices[1].d, G_SORT, 0);
+		// the original sets the flag after this first draw (0x47A700)
+		if (p1)
+			p1->code |= 2;
 
 		POLY_FT4* p2 = (POLY_FT4*)Panel_DrawTexturedPoly(&frames[1], G_SORT);
 		p2->y0 = (i16)(y + 7);
@@ -1519,6 +1521,17 @@ i32 PShell_DrawMenuBox(i32 x, i32 y, i32 width, i32 height, i32 a5, i32 hasScrol
 			gMenuBoxSlices[9].c, gMenuBoxSlices[9].d, G_SORT, 0);
 
 	POLY_FT4* p10 = (POLY_FT4*)Panel_DrawTexturedPoly(&frames[3], G_SORT);
+	p10->code |= 2;
+	if (hasScrollbar)
+	{
+		p10->x0 = (i16)x;
+		p10->x2 = (i16)x;
+	}
+	else
+	{
+		p10->x0 = (i16)(x + 2);
+		p10->x2 = (i16)(x + 2);
+	}
 	p10->x1 = (i16)(width + x - 2);
 	p10->x3 = (i16)(width + x - 2);
 	p10->u1--;
