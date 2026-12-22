@@ -970,6 +970,184 @@ void CScorpion::LookAround(void)
 	}
 }
 
+// @NotOk
+// 0x484240. Behaviour follows the original. Walks the waypoints (with up to two
+// jumps in a row), and breaks a wall through an ID_BREAK_WALL node in state 15.
+// 183 mnemonic diffs left.
+void CScorpion::FollowWaypoints(void)
+{
+	SMoveToInfo info;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_310 = 0;
+			if (this->field_1F0)
+			{
+				this->field_2A8 &= ~0x10000000;
+				info.field_0 = this->field_1A8[this->field_1F0];
+				this->field_36C = info.field_0;
+				this->field_36C.vy = this->field_29C;
+			}
+			else
+			{
+				this->field_2A8 |= 0x10000000;
+				Trig_GetPosition(&info.field_0, this->field_1F4);
+				this->field_36C = info.field_0;
+			}
+
+			if (this->field_3A8 < 2 && this->SeeIfJumpIsPossible())
+			{
+				this->field_3A8++;
+			}
+			else
+			{
+				info.field_C = 100;
+				info.field_10 = 55;
+				info.field_14 = 500;
+				new CAIProc_MoveTo(this, &info, 1);
+				this->dumbAssPad++;
+			}
+			return;
+
+		case 1:
+			this->RunAppropriateAnim();
+			if (this->field_BF8 == 1 && !(this->field_218 & 0x80)
+					&& this->field_31C.bothFlags != 15)
+				this->DetermineTarget();
+
+			if (!(this->field_288 & 1))
+				return;
+
+			this->field_288 &= ~1;
+			this->field_3A8 = 0;
+			// fall through
+		case 2:
+			if (this->field_31C.bothFlags == 15 && !this->field_1F0)
+			{
+				i16* pNode = reinterpret_cast<i16*>(G_OFFSETLIST[this->field_1F4]);
+				if (pNode[0] == 1002 && pNode[1] == 5)
+				{
+					CVector pos;
+					CSVector angles = this->mAngles;
+					i16* pScript = this->SquirtAngles(
+							reinterpret_cast<i16*>(Trig_GetPosition(&pos, this->field_1F4)));
+					this->mAngles = angles;
+
+					print_if_false(*pScript == 0x2138, "No checksum in ID_BREAK_WALL type scriptpoint!");
+					this->field_BFC = *reinterpret_cast<u32*>(
+							(reinterpret_cast<u32>(pScript) + 3) & ~3);
+					this->dumbAssPad = 5;
+					return;
+				}
+			}
+
+			if (!this->field_1F0)
+				this->RunCurrentScript();
+
+			if (this->field_1F0)
+			{
+				this->field_1F0--;
+				if (this->field_31C.bothFlags == 15)
+				{
+					this->dumbAssPad = 0;
+					return;
+				}
+			}
+
+			if (!this->field_1F0)
+			{
+				if (this->field_31C.bothFlags == 15)
+				{
+					if (!this->GetNextWaypoint())
+					{
+						this->field_218 &= ~0x18;
+						this->DetermineTarget();
+						this->field_31C.bothFlags = 17;
+					}
+					this->dumbAssPad = 0;
+					return;
+				}
+
+				this->DetermineTarget();
+				this->field_31C.bothFlags = 2;
+			}
+
+			this->dumbAssPad = 0;
+			if (this->field_218 & 0x80)
+			{
+				this->field_218 &= ~0x80;
+				this->field_C00 = G_MECHLIST_PLAYER->mPos;
+				this->field_31C.bothFlags = 16;
+				this->dumbAssPad = 0;
+			}
+			return;
+
+		case 5:
+		{
+			CVector spot;
+			SLinkInfo link;
+
+			if (!Trig_GetLinkInfoList(this->field_1F4, &link, 1))
+			{
+				// the original also calls print_if_false with the format string
+				// as the condition here, which never prints
+				print_if_false(0, "No link through wall to next room!");
+				return;
+			}
+
+			Trig_GetPosition(&spot, link.field_0);
+			new CAIProc_LookAt(this, 0, &spot, 2, 50, 56);
+			this->dumbAssPad++;
+			return;
+		}
+
+		case 6:
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->RunCurrentScript();
+				this->RunAnim(0x19, 0, -1);
+				if (!this->GetNextWaypoint())
+					print_if_false(0, "No link through wall into next room!");
+				this->dumbAssPad++;
+			}
+			return;
+
+		case 7:
+			if (this->mFrame >= 28)
+			{
+				Chunk_ChunkItemByChecksum(this->field_BFC);
+				this->dumbAssPad++;
+			}
+			return;
+
+		case 8:
+			if (this->mAnimFinished)
+			{
+				this->dumbAssPad = 0;
+				this->field_218 = (this->field_218 & ~4) | 8;
+			}
+			return;
+
+		case 666:
+		case 667:
+			this->DoJumpSubstate();
+			return;
+
+		case 668:
+			if (this->DoJumpSubstate())
+				this->dumbAssPad = (~this->field_218 >> 7) & 2;
+			return;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+}
+
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
