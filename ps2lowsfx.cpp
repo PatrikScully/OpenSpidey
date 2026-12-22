@@ -699,8 +699,8 @@ INLINE void SFX_KillVoice(u32 a1)
 	}
 }
 
-// @Ok
-// @AlmostMatching: KillVoice is not inlined here for some reason, tiny reg allocation diff
+// @NotOk
+// 266 mnemonic diffs against 0x4713F0.
 // diffs come also from fileSize update but that's not used so idgaf
 void SFX_LoadBank(
 		const char *pName,
@@ -766,12 +766,10 @@ void SFX_LoadBank(
 		{
 			DoAssert(1, "all streaming samples must be at end of bank");
 
-			G_SFX_SOMETHING.field_4 = pAsset->field_8;
-			G_SFX_SOMETHING.field_4 &= 0xFFFFFFFC;
-			G_SFX_SOMETHING.field_4 = pAsset->field_8;
+			G_SFX_SOMETHING.field_4 = pAsset->field_8 & 0xFFFFFFFC;
 
 			i32 v13 = 4 - (pAsset->field_4 & 3);
-			G_SFX_SOMETHING.field_C += 13;
+			G_SFX_SOMETHING.field_C = v13 + pAsset->field_4;
 
 			if (!G_SFX_SOMETHING.field_0)
 			{
