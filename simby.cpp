@@ -1536,6 +1536,32 @@ void CSimbyBase::AI(void)
 	M3d_BuildTransform(this);
 }
 
+// @Ok
+// @Matching
+// 0x4A6B00. The model argument is never used.
+CSymBlob::CSymBlob(i32, CVector* pPos, CVector* pVel, i32 groundY)
+{
+	this->InitItem("symblob");
+	this->AttachTo(&G_BULLET_LIST);
+
+	this->mFlags |= 0x200;
+	this->mScale.vx = 0x100;
+	this->mScale.vy = 0x100;
+	this->mScale.vz = 0x100;
+
+	this->mAngles.vx = Rnd(0x1000);
+	this->mAngles.vy = Rnd(0x1000);
+	this->mAngles.vz = Rnd(0x1000);
+
+	this->mAngVel.vx = Rnd(200);
+	this->mAngVel.vy = Rnd(200);
+	this->mAngVel.vz = 0;
+
+	this->mPos = *pPos;
+	this->mVel = *pVel;
+	this->field_F8 = groundY;
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
