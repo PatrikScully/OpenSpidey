@@ -89,6 +89,7 @@ class CTurretLaser : public CNonRenderedBit
 {
 	public:
 		EXPORT CTurretLaser(void);
+		EXPORT virtual ~CTurretLaser(void) OVERRIDE;
 		EXPORT void SetDamage(int);
 
 		CGouraudRibbon *mpRibbon; // 0x3C

@@ -336,6 +336,14 @@ CTurretLaser::CTurretLaser(void)
 	this->field_4C = 25;
 }
 
+// @Ok
+// @Matching
+CTurretLaser::~CTurretLaser(void)
+{
+	delete this->mpRibbon;
+	delete this->mpRibbonCore;
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
