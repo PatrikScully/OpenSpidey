@@ -1176,7 +1176,8 @@ static void dumpPoly(const DXPOLY* pPoly, i32 bucket)
 }
 #endif
 
-// @Ok
+// @NotOk
+// 203 mnemonic diffs left.
 // Behaviour: with low graphics on and not on render pass 1, a near plane
 // visibility test on the poly's first/second/last (and, for 4+ verts,
 // third/fourth) vertex runs first and can discard the poly outright. Then:
@@ -1190,8 +1191,7 @@ static void dumpPoly(const DXPOLY* pPoly, i32 bucket)
 // for any nonzero case; and the immediate-draw path called
 // DXPOLY_SetFilterMode, which the original does not do at all here (only
 // SetTexture, SetBlendMode, address U/V and tex alpha are set before
-// DrawPrimitive). 199 mnemonic diffs left before this pass, register
-// scheduling only, see dxsound.attempts.md.
+// DrawPrimitive).
 void DXPOLY_DrawPoly(
 		DXPOLY* pPoly,
 		i32 a2,
@@ -1247,10 +1247,9 @@ void DXPOLY_DrawPoly(
 			if (cull1 != cull2)
 				return;
 		}
-		else if (!cull1)
-		{
+
+		if (!cull1)
 			return;
-		}
 	}
 
 	if (a2 >= 0)
@@ -1292,7 +1291,7 @@ void DXPOLY_DrawPoly(
 	}
 	else
 	{
-		i32 bucket = *gDxPolyDepthBucketBase - (i32)(depth * -4096.0f) + depthBias;
+		i32 bucket = *gDxPolyDepthBucketBase - (i32)(gFlHudOffset * depth * -4096.0f) + depthBias;
 		if (bucket < 0)
 			bucket = 0;
 		else if (bucket > 0x1000)
