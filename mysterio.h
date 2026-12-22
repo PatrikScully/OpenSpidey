@@ -163,6 +163,7 @@ class CMysterioLaser : public CNonRenderedBit
 		EXPORT CMysterioLaser(void);
 		EXPORT virtual ~CMysterioLaser(void) OVERRIDE;
 		EXPORT virtual void Move(void) OVERRIDE;
+		EXPORT i32 SetPos(CVector*, CSVector*);
 		EXPORT void SetDamage(int);
 
 		CGouraudRibbon *mpRibbon; // 0x3C

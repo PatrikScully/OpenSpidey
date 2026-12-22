@@ -20,6 +20,7 @@
 #include "exp.h"
 #include "ps2funcs.h"
 #include "web.h"
+#include "m3dzone.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -1437,6 +1438,115 @@ void CMysterioLaser::Move(void)
 		this->Die();
 
 	this->mAlive = 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x45B5E0), 309 mnemonic diffs left.
+// Aims the beam from pPos along pAngles, returns 1 if it hits Spidey.
+// The original also loops forever on a missing ribbon (it can not happen).
+i32 CMysterioLaser::SetPos(CVector* pPos, CSVector* pAngles)
+{
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons?");
+
+	CVector dir;
+	dir.vx = 0;
+	dir.vy = 0;
+	dir.vz = 0;
+	Utils_GetVecFromMagDir(&dir, 1500, pAngles);
+
+	CVector end = *pPos + dir;
+
+	CVector hit;
+	hit.vx = 0;
+	hit.vy = 0;
+	hit.vz = 0;
+
+	CVector sphere;
+	sphere.vx = 0;
+	sphere.vy = 0;
+	sphere.vz = 0;
+
+	// the level trace starts 5/8 along the beam
+	G_LINE_INFO.StartCoords.vx = pPos->vx + 5 * ((end.vx - pPos->vx) / 8);
+	G_LINE_INFO.StartCoords.vy = pPos->vy + 5 * ((end.vy - pPos->vy) / 8);
+	G_LINE_INFO.StartCoords.vz = pPos->vz + 5 * ((end.vz - pPos->vz) / 8);
+	G_LINE_INFO.EndCoords = end;
+
+	M3dColij_InitLineInfo(&G_LINE_INFO);
+	M3dZone_LineToItem(&G_LINE_INFO, 1);
+
+	i32 hitWorld = 0;
+	if (G_LINE_INFO.pItem)
+	{
+		hit = G_LINE_INFO.Position;
+		hitWorld = 1;
+		end = hit;
+	}
+
+	i32 hitPlayer = 0;
+	CBody *pBody = M3dColij_LineToSphere(pPos, &end, &sphere, G_MECHLIST_PLAYER, 0, 0x1000);
+	if (pBody)
+	{
+		hitPlayer = 1;
+
+		if (gAttackRelated & 1)
+			Effects_LaserFlash(&sphere, 128, 0, 255, 0, 0, 2);
+
+		SHitInfo info;
+		info.field_C.vx = dir.vx / 1500;
+		info.field_C.vy = dir.vy / 1500;
+		info.field_C.vz = dir.vz / 1500;
+		info.field_0 = 14;
+		info.field_4 = 27;
+		info.field_8 = static_cast<u16>(this->field_4C);
+		pBody->Hit(&info);
+
+		end = sphere;
+	}
+	else if (hitWorld)
+	{
+		Effects_LaserFlash(&hit, 256, G_LINE_INFO.Normal.vy < -4000, 255, 0, 0, 1);
+
+		if (this->mHaveLastHit)
+		{
+			// the original computes a point between the last hit and this
+			// one here and never uses it, only the Rnd call matters
+			Rnd(256);
+		}
+
+		this->mLastHit = hit;
+		this->mHaveLastHit = 1;
+
+		new CMysterioLaserSpark(&hit, &G_LINE_INFO.Normal);
+
+		end = hit;
+	}
+
+	i32 numPoints = this->mpRibbon->mNumPoints;
+
+	CVector step = (end - *pPos) / (numPoints - 1);
+	CVector cur = *pPos;
+
+	i32 i;
+	for (i = 0; i < numPoints; i++)
+	{
+		this->mpRibbon->mpPoints[i].Pos = cur;
+		this->mpRibbonCore->mpPoints[i].Pos = cur;
+		cur += step;
+	}
+
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons?");
+
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+	{
+		i32 grey = Rnd(256);
+		*reinterpret_cast<u32*>(&this->mpRibbonCore->mpPoints[i].r) =
+			grey | ((grey | (grey << 8)) << 8);
+	}
+
+	this->mAlive = 1;
+
+	return hitPlayer != 0;
 }
 
 void validate_CMysterio(void){
