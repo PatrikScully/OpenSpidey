@@ -845,6 +845,65 @@ void INLINE CLizMan::ClearAttackFlags(void)
 	this->field_39D = 0;
 }
 
+// Pairs of values for field_294 and field_298, one row per anim mode. The
+// data lives in the exe. The name is our guess.
+static i32 (* const gLizManAnimModes)[2] = reinterpret_cast<i32 (*)[2]>(0x00552048);
+
+// @NotOk
+// 0x44AE80. Behaviour follows the original, 57 mnemonic diffs left.
+i32 CLizMan::SetAnimMode(i32 mode, i32 playTransition)
+{
+	u8 current = this->field_298.Bytes[1];
+	i32 anim = -1;
+
+	if (current == mode)
+		return 0;
+
+	switch (mode)
+	{
+		case 0:
+			if (current == 1)
+				anim = 1;
+			else if (current == 4)
+				anim = 7;
+
+			this->field_294.Int = gLizManAnimModes[0][0];
+			this->field_298.Int = gLizManAnimModes[0][1];
+			break;
+		case 1:
+		case 2:
+		case 3:
+			this->field_294.Int = gLizManAnimModes[2][0];
+			this->field_298.Int = gLizManAnimModes[2][1];
+			return 0;
+		case 4:
+			if (current == 1 || current == 5)
+				anim = 0;
+
+			this->field_294.Int = gLizManAnimModes[3][0];
+			this->field_298.Int = gLizManAnimModes[3][1];
+			break;
+		case 5:
+			if (current == 4)
+				anim = 0;
+
+			this->field_294.Int = gLizManAnimModes[4][0];
+			this->field_298.Int = gLizManAnimModes[4][1];
+			break;
+		default:
+			print_if_false(0, "Unknown anim mode.");
+			return 0;
+	}
+
+	if (anim == -1)
+		return 0;
+
+	if (playTransition)
+		this->PlaySingleAnim(anim, 0, -1);
+
+	return 1;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

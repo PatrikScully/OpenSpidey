@@ -37,6 +37,7 @@ public:
 	EXPORT void CalculateJumpPositionArray(CVector*);
 	EXPORT void DoLizmanPhysics(void);
 	EXPORT void CheckFallBack(void);
+	EXPORT i32 SetAnimMode(i32, i32);
 
 	i32 field_324;
 	i32 field_328;			// level id
