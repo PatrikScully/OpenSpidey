@@ -507,6 +507,110 @@ void CSymbioteBlade::DerivePosition(i32 step, CVector& pos)
 	pos = res;
 }
 
+// @NotOk
+// Behaviour follows the original (0x41B3A0), 156 mnemonic diffs left.
+// Follows the curve, then flies straight until it hits spidey or a wall.
+void CSymbioteBlade::AI(void)
+{
+	u8 landed = 0;
+	CVector prevPos = this->mPos;
+
+	if (this->field_F8)
+	{
+		this->mPos += this->mVel * this->field_80;
+	}
+	else
+	{
+		this->mCurveStep += this->field_80;
+
+		if (this->mCurveStep < this->mCurveNumSteps)
+		{
+			this->DerivePosition(this->mCurveStep, this->mPos);
+		}
+		else
+		{
+			this->mCurveStep = this->mCurveNumSteps - 1;
+
+			CVector beforeEnd;
+			this->DerivePosition(this->mCurveNumSteps - 2, beforeEnd);
+			this->DerivePosition(this->mCurveStep, this->mPos);
+			this->mVel = this->mPos - beforeEnd;
+			this->field_F8 = 1;
+		}
+	}
+
+	i32 roll = this->mAngles.vx;
+	Utils_CalcAim(&this->mAngles, &prevPos, &this->mPos);
+	this->mAngles.vx = (roll + (this->field_80 << 6)) & 0xFFF;
+
+	CVector hitPos;
+	if (M3dColij_LineToSphere(&prevPos, &this->mPos, &hitPos, G_MECHLIST_PLAYER, 0, 4096))
+	{
+		SHitInfo info;
+		info.field_C.vx = 0;
+		info.field_C.vy = 0;
+		info.field_C.vz = 0;
+		info.field_0 = 14;
+		info.field_4 = 11;
+		info.field_C = (this->mPos - prevPos) >> 12;
+		info.field_C.vy = 0;
+		VectorNormal(
+				reinterpret_cast<VECTOR*>(&info.field_C),
+				reinterpret_cast<VECTOR*>(&info.field_C));
+		info.field_8 = 30;
+		G_MECHLIST_PLAYER->Hit(&info);
+
+		landed = 1;
+		this->mPos = hitPos;
+
+		CGlowFlash* pFlash = new CGlowFlash(
+				&this->mPos,
+				5,
+				0xFF, 0xFF, 0xFF,
+				0,
+				0xFF, 0x80, 0,
+				0, 9, 0, 1, 12, 40, 6, 20, 1, 1);
+		pFlash->mAngle = Rnd(4096);
+
+		for (i32 i = 0; i < 10; i++)
+			new CCarnageHitSpark(&this->mPos);
+	}
+	else if (this->field_F8)
+	{
+		SLineInfo line;
+		line.StartCoords = prevPos;
+		line.EndCoords = this->mPos;
+		M3dColij_InitLineInfo(&line);
+		M3dZone_LineToItem(&line, 1);
+
+		if (line.pItem)
+		{
+			this->mPos = line.Position;
+			landed = 1;
+
+			if (line.Normal.vy > -3547)
+				new CSymbioteBladeWallSplat(&this->mPos, &line.Normal);
+
+			CVector above;
+			above.vx = this->mPos.vx + 50 * line.Normal.vx;
+			above.vy = this->mPos.vy + 50 * line.Normal.vy;
+			above.vz = this->mPos.vz + 50 * line.Normal.vz;
+			i32 groundY = Web_GetGroundY(&above);
+
+			for (i32 i = 0; i < 24; i++)
+				new CSymbioteBladeSpark(&this->mPos, groundY, &line.Normal);
+		}
+	}
+
+	this->mTrail->SetPos(this->mPos);
+
+	if (landed)
+	{
+		this->mTrail->mFadeAway = 1;
+		this->Die();
+	}
+}
+
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
 // idb_globals.txt yet, but read straight out of the binary at 0x00548C34/0x00548C4C (IDA
 // get_bytes), right after gCarnageBurnInBubbleWhatIfXa (0x548AF4) and before gCarnageStretchJumpXa
