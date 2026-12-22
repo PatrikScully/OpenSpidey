@@ -107,7 +107,7 @@ SlicedImage2::SlicedImage2(
 }
 
 // @NotOk
-// 4 mnemonic diffs
+// 4 mnemonic diffs against 0x432D70 (the tail calls the base destructor).
 SlicedImage2::~SlicedImage2(void)
 {
 	if (this->field_18 != -1)
@@ -124,7 +124,7 @@ SlicedImage2::~SlicedImage2(void)
 // whole binary (checked via xrefs), so it is a shared, COMDAT-folded
 // reserved/no-op virtual slot, not real per-class code. The function
 // genuinely does nothing.
-void SlicedImage2::UnknownSlicedImageVirtualFunc(void)
+void SlicedImage2::UnknownSlicedImageVirtualFunc(i32, i32)
 {
 }
 
