@@ -1499,6 +1499,43 @@ CSimbyBase::~CSimbyBase(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 }
 
+// @Ok
+// @Matching
+// 0x4ACF00
+void CSimbyBase::AI(void)
+{
+	this->mFlags |= 0x200;
+
+	if (this->field_324)
+	{
+		if (!Mem_RecoverPointer(&this->field_32C))
+		{
+			this->field_324 = 0;
+		}
+		else if (this->mScale.vx != this->field_328)
+		{
+			this->mScale.vx += (this->field_328 - this->mScale.vx) >> 2;
+			if (this->field_328 - this->mScale.vx < 40)
+				this->mScale.vx = static_cast<i16>(this->field_328);
+
+			this->mScale.vz = this->mScale.vx;
+			this->mScale.vy = this->mScale.vx;
+			if (!this->mScale.vx)
+				this->mCBodyFlags |= 0x40;
+		}
+	}
+	else
+	{
+		this->mScale.vz -= 100;
+		this->mScale.vy = this->mScale.vz;
+		this->mScale.vx = this->mScale.vz;
+		if (this->mScale.vz < 100)
+			this->mCBodyFlags |= 0x40;
+	}
+
+	M3d_BuildTransform(this);
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
