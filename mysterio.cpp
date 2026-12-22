@@ -21,6 +21,7 @@
 #include "ps2funcs.h"
 #include "web.h"
 #include "m3dzone.h"
+#include "ps2m3d.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -1565,6 +1566,64 @@ void CAngrySpark::Move(void)
 		this->Die();
 }
 
+// @NotOk
+// Behaviour follows the original (0x45A850), 126 mnemonic diffs left.
+// Places the four corners of a ring quad that spins around Mysterio's head.
+void CMysterioHeadCircle::Update(CSuper* pHost)
+{
+	print_if_false(pHost != 0, "NULL pHost");
+
+	SHook hookA;
+	SHook hookB;
+	SHook hookC;
+	SHook hookD;
+
+	hookA.Offset = 1;
+	hookB.Offset = 1;
+	hookC.Offset = 1;
+	hookD.Offset = 1;
+
+	this->mSpinAngle += this->field_88;
+	if (this->field_8C && !Rnd(5))
+		this->mSpinAngle = Rnd(4096);
+
+	i32 s = Sine(this->mSpinAngle & 0xFFF);
+	i32 c = Cosine(this->mSpinAngle & 0xFFF);
+
+	i32 v = (6500 * Cosine(3696)) >> 13;
+	i32 w = (6500 * Sine(3696)) >> 12;
+
+	hookA.Part.vx = static_cast<i16>((3250 * s - v * c) >> 12);
+	hookA.Part.vz = static_cast<i16>((3250 * c + v * s) >> 12);
+	hookB.Part.vx = static_cast<i16>((3250 * s + v * c) >> 12);
+	hookB.Part.vz = static_cast<i16>((3250 * c - v * s) >> 12);
+	hookC.Part.vx = static_cast<i16>((-3250 * s - v * c) >> 12);
+	hookC.Part.vz = static_cast<i16>((-3250 * c + v * s) >> 12);
+	hookD.Part.vx = static_cast<i16>((v * c - 3250 * s) >> 12);
+	hookD.Part.vz = static_cast<i16>((-3250 * c - v * s) >> 12);
+
+	hookA.Part.vz -= 2500;
+	hookB.Part.vz -= 2500;
+	hookC.Part.vz -= 2500;
+	hookD.Part.vz -= 2500;
+
+	hookA.Part.vy = -9700;
+	hookB.Part.vy = static_cast<i16>(w - 9700);
+	hookC.Part.vy = -9700;
+	hookD.Part.vy = static_cast<i16>(w - 9700);
+
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPos), pHost, &hookA);
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPosB), pHost, &hookB);
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPosC), pHost, &hookC);
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPosD), pHost, &hookD);
+}
+
+// @Ok
+// empty override in the original vtable, the head glow drives the circle
+void CMysterioHeadCircle::Move(void)
+{
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
@@ -1635,6 +1694,7 @@ void validate_CGoldFish(void)
 
 void validate_CMysterioHeadCircle(void)
 {
+	VALIDATE(CMysterioHeadCircle, mSpinAngle, 0x84);
 	VALIDATE_SIZE(CMysterioHeadCircle, 0x90);
 
 	VALIDATE(CMysterioHeadCircle, field_88, 0x88);

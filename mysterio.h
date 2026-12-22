@@ -228,7 +228,10 @@ class CMysterioHeadCircle : public CQuadBit
 		EXPORT void NormalMode(void);
 		EXPORT void AngryMode(void);
 
-		PADDING(4);
+		EXPORT void Update(CSuper*);
+		EXPORT virtual void Move(void) OVERRIDE;
+
+		i32 mSpinAngle; // 0x84
 
 		i32 field_88;
 		i32 field_8C;
