@@ -10596,6 +10596,87 @@ CShellSimbySlimeBase::~CShellSimbySlimeBase(void)
 		delete this->field_BC;
 }
 
+// @NotOk
+// Behaviour follows the original (0x490020), 136 mnemonic diffs left.
+// The four corners breathe around the centre. Corners 0 and 2 follow slowly.
+void CShellSimbySlimeBase::SetPos(CVector* pPos, CSVector* pAngles)
+{
+	this->field_84 = *pPos;
+	this->field_90 = *pAngles;
+
+	if (this->field_A4)
+	{
+		this->field_A4--;
+	}
+	else
+	{
+		this->field_A4 = Rnd(5) + 5;
+		this->field_AC = Rnd(5) + 1;
+	}
+
+	if (this->field_A8)
+	{
+		this->field_A8--;
+	}
+	else
+	{
+		this->field_A8 = Rnd(5) + 5;
+		this->field_B0 = Rnd(5) + 1;
+	}
+
+	i32 cosYaw = G_RCOSSIN_TBL[pAngles->vy & 0xFFF].cos;
+	i32 sinNegYaw = G_RCOSSIN_TBL[(-pAngles->vy) & 0xFFF].sin;
+
+	CVector axisV;
+	axisV.vx = cosYaw;
+	axisV.vy = 0;
+	axisV.vz = sinNegYaw;
+
+	CVector axisU;
+	axisU.vx = sinNegYaw;
+	axisU.vy = 0;
+	axisU.vz = -cosYaw;
+
+	i32 scale;
+
+	this->field_F0[0] += this->field_100[0];
+	scale = (this->field_9C * (((20 * G_RCOSSIN_TBL[this->field_F0[0] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector corner0 = *pPos - scale * (axisU + axisV);
+
+	this->field_F0[1] += this->field_100[1];
+	scale = (this->field_9C * (((20 * G_RCOSSIN_TBL[this->field_F0[1] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector corner1 = *pPos + scale * (axisU - axisV);
+
+	this->field_F0[2] += this->field_100[2];
+	scale = (this->field_9C * (((20 * G_RCOSSIN_TBL[this->field_F0[2] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector corner2 = *pPos - scale * (axisU - axisV);
+
+	this->field_F0[3] += this->field_100[3];
+	scale = (this->field_9C * (((20 * G_RCOSSIN_TBL[this->field_F0[3] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector corner3 = *pPos + scale * (axisU + axisV);
+
+	this->field_C0[0].vy = corner0.vy;
+	this->field_C0[0].vx += (corner0.vx - this->field_C0[0].vx) >> this->field_AC;
+	this->field_C0[0].vz += (corner0.vz - this->field_C0[0].vz) >> this->field_AC;
+
+	this->field_C0[1] = corner1;
+
+	this->field_C0[2].vy = corner2.vy;
+	this->field_C0[2].vx += (corner2.vx - this->field_C0[2].vx) >> this->field_B0;
+	this->field_C0[2].vz += (corner2.vz - this->field_C0[2].vz) >> this->field_B0;
+
+	this->field_C0[3] = corner3;
+
+	this->SetQuadCoords();
+}
+
+// @Ok
+// @Matching
+void CShellSimbySlimeBase::Move(void)
+{
+	this->SetPos(&this->field_84, &this->field_90);
+}
+
 // @Ok
 // 0x48FD50. names.json calls it CShellSimbySlimeBase_SetQuadCoords. Spreads the four outer
 // corners in field_C0 over the four quads of the puddle. Each quad gets one outer corner, the
@@ -12079,6 +12160,10 @@ void validate_CShellSimbySlimeBase(void)
 	VALIDATE(CShellSimbySlimeBase, field_84, 0x84);
 	VALIDATE(CShellSimbySlimeBase, field_90, 0x90);
 	VALIDATE(CShellSimbySlimeBase, field_9C, 0x9C);
+	VALIDATE(CShellSimbySlimeBase, field_A4, 0xA4);
+	VALIDATE(CShellSimbySlimeBase, field_A8, 0xA8);
+	VALIDATE(CShellSimbySlimeBase, field_AC, 0xAC);
+	VALIDATE(CShellSimbySlimeBase, field_B0, 0xB0);
 	VALIDATE(CShellSimbySlimeBase, field_B4, 0xB4);
 	VALIDATE(CShellSimbySlimeBase, field_B8, 0xB8);
 	VALIDATE(CShellSimbySlimeBase, field_BC, 0xBC);

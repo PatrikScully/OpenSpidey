@@ -695,6 +695,8 @@ class CShellSimbySlimeBase : public CQuadBit
 	public:
 		EXPORT CShellSimbySlimeBase(CVector* pPos, CSVector* pAngles, i32 a4);
 		EXPORT virtual ~CShellSimbySlimeBase(void);
+		EXPORT virtual void Move(void);
+		EXPORT void SetPos(CVector* pPos, CSVector* pAngles);
 		EXPORT void SetQuadCoords(void);
 
 		// the puddle centre and the angles it was built at, both copies of the constructor
@@ -704,11 +706,16 @@ class CShellSimbySlimeBase : public CQuadBit
 
 		PADDING(6);
 
-		// constructor argument a4 (CDummy::AI passes 256). Not read by the constructor or by
-		// SetQuadCoords, so it must be for the Move that is not decompiled yet.
+		// size of the puddle, constructor argument a4 (CDummy::AI passes 256), used by SetPos
 		i32 field_9C;
 
-		PADDING(0xB4 - 0x9C - 4);
+		PADDING(4);
+
+		// two countdowns, when one ends SetPos picks a new corner smoothing shift
+		i32 field_A4;
+		i32 field_A8;
+		i32 field_AC;
+		i32 field_B0;
 
 		// the other three quads of the puddle
 		CQuadBit* field_B4;
