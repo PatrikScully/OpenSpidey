@@ -6033,7 +6033,7 @@ void Shell_MovieViewer(void)
 }
 
 // @NotOk
-// 312 mnemonic diffs left against 0x4970b0.
+// 314 mnemonic diffs left against 0x4970b0.
 i32 Shell_Options(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
