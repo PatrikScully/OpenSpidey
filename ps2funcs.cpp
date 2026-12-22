@@ -123,6 +123,13 @@ extern VECTOR gOp12Result;
 
 static unsigned char stubGte = 1;
 
+// the original does some matrix products with 64 bit (__allmul, __allshr)
+#ifdef _MSC_VER
+typedef __int64 GteI64;
+#else
+typedef long long GteI64;
+#endif
+
 // The original vector loaders (0x46D640, 0x46D670, 0x46D840, 0x46D870) copy
 // 16 bytes. Most callers pass a 12 byte CVector, so the pad is read past the
 // object. Nothing in the exe ever reads the stored pad back, so the
@@ -1274,6 +1281,8 @@ EXPORT i16* gsub_46D1E0(i16 *pAngles, i16 *pOut)
 	return pOut;
 }
 
+// @NotOk
+// 69 mnemonic diffs against 0x46CFC0.
 // unnamed helper, address 0x0046CFC0. Only caller is
 // M3dAsm_LineColijPreprocessItems below. 3x3 (i16) matrix times a flat i32
 // vector, fixed point (>>12), writing into a caller-supplied output triple
@@ -1282,12 +1291,11 @@ EXPORT i16* gsub_46D1E0(i16 *pAngles, i16 *pOut)
 // address as gsub_4015B0 in panel.cpp, proven empty: tools/functions/
 // 4199856.bin is a single `ret` byte), so that call is omitted here since
 // it cannot do anything.
-// @Ok
 EXPORT i32* gsub_46CFC0(i16 *pMatrix, i32 *pIn, i32 *pOut)
 {
-	pOut[0] = (pMatrix[0] * pIn[0] + pMatrix[1] * pIn[1] + pMatrix[2] * pIn[2]) >> 12;
-	pOut[1] = (pMatrix[3] * pIn[0] + pMatrix[4] * pIn[1] + pMatrix[5] * pIn[2]) >> 12;
-	pOut[2] = (pMatrix[6] * pIn[0] + pMatrix[7] * pIn[1] + pMatrix[8] * pIn[2]) >> 12;
+	pOut[0] = (i32)(((GteI64)pMatrix[0] * pIn[0] + (GteI64)pMatrix[1] * pIn[1] + (GteI64)pMatrix[2] * pIn[2]) >> 12);
+	pOut[1] = (i32)(((GteI64)pMatrix[3] * pIn[0] + (GteI64)pMatrix[4] * pIn[1] + (GteI64)pMatrix[5] * pIn[2]) >> 12);
+	pOut[2] = (i32)(((GteI64)pMatrix[6] * pIn[0] + (GteI64)pMatrix[7] * pIn[1] + (GteI64)pMatrix[8] * pIn[2]) >> 12);
 	return pOut;
 }
 
