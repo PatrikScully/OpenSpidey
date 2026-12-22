@@ -4332,6 +4332,44 @@ void CSimby::MoveFreely(void)
 
 // @Ok
 // @Matching
+// 0x4AE060. Looks for the player every few frames (less often when far).
+i32 CSimby::DetermineFightState(void)
+{
+	i32 dist = this->DistanceToPlayer(2);
+	if (dist < 500)
+		this->field_3C8 = 5;
+	else if (dist < 1500)
+		this->field_3C8 = 10;
+	else
+		this->field_3C8 = 20;
+
+	this->field_3C4 += this->field_80;
+	if (this->field_3C4 < this->field_3C8)
+		return 0;
+	this->field_3C4 = 0;
+
+	if (!Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+		return 0;
+
+	if (!this->CheckSightCone(this->field_3C0, this->field_3BC, this->field_3B8,
+				this->field_30C, G_MECHLIST_PLAYER)
+			&& !this->BumpedIntoSpidey(110))
+		return 0;
+
+	this->SetAlertModeTimer(2400);
+
+	if (this->field_31C.bothFlags == 2)
+	{
+		SFX_PlayPos(0x8154, &this->mPos, 0);
+		this->field_31C.bothFlags = 9;
+		this->dumbAssPad = 0;
+	}
+
+	return 1;
+}
+
+// @Ok
+// @Matching
 // 0x4A7E80, vtable slot 10. The player grabs the Simby.
 u8 CSimby::Grab(CVector* pPos)
 {
