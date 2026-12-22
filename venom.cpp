@@ -4419,6 +4419,12 @@ void CVenom::AI(void)
 							this->mVel.vx = 0;
 							this->field_31C.bothFlags = 0x400;
 							this->dumbAssPad = 0;
+#ifdef SPIDEY_STANDALONE
+							// Original defect: a web can stop a level
+							// script, then field_34D stays set and
+							// DoPhysics never moves him again.
+							this->field_34D = 0;
+#endif
 						}
 						else
 						{
