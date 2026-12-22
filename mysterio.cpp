@@ -1896,6 +1896,130 @@ i32 CMysterio::Hit(SHitInfo*)
 	return 0;
 }
 
+// one entry per soft spot, exe data
+struct SMystSoftSpotInfo
+{
+	i32 mPart;
+	i32 mHookX;
+	i32 mHookY;
+	i32 mHookZ;
+	i32 field_10;
+	i32 mAngleX;
+	i32 mAngleY;
+	i32 mAngleZ;
+	i32 field_20;
+	i32 mFloorLevel; // the spot can be hit while Spidey is on this level
+};
+
+static SMystSoftSpotInfo * const gMystSoftSpotInfo = reinterpret_cast<SMystSoftSpotInfo*>(0x0054DEF8);
+static SStateFlags * const gMysterioStateFlags = reinterpret_cast<SStateFlags*>(0x0054DEE0);
+
+// @NotOk
+// Behaviour follows the original (0x45E450), 128 mnemonic diffs left.
+void CMysterio::CheckOnSpideyLevel(void)
+{
+	i32 y = G_MECHLIST_PLAYER->mPos.vy;
+	i32 oldLevel = this->field_378;
+
+	if (y > -3112960)
+		this->field_378 = 0;
+	else if (y > -5652480)
+		this->field_378 = 1;
+	else
+		this->field_378 = (y <= -8192000) + 2;
+
+	if (oldLevel != this->field_378)
+	{
+		switch (this->field_378)
+		{
+			case 0:
+			case 1:
+			case 2:
+			case 3:
+				this->field_374 = 15;
+				break;
+		}
+
+		if (G_DIFFICULTY_LEVEL == 0)
+			this->field_374 = (30000 * this->field_374) >> 12;
+		else if (G_DIFFICULTY_LEVEL == 1)
+			this->field_374 = (20000 * this->field_374) >> 12;
+
+		for (i32 i = 0; i < 11; i++)
+		{
+			CSoftSpot *pSpot = this->field_32C[i];
+			if (pSpot)
+			{
+				if (gMystSoftSpotInfo[i].mFloorLevel == this->field_378)
+					pSpot->mCBodyFlags |= 0x10;
+				else
+					pSpot->mCBodyFlags &= 0xFFEF;
+			}
+		}
+	}
+
+	if (this->field_390)
+	{
+		this->RunTimer(&this->field_390);
+	}
+	else if (this->field_374 && !(this->CheckStateFlags(gMysterioStateFlags, 5) & 2))
+	{
+		this->RunTimer(&this->field_374);
+		if (!this->field_374)
+			this->field_218 |= 2;
+	}
+
+	if (!(this->CheckStateFlags(gMysterioStateFlags, 5) & 1))
+		return;
+
+	if (this->field_218 & 0x10)
+	{
+		this->field_218 &= ~0x10;
+		if (!(this->field_218 & 4))
+		{
+			this->field_31C.bothFlags = 7;
+			this->dumbAssPad = 0;
+		}
+	}
+	else if (this->field_218 & 2)
+	{
+		this->field_218 &= ~2;
+
+		switch (this->field_378)
+		{
+			case 0:
+				this->field_31C.bothFlags = 3;
+				this->dumbAssPad = 0;
+				break;
+			case 1:
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				break;
+			case 2:
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+				break;
+			case 3:
+				if (!this->field_32C[8] && !this->field_32C[9])
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->field_31C.bothFlags = 6;
+					this->dumbAssPad = 0;
+				}
+				break;
+			default:
+				print_if_false(0, "Now how, I said how in the hell did this happen?");
+				break;
+		}
+
+		this->field_378 = 666;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
