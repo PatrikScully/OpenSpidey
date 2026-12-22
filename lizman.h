@@ -126,6 +126,7 @@ public:
 class CLizManSpit : public CBody
 {
 public:
+	EXPORT void MakeFlashAndDie(void);
 	EXPORT void InterpolateCollision(void);
 
 	PADDING(4);

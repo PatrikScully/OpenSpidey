@@ -1442,6 +1442,44 @@ void CLizManSpit::InterpolateCollision(void)
 		this->field_110 = 1920 / this->field_108;
 }
 
+// @NotOk
+// 0x451ED0. Behaviour follows the original, 74 mnemonic diffs left.
+void CLizManSpit::MakeFlashAndDie(void)
+{
+	G_LINE_INFO.StartCoords = this->mPos;
+	G_LINE_INFO.EndCoords.vx = this->mPos.vx;
+	G_LINE_INFO.EndCoords.vy = this->mPos.vy + 0x1388000;
+	G_LINE_INFO.EndCoords.vz = this->mPos.vz;
+
+	M3dColij_InitLineInfo(&G_LINE_INFO);
+	M3dZone_LineToItem(&G_LINE_INFO, 1);
+
+	for (i32 i = 0; i < 10; i++)
+	{
+		CVector vel;
+		vel.vx = 0;
+		vel.vy = -4096 * Rnd(30);
+		vel.vz = 0;
+
+		i32 angle = Rnd(4096);
+		i32 speed = Rnd(10);
+		vel.vx = speed * G_RCOSSIN_TBL[angle & 0xFFF].sin;
+		vel.vz = speed * G_RCOSSIN_TBL[angle & 0xFFF].cos;
+		vel += this->mVel >> 10;
+
+		new CLizSpitDroplet(this->mPos, vel, &G_LINE_INFO);
+	}
+
+	if (this->field_100)
+	{
+		this->field_100->mFadeAway = 1;
+		this->field_100->mProtected = 0;
+		this->field_100 = 0;
+	}
+
+	this->Die();
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
