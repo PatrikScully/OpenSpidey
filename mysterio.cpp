@@ -2888,6 +2888,125 @@ void CMysterio::StompAttack(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x45D200), 261 mnemonic diffs left.
+// Turns across the arena while the eye lasers fire.
+void CMysterio::FireBoobies(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			this->field_1F8 = Rnd(2);
+
+			if (this->field_3B8)
+				SFX_Stop(this->field_3B8);
+			this->field_3B8 = 0;
+
+			// sweep direction
+			if (!this->field_1F8)
+				this->field_1F8 = -1;
+
+			this->CycleAnim(9, 1);
+
+			i32 speed = Utils_GetValueFromDifficultyLevel(50, 65, 75, 75);
+			this->RotateToOptimalAttackAngle(this->field_1F8 * (Rnd(158) + 717), speed);
+			this->dumbAssPad++;
+			break;
+		}
+
+		case 1:
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+
+				i32 speed = this->GetAttackRotSpeed();
+				this->RotateToOptimalAttackAngle(-(this->field_1F8 * (Rnd(158) + 432)), speed);
+				this->dumbAssPad++;
+				this->field_394 = 6;
+
+				if (!this->field_3B8)
+					this->field_3B8 = SFX_Play(0x813F, 0x3FFF, 0);
+
+				new CAIProc_StateSwitchSendMessage(this, 17);
+			}
+			break;
+
+		case 2:
+			this->RunTimer(&this->field_394);
+			if (!this->field_394)
+			{
+				// stop when Spidey is out of the beam arc
+				CSVector aim;
+				aim.vx = 0;
+				aim.vy = 0;
+				aim.vz = 0;
+				Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST_PLAYER->mPos);
+
+				i32 diff = aim.vy - this->mAngles.vy;
+				if (diff < -2056)
+					diff += 4096;
+				else if (diff > 2056)
+					diff -= 4096;
+
+				if (diff < 0)
+					diff = -diff;
+
+				if (diff > 910)
+					goto done;
+
+				this->field_394 = 6;
+			}
+
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+				goto done;
+			}
+
+			if ((!this->field_32C[8] && !this->field_32C[9]) || this->field_378 != 3)
+				goto done;
+
+			{
+				// one laser for each eye that is still there
+				for (i32 i = 0; i < 2; i++)
+				{
+					CSoftSpot *pEye = this->field_32C[8 + i];
+					if (!pEye)
+						continue;
+
+					CSVector angles = pEye->mAngles;
+					angles.vx += 420;
+
+					CMysterioLaser *pLaser = reinterpret_cast<CMysterioLaser*>(
+							Mem_RecoverPointer(&gMystLaserHandles[i]));
+					if (!pLaser)
+					{
+						pLaser = new CMysterioLaser();
+						pLaser->field_4C = 20;
+						pLaser->mIndex = i;
+						gMystLaserHandles[i] = Mem_MakeHandle(pLaser);
+					}
+
+					if (pLaser->SetPos(&pEye->mPos, &angles))
+						goto done;
+				}
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+
+	return;
+
+done:
+	this->field_31C.bothFlags = 1;
+	this->dumbAssPad = 0;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
