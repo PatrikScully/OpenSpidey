@@ -71,6 +71,7 @@ class CScorpion : public CBaddy {
 		EXPORT void SlideFromHit(i32 a2, i32 a3, CVector* pDir);
 		EXPORT i32 SeeIfJumpIsPossible(void);
 		EXPORT i32 DoJumpSubstate(void);
+		EXPORT void MoveAnywhere(void);
 
 
 		i32 field_324;
@@ -161,8 +162,8 @@ class CScorpion : public CBaddy {
 
 		// last XA line after a sting hit
 		i32 field_BE0;
-
-		PADDING(4);
+		// last XA line of LookAround
+		i32 field_BE4;
 
 		i32 field_BE8;
 		CSuper* field_BEC;

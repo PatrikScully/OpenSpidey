@@ -18,6 +18,10 @@
 #include "ps2funcs.h"
 #include "bit.h"
 #include "mem.h"
+#include "m3dcolij.h"
+#include "m3dzone.h"
+#include "trig.h"
+#include "chunk.h"
 #include <cstring>
 
 
@@ -741,6 +745,52 @@ i32 CScorpion::DoJumpSubstate(void)
 	return 0;
 }
 
+
+// @NotOk
+// 0x486800. Behaviour follows the original. Tries a spot on a circle around
+// the scorpion (a new angle every frame) and walks there if the way is free.
+// 81 mnemonic diffs left.
+void CScorpion::MoveAnywhere(void)
+{
+	this->field_1F8++;
+	this->field_324 = 8;
+
+	i32 angle = (200 * static_cast<u16>(this->field_1F8)) & 0xFFF;
+
+	CVector target;
+	target.vx = 105 * G_RCOSSIN_TBL[angle].cos + this->mPos.vx + 420 * G_RCOSSIN_TBL[angle].cos;
+	target.vy = this->mPos.vy;
+	target.vz = 105 * G_RCOSSIN_TBL[angle].sin + this->mPos.vz + 420 * G_RCOSSIN_TBL[angle].sin;
+
+	CSuper* pJonah = this->FindJonah();
+	if (pJonah)
+	{
+		if (Utils_CrapXZDist(target, pJonah->mPos) <
+				static_cast<u32>(static_cast<u16>(this->mRMinor) + static_cast<u16>(pJonah->mRMinor)))
+			return;
+	}
+
+	CVector pathOut;
+	i32 res = this->ScorpPathCheck(&this->mPos, &target, &pathOut, 55);
+	if (res == 0)
+	{
+		this->field_1A8[1] = target;
+	}
+	else if (res == 2 && Utils_Dist(this->mPos, pathOut) > 100)
+	{
+		this->field_1A8[1].vx = pathOut.vx;
+		this->field_1A8[1].vy = this->field_29C;
+		this->field_1A8[1].vz = pathOut.vz;
+	}
+	else
+	{
+		return;
+	}
+
+	this->field_1F0 = 1;
+	this->field_31C.bothFlags = 1;
+	this->dumbAssPad = 0;
+}
 
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
@@ -1884,6 +1934,7 @@ void validate_CScorpion(void){
 	VALIDATE(CScorpion, mTailHistory, 0x5D0);
 	VALIDATE(CScorpion, field_BDC, 0xBDC);
 	VALIDATE(CScorpion, field_BE0, 0xBE0);
+	VALIDATE(CScorpion, field_BE4, 0xBE4);
 	VALIDATE(CScorpion, field_BFC, 0xBFC);
 }
 
