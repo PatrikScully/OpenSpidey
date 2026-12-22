@@ -94,7 +94,8 @@ void Rhino_RelocatableModuleInit(reloc_mod *pMod)
 	pMod->field_C[0] = Rhino_CreateRhino;
 }
 
-// @Ok
+// @NotOk
+// 472 mnemonic diffs left.
 void CRhino::AI(void)
 {
 	if (this->field_3D0)
@@ -197,7 +198,7 @@ void CRhino::AI(void)
 				{
 					case 5:
 						if (this->CheckStateFlags(&G_RHINO_STATE_FLAGS, 0xD) & 0x10)
-							break;
+							continue;
 						if (this->field_31C.bothFlags != 0x10)
 						{
 							this->Neutralize();
@@ -208,6 +209,10 @@ void CRhino::AI(void)
 						{
 							this->field_1F8 = 0;
 							this->dumbAssPad = 1;
+						}
+						else
+						{
+							continue;
 						}
 						break;
 					case 17:
@@ -335,8 +340,8 @@ void CRhino::AI(void)
 			this->HitWall();
 			break;
 		case 14:
-			this->field_358 = G_ATTACK_RELATED;
 			this->TakeHit();
+			this->field_358 = G_ATTACK_RELATED;
 			break;
 		case 3:
 			this->Laugh();
@@ -346,8 +351,7 @@ void CRhino::AI(void)
 			break;
 		case 4:
 			this->field_358 = G_ATTACK_RELATED;
-			this->field_2A8 |= 0x20000000;
-			this->ChargePlayer();
+			this->ChasePlayer(2);
 			break;
 		case 5:
 			this->field_358 = G_ATTACK_RELATED;
@@ -417,11 +421,11 @@ void CRhino::AI(void)
 
 	if (this->field_348 & 2)
 	{
-		this->mTransform.t[1] = 0x8000;
+		this->field_194 = 0x8000;
 	}
 	else
 	{
-		this->mTransform.t[1] = 0;
+		this->field_194 = 0x10000;
 	}
 
 	M3d_BuildTransform(this);
@@ -468,6 +472,10 @@ void CRhino::AI(void)
 		vel1 -= pos1;
 
 		new CRhinoNasalSteam(&pos1, &vel1);
+	}
+	else
+	{
+		this->field_218 &= ~4;
 	}
 }
 
