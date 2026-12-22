@@ -928,12 +928,12 @@ CMysterio::CMysterio(void)
 // 13 mnemonic diffs
 void Mysterio_CreateMysterio(const unsigned int *stack, unsigned int *result)
 {
-	i16* v2 = reinterpret_cast<i16*>(*stack);
-	int v3 = static_cast<int>(stack[1]);
+	u32 v2 = stack[1];
+	i16* v3 = reinterpret_cast<i16*>(stack[0]);
 
-	if (v3)
+	if (v2)
 	{
-		*result = reinterpret_cast<unsigned int>(new CMysterio(v2, v3));
+		*result = reinterpret_cast<unsigned int>(new CMysterio(v3, v2));
 	}
 	else
 	{
