@@ -1757,17 +1757,17 @@ inline void* operator new(size_t, void* location)
 	return location;
 }
 
-// @Ok
+// @NotOk
+// 80 mnemonic diffs against 0x4F7550.
 // 2026-08-31: functional decompile (session bar). Address 0x4F7550; Mac mangled name
 // (idbs/spiderman_names.txt) confirms "CSwinger::SwingBack". Despite the name this is not a
 // simple detach/reset: gated by gWebSwingBackOnceFlag (see its own comment), it builds one
 // CKnottedWeb-shaped "snapping web" visual effect object spanning from the swing line's start
-// point to a point derived from the line's last segment end minus a1->field_FC, then
+// point to the line's last segment end plus a1->field_FC, then
 // reclassifies it (manual vtable poke to gSwingBackWebVtable, see its own comment) and copies
 // a1->field_F8 into the resulting object's field_74 (CKnottedWeb, bit2.h). Every field access
 // and call argument order below was cross-checked instruction-by-instruction against the
-// 0x4F7550 disasm (operator- and Utils_CalcUnitFacingCamera's argument orders in particular,
-// since both return/write through a hidden pointer).
+// 0x4F7550 disasm.
 // Called by CPlayer::CheckJumpingSmashKick to release the held web-swinging object.
 void CSwinger_SwingBack(CSwinger *a1)
 {
@@ -1784,7 +1784,7 @@ void CSwinger_SwingBack(CSwinger *a1)
 			CGPolyLine *pLine = a1->mpLine;
 			SLineSeg *pLastSeg = &pLine->mSegs[pLine->mNumSegs - 1];
 
-			CVector relEnd = pLastSeg->End - a1->field_FC;
+			CVector relEnd = pLastSeg->End + a1->field_FC;
 
 #ifdef SPIDEY_STANDALONE
 			::new (pWeb) CSwingBack(pLine->mStart, relEnd);
