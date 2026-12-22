@@ -10428,6 +10428,48 @@ CTailRing::~CTailRing(void)
 	this->DeleteFrom(gEffectBodyList);
 }
 
+// @NotOk
+// 0x48EF40, slot 2 of both ring vtables (0x53BE10 and 0x53BF10). Behaviour
+// follows the original. The ring grows over field_100 frames, fades in from
+// field_104 to field_108 until field_10C, fades out after field_110, then dies.
+// 48 mnemonic diffs left, our compiler merges the three colour packing tails.
+void CTailRing::AI(void)
+{
+	if (this->field_F8)
+	{
+		this->field_F8--;
+		return;
+	}
+
+	i32 scale = (this->field_120 * this->field_FC) / this->field_100;
+	this->mFlags &= ~1;
+	this->mScale.vx = this->mScale.vz = scale;
+	this->mScale.vy = static_cast<i16>(((this->field_11C - this->field_118) * this->field_FC) / this->field_100)
+		+ static_cast<i16>(this->field_118);
+
+	i32 t = (this->field_FC << 8) / this->field_100;
+	if (t <= this->field_10C)
+	{
+		u32 c = static_cast<u8>((((this->field_108 - this->field_104) * t) >> 8) + this->field_104);
+		this->mRGB = c | ((c | (c << 8)) << 8);
+	}
+	else if (t <= this->field_110)
+	{
+		u32 c = this->field_108;
+		this->mRGB = c | ((c | (c << 8)) << 8);
+	}
+	else
+	{
+		u32 c = static_cast<u8>(this->field_108
+				- (this->field_108 * (t - this->field_110)) / (256 - this->field_110));
+		this->mRGB = c | ((c | (c << 8)) << 8);
+	}
+
+	this->field_FC++;
+	if (this->field_FC > this->field_100)
+		this->Die();
+}
+
 // @Ok
 // 0x48F040. names.json calls it CScorpExplosion_CScorpExplosion_0. The burst CDummy::AI fires
 // for the Scorpion preview (mType 310) at the end of the sting anim: two CTailRings (kept as
@@ -11942,6 +11984,7 @@ void validate_CTailRing(void)
 	VALIDATE_SIZE(CTailRing, 0x124);
 
 	VALIDATE(CTailRing, field_F8, 0xF8);
+	VALIDATE(CTailRing, field_FC, 0xFC);
 	VALIDATE(CTailRing, field_100, 0x100);
 	VALIDATE(CTailRing, field_104, 0x104);
 	VALIDATE(CTailRing, field_108, 0x108);

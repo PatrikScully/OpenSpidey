@@ -586,20 +586,23 @@ class CShellSimbyFireDeath : public CNonRenderedBit
 
 // Reverse engineered from the constructor at 0x48ED80 (names.json calls it
 // CTailRing_CTailRing). One ring of the Scorpion stinger explosion CScorpExplosion builds: a
-// plain CBody on the "scimpact" region whose own AI (vtable off_53BF10, not decompiled here)
-// grows it. Every field below is written by that constructor; the two gaps are not.
+// plain CBody on the "scimpact" region whose own AI (0x48EF40, shared with the in game copy
+// in scorpion.cpp) grows it.
 class CTailRing : public CBody
 {
 	public:
 		EXPORT CTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
 				u8 a8, u8 a9, i32 a10, i32 a11);
 		EXPORT virtual ~CTailRing(void);
+		EXPORT virtual void AI(void);
 
 		PADDING(4);
 
+		// frames to wait before the ring starts to grow
 		i32 field_F8;
 
-		PADDING(4);
+		// frames grown so far. The constructor relies on the zeroed allocation.
+		i32 field_FC;
 
 		i32 field_100;
 		i32 field_104;
