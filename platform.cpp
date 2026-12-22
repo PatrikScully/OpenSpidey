@@ -244,7 +244,7 @@ static i32 gsub_43B740(CVector *a1, i32 a2)
 }
 
 // @NotOk
-// 572 mnemonic diffs against 0x469690.
+// 568 mnemonic diffs against 0x469690.
 // (0x00469690, 2239 bytes). Command dispatcher for platform scripts. The IDB
 // decompiler misread the single u16 command arg as two args (a2/a3); the
 // prologue reads exactly one stack arg (retn 4) and the default case pushes
