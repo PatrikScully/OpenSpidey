@@ -983,7 +983,8 @@ void CCamera::CM_FixedPosAngles(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 91 mnemonic diffs left.
 // Disassembly-verified against 0x4189a0. Two fixes from the earlier draft:
 // (1) v6 is field_144 minus *gCameraOffset (call target 0x4E7760 is the
 // global CVector operator-, confirmed against the same address noted for
@@ -1043,15 +1044,15 @@ void CCamera::CM_FixedPos(void){
 	gte_stlvnl(&a1);
 
 	v18.m[0][0] = v17.vx;
-	v18.m[0][1] = v17.vy;
-	v18.m[0][2] = v17.vz;
+	v18.m[1][0] = v17.vy;
+	v18.m[2][0] = v17.vz;
 
-	v18.m[1][0] = a1.vx;
+	v18.m[0][1] = a1.vx;
 	v18.m[1][1] = a1.vy;
-	v18.m[1][2] = a1.vz;
+	v18.m[2][1] = a1.vz;
 
-	v18.m[2][0] = v15.vx;
-	v18.m[2][1] = v15.vy;
+	v18.m[0][2] = v15.vx;
+	v18.m[1][2] = v15.vy;
 	v18.m[2][2] = v15.vz;
 
 
@@ -1067,7 +1068,7 @@ void CCamera::CM_FixedPos(void){
 		}
 	}
 
-	this->field_236 = (-1024 - ratan2(v18.m[2][2], v18.m[0][2])) & 0xFFF;
+	this->field_236 = (-1024 - ratan2(v15.vz, v15.vx)) & 0xFFF;
 }
 
 // @Ok
