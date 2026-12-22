@@ -383,6 +383,13 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (*next == ',')
 		next++;
 
+	// hand the input back to SPIDEY_KEYS, so menus can be tested
+	if (!strcmp(command, "stop"))
+	{
+		next = 0;
+		return;
+	}
+
 	if (!strncmp(command, "key:", 4))
 	{
 		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;
