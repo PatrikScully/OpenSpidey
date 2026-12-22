@@ -1188,7 +1188,8 @@ int catan(int a1)
 	 return (atan((f64)a1 / 4096.0) * 651.0006103515625);
 }
 
-// @Ok
+// @NotOk
+// 82 mnemonic diffs left.
 int Utils_CalcAim(CSVector* a1, CVector* a2, CVector* a3)
 {
 	int x,y,z;
@@ -1222,7 +1223,7 @@ int Utils_CalcAim(CSVector* a1, CVector* a2, CVector* a3)
 		}
 	}
 
-	i32 v7 = M3dMaths_SquareRoot0(x*x + z*z);
+	u32 v7 = M3dMaths_SquareRoot0(x*x + z*z);
 	if (v7)
 	{
 		if (y > 0)
