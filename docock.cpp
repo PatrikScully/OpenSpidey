@@ -661,6 +661,129 @@ void CDocOc::PlayXA(i32 channel, i32 track, i32 chance)
 		Redbook_XAPlayPos(channel, track, &this->mPos, 0);
 }
 
+// @NotOk
+// 0x434F90, behaviour follows the original, register diffs not checked.
+// Footsteps and arm clanks, keyed on the frame of the current animation.
+// field_4C4 remembers which ones already played.
+void CDocOc::PlaySounds(void)
+{
+	switch (this->mAnim)
+	{
+		case 10:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 4)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			else if (!(this->field_4C4 & 2) && this->mFrame >= 50)
+			{
+				SFX_PlayPos((Rnd(2) + 233) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 2;
+			}
+			else if (!(this->field_4C4 & 4) && this->mFrame >= 54)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 4;
+			}
+			break;
+		case 11:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 8)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			break;
+		case 12:
+		case 13:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 0)
+			{
+				SFX_PlayPos((Rnd(2) + 233) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			else if (!(this->field_4C4 & 2) && this->mFrame >= 8)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 2;
+			}
+			else if (!(this->field_4C4 & 4) && this->mFrame >= 14)
+			{
+				SFX_PlayPos((Rnd(2) + 233) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 4;
+			}
+			else if (!(this->field_4C4 & 8) && this->mFrame >= 22)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 8;
+			}
+			// fall through
+		case 16:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 4)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			break;
+		case 17:
+		case 18:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 0)
+			{
+				SFX_PlayPos((Rnd(3) + 230) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			else if (!(this->field_4C4 & 2) && this->mFrame >= 8)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 2;
+			}
+			else if (!(this->field_4C4 & 4) && this->mFrame >= 16)
+			{
+				SFX_PlayPos((Rnd(3) + 230) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 4;
+			}
+			else if (!(this->field_4C4 & 8) && this->mFrame >= 24)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 8;
+			}
+			break;
+		case 36:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 4)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			else if (!(this->field_4C4 & 2) && this->mFrame >= 64)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 2;
+			}
+			break;
+		case 37:
+		case 39:
+			if (!(this->field_4C4 & 1) && this->mFrame >= 4)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 1;
+			}
+			else if (!(this->field_4C4 & 2) && this->mFrame >= 34)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 2;
+			}
+			else if (!(this->field_4C4 & 4) && this->mFrame >= 54)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 4;
+			}
+			else if (!(this->field_4C4 & 8) && this->mFrame >= 84)
+			{
+				SFX_PlayPos((Rnd(3) + 235) | 0x8000, &this->mPos, 0);
+				this->field_4C4 |= 8;
+			}
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 

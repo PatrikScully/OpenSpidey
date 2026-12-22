@@ -33,6 +33,7 @@ public:
 	EXPORT void TrackArm(u32, u32, i32);
 	EXPORT void DoArmCollision(void);
 	EXPORT void PlayXA(i32, i32, i32);
+	EXPORT void PlaySounds(void);
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;
