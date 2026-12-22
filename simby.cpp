@@ -2632,6 +2632,7 @@ void CSkidMark::Move(void)
 
 // written by the line of sight and path checks
 extern SLineInfo line_info;
+extern CVector ZeroVector;
 
 // Anim sets copied into field_294 and field_298, exe 0x5521B8 (on the floor).
 static const i32 gSimbyStandAnims[2] = { 0x201, 0 };
@@ -3632,6 +3633,313 @@ i32 CSimby::DoStretch(i32 jointA, i32 jointB)
 
 	this->dumbAssPad = 4;
 	return 1;
+}
+
+// Anim sets for the ceiling, exe 0x5521C8.
+static const i32 gSimbyCeilingAnims[2] = { 0x21212120, 0x21F };
+
+// @NotOk
+// 0x4AB570. Stretches up to the ceiling point in field_380 and hangs there.
+// Behaviour follows the original, 487 mnemonic diffs left.
+void CSimby::ClimbToTarget(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_350 = this->mPos;
+			this->field_350.vy += this->field_21E << 12;
+			this->mFlags |= 0x200;
+			this->mScale.vx = this->mScale.vy = this->mScale.vz = 4096;
+			this->CycleAnim(this->field_298.Bytes[0], 1);
+
+			if (!this->field_338)
+			{
+				this->field_338 = new CSimbyBase(&this->mPos, &this->mAngles, this);
+				new CAIProc_StateSwitchSendMessage(this, 17);
+				this->field_338->field_324 = 1;
+				this->field_338->field_328 = 4096;
+			}
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			this->mScale.vx -= 250;
+			this->mScale.vy = this->mScale.vz = this->mScale.vx;
+			this->mPos.vy = this->field_350.vy - this->mScale.vx * this->field_21E;
+
+			if (this->field_338)
+				this->field_338->field_328 = ((1904 * (4096 - this->mScale.vx)) >> 12) + 4096;
+
+			if (this->mScale.vx <= 250)
+			{
+				this->field_3A0 |= 0x10;
+				if (this->field_338)
+					this->field_338->field_328 = 6000;
+
+				this->field_340 = new CSimpleTexturedRibbon(9);
+				this->field_340->mProtected = 1;
+				this->field_340->SetTexture(gAnimTable[24][2].pTexture);
+				this->field_340->SetOpaque();
+				this->field_340->SetRGB(0x6A, 0x11, 0x98);
+				this->field_340->SetWidth(30);
+
+				for (i32 i = 0; i < 10; i++)
+					this->field_340->field_44[i].mPos = this->mPos;
+
+				// lengths of the ribbon segments, all of it starts at the floor
+				this->field_418[0] = 900;
+				this->field_230 = 0;
+				memset(&this->field_418[1], 0, 9 * sizeof(i32));
+				this->field_410 = (this->field_350.vy - this->field_380.vy) >> 12;
+				this->dumbAssPad++;
+
+				SFX_PlayPos((363 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+			}
+			break;
+
+		case 2:
+		{
+			i32 active = 0;
+			print_if_false(this->field_340 != 0, "What where'd slinkribbon go?");
+			this->field_3A0 |= 0x10;
+
+			i32 i;
+			for (i = 0; i < 8; i++)
+			{
+				i32 len = this->field_418[i];
+				if (len > this->field_418[i + 1])
+				{
+					i32 step;
+					if (len < 100)
+					{
+						step = (400 * len) >> 12;
+					}
+					else
+					{
+						i32 rest = len - 100;
+						step = rest * ((40 * this->field_410 * ((455 * rest) >> 12)) >> 12)
+							/ (this->field_410 + 3);
+						if (step < 20)
+							step = 20;
+						if (step > rest)
+							step = rest;
+					}
+
+					this->field_418[i + 1] += step;
+					this->field_418[i] -= step;
+					if (step)
+						active = 1;
+				}
+			}
+
+			this->field_230 += this->field_80;
+			if (this->field_230 >= 20)
+			{
+				this->field_230 = 20;
+
+				if (!this->field_33C)
+				{
+					this->field_33C = new CSimbyBase(&this->field_380, &this->mAngles, this);
+					this->field_33C->mAngles.vx = -2048;
+					this->field_33C->mScale.vz = 100;
+					this->field_33C->mScale.vy = 100;
+					this->field_33C->mScale.vx = 100;
+					this->field_33C->field_324 = 1;
+					this->field_33C->field_328 = 1024;
+				}
+
+				if (!active)
+				{
+					if (this->field_338)
+					{
+						this->field_338->field_324 = 0;
+						this->field_338 = 0;
+					}
+
+					if (this->field_3D8)
+					{
+						this->field_3D8->ScaleDownAndDie();
+						this->field_3D8 = 0;
+					}
+
+					this->dumbAssPad++;
+				}
+			}
+			else if (this->field_338)
+			{
+				this->field_338->field_328 = 6000 - ((388416 * this->field_230) >> 12);
+			}
+
+			i32 total = this->field_418[9];
+			i32 prev = total;
+			i32 stretch = (204 * this->field_230 * this->field_410) >> 12;
+			for (i = 8; i >= 0; i--)
+			{
+				if (this->field_340)
+				{
+					total += this->field_418[i];
+					this->field_340->field_44[i].mPos.vy =
+						this->mPos.vy - ((40 * stretch * ((455 * total) >> 12)) & 0xFFFFF000);
+
+					if (!i && this->field_33C)
+						this->field_340->field_44[0].mPos.vy = this->field_380.vy;
+
+					i32 width = (prev + this->field_418[i]) >> 1;
+					if (width <= 100)
+						this->field_340->SetWidthi(i, 30 - ((1000 * width) >> 12));
+					else
+						this->field_340->SetWidthi(i, 5);
+
+					prev = this->field_418[i];
+				}
+			}
+			break;
+		}
+
+		case 3:
+		{
+			print_if_false(this->field_340 != 0, "Where did slinkribbon go");
+
+			i32 total = 0;
+			for (i32 i = 0; i < 9; i++)
+			{
+				this->field_418[i] += -6 * this->field_80;
+				if (this->field_418[i] < 0)
+					this->field_418[i] = 0;
+
+				this->field_340->field_44[i + 1].mPos.vy =
+					this->field_380.vy + ((40 * this->field_410 * ((455 * total) >> 12)) & 0xFFFFF000);
+				total += this->field_418[i];
+			}
+
+			this->field_340->SetWidthi(8, 17);
+			this->field_340->SetWidthi(9, 1);
+
+			if (this->field_33C)
+				this->field_33C->field_328 = ((199040 * (100 - ((455 * total) >> 12))) >> 12) + 1024;
+
+			this->field_3A0 |= 0x10;
+
+			if (!total)
+			{
+				this->mPos.vy = this->field_380.vy;
+				this->mFlags |= 0x200;
+				this->mScale.vx = this->mScale.vy = this->mScale.vz = 0;
+				this->field_218 |= 0x80;
+				this->field_294.Int = gSimbyCeilingAnims[0];
+				this->field_298.Int = gSimbyCeilingAnims[1];
+
+				if (!this->field_3D8)
+				{
+					this->field_3D8 = new CSimbySlimeBase(&this->mPos, &this->mAngles, 0);
+					this->field_3D8->mProtected = 1;
+					this->field_3D8->ScaleUp();
+				}
+
+				this->RunAnim(31, 0, -1);
+				this->field_3D4 = 0x1000u / static_cast<u16>(
+						G_PSXREGION[this->mRegion].pAnimFile[2 * this->mAnim + 2]);
+
+				if (this->field_340)
+					delete this->field_340;
+				this->field_340 = 0;
+
+				this->dumbAssPad++;
+			}
+			break;
+		}
+
+		case 4:
+		{
+			i32 scale = this->mFrame * this->field_3D4;
+			this->mScale.vz = static_cast<i16>(scale);
+			this->mPos.vy = this->field_380.vy + scale * this->field_21E;
+			this->mScale.vy = static_cast<i16>(scale);
+			this->mScale.vx = static_cast<i16>(scale);
+
+			if (this->field_33C)
+				this->field_33C->field_328 = ((1904 * scale) >> 12) + 4096;
+
+			if (this->mAnimFinished)
+			{
+				this->mPos.vy = this->field_380.vy + (this->field_21E << 12);
+				this->mFlags &= ~0x200;
+
+				if (this->field_33C)
+					this->field_33C->field_328 = 0;
+				this->field_33C = 0;
+
+				this->mScale.vx = this->mScale.vy = this->mScale.vz = 4096;
+				this->CycleAnim(this->field_298.Bytes[0], 1);
+
+				this->field_35C.vy = this->mPos.vy;
+
+				SMoveToInfo info;
+				info.field_0 = this->field_35C;
+				info.field_C = 200;
+				info.field_10 = 80;
+				info.field_14 = 500;
+				new CAIProc_MoveTo(this, &info, 1);
+
+				this->field_218 |= 0x80;
+				this->dumbAssPad++;
+				this->field_230 = 10;
+				this->field_1F8 = 25;
+			}
+			break;
+		}
+
+		case 5:
+		{
+			this->RunAppropriateAnim();
+			this->RunTimer(&this->field_1F8);
+
+			if (!Rnd(5))
+			{
+				// the original throws these two away
+				Rnd(this->mRMinor);
+				Rnd(this->mRMinor);
+				new CSimbyDrop(&this->mPos, &ZeroVector, Web_GetGroundY(&this->mPos), 0);
+			}
+
+			if (!this->field_1F8
+					&& this->DistanceToPlayer(2) < 300
+					&& this->DistanceToPlayer(2) > 100)
+			{
+				this->field_31C.bothFlags = 8;
+				this->dumbAssPad = 0;
+			}
+			else if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+				this->field_31C.bothFlags = 8;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->RunTimer(&this->field_230);
+				if (!this->field_230)
+				{
+					this->field_230 = 10;
+					if (this->StillTouchingCeiling())
+					{
+						this->mPos.vy += (this->field_3A4 - this->mPos.vy + 0x50000) >> 3;
+					}
+					else
+					{
+						this->field_31C.bothFlags = 8;
+						this->dumbAssPad = 0;
+					}
+				}
+			}
+			break;
+		}
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
 }
 
 void validate_CPunchOb(void){

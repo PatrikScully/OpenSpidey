@@ -66,6 +66,9 @@ public:
 	EXPORT void SlinkToTarget(void);
 	EXPORT i32 StillTouchingCeiling(void);
 	EXPORT i32 DoStretch(i32, i32);
+	EXPORT void ClimbToTarget(void);
+	EXPORT void DropDown(void);
+	EXPORT void MoveFreely(void);
 
 
 	i32 field_324;
