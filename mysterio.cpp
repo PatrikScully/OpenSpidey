@@ -1889,6 +1889,13 @@ void CSoftSpot::AI(void)
 	M3d_BuildTransform(this);
 }
 
+// @Ok
+// The vtable slot points at a folded "return 0" (0x4B0D60).
+i32 CMysterio::Hit(SHitInfo*)
+{
+	return 0;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
