@@ -9410,7 +9410,8 @@ void CPlayer::UpdateOffscreenSpideySenseIndicatorList(void)
 // (hook 0). Based on mAnim/mFrame it creates, updates, or destroys them,
 // computing intermediate trail steps via CalculateIntermediateTrailSteps.
 // field_594[0]/[1] hold the previous per-hook trail offset (pos - mPos).
-// @Ok
+// @NotOk
+// 245 mnemonic diffs
 void CPlayer::UpdateTrails(void)
 {
 	u8 deleteFlag = 0;  // also destroy field_590 when leaving the web anims
@@ -9454,12 +9455,12 @@ void CPlayer::UpdateTrails(void)
 	{
 		if (this->field_58C != 0)
 		{
-			this->field_58C->~CSmokeTrail();
+			delete this->field_58C;
 			this->field_58C = 0;
 		}
 		if (deleteFlag != 0 && this->field_590 != 0)
 		{
-			this->field_590->~CSmokeTrail();
+			delete this->field_590;
 			this->field_590 = 0;
 		}
 	}
