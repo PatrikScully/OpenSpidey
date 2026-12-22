@@ -1371,7 +1371,8 @@ i32 Shell_ChooseSpeedTraining(i32 fromHighScores)
 	return picked;
 }
 
-// @Ok
+// @NotOk
+// 280 mnemonic diffs left.
 // 0x499EE0. Shell_ChooseItemCollection__Fi in the Mac build, the PC names list
 // has no entry for it.
 i32 Shell_ChooseItemCollection(i32 fromHighScores)
