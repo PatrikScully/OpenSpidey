@@ -688,6 +688,8 @@ i32 CMysterio::MonitorAttack(
 	i32 res = 0;
 	hook.Part.vz = a3->vz;
 	hook.Part.vx = a3->vx;
+	// the part number, the original sets it too
+	hook.Offset = static_cast<i16>(a2);
 
 	if (this->field_388 != gAttackRelated - 1)
 	{
