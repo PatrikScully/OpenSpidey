@@ -8040,7 +8040,7 @@ void Shell_ShowRecord(char const *, char const *, STrainingMission* pMission)
 }
 
 // @NotOk
-// 284 mnemonic diffs left against 0x49e660.
+// 286 mnemonic diffs left against 0x49e660.
 i32 Shell_Special(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_Special() without shell initialised");
