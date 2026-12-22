@@ -32,6 +32,7 @@ class CSoftSpot : public CBaddy
 		EXPORT virtual ~CSoftSpot(void);
 
 		EXPORT virtual i32 Hit(SHitInfo*) OVERRIDE;
+		EXPORT virtual void AI(void) OVERRIDE;
 
 		i32 field_324;
 		i32 field_328;

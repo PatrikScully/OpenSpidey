@@ -22,6 +22,7 @@
 #include "web.h"
 #include "m3dzone.h"
 #include "ps2m3d.h"
+#include "message.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -1832,6 +1833,60 @@ i32 CSoftSpot::Hit(SHitInfo* pHitInfo)
 	}
 
 	return 0;
+}
+
+// @NotOk
+// Behaviour follows the original (0x45FC10), 31 mnemonic diffs left.
+void CSoftSpot::AI(void)
+{
+	// the round spots pulse between grey 20 and 130, the tint goes green
+	// as they lose health
+	if (this->field_324 < 6)
+	{
+		i32 v = this->field_328;
+		this->field_32c += v * this->field_80;
+
+		if (v > 0)
+		{
+			if (this->field_32c > 130)
+			{
+				this->field_328 = -v;
+				this->field_32c = 130;
+			}
+		}
+		else if (this->field_32c < 20)
+		{
+			this->field_328 = Rnd(3) + 4;
+			this->field_32c = 20;
+		}
+
+		i32 hp = this->mHealth;
+		this->mRGB = this->field_32c |
+			((((hp * (((hp * this->field_32c) * 40) >> 12)) * 40) >> 12) << 8);
+	}
+
+	if (this->pMessage)
+	{
+		for (CMessage *pMsg = this->pMessage; pMsg; pMsg = pMsg->mNext)
+		{
+			if (pMsg->field_14 == 5)
+			{
+				SHitInfo info;
+				info.field_C.vx = 0;
+				info.field_C.vy = 0;
+				info.field_C.vz = 0;
+				info.field_0 = 4;
+				info.field_8 = 100;
+				this->Hit(&info);
+			}
+
+			pMsg->field_10 |= 1;
+		}
+
+		this->CleanUpMessages(0, 0);
+	}
+
+	M3d_BuildTransform(this);
 }
 
 void validate_CMysterio(void){
