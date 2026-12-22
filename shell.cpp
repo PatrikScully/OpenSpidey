@@ -135,9 +135,9 @@ extern SSkinGooParams gCarnageSkinGooParams;
 
 // @FIXME
 #ifndef SPIDEY_STANDALONE
-EXPORT SSkinGooSource gSuperDocOckSkinGooSource;
+EXPORT SSkinGooSource2 gSuperDocOckSkinGooSource[19];
 #else
-extern SSkinGooSource gSuperDocOckSkinGooSource;
+extern SSkinGooSource2 gSuperDocOckSkinGooSource[19];
 #endif
 #ifndef SPIDEY_STANDALONE
 EXPORT SSkinGooParams gSuperDocOckSkinGooParams;
@@ -9006,7 +9006,7 @@ void CShellSuperDocOckElectrified::Move(void)
 
 	if (++this->field_44 > 0)
 	{
-		new CSkinGoo(pSuper, &gSuperDocOckSkinGooSource, 19, &gSuperDocOckSkinGooParams);
+		new CSkinGoo(pSuper, gSuperDocOckSkinGooSource, 19, &gSuperDocOckSkinGooParams);
 		this->field_44 = 0;
 	}
 
