@@ -146,11 +146,12 @@ extern CBody* gHealthBarTwo;
 // overloads above (all three call print_if_false and are all stuck at a
 // small stable diff count); none of the three can byte-match until that
 // header issue is fixed. 1 attempt this session, not iterated further
-// @Ok
+// @NotOk
+// 297 mnemonic diffs against 0x4631C0.
 // Functional: draw gouraud quad, logic verified against Hex-Rays at 0x4631c0.
 void DCDrawGouraudPoly(f32 zOffset, POLY_GT4 *poly, Texture *tex, i32 a4)
 {
-	print_if_false(tex != 0, "no texture for draw gouraud poly.");
+	print_if_false(tex != 0, "no texture for DCDrawGouraudPoly");
 
 	PCGfx_UseTexture(tex->clut, DCGfx_BlendingMode_2);
 
@@ -174,8 +175,8 @@ void DCDrawGouraudPoly(f32 zOffset, POLY_GT4 *poly, Texture *tex, i32 a4)
 	{
 		PCGfx_DrawQPoly2D(
 				x0, y0, 0.0f, 0.0f, color0,
-				x2, y2, 1.0f, 0.0f, color2,
-				x1, y1, 0.0f, 1.0f, color1,
+				x2, y2, 0.0f, 1.0f, color2,
+				x1, y1, 1.0f, 0.0f, color1,
 				x3, y3, 1.0f, 1.0f, color3,
 				zOffset);
 	}
