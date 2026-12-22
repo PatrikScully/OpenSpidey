@@ -1083,7 +1083,8 @@ void initActionMaps(void)
 #ifdef _MSC_VER
 #pragma auto_inline(off)
 #endif
-// @Ok
+// @NotOk
+// 359 mnemonic diffs against 0x50D2F0.
 u8 processControllerScreen(void)
 {
 	u32 mLine = gControllerMenu->mLine;
@@ -1120,7 +1121,12 @@ u8 processControllerScreen(void)
 
 			if (gShellWaitingForInput != 0)
 			{
+#ifdef SPIDEY_STANDALONE
+				// pad back too, or a pad only player is stuck here
+				if (PCSHELL_CheckTriggers(544 | 0x20000, 1, 1))
+#else
 				if (PCSHELL_CheckTriggers(544, 1, 1))
+#endif
 				{
 					SFX_Play(0x23, 0x2000, 0);
 					gShellWaitingForInput = 0;
