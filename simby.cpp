@@ -1229,43 +1229,11 @@ void INLINE CSimby::SetAlertModeTimer(int timer)
 }
 
 // @Ok
-// Session note (2026-08-30): under the functional-decompilation bar this
-// was re-verified field by field against IDA decompile of sub_4A7870
-// (0x4A7870): every zeroed field, every constant, every conditional, the
-// SquirtPos/SquirtAngles call chain, InitItem/AttachTo args, and the
-// gSimbyCount/gSimbyCountResetFlag tail all match. The only known residue
-// from prior byte-matching attempts (field_3DC's implicit CVector default
-// constructor scheduled between field_394 and field_3F8 in the original,
-// vs grouped by this build) is a pure instruction-scheduling artifact, not
-// a logic difference, so it does not block @Ok here.
+// 0x4A7870. Checked field by field against the original: the vector members
+// are zeroed by their own constructors, then script parsing, AttachTo and the
+// one time MakeVertexWibbler call.
 CSimby::CSimby(int* a2, int a3)
 {
-	this->field_350 = 0;
-	this->field_354 = 0;
-	this->field_358 = 0;
-	this->field_35C = 0;
-	this->field_360 = 0;
-	this->field_364 = 0;
-	this->field_368 = 0;
-	this->field_36C = 0;
-	this->field_370 = 0;
-	this->field_374 = 0;
-	this->field_378 = 0;
-	this->field_37C = 0;
-	this->field_380 = 0;
-	this->field_384 = 0;
-	this->field_388 = 0;
-	this->field_38C = 0;
-	this->field_390 = 0;
-	this->field_394 = 0;
-
-	this->field_3F8 = 0;
-	this->field_3FC = 0;
-	this->field_400 = 0;
-	this->field_404 = 0;
-	this->field_408 = 0;
-	this->field_40C = 0;
-
 	u16* v6 = reinterpret_cast<u16*>(
 			this->SquirtAngles(reinterpret_cast<i16*>(
 				this->SquirtPos(reinterpret_cast<i16*>(a2)))
@@ -1331,37 +1299,6 @@ CSimby::CSimby(int* a2, int a3)
 // original either, matches.
 CSimby::CSimby(void)
 {
-	this->field_350 = 0;
-	this->field_354 = 0;
-	this->field_358 = 0;
-	this->field_35C = 0;
-	this->field_360 = 0;
-	this->field_364 = 0;
-
-	this->field_368 = 0;
-	this->field_36C = 0;
-	this->field_370 = 0;
-
-	this->field_374 = 0;
-	this->field_378 = 0;
-	this->field_37C = 0;
-	this->field_380 = 0;
-	this->field_384 = 0;
-	this->field_388 = 0;
-	this->field_38C = 0;
-	this->field_390 = 0;
-	this->field_394 = 0;
-	this->field_3DC.vx = 0;
-	this->field_3DC.vy = 0;
-	this->field_3DC.vz = 0;
-
-	this->field_3F8 = 0;
-	this->field_3FC = 0;
-	this->field_400 = 0;
-	this->field_404 = 0;
-	this->field_408 = 0;
-	this->field_40C = 0;
-
 	this->InitItem("symbi_02");
 	this->mType = 324;
 
@@ -1681,62 +1618,50 @@ void validate_CSimby(void){
 	VALIDATE(CSimby, field_32E, 0x32E);
 	VALIDATE(CSimby, field_330, 0x330);
 
+	VALIDATE(CSimby, field_334, 0x334);
+	VALIDATE(CSimby, field_338, 0x338);
+	VALIDATE(CSimby, field_33C, 0x33C);
+	VALIDATE(CSimby, field_340, 0x340);
 	VALIDATE(CSimby, field_344, 0x344);
-
 	VALIDATE(CSimby, field_348, 0x348);
 	VALIDATE(CSimby, field_34C, 0x34C);
-
 	VALIDATE(CSimby, field_350, 0x350);
-	VALIDATE(CSimby, field_354, 0x354);
-	VALIDATE(CSimby, field_358, 0x358);
 	VALIDATE(CSimby, field_35C, 0x35C);
-	VALIDATE(CSimby, field_360, 0x360);
-	VALIDATE(CSimby, field_364, 0x364);
-
 	VALIDATE(CSimby, field_368, 0x368);
-	VALIDATE(CSimby, field_36C, 0x36C);
-	VALIDATE(CSimby, field_370, 0x370);
-
 	VALIDATE(CSimby, field_374, 0x374);
-	VALIDATE(CSimby, field_378, 0x378);
-	VALIDATE(CSimby, field_37C, 0x37C);
 	VALIDATE(CSimby, field_380, 0x380);
-	VALIDATE(CSimby, field_384, 0x384);
-	VALIDATE(CSimby, field_388, 0x388);
 	VALIDATE(CSimby, field_38C, 0x38C);
-	VALIDATE(CSimby, field_390, 0x390);
-	VALIDATE(CSimby, field_394, 0x394);
-
-	VALIDATE(CSimby, field_340, 0x340);
-	VALIDATE(CSimby, field_3AC, 0x3AC);
-	VALIDATE(CSimby, field_3D8, 0x3D8);
-	VALIDATE(CSimby, field_3E8, 0x3E8);
-
 	VALIDATE(CSimby, field_398, 0x398);
-
 	VALIDATE(CSimby, field_39C, 0x39C);
-
 	VALIDATE(CSimby, field_3A0, 0x3A0);
-
+	VALIDATE(CSimby, field_3A4, 0x3A4);
+	VALIDATE(CSimby, field_3A8, 0x3A8);
+	VALIDATE(CSimby, field_3AC, 0x3AC);
+	VALIDATE(CSimby, field_3B0, 0x3B0);
+	VALIDATE(CSimby, field_3B4, 0x3B4);
 	VALIDATE(CSimby, field_3B8, 0x3B8);
 	VALIDATE(CSimby, field_3BC, 0x3BC);
 	VALIDATE(CSimby, field_3C0, 0x3C0);
-
+	VALIDATE(CSimby, field_3C4, 0x3C4);
+	VALIDATE(CSimby, field_3C8, 0x3C8);
 	VALIDATE(CSimby, field_3CC, 0x3CC);
 	VALIDATE(CSimby, field_3D0, 0x3D0);
-
+	VALIDATE(CSimby, field_3D4, 0x3D4);
+	VALIDATE(CSimby, field_3D8, 0x3D8);
 	VALIDATE(CSimby, field_3DC, 0x3DC);
-
+	VALIDATE(CSimby, field_3E8, 0x3E8);
 	VALIDATE(CSimby, field_3EC, 0x3EC);
-
 	VALIDATE(CSimby, field_3F0, 0x3F0);
-
+	VALIDATE(CSimby, field_3F4, 0x3F4);
 	VALIDATE(CSimby, field_3F8, 0x3F8);
-	VALIDATE(CSimby, field_3FC, 0x3FC);
-	VALIDATE(CSimby, field_400, 0x400);
 	VALIDATE(CSimby, field_404, 0x404);
-	VALIDATE(CSimby, field_408, 0x408);
-	VALIDATE(CSimby, field_40C, 0x40C);
+	VALIDATE(CSimby, field_410, 0x410);
+	VALIDATE(CSimby, field_414, 0x414);
+	VALIDATE(CSimby, field_418, 0x418);
+	VALIDATE(CSimby, field_440, 0x440);
+	VALIDATE(CSimby, field_444, 0x444);
+	VALIDATE(CSimby, field_448, 0x448);
+	VALIDATE(CSimby, field_45C, 0x45C);
 }
 
 void validate_CSimbyBase(void){

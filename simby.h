@@ -22,6 +22,8 @@ public:
 	PADDING(0x32C - 0x328 - 1);
 };
 
+class CPlayer;
+class CSimbyBase;
 class CSimbySlimeBase;
 class CSimpleTexturedRibbon;
 
@@ -59,7 +61,12 @@ public:
 	i16 field_32E;
 	i32 field_330;
 
-	PADDING(0x340-0x330-4);
+	// frames left of the slink stretch scaling
+	i32 field_334;
+
+	// the puddles it sinks into and comes out of
+	CSimbyBase* field_338;
+	CSimbyBase* field_33C;
 
 	// owned effects, freed by ~CSimby
 	CSimpleTexturedRibbon* field_340;
@@ -69,49 +76,40 @@ public:
 	i32 field_348;
 	i32 field_34C;
 
-	i32 field_350;
-	i32 field_354;
-	i32 field_358;
-	i32 field_35C;
-	i32 field_360;
-	i32 field_364;
+	// movement vectors, all zeroed by their own constructors
+	CVector field_350;
+	CVector field_35C;
+	CVector field_368;
+	CVector field_374;
+	CVector field_380;
+	CVector field_38C;
 
-	i32 field_368;
-	i32 field_36C;
-	i32 field_370;
-
-	i32 field_374;
-	i32 field_378;
-	i32 field_37C;
-	i32 field_380;
-	i32 field_384;
-	i32 field_388;
-	i32 field_38C;
-	i32 field_390;
-	i32 field_394;
 	i32 field_398;
 
 	i32 field_39C;
 
 	i32 field_3A0;
 
-	PADDING(0x3AC-0x3A4);
+	i32 field_3A4;
+	i32 field_3A8;
 
 	// 1 based slot bit in the dword at 0x682C68, released by ~CSimby
 	i32 field_3AC;
 
-	PADDING(0x3B8-0x3AC-4);
+	i32 field_3B0;
+	i32 field_3B4;
 
 	i32 field_3B8;
 	i32 field_3BC;
 	i32 field_3C0;
 
-	PADDING(0x3CC-0x3C0-4);
+	i32 field_3C4;
+	i32 field_3C8;
 
 	i32 field_3CC;
 	i32 field_3D0;
 
-	PADDING(0x3D8-0x3D0-4);
+	i32 field_3D4;
 
 	CSimbySlimeBase* field_3D8;
 
@@ -124,16 +122,22 @@ public:
 
 	i32 field_3F0;
 
-	PADDING(4);
+	i32 field_3F4;
 
-	i32 field_3F8;
-	i32 field_3FC;
-	i32 field_400;
-	i32 field_404;
-	i32 field_408;
-	i32 field_40C;
+	CVector field_3F8;
+	CVector field_404;
 
-	PADDING(0x460 - 0x40C-4);
+	i32 field_410;
+	i32 field_414;
+	i32 field_418[10];
+	i32 field_440;
+	i32 field_444;
+	i32 field_448;
+
+	PADDING(0x45C - 0x448 - 4);
+
+	// player callback saved while the Simby holds him
+	void (*field_45C)(CPlayer*);
 };
 
 class CSimbyBase : public CBaddy
