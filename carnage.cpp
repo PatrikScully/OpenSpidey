@@ -300,6 +300,34 @@ void CSymbioteBladeWallSplat::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x41A2E0
+CSymbioteBladeWallSplat::CSymbioteBladeWallSplat(CVector* pPos, CSVector* pNormal)
+{
+	this->SetTexture(G_ANIM_TABLE[14][10].pTexture);
+	this->SetSemiTransparent();
+	this->SetTint(0x80, 0, 0);
+
+	CVector normal(pNormal->vx, pNormal->vy, pNormal->vz);
+	CVector perpA;
+	CVector perpB;
+	Utils_CalcWallPerps(&normal, &perpA, &perpB);
+	perpA *= 32;
+	perpB *= 32;
+
+	this->mPos = *pPos - perpA - perpB;
+	this->mPosB = *pPos + perpA - perpB;
+	this->mPosC = *pPos - perpA + perpB;
+	this->mPosD = *pPos + perpA + perpB;
+
+	this->mDripC = (perpB * Rnd(64)) >> 8;
+	this->mDripD = (perpB * Rnd(64)) >> 8;
+
+	this->Move();
+	this->mType = 31;
+}
+
+// @Ok
 // 0x41A610
 CSymbioteBladeWallSplat::~CSymbioteBladeWallSplat(void)
 {
