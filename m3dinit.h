@@ -40,10 +40,11 @@ struct STexWibItemInfo
 
 	u8 field_6;
 	u8 field_7;
-	u8 field_8;
-	u8 field_9;
 
 	PADDING(2);
+
+	u8 field_A;
+	u8 field_B;
 
 	UnionItemInfo field_C;
 

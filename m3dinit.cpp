@@ -726,7 +726,8 @@ void setup_pulsing_colors(i32)
     printf("setup_pulsing_colors(i32)");
 }
 
-// @Ok
+// @NotOk
+// 50 mnemonic diffs against 0x4539A0.
 // Hated this piece of shit, memoery accesses are fucked up on the original for some reason
 // there might be a hidden struct or smth, it's not the first time I see something like this
 // where pointers to the middle of the struct are used
@@ -767,8 +768,8 @@ void M3dInit_FlagZeroWibbles(STexWibItemInfo *pTexWibItemInfo)
 			UAmplitudeCheck(v3->field_6);
 			VAmplitudeCheck(v3->field_7);
 
-			UAmplitudeCheck(v3->field_8);
-			VAmplitudeCheck(v3->field_9);
+			UAmplitudeCheck(v3->field_A);
+			VAmplitudeCheck(v3->field_B);
 
 
 			UAmplitudeCheck(v3->ZeroUAmplitudes);
@@ -791,8 +792,8 @@ void validate_STexWibItemInfo()
 
 	VALIDATE(STexWibItemInfo, field_6, 0x6);
 	VALIDATE(STexWibItemInfo, field_7, 0x7);
-	VALIDATE(STexWibItemInfo, field_8, 0x8);
-	VALIDATE(STexWibItemInfo, field_9, 0x9);
+	VALIDATE(STexWibItemInfo, field_A, 0xA);
+	VALIDATE(STexWibItemInfo, field_B, 0xB);
 
 	VALIDATE(STexWibItemInfo, field_C, 0xC);
 
