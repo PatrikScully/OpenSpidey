@@ -2409,7 +2409,7 @@ void CSimbySlimeBase::SetQuadCoords(void)
 }
 
 // @NotOk
-// Behaviour follows the original, 185 mnemonic diffs.
+// Behaviour follows the original, 182 mnemonic diffs.
 // 0x4A4ED0. Every corner wobbles around the centre, two of them follow with a
 // random lag. a4 asks for a skid mark now and then.
 void CSimbySlimeBase::SetPos(CVector* pPos, CSVector* pAngles, i32 a4)
@@ -3319,7 +3319,7 @@ i32 CSimby::ScaleUpFromSlinkPlease(void)
 }
 
 // @NotOk
-// Behaviour follows the original, 116 mnemonic diffs.
+// Behaviour follows the original, 113 mnemonic diffs.
 // 0x4AABF0. Sinks into a puddle, stretches to field_35C and rises there.
 void CSimby::SlinkToTarget(void)
 {
@@ -3648,7 +3648,7 @@ static const i32 gSimbyCeilingAnims[2] = { 0x21212120, 0x21F };
 
 // @NotOk
 // 0x4AB570. Stretches up to the ceiling point in field_380 and hangs there.
-// Behaviour follows the original, 487 mnemonic diffs left.
+// Behaviour follows the original, 484 mnemonic diffs left.
 void CSimby::ClimbToTarget(void)
 {
 	switch (this->dumbAssPad)
@@ -4155,7 +4155,7 @@ void CSimby::DropDown(void)
 
 // @NotOk
 // 0x4AC980. Wanders on floor, walls and ceiling and picks the next move.
-// Behaviour follows the original, 330 mnemonic diffs left.
+// Behaviour follows the original, 328 mnemonic diffs left.
 void CSimby::MoveFreely(void)
 {
 	switch (this->dumbAssPad)
