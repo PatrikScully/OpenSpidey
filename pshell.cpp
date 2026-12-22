@@ -1659,7 +1659,8 @@ int CExpandingBox::Display(){
 // it as a WORD before adding to v4). Every earlier threshold
 // (field_1C-14, field_20+7/-3, field_8 range, the v4 formula, and the
 // 0/1/2 early returns) already matched the original.
-// @Ok
+// @NotOk
+// 67 mnemonic diffs left.
 i32 CExpandingBox::ScrollBarHitTest(i32 a2, i32 a3)
 {
 	if (!this->field_24 || !this->field_30)
@@ -1689,7 +1690,7 @@ i32 CExpandingBox::ScrollBarHitTest(i32 a2, i32 a3)
 	if (a3 <= (u16)(v2 + 7))
 		return 1;
 
-	if (a3 < (u16)(v3 + v2 - 5))
+	if (a3 >= (u16)(v3 + v2 - 5))
 		return 2;
 
 	if (a3 < (u16)v4)
