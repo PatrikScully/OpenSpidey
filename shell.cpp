@@ -316,7 +316,7 @@ void Shell_Cheats(void)
 // (Shell_ChooseSurvivalArena reads/updates it without resetting it first, so the
 // initializer is load-bearing there even though ScreenAdjust/ShowRecord both
 // overwrite it before first use).
-EXPORT i32 gShellMenuEase = 0x200;
+#define gShellMenuEase (*reinterpret_cast<i32*>(0x005512EC))
 
 // tentative name, no idb match (0x54D38C, checked right after Pad_Update() in several
 // Shell_ menu loops; guessed to gate an early abort, e.g. game shutting down. nearest
@@ -922,13 +922,14 @@ EXPORT i32 gTrainingArenaChoice = -1;
 // irreproducible from source (Utils_VblankProcessing's CSE hoist, 5 attempts,
 // accepted as residue) -- a whole-function MSVC6 register-allocation heuristic that
 // resists targeted source changes. Left @NotOk rather than forcing an
-// @AlmostMatching claim, since 242 diffs is real residue, not a single-instruction
+// Was AlmostMatching claim, since 242 diffs is real residue, not a single-instruction
 // toolchain quirk. Flagging for whoever picks this up next: try adding more early,
 // close-together zero-valued arguments right after the CMenu construction (before
 // AddEntry/CentreY/Zoom) to see if there's a density/proximity threshold that flips
 // the allocator's decision; the isolated-preamble test above only tried the
 // construction site itself with nothing added around it.
-// @Ok
+// @NotOk
+// 250 mnemonic diffs left against 0x499640.
 i32 Shell_ChooseSurvivalArena(i32 fromHighScores)
 {
 	// defined once in PCShell.cpp, called here through a local extern (same pattern
