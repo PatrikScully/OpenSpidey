@@ -3327,6 +3327,344 @@ void CLizMan::AttackPlayer(void)
 	}
 }
 
+// Runs at the player, jumps to him, or keeps a place around him
+// @NotOk
+// 0x44BC70. Behaviour follows the original, 602 mnemonic diffs left.
+void CLizMan::ChasePlayer(void)
+{
+	u16 oldAnim = this->mAnim;
+	this->RunAppropriateAnim();
+	if (oldAnim != this->mAnim)
+		this->field_340 = 0;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_378 = 0;
+
+			if (this->field_324 > 600)
+			{
+				this->field_31C.bothFlags = 7;
+				this->dumbAssPad = 0;
+				return;
+			}
+		case 1:
+		{
+			this->field_310 = 160;
+			this->SetAttackFlags();
+
+			CVector target = G_MECHLIST_PLAYER->mPos;
+
+			// aim for its place around the player
+			if (!(this->field_39C & 1) && (this->field_39C & 2))
+			{
+				u8 slot = this->field_39D;
+
+				if (slot & 0xEE)
+					target.vx += (slot > 8 ? -1 : 1) * ((slot & 0xAA) ? 0x12C000 : 0x190000);
+
+				if (slot & 0xBB)
+					target.vz += ((slot & 0xAA) ? 0x12C000 : 0x190000) * ((slot & 0x83) ? 1 : -1);
+			}
+
+			if (this->DistanceToPlayer(2) < 256
+					&& my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) < 0x32000)
+			{
+				if (this->field_39C & 1)
+				{
+					if (G_MECHLIST_PLAYER->field_57C)
+						this->field_31C.bothFlags = 1;
+					else
+						this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->dumbAssPad = 20;
+				}
+				return;
+			}
+
+			i32 node = 0;
+			if (Rnd(100) < this->field_3AC)
+				node = this->ScanNearbyNodesForJumpTarget();
+
+			if (node)
+			{
+				CVector jumpTarget;
+				jumpTarget.vx = 0;
+				jumpTarget.vy = 0;
+				jumpTarget.vz = 0;
+
+				this->field_1F0 = 0;
+				SFX_PlayPos((Rnd(2) + 134) | 0x8000, &this->mPos, 0);
+				Trig_GetPosition(&jumpTarget, node);
+				this->field_1F4 = node;
+				this->CalculateJumpPositionArray(&jumpTarget);
+				this->field_31C.bothFlags = 23;
+				this->dumbAssPad = 0;
+				return;
+			}
+
+			i32 ground = Utils_GetGroundHeight(&target, 0, 256, 0);
+			i32 hasGround = ground != -1;
+
+			if (hasGround && this->mPlayerDist < 0x5DC)
+			{
+				target.vy = ground - (this->field_21E << 12);
+
+				if (!this->PathCheck(&this->mPos, &target, 0, 0x37)
+						&& (this->AddPointToPath(&target, 0x5DC)
+							|| (this->AddPointToPath(&this->mPos, 0x5DC)
+								&& this->AddPointToPath(&target, 0x5DC))))
+				{
+					this->mAcc.vz = 0;
+					this->field_27C.vz = 0;
+					this->dumbAssPad++;
+					SFX_PlayPos((Rnd(2) + 134) | 0x8000, &this->mPos, 0);
+					return;
+				}
+			}
+
+			this->field_39F++;
+			this->Neutralize();
+
+			if (!G_MECHLIST_PLAYER->field_57C
+					&& (this->field_39C & 1)
+					&& !*gLizManShooter
+					&& this->DistanceToPlayer(0) > 650)
+			{
+				SFX_PlayPos((Rnd(2) + 134) | 0x8000, &this->mPos, 0);
+				*gLizManShooter = this;
+				this->field_31C.bothFlags = 7;
+			}
+			else if (hasGround && (this->field_1F0 || this->field_1F4 > 0))
+			{
+				this->field_31C.bothFlags = 2;
+			}
+			else
+			{
+				this->field_31C.bothFlags = 1;
+			}
+
+			this->dumbAssPad = 0;
+			this->ClearAttackFlags();
+			return;
+		}
+		case 2:
+			if (static_cast<u32>(Utils_CrapXZDist(this->mPos, this->field_1A8[this->field_1F0])) < 50)
+			{
+				this->dumbAssPad = 20;
+			}
+			else
+			{
+				print_if_false(this->field_1F0 != 0, "What, no waypoint in cache?");
+
+				SMoveToInfo info;
+				info.field_0 = this->field_1A8[this->field_1F0];
+				info.field_C = 96;
+				info.field_10 = 70;
+				info.field_14 = 193;
+				new CAIProc_MoveTo(this, &info, 1);
+
+				this->dumbAssPad++;
+				this->field_2FC = this->mPos;
+			}
+			break;
+		case 3:
+		{
+			i32 dist = this->DistanceToPlayer(0);
+
+			if ((this->field_39C & 1) && dist < 120)
+			{
+				this->MarkAIProcList(1, 0, 0);
+				this->mAcc.vz = 0;
+				this->mAcc.vy = 0;
+				this->mAcc.vx = 0;
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+				return;
+			}
+
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+
+				if (Utils_GetGroundHeight(&this->mPos, 0, this->field_21E + 64, 0) == -1)
+				{
+					this->field_31C.bothFlags = 18;
+					this->dumbAssPad = 0;
+				}
+
+				this->dumbAssPad++;
+				return;
+			}
+
+			i32 frames = this->field_1F8++;
+			i32 late = 0;
+
+			if (frames <= 6)
+			{
+				if (dist >= 384)
+					return;
+			}
+			else
+			{
+				late = 1;
+			}
+
+			this->SetAttackFlags();
+
+			if (dist < 800)
+			{
+				if (late)
+					this->field_378++;
+
+				if (this->field_378 >= 5)
+				{
+					this->field_378--;
+
+					if (!G_MECHLIST_PLAYER->field_57C && !*gLizManShooter)
+					{
+						if (this->field_39C & 1)
+						{
+							this->Neutralize();
+							*gLizManShooter = this;
+							this->field_31C.bothFlags = 7;
+							this->dumbAssPad = 0;
+							return;
+						}
+
+						this->field_1F8 = 0;
+						return;
+					}
+				}
+			}
+
+			if (!(this->field_39C & 1))
+			{
+				this->field_1F8 = 0;
+				return;
+			}
+
+			if (dist < 256 && my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) < 0x32000)
+			{
+				this->dumbAssPad = 0;
+				this->field_1F8 = 0;
+				if (G_MECHLIST_PLAYER->field_57C)
+					this->field_31C.bothFlags = 1;
+				else
+					this->field_31C.bothFlags = 4;
+				return;
+			}
+
+			u32 wayDist = Utils_CrapXZDist(this->mPos, this->field_1A8[this->field_1F0]);
+			if (static_cast<u32>(this->DistanceToPlayer(2) + 50) >= wayDist)
+			{
+				this->field_1F8 = 0;
+				return;
+			}
+
+			if (G_MECHLIST_PLAYER->field_57C
+					|| *gLizManShooter
+					|| !(this->field_39C & 1)
+					|| dist <= 650
+					|| Rnd(5))
+			{
+				this->MarkAIProcList(1, 0, 0);
+				this->mAcc.vz = 0;
+				this->mAcc.vy = 0;
+				this->mAcc.vx = 0;
+				this->dumbAssPad = 1;
+				this->field_1F8 = 0;
+				return;
+			}
+
+			this->Neutralize();
+			*gLizManShooter = this;
+			this->field_31C.bothFlags = 7;
+			this->dumbAssPad = 0;
+			break;
+		}
+		case 4:
+			if (!(this->field_39C & 1)
+					|| this->DistanceToPlayer(2) >= 256
+					|| my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) >= 0x32000)
+			{
+				this->dumbAssPad = 20;
+				return;
+			}
+
+			this->Neutralize();
+			this->dumbAssPad = 0;
+			if (G_MECHLIST_PLAYER->field_57C)
+				this->field_31C.bothFlags = 1;
+			else
+				this->field_31C.bothFlags = 4;
+			break;
+		case 20:
+			this->field_310 = 160;
+			this->Neutralize();
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 128, 200);
+			this->dumbAssPad++;
+			break;
+		case 21:
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->field_1F8 = Rnd(30) + 30;
+				this->dumbAssPad++;
+			}
+			break;
+		case 22:
+		{
+			if (this->DistanceToPlayer(3) < 256)
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+				return;
+			}
+
+			if (this->field_1F8 > this->field_80)
+			{
+				this->field_1F8 -= this->field_80;
+				return;
+			}
+
+			this->field_1F8 = 0;
+
+			i32 stay = G_MECHLIST_PLAYER->field_57C
+				|| *gLizManShooter
+				|| (!(this->field_39C & 1) && G_GLOBAL_LIZ_MAN);
+
+			if (!stay && this->DistanceToPlayer(2) <= 650)
+			{
+				i32 dy = G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000;
+				if (my_abs(dy) <= 819200)
+					stay = 1;
+			}
+
+			if (stay)
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->Neutralize();
+				*gLizManShooter = this;
+				this->field_31C.bothFlags = 7;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

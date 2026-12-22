@@ -67,6 +67,7 @@ public:
 	EXPORT void BackpedalPlease(void);
 	EXPORT void ShootPlayer(void);
 	EXPORT void AttackPlayer(void);
+	EXPORT void ChasePlayer(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
