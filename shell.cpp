@@ -4527,7 +4527,7 @@ extern char *gBadWords[30];
 extern char *gGoodWords[30];
 
 // @NotOk
-// 528 mnemonic diffs at 0x48DC10.
+// 527 mnemonic diffs against 0x48DC10.
 i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_InputName() without shell initialised");
@@ -4714,6 +4714,12 @@ i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 
 		if (PCSHELL_CheckTriggers(65552, 1, 1) != 0)
 		{
+#ifdef SPIDEY_STANDALONE
+			// a pad cannot type, and an empty name is refused. Give a save
+			// name so a pad only player can finish
+			if (a3 == 0 && pName[0] == '.' && !PCINPUT_IsKeyPressed(0x1C, 0))
+				memcpy(pName, "SPIDEY..", 9);
+#endif
 			memcpy(nameSave, pName, 9);
 
 			foundBadWord = 0;
