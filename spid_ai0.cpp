@@ -249,7 +249,8 @@ static void SpideyAI0_ApplyCheatScale(CBody *pBody, i32 stickmanHalves)
 	}
 }
 
-// @Ok
+// @NotOk
+// 6501 mnemonic diffs against 0x4B13F0.
 // Original at 0x4B13F0, 0x72DA bytes / 7655 instructions / 1482 basic blocks,
 // the largest function in the game. Identity confirmed: the maintainer's IDB
 // (idbs/spideypc_names.txt line 1652) and the Mac build
@@ -1820,7 +1821,7 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pPlayer->mAnimSpeed = 0x20000;
 
-			if ((u16)animJustFinished != 0xFFFF)
+			if ((u16)animJustFinished == 0xFFFF)
 			{
 				u8 *pAnimEntry;
 				i32 numFrames;
@@ -2732,15 +2733,10 @@ void SpideyAI0(CPlayer *pPlayer)
 					if (facing < 0
 						&& Utils_Dist(pPlayer->mPos, pTarget->mPos) <= 0xBE)
 					{
-						// virtual slot 10 on the target ("grab me here?"),
-						// reached with the __fastcall shim because this build
-						// rejects the __thiscall keyword.
-						typedef u8 (FASTCALL *SlotTenFn)(void*, void*, CVector*);
+						// vtable slot 10 (offset 0x28) on the target
 						CVector dest = pPlayer->mPos - (pPlayer->field_C6C * 0x20);
-						SlotTenFn fn = *reinterpret_cast<SlotTenFn*>(
-							*reinterpret_cast<char**>(pTarget) + 0x28);
 
-						if (fn(pTarget, 0, &dest) != 0)
+						if (static_cast<CBaddy*>(pTarget)->Grab(&dest) != 0)
 						{
 							break;
 						}
@@ -3974,7 +3970,7 @@ void SpideyAI0(CPlayer *pPlayer)
 
 						if (isHardThrow != 0)
 						{
-							speed = (dist << 12) / 6;
+							speed = (dist << 12) / 24;
 							dir = CVector(-0x18) * pPlayer->field_C6C;
 						}
 						else
@@ -5097,7 +5093,12 @@ void SpideyAI0(CPlayer *pPlayer)
 					CVector away = pPlayer->mPos - pBaddy->mPos;
 					i32 dist = away.Length();
 
-					if (dist < (((i32)pBaddy->mRMinor * 3) << 10 >> 12))
+					if (dist < (((i32)pBaddy->mRMinor * 3) << 10 >> 12)
+#ifdef SPIDEY_STANDALONE
+						// the original divides by zero here
+						&& dist != 0
+#endif
+						)
 					{
 						i32 strength = 10;
 
