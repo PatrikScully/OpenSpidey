@@ -45,8 +45,9 @@ extern CBody *MiscList;
 // sits right after gShellMysterioRelated (0x682C58) in idb_globals.txt, before gSimbyAttackData (0x682C60).
 static i32 * const gSimbyCount = reinterpret_cast<i32*>(0x682C5C);
 
-// guess: reset flag adjacent to gSimbyAttackData (0x682C60, idb_globals.txt), purpose unclear.
-static i32 * const gSimbyCountResetFlag = reinterpret_cast<i32*>(0x682C64);
+// guess: bits for the voice lines the Simbys already said. Cleared when the
+// first one spawns, set after Redbook_XAPlayPos (CSimby::Trapped, ::Hit).
+static i32 * const gSimbyXASaidFlags = reinterpret_cast<i32*>(0x682C64);
 
 // Stays repo-local: the two words below are the exe bytes at 0x005521C0
 // (05 05 08 07, 05 01 00 00) and nothing in the binary writes them.
@@ -1974,7 +1975,7 @@ CSimby::CSimby(int* a2, int a3)
 	(*gSimbyCount)++;
 
 	if (v7 < 0x3C)
-		*gSimbyCountResetFlag = 0;
+		*gSimbyXASaidFlags = 0;
 }
 
 // @Ok
@@ -4329,6 +4330,33 @@ void CSimby::MoveFreely(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x4A7E80, vtable slot 10. The player grabs the Simby.
+u8 CSimby::Grab(CVector* pPos)
+{
+	SMoveToInfo info;
+
+	if (this->CheckStateFlags(&G_SIMBY_FLAGS, 25) & 2)
+		return 0;
+
+	this->Neutralize();
+
+	// the original passes the player's height as the second argument
+	new CAIProc_LookAt(this, G_MECHLIST_PLAYER->mPos.vy, 0, 55, 200);
+
+	info.field_C = 100;
+	info.field_0 = *pPos;
+	info.field_10 = 0;
+	info.field_14 = 5;
+	new CAIProc_MoveTo(this, &info, 1);
+
+	this->dumbAssPad = 0;
+	this->field_2A8 |= 0x40;
+	this->field_31C.bothFlags = 14;
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
@@ -4347,6 +4375,7 @@ void validate_CSimbyDrop(void){
 
 void validate_CSimby(void){
 	VALIDATE_SIZE(CSimby, 0x460);
+	VALIDATE_VTABLE(CSimby, Grab, 10);
 	VALIDATE_VTABLE(CSimby, Flash, 17);
 	VALIDATE_VTABLE(CSimby, ExplosionReaction, 18);
 

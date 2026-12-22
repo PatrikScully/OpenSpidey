@@ -69,6 +69,15 @@ public:
 	EXPORT void ClimbToTarget(void);
 	EXPORT void DropDown(void);
 	EXPORT void MoveFreely(void);
+	EXPORT i32 DetermineFightState(void);
+	EXPORT void Emerge(void);
+	EXPORT void Trapped(void);
+	EXPORT void GetLaunched(void);
+	EXPORT virtual u8 Grab(CVector*);
+	EXPORT void GettingGrabbed(void);
+	EXPORT void DieFireyDeath(void);
+	EXPORT void DieWhileFalling(void);
+	EXPORT void DieSimby(void);
 
 
 	i32 field_324;
