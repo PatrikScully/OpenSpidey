@@ -1732,6 +1732,93 @@ void CLizMan::PlaySounds(void)
 	}
 }
 
+// @NotOk
+// 0x450B50. Behaviour follows the original, 108 mnemonic diffs left.
+void CLizMan::HandleAnimationFollowOn(void)
+{
+	G_LIZMAN_FOLLOW_ON_ANIM = 0xFFFF;
+
+	if (!this->mAnimFinished)
+		return;
+
+	G_LIZMAN_FOLLOW_ON_ANIM = this->mAnim;
+
+	i32 next;
+	switch (this->mAnim)
+	{
+		case 0:
+		case 2:
+		case 8:
+			next = this->mAnim;
+			break;
+		case 1:
+			next = 2;
+			break;
+		case 3:
+		case 6:
+			next = 0;
+			break;
+		case 4:
+		case 5:
+		case 9:
+		case 10:
+		case 11:
+		case 12:
+		case 13:
+		case 16:
+		case 17:
+		case 28:
+		case 32:
+		case 33:
+		case 34:
+		case 39:
+			next = 5;
+			break;
+		case 7:
+			next = 8;
+			break;
+		case 14:
+			next = 16;
+			break;
+		case 18:
+		case 19:
+			next = 19;
+			break;
+		case 20:
+		case 21:
+			next = 21;
+			break;
+		case 22:
+		case 25:
+			next = 25;
+			break;
+		case 23:
+		case 24:
+			next = 24;
+			break;
+		case 29:
+			next = 30;
+			break;
+		case 30:
+		case 31:
+			this->field_218 |= 0x4000;
+			next = 31;
+			break;
+		case 35:
+			next = 35;
+			break;
+		case 37:
+		case 38:
+			next = 38;
+			break;
+		default:
+			G_LIZMAN_FOLLOW_ON_ANIM = 0xFFFF;
+			return;
+	}
+
+	this->PlaySingleAnim(next, 0, -1);
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
