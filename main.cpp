@@ -1515,6 +1515,9 @@ extern "C" EXPORT int run_assertions(void)
 	validate_CSimbyShotSplat();
 	validate_CVenomElectrified();
 	validate_CCarnageElectrified();
+	validate_CSymbioteBladeWallSplat();
+	validate_CSymbioteBladeSplat();
+	validate_CSymbioteBladeSpark();
 	validate_CConstantLaser();
 	validate_CShellSymBurn();
 	validate_CExpandingBox();

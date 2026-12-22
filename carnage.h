@@ -72,6 +72,45 @@
 // already implemented and named in the repo: CVector::operator-/>>/+/+=  and the two commutative
 // operator* overloads (vector.cpp), Utils_CalcPerps/Utils_Dist/Rnd (utils.cpp),
 // VectorNormal/M3dMaths_SquareRoot0 (ps2funcs.cpp).
+// Blade stuck into a wall (vtable 0x53B4F8).
+class CSymbioteBladeWallSplat : public CQuadBit
+{
+	public:
+		EXPORT CSymbioteBladeWallSplat(CVector*, CSVector*);
+		EXPORT virtual ~CSymbioteBladeWallSplat(void);
+		EXPORT virtual void Move(void);
+
+		CVector mDripC;
+		CVector mDripD;
+};
+
+// Puddle where a blade spark hits the ground (vtable 0x53B500).
+class CSymbioteBladeSplat : public CQuadBit
+{
+	public:
+		EXPORT CSymbioteBladeSplat(CVector*, SVECTOR*);
+		EXPORT virtual ~CSymbioteBladeSplat(void);
+		EXPORT virtual void Move(void);
+
+		i32 mTargetSize;
+		i32 mSize;
+		CVector mCentre;
+		CVector mAxisU;
+		CVector mAxisV;
+};
+
+// Drop thrown off a blade that hit a wall (vtable 0x53B508).
+class CSymbioteBladeSpark : public CFlatBit
+{
+	public:
+		EXPORT CSymbioteBladeSpark(CVector*, i32, CSVector*);
+		EXPORT virtual ~CSymbioteBladeSpark(void);
+		EXPORT virtual void Move(void);
+
+		Texture* mFrames[8];
+		i32 mGroundY;
+};
+
 class CSymbioteBlade : public CBody
 {
 	public:
@@ -234,6 +273,9 @@ class CCarnageHitSpark : public CQuadBit
 void validate_CCarnage(void);
 void validate_CSonicBubble(void);
 void validate_CCarnageElectrified(void);
+void validate_CSymbioteBladeWallSplat(void);
+void validate_CSymbioteBladeSplat(void);
+void validate_CSymbioteBladeSpark(void);
 void validate_CCarnageHitSpark(void);
 void validate_CSonicRipple(void);
 void validate_CSymbioteBlade(void);

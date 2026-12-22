@@ -2,6 +2,8 @@
 #include "my_patch.h"
 #include "validate.h"
 #include "trig.h"
+#include "exp.h"
+#include "m3dcolij.h"
 #include "panel.h"
 #include "spool.h"
 #include "effects.h"
@@ -276,6 +278,25 @@ void CSymbioteBlade::GenerateControlPoints(void)
 
 		pt++;
 	}
+}
+
+// @Ok
+// @Matching
+// 0x41A620, the two lower corners drip down and the colour fades out.
+void CSymbioteBladeWallSplat::Move(void)
+{
+	this->mPosC.vx += this->mDripC.vx;
+	this->mPosC.vy += this->mDripC.vy;
+	this->mPosC.vz += this->mDripC.vz;
+	this->mPosD.vx += this->mDripD.vx;
+	this->mPosD.vy += this->mDripD.vy;
+	this->mPosD.vz += this->mDripD.vz;
+
+	if (++this->mAge > 30)
+		Bit_ReduceRGB(&this->mTint, 10);
+
+	if (!(this->mTint & 0xFFFFFF))
+		this->Die();
 }
 
 // XA lines played while starting to be grabbed (CCarnage::GettingGrabbed case 0). Not in
@@ -3311,6 +3332,33 @@ void CCarnageElectrified::Move(void)
 		new CSkinGoo(pSuper, G_CARNAGE_SKIN_GOO_SOURCE, 19, gCarnageElectrifiedGooParams);
 		this->field_44 = 0;
 	}
+}
+
+void validate_CSymbioteBladeWallSplat(void)
+{
+	VALIDATE_SIZE(CSymbioteBladeWallSplat, 0x9C);
+
+	VALIDATE(CSymbioteBladeWallSplat, mDripC, 0x84);
+	VALIDATE(CSymbioteBladeWallSplat, mDripD, 0x90);
+}
+
+void validate_CSymbioteBladeSplat(void)
+{
+	VALIDATE_SIZE(CSymbioteBladeSplat, 0xB0);
+
+	VALIDATE(CSymbioteBladeSplat, mTargetSize, 0x84);
+	VALIDATE(CSymbioteBladeSplat, mSize, 0x88);
+	VALIDATE(CSymbioteBladeSplat, mCentre, 0x8C);
+	VALIDATE(CSymbioteBladeSplat, mAxisU, 0x98);
+	VALIDATE(CSymbioteBladeSplat, mAxisV, 0xA4);
+}
+
+void validate_CSymbioteBladeSpark(void)
+{
+	VALIDATE_SIZE(CSymbioteBladeSpark, 0x8C);
+
+	VALIDATE(CSymbioteBladeSpark, mFrames, 0x68);
+	VALIDATE(CSymbioteBladeSpark, mGroundY, 0x88);
 }
 
 void validate_CCarnage(void){
