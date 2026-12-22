@@ -1559,7 +1559,8 @@ EXPORT void gsub_515270(void)
 	gLowGraphicsRelated = 0;
 }
 
-// @Ok
+// @NotOk
+// 213 mnemonic diffs left.
 // Verified field by field against Hex-Rays at 0x502220 this session: every
 // constant, every SetRenderState/SetTextureStageState argument and value,
 // and the gMagFilters/gMinFilters[gCurrentFilterIndex] pair at the end all
@@ -1569,9 +1570,7 @@ EXPORT void gsub_515270(void)
 // gDxPolyImmediateDraw pointer). Most of the SetRenderState/
 // SetTextureStageState arguments below are raw D3DRENDERSTATETYPE/
 // D3DTEXTURESTAGESTATETYPE numbers, not enum names, since Hex-Rays only
-// resolves them as integers too. 396 mnemonic diffs, whole-function
-// register allocation/scheduling only (the very first instructions already
-// diverge), no logic difference found.
+// resolves them as integers too.
 void DXPOLY_Init(u32 a1)
 {
 	if ( gLowGraphics )
@@ -1619,8 +1618,8 @@ void DXPOLY_Init(u32 a1)
 	G_D3DDEVICE7->SetRenderState((D3DRENDERSTATETYPE)33, 0);
 	G_D3DDEVICE7->SetRenderState(D3DRENDERSTATE_FOGCOLOR, gFogColor);
 	G_D3DDEVICE7->SetRenderState((D3DRENDERSTATETYPE)35, 0);
-	G_D3DDEVICE7->SetRenderState(D3DRENDERSTATE_FOGSTART, gFogStart);
-	G_D3DDEVICE7->SetRenderState(D3DRENDERSTATE_FOGEND, gFogEnd);
+	G_D3DDEVICE7->SetRenderState(D3DRENDERSTATE_FOGSTART, *reinterpret_cast<DWORD*>(&gFogStart));
+	G_D3DDEVICE7->SetRenderState(D3DRENDERSTATE_FOGEND, *reinterpret_cast<DWORD*>(&gFogEnd));
 	G_D3DDEVICE7->SetRenderState((D3DRENDERSTATETYPE)38, 1065353216);
 	G_D3DDEVICE7->SetRenderState((D3DRENDERSTATETYPE)40, 0);
 	G_D3DDEVICE7->SetRenderState((D3DRENDERSTATETYPE)41, 0);
