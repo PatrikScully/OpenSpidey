@@ -946,6 +946,42 @@ void CDocOc::SynthesizeAnalogueInput(void)
 		this->field_49D = 0;
 }
 
+// @NotOk
+// 0x434E80, behaviour follows the original, register diffs not checked.
+// The intro scene. When the script ends the boss camera takes over.
+void CDocOc::FollowDirections(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_49D = 1;
+			this->field_4A4 = 1;
+			this->dumbAssPad = 1;
+			// fall through
+		case 1:
+			if (this->field_49D)
+			{
+				this->SynthesizeAnalogueInput();
+				break;
+			}
+
+			G_CAMERA_LIST->SetMode(CAMERAMODE_LOOKAROUND);
+			print_if_false(1, "bad value send to BossCamSpinRate");
+			G_CAMERA_LIST->field_2A4 = 127;
+			print_if_false(1, "bad value send to BossCamStationaryRadius");
+			G_CAMERA_LIST->field_2A8 = 128;
+			G_CAMERA_LIST->SetTripodInterpolation(4, 8, 4);
+
+			gBossRelated = reinterpret_cast<i32>(this);
+			this->field_31C.bothFlags = 2;
+			this->dumbAssPad = 0;
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
