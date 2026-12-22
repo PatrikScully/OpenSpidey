@@ -17,12 +17,13 @@ u32* gCommandPointRelated[1];
 extern u32* gCommandPointRelated[1];
 #endif
 
-// @Ok
+// @NotOk
+// 59 mnemonic diffs
 // the shr 0x18 happening here is optimized in most cases, not sure what the devs did to
 // not trip the compiler
 void Crate_Destroy(CItem* pItem)
 {
-	print_if_false(gCrateRecursion++ < 10, "Woops, loads of crate_destroy recursions");
+	print_if_false(++gCrateRecursion < 10, "Woops, loads of crate_destroy recursions");
 
 	if (gCrateRecursion >= 10)
 	{
@@ -73,8 +74,8 @@ void Crate_Destroy(CItem* pItem)
 			}
 
 		}
-
-		gCrateRecursion--;
 	}
 
+	// 0x430109: also reached when Shatter_Item fails
+	gCrateRecursion--;
 }
