@@ -988,14 +988,14 @@ INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
 // - CleanUpMessages(0,0) and CleanUpAIProcList(0) were called unconditionally; the original only
 //   calls them when there was a message list / an mAIProcList respectively (nested inside the
 //   corresponding if).
-// - the entire field_31C.bothFlags dispatch switch that calls into CheckSlideParams / Initialise /
+// - the entire field_31C.bothFlags dispatch switch that calls into GetTrapped / Initialise /
 //   SelectAttack / AxeHandSlash / DoubleAxeHandSlash / ThrowBlades / StretchJumpAdvance /
 //   StretchJumpFlow / BurnInBubble / GettingGrabbed / Laugh / TugWebTrapped / GetYankedBySpidey /
 //   TakeHit was missing entirely. bothFlags==0x800 (2048) is handled inline in the original with
 //   the exact same shape as the already-@Ok CCarnage::DieCarnage() (mVel/field_218 reset + RunAnim
 //   36 on dumbAssPad 0, PulseL8A5Node()+increment on dumbAssPad 1 once mAnimFinished), so this
 //   calls DieCarnage() directly instead of duplicating that state machine.
-// The tail creates a CCarnageElectrified. 274 mnemonic diffs left, so this is not a match.
+// The tail creates a CCarnageElectrified. 254 mnemonic diffs left, so this is not a match.
 void CCarnage::AI(void)
 {
 	if (this->field_340)
@@ -1097,7 +1097,7 @@ void CCarnage::AI(void)
 	{
 		switch (flags)
 		{
-			case 0x80: this->CheckSlideParams(); break;
+			case 0x80: this->GetTrapped(); break;
 			case 1: this->Initialise(); break;
 			case 2: this->SelectAttack(); break;
 			case 4: this->AxeHandSlash(); break;
@@ -1105,7 +1105,7 @@ void CCarnage::AI(void)
 			case 0x10: this->ThrowBlades(); break;
 			case 0x20: this->StretchJumpAdvance(); break;
 			case 0x40: this->StretchJumpFlow(); break;
-			default: break;
+			default: print_if_false(0, "Unknown state"); break;
 		}
 	}
 	else if (flags > 0x800)
@@ -1115,7 +1115,7 @@ void CCarnage::AI(void)
 			case 0x1000: this->BurnInBubble(); break;
 			case 0x2000: this->GettingGrabbed(); break;
 			case 0x4000: this->Laugh(); break;
-			default: break;
+			default: print_if_false(0, "Unknown state"); break;
 		}
 	}
 	else if (flags != 0x800)
@@ -1125,7 +1125,7 @@ void CCarnage::AI(void)
 			case 0x100: this->TugWebTrapped(); break;
 			case 0x200: this->GetYankedBySpidey(); break;
 			case 0x400: this->TakeHit(); break;
-			default: break;
+			default: print_if_false(0, "Unknown state"); break;
 		}
 	}
 	else
