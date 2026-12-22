@@ -111,6 +111,15 @@ public:
 	CVector field_A4;		// second half edge
 };
 
+class CLizSpitDroplet : public CGLine
+{
+public:
+	EXPORT virtual void Move(void);
+
+	i32 field_5C;			// there is a floor below
+	i32 field_60;			// floor height
+	CSVector field_64;		// floor normal
+};
 
 
 void validate_CLizMan(void);

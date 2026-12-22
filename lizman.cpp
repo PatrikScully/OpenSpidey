@@ -1376,6 +1376,27 @@ CLizSpitSplat::CLizSpitSplat(const CVector& pos, const SVECTOR& normal)
 	this->mType = 37;
 }
 
+// A falling drop of venom
+// @Ok
+// @Matching
+// 0x44AAE0.
+void CLizSpitDroplet::Move(void)
+{
+	this->mEnd = this->mStart;
+	this->mStart += this->mVel;
+	this->mVel.vy += 14792;
+
+	if (this->field_5C && this->mStart.vy > this->field_60)
+	{
+		this->mStart.vy = this->field_60;
+		new CLizSpitSplat(this->mStart, *reinterpret_cast<SVECTOR*>(&this->field_64));
+		this->Die();
+	}
+
+	if (++this->mAge > 40)
+		this->Die();
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
@@ -1420,6 +1441,10 @@ void validate_CLizMan(void){
 	VALIDATE(CLizSpitSplat, field_84, 0x84);
 	VALIDATE(CLizSpitSplat, field_8C, 0x8C);
 	VALIDATE(CLizSpitSplat, field_A4, 0xA4);
+
+	VALIDATE_SIZE(CLizSpitDroplet, 0x6C);
+	VALIDATE(CLizSpitDroplet, field_5C, 0x5C);
+	VALIDATE(CLizSpitDroplet, field_64, 0x64);
 }
 
 // @Bogus
