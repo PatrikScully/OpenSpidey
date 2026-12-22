@@ -64,6 +64,7 @@ public:
 	EXPORT void SlideFromHit(i32, i32, CVector&);
 	EXPORT virtual i32 Hit(SHitInfo*);
 	EXPORT i32 ShouldIShootPlayer(void);
+	EXPORT void Caution(void);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

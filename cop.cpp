@@ -3245,6 +3245,36 @@ i32 CCop::ShouldIShootPlayer(void)
 	return 1;
 }
 
+// @NotOk
+// 0x429F00. Behaviour follows the exe, instruction matching is pending.
+void CCop::Caution(void)
+{
+	if (this->dumbAssPad)
+	{
+		print_if_false(0, "Unknown substate!");
+		return;
+	}
+
+	this->field_310 = 0;
+	this->Neutralize();
+	SFX_PlayPos((Rnd(3) + 14) | 0x8000, &this->mPos, 0);
+
+	if (my_abs(G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000) < 409600
+			&& this->PlayerIsVisible())
+	{
+		if (!this->ShouldIShootPlayer())
+		{
+			this->dumbAssPad = 0;
+			this->field_31C.bothFlags = G_MECHLIST_PLAYER->field_57C != 0 ? 1 : 4;
+		}
+	}
+	else if (!this->DetermineFightState())
+	{
+		this->field_31C.bothFlags = 2;
+		this->dumbAssPad = 0;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
