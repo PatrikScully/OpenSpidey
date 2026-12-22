@@ -1404,11 +1404,12 @@ CPlayer::CPlayer(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 68 mnemonic diffs
 // @Test
 i32 CPlayer::CalculateIntermediateTrailSteps(CVector *a2,CVector * a3,CVector * a4)
 {
-	u32 v8 = Utils_Dist(*a3, *a2) >> 5;
+	i32 v8 = Utils_Dist(*a3, *a2) >> 5;
 	if (v8 > 1)
 		v8 = 1;
 
@@ -1426,7 +1427,7 @@ i32 CPlayer::CalculateIntermediateTrailSteps(CVector *a2,CVector * a3,CVector * 
 			v18.vy = a3->vy + (a2->vy - a3->vy) / 2;
 			v18.vz = a3->vz + (a2->vz - a3->vz) / 2;
 
-			v8 >>= 8;
+			v18 >>= 8;
 			VectorNormal(
 					reinterpret_cast<VECTOR*>(&v18),
 					reinterpret_cast<VECTOR*>(&v18));
