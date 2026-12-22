@@ -305,7 +305,8 @@ INLINE void SPIDEYDX_Shutdown(void)
 	DXINIT_ShutDown();
 }
 
-// @Ok
+// @NotOk
+// 89 mnemonic diffs
 LRESULT CALLBACK SpideyWndProc(
 		HWND hWnd,
 		UINT uMsg,
@@ -321,9 +322,11 @@ LRESULT CALLBACK SpideyWndProc(
 				case VK_TAB:
 				case VK_SHIFT:
 				case VK_CONTROL:
+				case VK_MENU:
 				case VK_LWIN:
 				case VK_RWIN:
 				case VK_APPS:
+				case VK_F10:
 					return 0;
 				case VK_F12:
 					PostMessageA(hWnd, WM_CLOSE, 0, 0);
@@ -346,7 +349,7 @@ LRESULT CALLBACK SpideyWndProc(
 		case WM_SIZE:
 			break;
 		case WM_ACTIVATE:
-			gActive = wParam != WA_INACTIVE;
+			gActive = LOWORD(wParam) != WA_INACTIVE;
 			break;
 		case WM_CLOSE:
 			DestroyWindow(hWnd);
@@ -356,6 +359,8 @@ LRESULT CALLBACK SpideyWndProc(
 		case WM_DEADCHAR:
 		case WM_SYSKEYDOWN:
 		case WM_SYSKEYUP:
+		case WM_SYSCHAR:
+		case WM_SYSDEADCHAR:
 		case WM_SYSCOMMAND:
 		case WM_HOTKEY:
 			break;
