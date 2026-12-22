@@ -9230,7 +9230,8 @@ static SLight * const gLightSpark = reinterpret_cast<SLight*>(0x552BE8);
 // read anywhere else in this file).
 static i32 * const gDummyTrackShuffle = reinterpret_cast<i32*>(0x550DF8);
 
-// @Ok
+// @NotOk
+// 315 mnemonic diffs at 0x490DF0.
 // Functional decompile, 2026-08-31 session. sub_490DF0 (0x490DF0, 0x746 bytes / 512
 // instructions / 85 basic blocks / 27 callees). Every callee resolves to an already-implemented
 // function (including CShellMysterioHeadCircle/CShellGoldFish/CShellMysterioHeadGlow/
@@ -9396,6 +9397,12 @@ CDummy::CDummy(const char* pName, i16 mTypeArg, i16 scale, i32 posY, i32 default
 			}
 			break;
 		}
+
+		case 314: // Carnage
+			print_if_false(hasSpark != 0, "Carnage not lit?");
+			this->mpLight = gLightCarnage;
+			this->field_194 = (this->field_194 & 0xFFFDDFFF) | 0x44000;
+			break;
 
 		case 324: // fire/symbiote
 		{
