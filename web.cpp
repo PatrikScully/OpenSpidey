@@ -778,6 +778,38 @@ CDomeRing::~CDomeRing(void)
 // gDCRegionItems). Only the ring needs it here, to move the drawn vertices.
 static u8 ** const gDomeRingRegionModelData = (u8**)0x005F6764;
 
+// @NotOk
+// Behaviour follows the original (0x4F5800), 31 mnemonic diffs left.
+// Pushes the ring vertices outwards and fades it out.
+void CDomeRing::AI(void)
+{
+	SModel *pModel = this->field_100;
+	i16 *pDir = this->field_FC;
+	SVECTOR *pVert = reinterpret_cast<SVECTOR*>(reinterpret_cast<u8*>(pModel) + 28);
+	DCVert *pDrawVert = reinterpret_cast<DCModelData*>(gDomeRingRegionModelData[this->mRegion])->pVertices;
+
+	for (i32 i = 0; i < pModel->NumVertices; i++)
+	{
+		pVert->vx += pDir[0];
+		pVert->vz += pDir[2];
+		pDrawVert->x = static_cast<f32>(pVert->vx);
+		pDrawVert->z = static_cast<f32>(pVert->vz);
+
+		pDrawVert++;
+		pVert++;
+		pDir += 3;
+	}
+
+	i32 grey = (this->mRGB & 0xFF) - this->field_108;
+	if (grey <= 0)
+	{
+		grey = 0;
+		this->Die();
+	}
+
+	this->mRGB = grey | ((grey | (grey << 8)) << 8);
+}
+
 // @Ok
 // @AlmostMatching: vector assignment is different, this one doesn't use esi either
 i32 Web_GetGroundY(const CVector* a1)

@@ -140,6 +140,7 @@ class CDomeRing : public CBody {
 		// constructor deletes the previous one (gpCurrentDomeRing, web.cpp).
 		EXPORT CDomeRing(const CVector *pPos, i32 bFire);
 		EXPORT virtual ~CDomeRing(void) OVERRIDE;
+		EXPORT virtual void AI(void);
 
 		PADDING(4);
 
