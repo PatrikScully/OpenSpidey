@@ -36,7 +36,7 @@ struct SVertexWobbleEntry
 	i16 dx, dy, dz;   // delta from the average centre at construction time
 	u8 vertexIndex;   // index into the model's own vertex table
 	u8 field_0D;
-	i16 distance;     // sqrt(dx*dx+dy*dy+dz*dz) at construction time
+	u16 distance;     // sqrt(dx*dx+dy*dy+dz*dz) at construction time
 	u16 amplitude;
 	i16 phaseSpeed;
 	i16 phase;
@@ -189,7 +189,8 @@ CVertexWobble::~CVertexWobble(void)
 	Mem_Delete(this->field_54);
 }
 
-// @Ok
+// @NotOk
+// 54 mnemonic diffs
 // Functional decompile (session-wide bar 2026-08-30: correctness, not byte
 // match). Semantics match (verified by reading the disasm field by field):
 // for each entry, phase += phaseSpeed, then newRadius = distance +
