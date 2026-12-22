@@ -1339,7 +1339,8 @@ INLINE CChopperMissile::CChopperMissile(
 	this->CommonInitialisation();
 }
 
-// @Ok
+// @NotOk
+// 267 mnemonic diffs left.
 // @Note: rewritten against the Hex-Rays decompile of tools/functions/4338352.bin
 // (0x4232b0) plus the raw disassembly around the pItem check (0x4233b5) and the
 // fan loop (0x4236d1-0x4237db). This function does not build a light-cone mesh
@@ -1369,14 +1370,6 @@ INLINE CChopperMissile::CChopperMissile(
 // surfaces instead of a circle. This source's single circular ring around
 // mPos with one plain radius scalar was structurally wrong on every count
 // above, not just the radius formula.
-// - Residue: the exact fixed-point shift count on the per-point trig-weighted
-// offset could not be pinned down from the raw disassembly alone (the two
-// tables it reads, word_610C48/610C4A, were not confirmed byte-for-byte to
-// be rcossin_tbl at the same scale). Used the same "(right*sin + up2*cos)
-// >> 12, then * radius" idiom already established elsewhere in this file
-// (CSearchlight::AI's spark jitter) rather than a literal, unverified
-// no-shift reading, since that reading produced offsets far too large to be
-// a sane ring radius. Cosmetic geometry only, does not affect gameplay.
 void CSearchlight::CalculateSearchlight(CSVector* a2)
 {
 	CVector beamDir;
@@ -1467,15 +1460,20 @@ void CSearchlight::CalculateSearchlight(CSVector* a2)
 
 	this->field_138[0] = lineinfo.Position;
 
+	// the exe scales the axes first, the sin and cos weights are not shifted
+	// back (the result is in the 12 bit fixed point of the position)
+	CVector innerUp = (up2 * 275) >> 12;
+	CVector innerRight = (right * 275) >> 12;
+	CVector outerUp = (up2 * 315) >> 12;
+	CVector outerRight = (right * 315) >> 12;
+
 	for (i32 i = 0; i < 32; i++)
 	{
 		i32 s = G_RCOSSIN_TBL[(i << 7) & 0xFFF].sin;
 		i32 c = G_RCOSSIN_TBL[(i << 7) & 0xFFF].cos;
 
-		CVector dir = ((right * s) + (up2 * c)) >> 12;
-
-		this->field_138[1 + i] = lineinfo.Position + dir * 275;
-		this->field_138[33 + i] = lineinfo.Position + dir * 315;
+		this->field_138[1 + i] = lineinfo.Position + innerUp * c + innerRight * s;
+		this->field_138[33 + i] = lineinfo.Position + outerUp * c + outerRight * s;
 	}
 }
 
