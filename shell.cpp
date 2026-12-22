@@ -275,8 +275,10 @@ void Shell_Cheats(void)
 
 	v3[0] = 0;
 
-	while (Shell_InputName(v3, 1, 1, pDesc))
+	i32 a2 = 1;
+	while (Shell_InputName(v3, a2, 1, pDesc))
 	{
+		a2 = 0;
 		i32 res = PShell_ActivateCheat(v3);
 		if (res != -1)
 		{
@@ -4556,7 +4558,6 @@ i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 	if (nameLen < 8)
 	{
 		memset(&pName[nameLen], '.', 8 - nameLen);
-		nameLen = 0;
 	}
 
 	pName[8] = 0;
@@ -4746,7 +4747,7 @@ i32 Shell_InputName(char *pName,i32 a2,i32 a3, const char *pDesc)
 	restOfLoop:
 		if (PCSHELL_CheckTriggers(131616, 1, 1) != 0)
 		{
-			result = -1;
+			// back returns 0, only a memory card error returns -1
 			memcpy(pName, originalName, 9);
 			goto done;
 		}
