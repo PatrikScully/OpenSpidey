@@ -187,6 +187,40 @@ CTurretBase::~CTurretBase(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E4650), 41 mnemonic diffs left.
+// Lets out steam for a while.
+void CTurretBase::AI(void)
+{
+	this->field_F8 += this->field_80;
+
+	if (this->field_F8 < 300)
+	{
+		i32 angle = Rnd(4096) & 0xFFF;
+
+		i32 x = this->mPos.vx;
+		i32 y = this->mPos.vy - 778240;
+		i32 z = this->mPos.vz;
+		i32 velX = 2 * Sine(angle);
+		i32 velZ = 2 * Cosine(angle);
+
+		CTurretSteam *pSteam = new CTurretSteam();
+		pSteam->mPos.vx = x;
+		pSteam->mPos.vy = y;
+		pSteam->mPos.vz = z;
+		pSteam->mVel.vx = velX;
+		pSteam->mVel.vy = -32768;
+		pSteam->mVel.vz = velZ;
+
+		pSteam->SetAnim(1);
+		pSteam->SetSemiTransparent();
+		pSteam->SetTransparency(0x40);
+		pSteam->SetAnimSpeed(128);
+		pSteam->SetScale(768);
+		pSteam->mAngle = static_cast<i16>(Rnd(4096));
+	}
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);

@@ -63,6 +63,7 @@ class CTurretBase : public CBody
 	public:
 		EXPORT CTurretBase(CVector*, CSVector*);
 		EXPORT virtual ~CTurretBase(void);
+		EXPORT virtual void AI(void) OVERRIDE;
 
 		PADDING(0xF8 - 0xF4);
 
