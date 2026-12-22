@@ -2548,7 +2548,8 @@ u8 CPlayer::CheckJumpingR2ZipWeb(void)
 	return 1;
 }
 
-// @Ok
+// @NotOk
+// 131 mnemonic diffs against 0x4C1EB0.
 u8 CPlayer::CheckJumpingSmashKick(void)
 {
 	CBody *held = this->field_DCC;
@@ -2584,8 +2585,7 @@ u8 CPlayer::CheckJumpingSmashKick(void)
 	if (swinger)
 	{
 		CSwinger_SwingBack(swinger);
-		i32 *v8 = (i32*)swinger;
-		(*(void(**)(i32*, i32))*v8)(v8, 1);
+		delete swinger;
 		*swingerSlot = 0;
 	}
 	this->field_8DC = 0;
