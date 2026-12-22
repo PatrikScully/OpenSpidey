@@ -884,6 +884,31 @@ void Simby_MakeDroplets(CVector* pPos, i32 count)
 }
 
 // @Ok
+// @Matching
+// 0x4A5E40
+void CSimbyShotSplat::Move(void)
+{
+	this->field_88 += (this->field_84 - this->field_88) >> 1;
+
+	CVector u = this->field_88 * this->field_98;
+	CVector v = this->field_88 * this->field_A4;
+
+	this->mPos = (this->field_8C - u) - v;
+	this->mPosB = (this->field_8C + u) - v;
+	this->mPosC = (this->field_8C - u) + v;
+	this->mPosD = (this->field_8C + u) + v;
+
+	if (++this->mAge > 30)
+	{
+		this->SetSemiTransparent();
+		Bit_ReduceRGB(&this->mTint, 5);
+	}
+
+	if (!(0xFFFFFF & this->mTint))
+		this->Die();
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
