@@ -10,7 +10,10 @@
 #include "m3dzone.h"
 #include "bit2.h"
 #include "spidey.h"
+#include "ob.h"
 
+// pose with the gun joint, in the exe data
+static i16 * const gTurretPose = reinterpret_cast<i16*>(0x00559870);
 
 // @Ok
 // Functional: turret constructor, logic verified against Hex-Rays.
@@ -502,6 +505,36 @@ void CTurret::CalculateBurstCharacteristics(void)
 	CVector end = (G_MECHLIST_PLAYER->mPos + sideA) + sideB;
 
 	this->field_330 = (end - this->field_324) / 90;
+}
+
+// @Ok
+// @Matching
+// Turns the gun joint towards field_344.
+void CTurret::PointAtTarget(void)
+{
+	CVector hook;
+	hook.vx = 0;
+	hook.vy = 0;
+	hook.vz = 0;
+	CSVector aim;
+
+	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hook), this, 0);
+	Utils_CalcAim(&aim, &hook, &this->field_344);
+	aim.vy = static_cast<i16>((aim.vy - this->mAngles.vy) & 0xFFF);
+
+	// the gun angles, their velocity and acceleration
+	Utils_TurnTowards(
+			*reinterpret_cast<CSVector*>(&this->field_35C),
+			reinterpret_cast<CSVector*>(&this->field_362),
+			reinterpret_cast<CSVector*>(&this->field_368),
+			aim,
+			50);
+
+	if (!this->mpJoints)
+		this->ApplyPose(gTurretPose);
+
+	this->mpJoints[1].Angles.vy = this->field_35E;
+	this->mpJoints[1].Angles.vx = this->field_35C;
 }
 
 void validate_CTurret(void)
