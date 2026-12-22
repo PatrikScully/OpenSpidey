@@ -1506,6 +1506,92 @@ void CSimbySlimeBase::SetQuadCoords(void)
 	this->field_BC->mPos = midAC;
 }
 
+// @NotOk
+// Behaviour follows the original, 185 mnemonic diffs.
+// 0x4A4ED0. Every corner wobbles around the centre, two of them follow with a
+// random lag. a4 asks for a skid mark now and then.
+void CSimbySlimeBase::SetPos(CVector* pPos, CSVector* pAngles, i32 a4)
+{
+	this->field_88 = *pPos;
+	this->field_94 = *pAngles;
+
+	if (this->field_A8)
+	{
+		this->field_A8--;
+	}
+	else
+	{
+		this->field_A8 = Rnd(5) + 5;
+		this->field_B0 = Rnd(5) + 1;
+	}
+
+	if (this->field_AC)
+	{
+		this->field_AC--;
+	}
+	else
+	{
+		this->field_AC = Rnd(5) + 5;
+		this->field_B4 = Rnd(5) + 1;
+	}
+
+	i32 yaw = pAngles->vy;
+
+	CVector side;
+	side.vx = G_RCOSSIN_TBL[yaw & 0xFFF].cos;
+	CVector fwd;
+	fwd.vx = G_RCOSSIN_TBL[(-yaw) & 0xFFF].sin;
+	fwd.vz = -side.vx;
+	side.vz = fwd.vx;
+
+	this->field_F4[0] += this->field_104[0];
+	i32 r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[0] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector c0 = *pPos - CVector(r) * (fwd + side);
+
+	this->field_F4[1] += this->field_104[1];
+	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[1] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector c1 = *pPos + CVector(r) * (fwd - side);
+
+	this->field_F4[2] += this->field_104[2];
+	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[2] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector c2 = *pPos - CVector(r) * (fwd - side);
+
+	this->field_F4[3] += this->field_104[3];
+	r = (this->field_A0 * (((20 * G_RCOSSIN_TBL[this->field_F4[3] & 0xFFF].sin) >> 12) + 80)) >> 8;
+	CVector c3 = *pPos + CVector(r) * (fwd + side);
+
+	CVector oldA = this->field_C4[0];
+	CVector oldC = this->field_C4[2];
+
+	this->field_C4[0].vx += (c0.vx - this->field_C4[0].vx) >> this->field_B0;
+	this->field_C4[0].vy = c0.vy;
+	this->field_C4[0].vz += (c0.vz - this->field_C4[0].vz) >> this->field_B0;
+
+	this->field_C4[1] = c1;
+
+	this->field_C4[2].vy = c2.vy;
+	this->field_C4[2].vx += (c2.vx - this->field_C4[2].vx) >> this->field_B4;
+	this->field_C4[2].vz += (c2.vz - this->field_C4[2].vz) >> this->field_B4;
+
+	this->field_C4[3] = c3;
+
+	this->SetQuadCoords();
+
+	if (this->field_84)
+		this->field_84--;
+
+	if (a4 && !this->field_84)
+	{
+		this->field_84 = Rnd(10) + 5;
+
+		CSkidMark* pMark = new CSkidMark();
+		pMark->mPos = oldA;
+		pMark->mPosB = this->field_C4[1];
+		pMark->mPosC = oldC;
+		pMark->mPosD = this->field_C4[3];
+	}
+}
+
 // @Ok
 void CSimbySlimeBase::ScaleUp(void)
 {
