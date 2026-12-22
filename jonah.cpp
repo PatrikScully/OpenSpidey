@@ -403,6 +403,71 @@ void CJonah::TellScorpToSmashWall(void)
 	}
 }
 
+// @NotOk
+// 0x444B70. Behaviour follows the original.
+// 57 mnemonic diffs left.
+i32 CJonah::GetNextWaypointPlease(void)
+{
+	SLinkInfo links[4];
+
+	i32 num = reinterpret_cast<i32>(Trig_GetLinkInfoList(this->field_1F4, links, 4));
+	if (!num)
+		return 0;
+
+	i32 i;
+	i32 count = 0;
+
+	// running: only take the run links
+	if (this->field_218 & 1)
+	{
+		for (i = 0; i < num; i++)
+		{
+			if (links[i].field_8 == 4)
+				count++;
+		}
+
+		if (!count)
+			return 0;
+
+		i32 pick = Rnd(count);
+		for (i = 0; i < num; i++)
+		{
+			if (links[i].field_8 == 4 && !pick--)
+			{
+				this->GraspWaypoint(&links[i]);
+				return 1;
+			}
+		}
+
+		return 0;
+	}
+
+	if (num == 1)
+	{
+		this->GraspWaypoint(&links[0]);
+		return 1;
+	}
+
+	for (i = 0; i < num; i++)
+	{
+		if (links[i].field_8 != 4 && (links[i].field_4 == 1000 || links[i].field_4 == 1002) && links[i].field_8 != 5)
+			count++;
+	}
+
+	i32 pick = Rnd(count);
+	for (i = 0; i < num; i++)
+	{
+		if (links[i].field_8 != 4 && (links[i].field_4 == 1000 || links[i].field_4 == 1002) && links[i].field_8 != 5 && !pick--)
+		{
+			this->GraspWaypoint(&links[i]);
+			return 1;
+		}
+	}
+
+	print_if_false(0, "How'd we get here?\n");
+	return 0;
+}
+
 // @Bogus
 // Inlined in the original (PleadForYourLife), Mac has it on its own.
 // Lines 7 to 10 when field_218 has 0x100, else lines 4 to 6.

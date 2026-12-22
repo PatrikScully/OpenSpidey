@@ -26,6 +26,7 @@ public:
 
 	EXPORT void PlayXA_NoRepeat(i32, i32, i32, i32*);
 	EXPORT void TellScorpToSmashWall(void);
+	EXPORT i32 GetNextWaypointPlease(void);
 	INLINE void PleadOrBargain(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 
