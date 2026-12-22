@@ -9593,7 +9593,8 @@ void CPlayer::UpdateTrails(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 144 mnemonic diffs against 0x4BAA30.
 // verified against the IDA disasm of 0x4BAA30 (the real destructor; the
 // vtable slot 0 entry at 0x4C9210 is only MSVC's scalar deleting thunk,
 // which is why Hex-Rays refuses that address).
@@ -9667,14 +9668,13 @@ CPlayer::~CPlayer(void)
 	i32 *pLockOn = this->field_E64;
 
 	if (pLockOn != 0)
-		(*(void(**)(i32*, i32))*pLockOn)(pLockOn, 1);
+		delete reinterpret_cast<CSwinger*>(pLockOn);
 
 	CQuadBit *pShadow = this->field_AC0;
 
 	if (pShadow != 0)
 	{
-		i32 *v = reinterpret_cast<i32*>(pShadow);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pShadow;
 	}
 
 	CQuadBit *pCeilingShadow = this->field_AC4;
@@ -9683,8 +9683,7 @@ CPlayer::~CPlayer(void)
 
 	if (pCeilingShadow != 0)
 	{
-		i32 *v = reinterpret_cast<i32*>(pCeilingShadow);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pCeilingShadow;
 	}
 
 	this->field_AC4 = 0;
@@ -9695,8 +9694,7 @@ CPlayer::~CPlayer(void)
 	{
 		pPart->DeleteFrom(reinterpret_cast<CBody**>(&G_SPIDEY_ADDITIONAL_BODY_PARTS_LIST));
 
-		i32 *v = reinterpret_cast<i32*>(pPart);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pPart;
 	}
 
 	SHandle *pHandle = this->field_5B8;
@@ -9709,8 +9707,7 @@ CPlayer::~CPlayer(void)
 		{
 			pFist->DeleteFrom(reinterpret_cast<CBody**>(&G_SPIDEY_ADDITIONAL_BODY_PARTS_LIST));
 
-			i32 *v = reinterpret_cast<i32*>(pFist);
-			(*(void(**)(i32*, i32))*v)(v, 1);
+			delete pFist;
 		}
 
 		pHandle++;
@@ -9738,8 +9735,7 @@ CPlayer::~CPlayer(void)
 	{
 		pAutoAim->DeleteFrom(reinterpret_cast<CBody**>(&G_MISCELLANEOUS_RENDERING_LIST));
 
-		i32 *v = reinterpret_cast<i32*>(pAutoAim);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pAutoAim;
 
 		this->field_878 = 0;
 	}
@@ -9752,8 +9748,7 @@ CPlayer::~CPlayer(void)
 
 		if (pWeb != 0)
 		{
-			i32 *v = reinterpret_cast<i32*>(pWeb);
-			(*(void(**)(i32*, i32))*v)(v, 1);
+			delete pWeb;
 		}
 
 		pWeb = pNext;
@@ -9765,16 +9760,14 @@ CPlayer::~CPlayer(void)
 
 	if (pTrail != 0)
 	{
-		i32 *v = reinterpret_cast<i32*>(pTrail);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pTrail;
 	}
 
 	CSmokeTrail *pTrail2 = this->field_590;
 
 	if (pTrail2 != 0)
 	{
-		i32 *v = reinterpret_cast<i32*>(pTrail2);
-		(*(void(**)(i32*, i32))*v)(v, 1);
+		delete pTrail2;
 	}
 
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER));
