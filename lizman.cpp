@@ -512,6 +512,8 @@ void INLINE CLizMan::StandStill(void)
 			this->dumbAssPad++;
 			break;
 		case 1:
+			break;
+		default:
 			print_if_false(0, "Unknown substate.");
 			break;
 	}
