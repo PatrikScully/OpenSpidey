@@ -1471,6 +1471,81 @@ i32 CScorpion::CheckTailSmack(void)
 	return flags;
 }
 
+// @NotOk
+// 0x485900. Behaviour follows the original. Sweeps the tail from where it was
+// to where it is now and hits what is in the way. Returns 2 when Jonah was
+// hit, 1 when there was nothing left to hit and 0 otherwise.
+// 105 mnemonic diffs left.
+i32 CScorpion::MonitorTail(void)
+{
+	i32 hitJonah = 0;
+	i32 nothingLeft = 1;
+	SHook hook;
+
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	this->FindJonah();
+
+	CVector* pPrev = gScorpionTailPrev;
+	CVector* pCur = &this->mTailNodes[2];
+
+	for (i32 k = 0; k < 6; k++, pPrev++, pCur += 4)
+	{
+		for (i32 i = 0; i < 5; i++)
+		{
+			if (this->field_3B0[i].Done == 666)
+				break;
+
+			if (this->field_3B0[i].Done != 0)
+				continue;
+
+			CSuper* pOb = static_cast<CSuper*>(Mem_RecoverPointer(&this->field_3B0[i].Handle));
+			if (!pOb)
+				continue;
+
+			nothingLeft = 0;
+
+			if (pOb->mCBodyFlags & 2)
+			{
+				if (Utils_LineOfSight(&this->mPos, &pOb->mPos, 0, 1)
+						&& Web_CollideWithSuper(pOb, pPrev, pCur, &hook, 0x2000))
+				{
+					this->SmackSuper(pOb, &hook);
+					if (pOb->mType == 316)
+						hitJonah = 1;
+					this->field_3B0[i].Done = 1;
+				}
+			}
+			else if (pOb->mType == 401)
+			{
+				SLineInfo line;
+				line.StartCoords = *pPrev;
+				line.EndCoords = *pCur;
+
+				M3dColij_InitLineInfo(&line);
+				M3dColij_LineToThisItem(pOb, &line);
+
+				if (line.pItem)
+				{
+					print_if_false(line.pItem == pOb, "Just how in the name of Jeezus did zis happen?");
+					this->SmackManipOb(pOb, i);
+				}
+			}
+			else
+			{
+				print_if_false(0, "Unknown object type in MonitorTail( ).");
+			}
+		}
+	}
+
+	if (hitJonah)
+		return 2;
+
+	return nothingLeft;
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
