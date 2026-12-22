@@ -1358,14 +1358,6 @@ INLINE CChopperMissile::CChopperMissile(
 // surfaces instead of a circle. This source's single circular ring around
 // mPos with one plain radius scalar was structurally wrong on every count
 // above, not just the radius formula.
-// - Left unresolved: past the 0xFE9 threshold (surface roughly
-// perpendicular to the beam) the original crosses Normal with a vector read
-// from inside the MechList object (dword_6A9038 + 0xC6C), not a fixed
-// world-up constant. That field is not mapped anywhere in this codebase yet.
-// Kept the previous CVector(0, 4096, 0) world-up as a stand-in for that one
-// branch (both are just "some reference direction to cross with Normal"),
-// flagged @FIXME below; this needs a real MechList/CPlayer struct field that
-// does not exist here yet, so documenting instead of guessing a name for it.
 // - Residue: the exact fixed-point shift count on the per-point trig-weighted
 // offset could not be pinned down from the raw disassembly alone (the two
 // tables it reads, word_610C48/610C4A, were not confirmed byte-for-byte to
@@ -1410,6 +1402,9 @@ void CSearchlight::CalculateSearchlight(CSVector* a2)
 	if (!lineinfo.pItem)
 		return;
 
+	// 0x4233CD: back to a unit vector (the ray above is 4096 units long)
+	beamDir /= 0x1000;
+
 	i32 dot = -(beamDir.vx * lineinfo.Normal.vx
 			+ beamDir.vy * lineinfo.Normal.vy
 			+ beamDir.vz * lineinfo.Normal.vz) >> 12;
@@ -1417,6 +1412,9 @@ void CSearchlight::CalculateSearchlight(CSVector* a2)
 
 	CVector right;
 	CVector up2;
+
+	// the GTE takes 32 bit components, the hit normal has 16 bit ones
+	CVector normal(lineinfo.Normal.vx, lineinfo.Normal.vy, lineinfo.Normal.vz);
 
 	if (dot <= 0xFE9)
 	{
@@ -1426,13 +1424,13 @@ void CSearchlight::CalculateSearchlight(CSVector* a2)
 
 		CVector negBeamDir(-beamDir.vx, -beamDir.vy, -beamDir.vz);
 
-		gte_ldopv1(reinterpret_cast<VECTOR*>(&lineinfo.Normal));
+		gte_ldopv1(reinterpret_cast<VECTOR*>(&normal));
 		gte_ldopv2(reinterpret_cast<VECTOR*>(&negBeamDir));
 		gte_op12();
 		gte_stlvnl(reinterpret_cast<VECTOR*>(&right));
 		VectorNormal(reinterpret_cast<VECTOR*>(&right), reinterpret_cast<VECTOR*>(&right));
 
-		gte_ldopv1(reinterpret_cast<VECTOR*>(&lineinfo.Normal));
+		gte_ldopv1(reinterpret_cast<VECTOR*>(&normal));
 		gte_ldopv2(reinterpret_cast<VECTOR*>(&right));
 		gte_op12();
 		gte_stlvnl(reinterpret_cast<VECTOR*>(&up2));
@@ -1443,19 +1441,14 @@ void CSearchlight::CalculateSearchlight(CSVector* a2)
 	}
 	else
 	{
-		// @FIXME: the original reads a reference vector out of the MechList
-		// object (0x6A9038 + 0xC6C) here, not a fixed world-up constant. That
-		// field has no name in this codebase yet; using a fixed up vector as
-		// a stand-in until it does.
-		CVector refUp(0, 4096, 0);
-
-		gte_ldopv1(reinterpret_cast<VECTOR*>(&lineinfo.Normal));
-		gte_ldopv2(reinterpret_cast<VECTOR*>(&refUp));
+		// 0x423430: the beam is almost head on, cross with a vector from the player
+		gte_ldopv1(reinterpret_cast<VECTOR*>(&normal));
+		gte_ldopv2(reinterpret_cast<VECTOR*>(&reinterpret_cast<CPlayer*>(G_MECHLIST)->field_C6C));
 		gte_op12();
 		gte_stlvnl(reinterpret_cast<VECTOR*>(&right));
 		VectorNormal(reinterpret_cast<VECTOR*>(&right), reinterpret_cast<VECTOR*>(&right));
 
-		gte_ldopv1(reinterpret_cast<VECTOR*>(&lineinfo.Normal));
+		gte_ldopv1(reinterpret_cast<VECTOR*>(&normal));
 		gte_ldopv2(reinterpret_cast<VECTOR*>(&right));
 		gte_op12();
 		gte_stlvnl(reinterpret_cast<VECTOR*>(&up2));
