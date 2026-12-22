@@ -13,9 +13,9 @@ i32 syCfgExit(void)
 
 // @Ok
 // @Matching
-i32 syCfgSetSoundMode(i32)
+i32 syCfgSetSoundMode(i32 mode)
 {
-	return 0;
+	return mode;
 }
 
 // @Ok
