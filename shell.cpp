@@ -8634,7 +8634,8 @@ CShellMysterioHeadCircle::CShellMysterioHeadCircle(CDummy *pDummy)
 	++gShellMysterioRelated;
 }
 
-// @Ok
+// @NotOk
+// 63 mnemonic diffs left against 0x492da0.
 // Functional-only bar (session override): logic verified correct against the
 // disassembly (sin/cos table lookups, both hook offsets, the field_110 Rnd
 // reset polarity, the CSuper* reuse for M3d_BuildTransform/GetDynamicHookPosition).
@@ -8674,10 +8675,10 @@ void CShellGoldFish::AI(void)
 			this->mAngVel.vy = -0x28 - Rnd(0x5A);
 		else
 			this->mAngVel.vy = Rnd(0x5A) + 0x28;
-	}
 
-	if (this->field_100)
-		this->mAngVel.vy <<= 1;
+		if (this->field_100)
+			this->mAngVel.vy <<= 1;
+	}
 
 	this->field_114 += this->mAngVel.vy;
 	i16 *tblHeading = word_610C48 + 2 * (this->field_114 & 0xFFF);
@@ -8702,8 +8703,8 @@ void CShellGoldFish::AI(void)
 	hook.Part.vz = (mag * cosH) >> 12;
 	hook.Part.vz += 0xF63C;
 
-	hook.Offset = bobVal * 600 / 4096 - 0x5DC;
-	hook.Offset += 0xDA1C;
+	hook.Part.vy = bobVal * 600 / 4096 - 0x5DC;
+	hook.Part.vy += 0xDA1C;
 
 	M3dUtils_GetDynamicHookPosition(
 			reinterpret_cast<VECTOR*>(&this->mPos),
