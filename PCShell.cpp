@@ -844,7 +844,8 @@ static char* STR_SCROLLBAR_PAGE_DOWN = "Scrollbar - Page Down\r\n";
 // scrollbar arrows/page areas, and hovering/clicking a text line. Returns 1
 // if a scrollbar action was taken, 2 if the highlighted line changed because
 // of hover, 0 otherwise.
-// @Ok
+// @NotOk
+// 425 mnemonic diffs against 0x50C8A0.
 i32 CMenu::ProcessMouse(void)
 {
 	if (gRenderTest & 0x10)
@@ -859,7 +860,7 @@ i32 CMenu::ProcessMouse(void)
 		// distance per line and field_38 as the leftover drag distance.
 		this->field_38 = this->field_38 + (f32)gShellMouseOffsetY;
 
-		if (this->field_38 < this->field_34)
+		if (this->field_38 > this->field_34)
 		{
 			do
 			{
@@ -867,7 +868,7 @@ i32 CMenu::ProcessMouse(void)
 					this->mCursorLine++;
 
 				this->field_38 = this->field_38 - this->field_34;
-			} while (this->field_38 < this->field_34);
+			} while (this->field_38 > this->field_34);
 		}
 
 		f32 limit = (f32)(i32)(-this->field_34);
@@ -989,14 +990,16 @@ i32 CMenu::ProcessMouse(void)
 			}
 			break;
 		}
+
+		default:
+			// the click hit nothing here, so the menu may still use it
+			gMouseTriggerRelated[7] = 0;
+			break;
 		}
 	}
 
-	// no scrollbar action taken this frame: reset the left-click trigger
-	// latch and, if the mouse moved, check whether it is now hovering a
-	// different (enabled) text line.
-	gMouseTriggerRelated[7] = 0;
-
+	// no scrollbar action taken this frame: if the mouse moved, check
+	// whether it is now hovering a different (enabled) text line.
 	if (PCSHELL_MouseMoved())
 	{
 		i32 y = this->mY;
