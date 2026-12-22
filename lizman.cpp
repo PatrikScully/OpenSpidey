@@ -1538,6 +1538,62 @@ CLizManSpit::~CLizManSpit(void)
 		delete this->field_100;
 }
 
+// @NotOk
+// 0x452120. Behaviour follows the original, 40 mnemonic diffs left.
+void CLizManSpit::AI(void)
+{
+	i32 step = G_TIMER_RELATED - this->field_F8;
+	this->field_F8 = G_TIMER_RELATED;
+
+	CVector oldPos = this->mPos;
+	this->mPos += this->mVel * step;
+
+	if (this->field_100)
+		this->field_100->SetPos(this->mPos);
+
+	this->field_10C += step;
+
+	CBody* pHitBody;
+	if (this->field_1C4)
+	{
+		pHitBody = Utils_CheckObjectCollision(&oldPos, &this->mPos, *this->field_FC, 0);
+	}
+	else
+	{
+		CVector zero;
+		zero.vx = 0;
+		zero.vy = 0;
+		zero.vz = 0;
+		pHitBody = M3dColij_LineToSphere(&oldPos, &this->mPos, &zero, *this->field_FC, 0, 4096);
+	}
+
+	i32 die = 0;
+	if (pHitBody)
+	{
+		SHitInfo info;
+		info.field_0 = 4;
+		info.field_8 = 8;
+		info.field_C.vx = 0;
+		info.field_C.vy = 0;
+		info.field_C.vz = 0;
+
+		pHitBody->Hit(&info);
+		die = 1;
+	}
+
+	if (this->field_10C < this->field_110)
+	{
+		if (!die)
+			return;
+	}
+	else if (this->mLineInfo.pItem)
+	{
+		this->mPos = this->mLineInfo.Position;
+	}
+
+	this->MakeFlashAndDie();
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
