@@ -1533,6 +1533,123 @@ void CVenom::DoMGSShadow(void)
 	}
 }
 
+// @Bogus
+// Shared tail of the three AI overrides below, written out in each of them in
+// the exe: pose Spidey and put his shadow under him.
+static INLINE void Venom_UpdateHeldSpidey(CPlayer* pPlayer)
+{
+	if (pPlayer->mFlags & 4)
+		pPlayer->ApplyPose(G_UNK_POSE);
+	else
+		M3d_BuildTransform(pPlayer);
+
+	i32 ground = Utils_GetGroundHeight(&pPlayer->mPos, 0, 0x2000, 0);
+	if (ground != -1)
+	{
+		pPlayer->field_158 = 1;
+		pPlayer->mShadowPos.vz = pPlayer->mPos.vz;
+		pPlayer->mShadowPos.vx = pPlayer->mPos.vx;
+		pPlayer->mShadowPos.vy = ground;
+		pPlayer->DoMGSShadow();
+	}
+	else
+	{
+		pPlayer->field_158 = 0;
+		pPlayer->DoMGSShadow();
+	}
+}
+
+// @Bogus
+// Inlined FindBaddyOfType of the exe, only used by the overrides below.
+static INLINE CVenom* Venom_FindVenom(void)
+{
+	CBody* pBody;
+	for (pBody = G_BADDY_LIST; pBody; pBody = static_cast<CBody*>(pBody->mNextItem))
+	{
+		if (pBody->mType == 313)
+			break;
+	}
+
+	print_if_false(pBody->mType == 313, "Venom not found");
+	return static_cast<CVenom*>(pBody);
+}
+
+// @NotOk
+// Behaviour follows the original (0x4f0a70). 120 mnemonic diffs left.
+// CPlayer::AI replacement while Venom holds Spidey by the wrap and throws him.
+// Spins Spidey in step with Venom's throw animations.
+void SpideyGrabLickThrowAI(CPlayer* pPlayer)
+{
+	G_MECHLIST->mFlags &= ~0x800;
+
+	if (pPlayer->mAnimFinished)
+	{
+		if (pPlayer->mAnim == 0xB7)
+			pPlayer->RunAnim(0xB8, 0, -1);
+		else if (pPlayer->mAnim == 0xB8)
+			pPlayer->RunAnim(0xB9, 0, -1);
+		else
+			pPlayer->RunAnim(0xBA, 0, -1);
+	}
+
+	CVenom* pVenom = Venom_FindVenom();
+
+	if (pVenom->mAnim == 0x23)
+	{
+		if (pVenom->mFrame <= 0x20)
+		{
+			pPlayer->field_548 = -32;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 += -32;
+		}
+		else if (pVenom->field_3F8 > -1024)
+		{
+			pPlayer->field_548 = -1024 - pVenom->field_3F8;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 = -1024;
+		}
+	}
+	else if (pVenom->mAnim == 0x24)
+	{
+		if (pVenom->mFrame <= 0x14)
+		{
+			pPlayer->field_548 = 51;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 += 51;
+		}
+		else if (pVenom->field_3F8 < 0)
+		{
+			pPlayer->field_548 = -pVenom->field_3F8;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 = 0;
+		}
+	}
+	else if (pVenom->mAnim == 0x27)
+	{
+		if (pVenom->mFrame <= 0x14)
+		{
+			pPlayer->field_548 = -51;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 += -51;
+		}
+		else if (pVenom->field_3F8 > -2048)
+		{
+			pPlayer->field_548 = -2048 - pVenom->field_3F8;
+			pPlayer->OrientToNormal(false, &ZeroVector);
+			pPlayer->field_548 = 0;
+			pVenom->field_3F8 = -2048;
+		}
+	}
+
+	pPlayer->mPos = pVenom->field_3E8;
+	Venom_UpdateHeldSpidey(pPlayer);
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
