@@ -1343,6 +1343,53 @@ void CJonah::DoMGSShadow(void)
 	this->field_374->SetCorners(points[0], points[1], points[2], points[3]);
 }
 
+// @NotOk
+// 0x4446E0. Behaviour follows the original.
+// 90 mnemonic diffs left.
+i32 CJonah::Hit(SHitInfo* pHit)
+{
+	i32 oldHealth = this->mHealth;
+	if (oldHealth < 0)
+		return 0;
+
+	this->field_218 &= ~0x80;
+	this->field_318 = (pHit->field_0 & 2) ? pHit->field_4 : 0;
+	if (this->field_318 == 6)
+		return 0;
+
+	if (!(pHit->field_0 & 4) || (this->mHealth -= pHit->field_8, this->mHealth > 0))
+		SFX_PlayPos((Rnd(2) + 179) | 0x8000, &this->mPos, 0);
+
+	if (this->mHealth > 0)
+	{
+		if (!(this->field_218 & 0x400))
+			this->field_330 += oldHealth - this->mHealth;
+
+		this->Neutralize();
+
+		if (this->field_31C.bothFlags == 3)
+			this->RunAnim(0x11, 0, -1);
+		else
+			this->RunAnim(this->field_298.Bytes[1] != 1 ? 18 : 16, 0, -1);
+
+		this->field_31C.bothFlags = 6;
+		this->dumbAssPad = 0;
+		return 0;
+	}
+
+	SFX_PlayPos(0x80B2, &this->mPos, 0);
+	this->Neutralize();
+
+	if (this->field_31C.bothFlags == 3)
+		this->RunAnim(0xD, 0, -1);
+	else
+		this->RunAnim(this->field_298.Bytes[1] != 1 ? 14 : 12, 0, -1);
+
+	this->field_31C.bothFlags = 8;
+	this->dumbAssPad = 0;
+	return 0;
+}
+
 void validate_CJonah(void){
 	VALIDATE_SIZE(CJonah, 0x380);
 
