@@ -2718,6 +2718,98 @@ void CMysterio::SwipeAttack(void)
 	}
 }
 
+static i32 * const gMystStompHook = reinterpret_cast<i32*>(0x0054E0B0);
+
+// @NotOk
+// Behaviour follows the original (0x45D630), 61 mnemonic diffs left.
+void CMysterio::KickAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_218 &= ~8;
+
+			if (Rnd(2))
+			{
+				this->RunAnim(0, 0, -1);
+				this->RotateToOptimalAttackAngle(-270, 40);
+				this->field_1F8 = 14;
+			}
+			else
+			{
+				this->RunAnim(1, 0, -1);
+				this->RotateToOptimalAttackAngle(270, 40);
+				this->field_1F8 = 17;
+			}
+
+			this->dumbAssPad++;
+			return;
+
+		case 1:
+			if (this->mFrame < 35)
+				return;
+			this->dumbAssPad = 2;
+			// fall through
+		case 2:
+			if (this->CheckforCameraShake(40))
+			{
+				SHook hook;
+				hook.Part.vx = static_cast<i16>(gMystStompHook[0]);
+				hook.Part.vy = static_cast<i16>(gMystStompHook[1]);
+				hook.Part.vz = static_cast<i16>(gMystStompHook[2]);
+				hook.Offset = static_cast<i16>(this->field_1F8);
+
+				CVector pos;
+				pos.vx = 0;
+				pos.vy = 0;
+				pos.vz = 0;
+				M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), this, &hook);
+
+				Mysterio_Stomp(&pos);
+				SFX_PlayPos(0x8136, &pos, 0);
+
+				i32 state = G_MECHLIST_PLAYER->field_E1C;
+				if (state != 2 && state != 4 &&
+						Utils_CrapDist(pos, G_MECHLIST_PLAYER->mPos) < 0x109)
+				{
+					this->field_390 = 150;
+					this->dumbAssPad++;
+
+					SHitInfo info;
+					info.field_C.vx = 0;
+					info.field_C.vy = 0;
+					info.field_C.vz = 0;
+					info.field_0 = 6;
+					info.field_4 = 9;
+					info.field_8 = 20;
+					G_MECHLIST_PLAYER->Hit(&info);
+
+					if (!this->field_39C)
+					{
+						if (Redbook_XAPlay(57, Rnd(2) ? 4 : 5, 120))
+						{
+							this->field_3A0 = 0;
+							this->field_39C = 480;
+						}
+					}
+				}
+			}
+			// fall through
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			return;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			return;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
