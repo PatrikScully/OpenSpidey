@@ -10,6 +10,14 @@
 #include "spidey.h"
 #include "panel.h"
 
+#include "spool.h"
+#include "m3dutils.h"
+#include "m3dcolij.h"
+#include "camera.h"
+#include "ps2redbook.h"
+#include "ps2lowsfx.h"
+#include "ps2funcs.h"
+
 #include <cstring>
 
 EXPORT SLight M3d_DocOckLight =
@@ -89,8 +97,8 @@ CDocOc::~CDocOc(void)
 		if (this->field_530[i])
 			Mem_Delete(this->field_530[i]);
 
-		delete reinterpret_cast<CClass*>(this->field_580[i]);
-		delete reinterpret_cast<CClass*>(this->field_570[i]);
+		delete this->field_580[i];
+		delete this->field_570[i];
 	}
 }
 
@@ -102,8 +110,7 @@ CDocOc::CDocOc(i16 *a2, i32 a3)
 	print_if_false(*LinksPointer == 1, "Error");
 	Trig_GetPosition(&this->field_50C, LinksPointer[1]);
 
-	this->field_4A8 = reinterpret_cast<i32>(
-			this->SquirtAngles(reinterpret_cast<i16*>(this->SquirtPos(a2))));
+	this->field_4A8 = this->SquirtAngles(reinterpret_cast<i16*>(this->SquirtPos(a2)));
 
 	this->InitItem("docock");
 
@@ -376,7 +383,7 @@ INLINE void CDocOc::ResolveSwitches(void)
 	{
 		if (pBaddy->mType == 407)
 		{
-			this->field_4FC[index++] = pBaddy;
+			this->field_4FC[index++] = reinterpret_cast<CSwitch*>(pBaddy);
 		}
 	}
 
@@ -408,6 +415,50 @@ void CDocOc::Initialise(void)
 	}
 
 	this->CalculateStage();
+}
+
+// @NotOk
+// 0x438B50, behaviour follows the original, register diffs not checked.
+// Cubic bezier in integer maths from four control points (model units,
+// relative to mPos) into a ribbon spine, stepping by field_518.
+void CDocOc::UniformCurveTesselator(CVector* pControl, u32 numPoints,
+		SSimpleRibbonParams* pOut)
+{
+	pOut[0].mPos = (pControl[0] << 12) + this->mPos;
+	pOut[numPoints - 1].mPos = (pControl[3] << 12) + this->mPos;
+
+	i32 t = 0;
+	for (u32 i = 1; i < numPoints - 1; i++)
+	{
+		i32 x = 0;
+		i32 y = 0;
+		i32 z = 0;
+
+		t += this->field_518;
+
+		i32 s = 4096 - t;
+		i32 s2 = (s * s) >> 12;
+		i32 weight = ((4096 - t) * s2) >> 12;
+
+		for (u32 c = 0; c < 4; c++)
+		{
+			CVector* pPos = &pControl[c];
+			x += weight * pPos->vx;
+			z += weight * pPos->vz;
+			y += weight * pPos->vy;
+
+			if (c == 0)
+				weight = (3 * t * s2) >> 12;
+			else if (c == 1)
+				weight = (t * ((3 * t * s) >> 12)) >> 12;
+			else if (c == 2)
+				weight = (t * ((t * t) >> 12)) >> 12;
+		}
+
+		pOut[i].mPos.vx = this->mPos.vx + x;
+		pOut[i].mPos.vy = y + this->mPos.vy;
+		pOut[i].mPos.vz = z + this->mPos.vz;
+	}
 }
 
 void validate_CDocOc(void){
@@ -442,6 +493,20 @@ void validate_CDocOc(void){
 	VALIDATE(CDocOc, field_55C, 0x55C);
 	VALIDATE(CDocOc, field_570, 0x570);
 	VALIDATE(CDocOc, field_580, 0x580);
+
+	VALIDATE(CDocOc, field_49C, 0x49C);
+	VALIDATE(CDocOc, field_49D, 0x49D);
+	VALIDATE(CDocOc, field_4A0, 0x4A0);
+	VALIDATE(CDocOc, field_4A4, 0x4A4);
+	VALIDATE(CDocOc, field_4B0, 0x4B0);
+	VALIDATE(CDocOc, field_4B4, 0x4B4);
+	VALIDATE(CDocOc, field_4C0, 0x4C0);
+	VALIDATE(CDocOc, field_4F0, 0x4F0);
+	VALIDATE(CDocOc, field_4F8, 0x4F8);
+	VALIDATE(CDocOc, field_520, 0x520);
+	VALIDATE(CDocOc, field_540, 0x540);
+	VALIDATE(CDocOc, field_558, 0x558);
+	VALIDATE(CDocOc, field_568, 0x568);
 }
 
 // @Bogus

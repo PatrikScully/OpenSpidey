@@ -6,6 +6,8 @@
 #include "export.h"
 #include "baddy.h"
 #include "reloc.h"
+#include "bit.h"
+#include "switch.h"
 
 class CDocOc : public CBaddy {
 
@@ -26,61 +28,90 @@ public:
 	EXPORT void HangAndGetBeaten(void);
 	EXPORT void Initialise(void);
 	EXPORT void ResolveSwitches(void);
+	EXPORT void UniformCurveTesselator(CVector*, u32, SSimpleRibbonParams*);
 
+	// index into field_334, the position the boss turns to
 	i32 field_324;
+	// turn target used instead of the player when field_218 & 4
 	CVector field_328;
 
+	// position history of the turn target, newest first
 	CVector field_334[30];
 
-	PADDING(0xC);
+	// camera was zoomed for a player in the air
+	u8 field_49C;
+	// intro script is still playing
+	u8 field_49D;
 
-	i32 field_4A8;
+	PADDING(0x4A0-0x49D-1);
+
+	// script delay timer
+	i32 field_4A0;
+	// script reader is running
+	u8 field_4A4;
+
+	PADDING(0x4A8-0x4A4-1);
+
+	i16* field_4A8;
 	i32* field_4AC;
 
-	PADDING(0x4B8-0x4AC-4);
+	// value of the last type 8 command block
+	i32 field_4B0;
+	// node to move to when the intro is skipped
+	i32 field_4B4;
 
 	i32 field_4B8;
 
 	// read (!= 0 check) by Panel_DisplayHealthBar (panel.cpp, offset 0x4BC
 	// relative to a CBody* boss pointer) to pick between the default and
-	// an alternate health-bar icon texture; meaning otherwise unknown.
+	// an alternate health-bar icon texture; set to 30 by Hit.
 	i32 field_4BC;
 
-	PADDING(4);
+	// timer for the damage the player takes while field_AD4 is set
+	i32 field_4C0;
 
 	i32 field_4C4;
 
 	PADDING(0x4EC-0x4C4-4);
 
 	i32 field_4EC;
-	PADDING(0x4F4-0x4EC-4);
+	i32 field_4F0;
 
 	i32 field_4F4;
-	PADDING(0x4FC-0x4F4-4);
+	i32 field_4F8;
 
-	CBaddy* field_4FC[4];
+	CSwitch* field_4FC[4];
 
 	CVector field_50C;
 	i32 field_518;
 
-	PADDING(0x530-0x518-4);
+	PADDING(0x520-0x518-4);
 
-	// @FIXME
-	void* field_530[4];
+	// per arm, which of the 19 spine points can hit (0x80000000 = first frame)
+	i32 field_520[4];
 
-	PADDING(0x10);
+	// previous positions of those points
+	CVector* field_530[4];
+
+	// which points touched the player this frame
+	i32 field_540[4];
 
 	i32 field_550;
+	// switches left
 	i32 field_554;
 
-	PADDING(0x55C-0x554-4);
+	i32 field_558;
 
 	i32 field_55C;
 
-	PADDING(0x570-0x55C-4);
+	PADDING(0x568-0x55C-4);
 
-	void* field_570[4];
-	void* field_580[4];
+	i32 field_568;
+
+	PADDING(0x570-0x568-4);
+
+	CBody* field_570[4];
+	CSimpleTexturedRibbon* field_580[4];
 };
 
 
