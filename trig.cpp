@@ -426,14 +426,6 @@ void KillInList(i32 Node, CBody* pList, i32 How)
 // permanently-zero vector constant. Flagged as a guess, not a fact.
 static CVector* const gZeroVectorConst = reinterpret_cast<CVector*>(0x0060D9D0);
 
-// Guards a spawn-in-progress window around CLaserFence/CTripWire
-// construction from a trigger node (see the case 404/405/408 block in
-// Trig_CreateObject below): set to 0 right before the constructor call,
-// back to 1 right after. No idb_globals.txt entry nearby; tentative
-// name, evidence is only this exact toggle-around-ctor shape at 0x4DF7A2
-// etc.
-static i32 gWireBeingCreated = 1;
-
 // Mirrors sub_46BD80, the powerup/light "resolve difficulty-remapped
 // type, then allocate+construct" helper Trig_CreateObject calls for
 // trigger meta-types 5/20. names.json's guess "PowerUp_Create" for this
@@ -527,7 +519,8 @@ static void Trig_SetCreatedObjectSubType(CBody* obj, i32 subType)
 	reinterpret_cast<SVTableSlot17Setter*>(obj)->SetSubType(subType);
 }
 
-// @Ok
+// @NotOk
+// 892 mnemonic diffs against 0x4DEE70.
 // Rewritten 2026-08-31 from a fresh IDA decompile + disassembly
 // cross-check of 0x4DEE70 (3504 bytes, the trigger-node object factory).
 // Session bar is functional parity, not byte match. Every field offset
@@ -808,15 +801,15 @@ CBody* Trig_CreateObject(i32 NodeIndex)
 				break;
 
 			case 404:
-				gWireBeingCreated = 0;
+				G_TOTALBITUSAGE = 0;
 				result = new CLaserFence(pData, NodeIndex, true);
-				gWireBeingCreated = 1;
+				G_TOTALBITUSAGE = 1;
 				break;
 
 			case 405:
-				gWireBeingCreated = 0;
+				G_TOTALBITUSAGE = 0;
 				result = new CTripWire(pData, static_cast<u16>(NodeIndex));
-				gWireBeingCreated = 1;
+				G_TOTALBITUSAGE = 1;
 				break;
 
 			case 407:
@@ -824,9 +817,9 @@ CBody* Trig_CreateObject(i32 NodeIndex)
 				break;
 
 			case 408:
-				gWireBeingCreated = 0;
+				G_TOTALBITUSAGE = 0;
 				result = new CLaserFence(pData, NodeIndex, false);
-				gWireBeingCreated = 1;
+				G_TOTALBITUSAGE = 1;
 				break;
 
 			case 409:
