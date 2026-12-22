@@ -1473,6 +1473,40 @@ void CSimby::ExplosionReaction(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A4B80
+void CSimbySlimeBase::SetQuadCoords(void)
+{
+	this->mPos = this->field_C4[0];
+	this->field_B8->mPosB = this->field_C4[1];
+	this->field_BC->mPosC = this->field_C4[2];
+	this->field_C0->mPosD = this->field_C4[3];
+
+	CVector midAB = (this->field_C4[0] + this->field_C4[1]) >> 1;
+	CVector midBD = (this->field_C4[1] + this->field_C4[3]) >> 1;
+	CVector midCD = (this->field_C4[2] + this->field_C4[3]) >> 1;
+	CVector midAC = (this->field_C4[0] + this->field_C4[2]) >> 1;
+	CVector centre = (midBD + midAC) >> 1;
+
+	this->mPosD = centre;
+	this->field_B8->mPosC = centre;
+	this->field_BC->mPosB = centre;
+	this->field_C0->mPos = centre;
+
+	this->mPosB = midAB;
+	this->field_B8->mPos = midAB;
+
+	this->field_B8->mPosD = midBD;
+	this->field_C0->mPosB = midBD;
+
+	this->field_C0->mPosC = midCD;
+	this->field_BC->mPosD = midCD;
+
+	this->mPosC = midAC;
+	this->field_BC->mPos = midAC;
+}
+
+// @Ok
 void CSimbySlimeBase::ScaleUp(void)
 {
 	this->field_A4 = 32;
@@ -1672,8 +1706,19 @@ void validate_CSimbySlimeBase(void)
 {
 	VALIDATE_SIZE(CSimbySlimeBase, 0x114);
 	
+	VALIDATE_VTABLE(CSimbySlimeBase, Move, 1);
+
+	VALIDATE(CSimbySlimeBase, field_84, 0x84);
+	VALIDATE(CSimbySlimeBase, field_88, 0x88);
+	VALIDATE(CSimbySlimeBase, field_94, 0x94);
 	VALIDATE(CSimbySlimeBase, field_9C, 0x9C);
+	VALIDATE(CSimbySlimeBase, field_A0, 0xA0);
 	VALIDATE(CSimbySlimeBase, field_A4, 0xA4);
+	VALIDATE(CSimbySlimeBase, field_A8, 0xA8);
+	VALIDATE(CSimbySlimeBase, field_B8, 0xB8);
+	VALIDATE(CSimbySlimeBase, field_C4, 0xC4);
+	VALIDATE(CSimbySlimeBase, field_F4, 0xF4);
+	VALIDATE(CSimbySlimeBase, field_104, 0x104);
 }
 
 void validate_CEmber(void)

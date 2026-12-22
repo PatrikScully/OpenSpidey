@@ -146,22 +146,54 @@ class CSimbyBase : public CBaddy
 		PADDING(0x334 - 0x324);
 };
 
+// The black puddle the Simbys sink into and rise out of (vtable 0x53C034). One
+// CQuadBit plus three more it owns, a 2x2 grid around a centre point, with the
+// four outer corners wobbling every frame.
 class CSimbySlimeBase : public CQuadBit
 {
 	public:
+		EXPORT CSimbySlimeBase(CVector*, CSVector*, i32);
+		EXPORT virtual ~CSimbySlimeBase(void);
+		EXPORT virtual void Move(void);
+		EXPORT void SetQuadCoords(void);
+		EXPORT void SetPos(CVector*, CSVector*, i32);
 		EXPORT void ScaleUp(void);
 		EXPORT void ScaleDown(void);
 		EXPORT void ScaleDownAndDie(void);
 
-		PADDING(0x9C-0x84);
+		// frames until the next skid mark
+		i32 field_84;
 
+		// centre and angles of the last SetPos
+		CVector field_88;
+		CSVector field_94;
+
+		PADDING(2);
+
+		// set when nobody owns it: Move drives itself and dies at size 0
 		i32 field_9C;
 
-		PADDING(0xA4-0x9C-4);
-
+		// size (0..256) and its speed
+		i32 field_A0;
 		i32 field_A4;
 
-		PADDING(0x114-0xA4-4);
+		// two random timers, each picks a new smoothing shift
+		i32 field_A8;
+		i32 field_AC;
+		i32 field_B0;
+		i32 field_B4;
+
+		// the other three quads
+		CQuadBit* field_B8;
+		CQuadBit* field_BC;
+		CQuadBit* field_C0;
+
+		// outer corners (-u-v, +u-v, -u+v, +u+v)
+		CVector field_C4[4];
+
+		// per corner wobble phase and speed
+		i32 field_F4[4];
+		i32 field_104[4];
 };
 
 class CEmber : public CFlatBit
