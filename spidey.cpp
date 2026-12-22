@@ -3713,20 +3713,17 @@ void CPlayer::CollideWithObject(CBody* a2)
 	}
 }
 
-// @Ok
+// @NotOk
+// 173 mnemonic diffs
 void CPlayer::CreateCombatImpactEffect(CVector *pPos, i32 a3)
 {
 	CVector *v4 = pPos;
 
 	if (this->field_5E8 != 0
-		&& *(i32*)((char*)this + 0x5A4) != 0
+		&& this->field_5AC != 0
 		&& (*(u16*)((char*)this + 0x12A) == 100 || *(u16*)((char*)this + 0x12A) == 102
 			|| *(u16*)((char*)this + 0x12A) == 104 || *(u16*)((char*)this + 0x12A) == 106))
-	{
-		i32 groundY = Web_GetGroundY(pPos);
-		for (i32 i = 0; i < 10; i++)
-			new CBouncingRock(pPos, groundY, 0x28000000);
-	}
+		Effects_MakeRocks(pPos, 0x28001F00);
 
 	i32 v6 = 0;
 
