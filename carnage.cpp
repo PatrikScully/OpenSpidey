@@ -988,7 +988,8 @@ INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
 	this->field_3C = Mem_MakeHandle(pSuper);
 }
 
-// @Ok
+// @NotOk
+// 274 mnemonic diffs left.
 // Verified against IDA decompile+disasm of 0x41C7F0 (CCarnage_AI). Fixed several real bugs:
 // - the pending-message switch dispatched on msg->field_14 - 5 (grouping fake ranges 0/1, 2/3,
 //   4/5/6). The original switches directly on msg->field_14 with exactly 4 handled values: 5, 6,
@@ -1005,7 +1006,7 @@ INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
 //   the exact same shape as the already-@Ok CCarnage::DieCarnage() (mVel/field_218 reset + RunAnim
 //   36 on dumbAssPad 0, PulseL8A5Node()+increment on dumbAssPad 1 once mAnimFinished), so this
 //   calls DieCarnage() directly instead of duplicating that state machine.
-// The tail creates a CCarnageElectrified. 272 mnemonic diffs left, so this is not a match.
+// The tail creates a CCarnageElectrified. 274 mnemonic diffs left, so this is not a match.
 void CCarnage::AI(void)
 {
 	if (this->field_340)
