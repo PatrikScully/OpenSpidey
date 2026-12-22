@@ -3766,7 +3766,7 @@ void CBaddy::Baddy_SendSignal(void)
 {
 	u16 *ptr = reinterpret_cast<u16*>(
 			Trig_GetLinksPointer(this->mNode));
-	if (ptr)
+	if (*ptr)
 		Trig_SendSignalToLinks(ptr);
 }
 
@@ -3790,6 +3790,7 @@ CBaddy* FindBaddyOfType(i32 type)
 }
 
 // @Ok
+// @Matching
 // @Matching
 void CBaddy::MarkAIProcList(i32 a2, i32 a3, i32 a4)
 {
