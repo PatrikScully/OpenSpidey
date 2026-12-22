@@ -1428,6 +1428,17 @@ CMysterioLaser::~CMysterioLaser(void)
 	gMystLaserHandles[this->mIndex].pWhatever = 0;
 }
 
+// @Ok
+// @Matching
+// Original at 0x45BAC0, shared with the turret laser.
+void CMysterioLaser::Move(void)
+{
+	if (!this->mAlive)
+		this->Die();
+
+	this->mAlive = 0;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
