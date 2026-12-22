@@ -5219,6 +5219,81 @@ i32 CSimby::Hit(SHitInfo* pInfo)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original, 131 mnemonic diffs left.
+void CSimby::FollowWaypoints(void)
+{
+	SMoveToInfo info;
+	this->RunAppropriateAnim();
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_310 = 0;
+			this->field_2A8 |= 0x10000000;
+
+			if (this->field_2F0 & 0x20)
+			{
+				Trig_GetPosition(&this->field_35C, this->field_1F4);
+				print_if_false(this->TryJumpToTargetPos() != 0, "Unable to set up stretch to script point!");
+				this->field_31C.bothFlags = 24;
+				this->dumbAssPad = 0;
+				this->field_2F0 &= ~0x20;
+			}
+			else
+			{
+				Trig_GetPosition(&info.field_0, this->field_1F4);
+				info.field_C = 200;
+				info.field_10 = 40;
+				info.field_14 = 500;
+				new CAIProc_MoveTo(this, &info, 1);
+				this->dumbAssPad++;
+				SFX_PlayPos((358 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+			}
+			break;
+
+		case 1:
+			if (!(this->field_288 & 1))
+				return;
+			this->field_288 &= ~1;
+
+			if (this->field_1F0)
+			{
+				this->field_1F0--;
+			}
+			else if (!this->GetNextWaypoint())
+			{
+				this->field_398 = this->mAngles.vy;
+				this->field_31C.bothFlags = 4;
+				this->dumbAssPad = 0;
+				return;
+			}
+
+			if (this->field_2F0 & 2)
+			{
+				this->field_1F8 = 60;
+				this->CycleAnim(this->field_298.Bytes[0], 1);
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 2:
+			this->RunTimer(&this->field_1F8);
+			if (!this->field_1F8)
+				this->dumbAssPad = 0;
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 

@@ -83,6 +83,8 @@ public:
 	void DoImpactWebXA(void);
 	void SetHitDirectionFlag(CVector*);
 	EXPORT virtual i32 Hit(SHitInfo*);
+	EXPORT void FollowWaypoints(void);
+	EXPORT void AttackPlayer(void);
 
 
 	i32 field_324;
