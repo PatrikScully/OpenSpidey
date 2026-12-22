@@ -215,7 +215,8 @@ class CConstantLaser : public CNonRenderedBit
 		EXPORT virtual ~CConstantLaser(void) OVERRIDE;
 		EXPORT virtual void Move(void) OVERRIDE;
 		EXPORT void SetRGB(u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8);
-		EXPORT void SetStartAndEnd(const CVector* pStart, const CVector* pEnd);
+		// bHit is passed by the original but not used
+		EXPORT void SetStartAndEnd(const CVector* pStart, const CVector* pEnd, i32 bHit);
 
 		// the outer beam and its core
 		CGouraudRibbon* field_3C;

@@ -2581,7 +2581,7 @@ INLINE void CConstantLaser::SetRGB(
 // 0x48A350. Behaviour follows the original. A jittered beam of 20 points from
 // pStart to pEnd, redrawn every frame it is called, with a glow at pStart.
 // 105 mnemonic diffs left, register allocation in the point loops.
-void CConstantLaser::SetStartAndEnd(const CVector* pStart, const CVector* pEnd)
+void CConstantLaser::SetStartAndEnd(const CVector* pStart, const CVector* pEnd, i32)
 {
 	if (!this->field_58)
 		this->field_58 = SFX_Play(0x81CD, 0x2000, 0);
