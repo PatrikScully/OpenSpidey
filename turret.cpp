@@ -344,6 +344,17 @@ CTurretLaser::~CTurretLaser(void)
 	delete this->mpRibbonCore;
 }
 
+// @Ok
+// @Matching
+// same body as the Mysterio laser (0x45BAC0)
+void CTurretLaser::Move(void)
+{
+	if (!this->mAlive)
+		this->Die();
+
+	this->mAlive = 0;
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
