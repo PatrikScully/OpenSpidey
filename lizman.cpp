@@ -915,6 +915,15 @@ void CLizMan::SetParamByIndex(i32 index, i32 value)
 		this->field_338 = value;
 }
 
+// @Ok
+// @Matching
+// 0x451AD0.
+void CLizMan::CreateCombatImpactEffect(CVector* pPos, i32)
+{
+	new CCombatImpactRing(pPos, 0x12, 0x6C, 0x12, 0x180, 0x700, 0x90);
+	new CCombatImpactRing(pPos, 0x48, 0x90, 0x48, 0xC0, 0x380, 0x48);
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
