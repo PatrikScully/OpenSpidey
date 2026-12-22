@@ -866,7 +866,8 @@ void CChopper::FireMachineGunAtWaypoint(u32 a2, u32 a3)
 	this->dumbAssPad = 0;
 }
 
-// @Ok
+// @NotOk
+// 32 mnemonic diffs left.
 void CChopper::FireMissileAtWaypoint(u32 a2)
 {
 	CVector v10;
@@ -1246,15 +1247,17 @@ CChopperMissile::~CChopperMissile(void)
 INLINE i32 CChopperMissile::GetFinalTargetNode(i32 a2)
 {
 	for (u16 *LinksPointer = Trig_GetLinksPointer(a2);
-			LinksPointer;
-			LinksPointer = Trig_GetLinksPointer(LinksPointer[1]))
+			LinksPointer[0];
+			LinksPointer = Trig_GetLinksPointer(a2))
 	{
-		
-		i32 v9 = LinksPointer[1];
+		i32 next = LinksPointer[1];
 
-		if (*G_OFFSETLIST[v9] != 1002)
-			return v9;
+		if (*G_OFFSETLIST[next] != 1002)
+			return a2;
+
+		a2 = next;
 	}
+
 	return 0;
 }
 
