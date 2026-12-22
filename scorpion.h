@@ -67,6 +67,7 @@ class CScorpion : public CBaddy {
 		EXPORT void InitialiseTailPSX(void);
 		EXPORT void InitialiseTailSweepPSX(void);
 		EXPORT void BuildTail(void);
+		EXPORT void DoMGSShadow(void);
 
 
 		i32 field_324;
