@@ -4836,6 +4836,46 @@ void CSimby::GettingGrabbed(void)
 	}
 }
 
+// @NotOk
+// 0x4ADC30. Burns to death.
+// Behaviour follows the original, 62 mnemonic diffs left.
+void CSimby::DieFireyDeath(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->RunAnim(44, 0, -1);
+
+			if (this->field_3D8)
+			{
+				this->field_3D8->ScaleDownAndDie();
+				this->field_3D8 = 0;
+			}
+
+			new CSimbyFireDeath(this);
+			SFX_PlayPos(0x8157, &this->mPos, 0);
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			if (this->mAnimFinished)
+				this->CycleAnim(45, 1);
+
+			if (!(this->field_218 & 0x1000))
+			{
+				G_MECHLIST_PLAYER->NotifyKill(this->mType);
+				this->Die(0);
+				this->dumbAssPad++;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
