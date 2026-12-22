@@ -62,7 +62,7 @@ static void Training_EndExercise(void)
 }
 
 // @NotOk
-// 433 mnemonic diffs left against 0x4ddcf0.
+// 437 mnemonic diffs left against 0x4ddcf0.
 // address 0x4ddcf0 (IDA, not in names.json/tools/functions). Functional
 // decomp, not byte matched. This is a dispatcher on gTrainingStuff[0] (set
 // from Trig_GetLevelID() in RelocatableModuleInit): each training exercise
