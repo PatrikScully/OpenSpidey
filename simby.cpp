@@ -2069,7 +2069,8 @@ void MakeVertexWibbler(void)
 			1, 6, v2, 0x50, 0x50, 0xC8, 0x96);
 }
 
-// @Ok
+// @NotOk
+// 14 mnemonic diffs left against 0x4af3b0.
 // verified the BYTE0/1/2 color-blend formula against IDA decompile of
 // sub_4AF3B0 (0x4AF3B0) term by term, matches. The decompile shows the
 // per-byte adds masked/truncated explicitly (u8 cast, u16 cast, &0xFF0000),
@@ -2089,7 +2090,7 @@ void CSimby::FlashUpdate(void)
 		this->field_24 = ((this->field_32A + this->field_24) & 0xFF) | (((this->field_32E + (this->field_24 >> 0x10)) << 16) & 0xFF0000) | ((((this->field_24 >> 8) + this->field_32C) << 8) & 0xFF00);
 		*/
 
-		this->mRGB = BYTE0(this->mRGB + this->field_32A) | ((BYTE1(this->mRGB) + this->field_32C) << 8) | ((BYTE2(this->mRGB) + this->field_32E) << 16) ;
+		this->mRGB = BYTE0(this->mRGB + this->field_32A) | (((BYTE1(this->mRGB) + this->field_32C) << 8) & 0xFF00) | (((BYTE2(this->mRGB) + this->field_32E) << 16) & 0xFF0000);
 
 																							                            
 
