@@ -2405,50 +2405,17 @@ void Chopper_CreateSearchlight(const u32* a1, u32* a2)
 	*a2 = reinterpret_cast<u32>(new CSearchlight(v3));
 }
 
-// @Ok
-// @Note: rewritten 2026-08-31 from a fresh Hex-Rays decompile of
-// tools/functions/4340240.bin (0x423a10), cross-checked against names.json
-// for call targets and against ob.cpp's VALIDATE()'d CSearchlight layout for
-// field offsets. Real structure, confirmed field by field:
-// - Projects field_138[0] (the raycast hit point, per CalculateSearchlight)
-//   first; bail (return) if it's behind the near plane (depth < 200), same
-//   as before.
-// - Also projects MechList->mPos to screen space ONCE, reused every loop
-//   iteration; this is NOT part of the previous single-strip loop at all.
-// - Resets field_12C (the "beam is hitting MechList" flag CheckPointInScreenTri
-//   sets, per that function's own note) to 0, same as before.
-// - Walks the INNER ring (field_138[1..32], wrapping 32 back to 1) as 32
-//   filled screen-space triangles fanning out from MechList's screen
-//   position (Panel_DrawTexturedPoly is not involved at all here: this uses
-//   sub_507DA0, which matches PCGfx_DrawTPoly2D's exact 3-vertex argument
-//   shape, already @Ok in PCGfx.cpp), coloured by a flicker derived from
-//   this->field_134 (NOT a shared timer global; a per-instance field), alpha
-//   0x22. This is the "spotlight cone hitting the ground" visual. For each
-//   triangle, if field_12C is still 0 this frame, calls
-//   this->CheckPointInScreenTri(mechScreen, hitScreen, innerScreen,
-//   nextInnerScreen) to test whether MechList's screen position falls
-//   inside it (the actual "is the player caught in the beam" hit test,
-//   which happens here in the renderer, not in AI() or
-//   CalculateSearchlight()).
-// - For the SAME ring index, also projects the matching OUTER ring point
-//   (field_138[33..64], wrapping 64 back to 33) and draws a translucent
-//   quad band between the inner and outer ring segments (sub_507910 =
-//   PCGfx_DrawQPoly2D, already @Ok) using a fixed literal color
-//   0x00808060 (confirmed via raw disasm: `push offset unk_808060`, a
-//   literal immediate that happens to coincide with a data symbol's address
-//   -- the "global boundaries are unreliable" MSVC quirk CLAUDE.md
-//   documents -- not an actual variable read). This is the soft glow/halo
-//   ring around the cone.
-// - Any ring point behind the near plane aborts the WHOLE function early
-//   (the original's inner while(1) loop `break`s out to the function's
-//   single `return`, it does not just skip that segment); reproduced as an
-//   early return from inside the loop, not a `break`.
-// - Screen-space scaling for every coordinate uses the same
-//   gGameResolutionX/Y over Xres/Yres idiom already established elsewhere in
-//   this file. The original's own scratch primitive-queue bookkeeping
-//   (dword_56FB04 buffer allocation/capacity check, the "stubbed out:
-//   setLineF4"-style debug print) has no effect on what gets drawn and is
-//   skipped, same precedent as CChopperMissile::DrawTargetRecticle.
+// @NotOk
+// The projections and draw calls follow 0x423A10. The PSX packet writes
+// are not here, so the bytes do not match.
+// 475 mnemonic diffs.
+// Draws the light spot where the beam hits:
+// - 32 triangles from the hit point (field_138[0]) to the inner ring
+//   (field_138[1..32]), colour 0x4F808060.
+// - 32 quads from the inner ring to the outer ring (field_138[33..64]).
+//   They fade out (outer alpha is 0).
+// It also tests if the player is inside the spot (CheckPointInScreenTri).
+// Any ring point behind the near plane stops the whole function.
 void CSearchlight::SpecialRenderer(void)
 {
 	gte_SetRotMatrix(gCameraViewMatrix);
@@ -2480,10 +2447,6 @@ void CSearchlight::SpecialRenderer(void)
 	this->field_12C = 0;
 
 	PCGfx_UseTexture(1, DCGfx_BlendingMode_1);
-
-	i32 a = (this->field_134 << 6) >> 12;
-	i32 b = (48 * this->field_134) >> 12;
-	u32 beamColor = (a & 0xFFu) | ((a & 0xFFu) << 8) | ((b & 0xFFu) << 16) | 0x22000000u;
 
 	f32 scaleX = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
 	f32 scaleY = G_GAME_RESOLUTION_Y / static_cast<f32>(G_YRES);
@@ -2518,9 +2481,9 @@ void CSearchlight::SpecialRenderer(void)
 			return;
 
 		PCGfx_DrawTPoly2D(
-				mechXY[0] * scaleX, mechXY[1] * scaleY, 0.0f, 0.0f, beamColor,
-				innerXY[0] * scaleX, innerXY[1] * scaleY, 1.0f, 0.0f, beamColor,
-				nextXY[0] * scaleX, nextXY[1] * scaleY, 0.0f, 1.0f, beamColor,
+				hitXY[0] * scaleX, hitXY[1] * scaleY, 0.0f, 0.0f, 0x4F808060u,
+				innerXY[0] * scaleX, innerXY[1] * scaleY, 1.0f, 0.0f, 0x4F808060u,
+				nextXY[0] * scaleX, nextXY[1] * scaleY, 0.0f, 1.0f, 0x4F808060u,
 				5.0f);
 
 		if (!this->field_12C)
@@ -2551,10 +2514,10 @@ void CSearchlight::SpecialRenderer(void)
 			return;
 
 		PCGfx_DrawQPoly2D(
-				innerXY[0] * scaleX, innerXY[1] * scaleY, 0.0f, 0.0f, 0x00808060u,
-				nextXY[0] * scaleX, nextXY[1] * scaleY, 1.0f, 0.0f, 0x00808060u,
-				outerXY[0] * scaleX, outerXY[1] * scaleY, 0.0f, 1.0f, 0x00808060u,
-				outerNextXY[0] * scaleX, outerNextXY[1] * scaleY, 1.0f, 1.0f, 0x00808060u,
+				outerXY[0] * scaleX, outerXY[1] * scaleY, 0.0f, 0.0f, 0x00808060u,
+				outerNextXY[0] * scaleX, outerNextXY[1] * scaleY, 1.0f, 0.0f, 0x00808060u,
+				innerXY[0] * scaleX, innerXY[1] * scaleY, 0.0f, 1.0f, 0x4F808060u,
+				nextXY[0] * scaleX, nextXY[1] * scaleY, 1.0f, 1.0f, 0x4F808060u,
 				5.0f);
 	}
 }
