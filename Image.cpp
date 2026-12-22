@@ -357,6 +357,7 @@ INLINE Image::Image(void)
 }
 
 // @Ok
+// @Matching
 int SlicedImage2::screenHeight(void)
 {
 	return (this->field_C * this->field_16) >> 12;
