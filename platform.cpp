@@ -174,8 +174,8 @@ void CPlatform::AI(void)
 	}
 }
 
-// @Ok
-// @Matching
+// @NotOk
+// 2 mnemonic diffs against 0x469070.
 void CPlatform::AdjustBruceHealth(void)
 {
 	i16 value = this->field_330;
@@ -183,7 +183,7 @@ void CPlatform::AdjustBruceHealth(void)
 	{
 		if (value < 0)
 		{
-			G_MECHLIST_PLAYER->IncHealth(value - 1);
+			G_MECHLIST_PLAYER->IncHealth(-value);
 		}
 		else
 		{
