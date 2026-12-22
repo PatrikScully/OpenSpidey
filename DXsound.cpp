@@ -2617,8 +2617,14 @@ void DXSOUND_SetPan(i32 a1,i32 a2)
 		DS_ERROR_LOG_AND_QUIT(hr);
 	}
 #elif defined(SPIDEY_STANDALONE)
+	// a2 is 31 * left / (left + right), 15 when both sides are equal. The
+	// original sends 645 * a2 - 10000 to DirectSound (0x504350), where a
+	// positive pan is to the right. So a sound on the right of the screen was
+	// heard from the left, and a centered one was 3 dB quieter on the right.
+	// Mirror it here and keep equal sides in the middle.
 	if (gDxSoundHolder[a1].pDSB)
-		Plat_SndSetPan(reinterpret_cast<PlatSoundVoice*>(gDxSoundHolder[a1].pDSB), 645 * a2 - 10000);
+		Plat_SndSetPan(reinterpret_cast<PlatSoundVoice*>(gDxSoundHolder[a1].pDSB),
+				a2 == 15 ? 0 : 645 * (31 - a2) - 10000);
 #endif
 }
 
