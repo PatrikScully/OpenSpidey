@@ -2140,7 +2140,7 @@ void Spool_ClearPSX(const char* Filename)
 			break;
 
 		index++;
-		if (index > MAXPSX)
+		if (index >= MAXPSX)
 		{
 			index = -1;
 			break;
