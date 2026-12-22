@@ -9453,7 +9453,7 @@ void CPlayer::UpdateOffscreenSpideySenseIndicatorList(void)
 // computing intermediate trail steps via CalculateIntermediateTrailSteps.
 // field_594[0]/[1] hold the previous per-hook trail offset (pos - mPos).
 // @NotOk
-// 245 mnemonic diffs
+// 245 mnemonic diffs against 0x4BB300.
 void CPlayer::UpdateTrails(void)
 {
 	u8 deleteFlag = 0;  // also destroy field_590 when leaving the web anims
