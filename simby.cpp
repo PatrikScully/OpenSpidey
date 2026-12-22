@@ -4876,6 +4876,63 @@ void CSimby::DieFireyDeath(void)
 	}
 }
 
+// @NotOk
+// 0x4ADD50
+// Behaviour follows the original, 37 mnemonic diffs left.
+void CSimby::DieWhileFalling(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_230 = 0;
+			// field_350.vy holds the ground height here
+			this->field_350.vy = Utils_GetGroundHeight(&this->mPos, 0, 6000, 0);
+			this->CycleAnim(36, 1);
+			this->field_230 = 0x1E000;
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+			break;
+
+		case 1:
+			if (this->field_1F8++ <= 75)
+			{
+				this->mPos.vy += this->field_230;
+
+				if (this->field_350.vy != -1 && this->mPos.vy > this->field_350.vy)
+				{
+					this->mHealth = 0;
+					this->dumbAssPad = 0;
+					this->mPos.vy = this->field_350.vy - (this->field_21E << 12);
+					this->field_31C.bothFlags = 22;
+				}
+				else
+				{
+					this->field_230 += 0x1E000;
+					if (this->field_230 > 1228800)
+						this->field_230 = 300;
+				}
+			}
+			else
+			{
+				this->field_2A8 |= 0x1000;
+				this->mRMinor = 0;
+				G_MECHLIST_PLAYER->NotifyKill(this->mType);
+				this->Die(0);
+				this->dumbAssPad++;
+			}
+			break;
+
+		case 2:
+			print_if_false(0, "Should never get here.  Demote Matt immediately.");
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
