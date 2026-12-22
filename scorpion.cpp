@@ -411,6 +411,68 @@ void CScorpion::InitialiseTailSweepPSX(void)
 	}
 }
 
+// @NotOk
+// 0x488370. Behaviour follows the original. Hooks 17 to 20 and 20 to 23 are the
+// control points of the two halves of the tail. Then the history rolls by one
+// frame (24 slots like the original, the last read is mTailHistory[0][0]).
+// 24 mnemonic diffs left.
+void CScorpion::BuildTail(void)
+{
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	hook.Offset = 17;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[0]), this, &hook);
+	this->field_48C[0] >>= 12;
+
+	hook.Offset = 18;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[1]), this, &hook);
+	this->field_48C[1] >>= 12;
+
+	hook.Offset = 19;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[2]), this, &hook);
+	this->field_48C[2] >>= 12;
+
+	hook.Offset = 20;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[3]), this, &hook);
+	this->field_48C[3] >>= 12;
+
+	this->UniformCurveTesselator(this->field_48C, 12, &this->mTailNodes[0]);
+
+	hook.Offset = 21;
+	this->field_48C[0] = this->field_48C[3];
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[1]), this, &hook);
+	this->field_48C[1] >>= 12;
+
+	hook.Offset = 22;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[2]), this, &hook);
+	this->field_48C[2] >>= 12;
+
+	hook.Offset = 23;
+	M3dUtils_GetDynamicHookPosition(
+			reinterpret_cast<VECTOR*>(&this->field_48C[3]), this, &hook);
+	this->field_48C[3] >>= 12;
+
+	this->UniformCurveTesselator(this->field_48C, 12, &this->mTailNodes[11]);
+
+	CVector* pNodes = this->mTailNodes;
+	for (i32 i = 0; i < 24; i++)
+	{
+		this->mTailHistory[3][i] = this->mTailHistory[2][i];
+		this->mTailHistory[2][i] = this->mTailHistory[1][i];
+		this->mTailHistory[1][i] = this->mTailHistory[0][i];
+		this->mTailHistory[0][i] = pNodes[i];
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
