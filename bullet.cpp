@@ -22,7 +22,8 @@ extern i32 gBullets;
 
 
 
-// @Ok
+// @NotOk
+// 118 mnemonic diffs against 0x415580.
 void CBullet::BlowUp(void)
 {
 	if (this->field_100 == reinterpret_cast<void*>(&G_MECHLIST_PLAYER))
@@ -31,7 +32,7 @@ void CBullet::BlowUp(void)
 
 		if (G_MECHLIST_PLAYER)
 		{
-			u32 dist = Utils_Dist(this->mPos, G_MECHLIST_PLAYER->mPos);
+			i32 dist = Utils_Dist(this->mPos, G_MECHLIST_PLAYER->mPos);
 
 			if (dist < this->field_106)
 			{
