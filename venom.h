@@ -26,6 +26,9 @@ class CVenomHitSpark : public CQuadBit
 class CVenomWrap : public CNonRenderedBit
 {
 	public:
+		EXPORT CVenomWrap(CSuper*, SHook*);
+		EXPORT virtual ~CVenomWrap(void) OVERRIDE;
+		EXPORT virtual void Move(void) OVERRIDE;
 		EXPORT void Die(void);
 
 		SHandle field_3C;

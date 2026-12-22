@@ -20,6 +20,7 @@
 #include "physics.h"
 #include "ps2redbook.h"
 #include "bit2.h"
+#include "m3dutils.h"
 
 
 
@@ -745,6 +746,136 @@ void CVenom::DoPhysics(void)
 void CVenomWrap::Die(void)
 {
 	CBit::Die();
+}
+
+// Hook list of the wrap on Spidey, filled by the constructor. 9 SHook entries
+// in the exe's bss, no other function reads it. Tentative name.
+static SHook * const gVenomWrapHooks = (SHook*)0x006B4DD0;
+
+// @NotOk
+// Behaviour follows the original (0x4E8D90). 4 mnemonic diffs left, only the
+// order of the pHooks load around the hook stores.
+CVenomWrap::CVenomWrap(CSuper* pSuper, SHook* pHooks)
+{
+	print_if_false(pSuper != 0, "NULL pSuper sent to CVenomWrap");
+
+	this->field_3C = Mem_MakeHandle(pSuper);
+
+	gVenomWrapHooks[0].Part.vx = 0;
+	gVenomWrapHooks[0].Part.vy = -350;
+	gVenomWrapHooks[0].Part.vz = 0;
+	gVenomWrapHooks[0].Offset = 7;
+	gVenomWrapHooks[1].Offset = 9;
+	gVenomWrapHooks[2].Offset = 11;
+	gVenomWrapHooks[3].Offset = 4;
+	gVenomWrapHooks[4].Offset = 0;
+	gVenomWrapHooks[5].Offset = 13;
+	gVenomWrapHooks[6].Offset = 6;
+	gVenomWrapHooks[7].Offset = 17;
+	gVenomWrapHooks[8].Offset = 14;
+
+	// the original leaves mpHooks unset for a caller list, the only caller
+	// passes 0
+	if (!pHooks)
+		this->mpHooks = gVenomWrapHooks;
+
+	this->mpQuads[0] = new CQuadBit();
+	this->mpQuads[0]->mProtected = 1;
+	this->mpQuads[0]->SetTexture("venom_bit02a");
+
+	this->mpQuads[1] = new CQuadBit();
+	this->mpQuads[1]->mProtected = 1;
+	this->mpQuads[1]->SetTexture("venom_bit02b");
+
+	this->mpQuads[2] = new CQuadBit();
+	this->mpQuads[2]->mProtected = 1;
+	this->mpQuads[2]->SetTexture("venom_bit02c");
+
+	this->mpQuads[3] = new CQuadBit();
+	this->mpQuads[3]->mProtected = 1;
+	this->mpQuads[3]->SetTexture("venom_bit02d");
+
+	this->Move();
+}
+
+// @Ok
+// @Matching
+CVenomWrap::~CVenomWrap(void)
+{
+	delete this->mpQuads[0];
+	delete this->mpQuads[1];
+	delete this->mpQuads[2];
+	delete this->mpQuads[3];
+}
+
+// @NotOk
+// Behaviour follows the original (0x4E9010). 252 mnemonic diffs left, register
+// choice and one 4 byte smaller stack frame.
+// Lays a ring of quads over 9 points of the body, pushed 30 units towards the
+// camera. mRadius grows 40 a frame until the wrap is closed.
+void CVenomWrap::Move(void)
+{
+	CSuper* pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
+
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	CVector toCamera;
+	toCamera.vx = (G_MIKE_CAMERA[0].Position.vx << 12) - pSuper->mPos.vx;
+	toCamera.vy = (G_MIKE_CAMERA[0].Position.vy << 12) - pSuper->mPos.vy;
+	toCamera.vz = (G_MIKE_CAMERA[0].Position.vz << 12) - pSuper->mPos.vz;
+
+	i32 len = toCamera.Length();
+	if (len)
+	{
+		toCamera.vx = 30 * (toCamera.vx / len);
+		toCamera.vy = 30 * (toCamera.vy / len);
+		toCamera.vz = 30 * (toCamera.vz / len);
+	}
+	else
+	{
+		toCamera.vx = 0;
+		toCamera.vy = 0;
+		toCamera.vz = 0;
+	}
+
+	CVector pts[9];
+
+	for (i32 i = 0; i < 9; i++)
+	{
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pts[i]), pSuper, &this->mpHooks[i]);
+		pts[i].vx += toCamera.vx;
+		pts[i].vy += toCamera.vy;
+		pts[i].vz += toCamera.vz;
+	}
+
+	this->mRadius += 40;
+
+	if (this->mRadius >= 256)
+	{
+		this->mpQuads[0]->SetCorners(pts[0], pts[1], pts[3], pts[4]);
+		this->mpQuads[1]->SetCorners(pts[1], pts[2], pts[4], pts[5]);
+		this->mpQuads[2]->SetCorners(pts[3], pts[4], pts[6], pts[7]);
+		this->mpQuads[3]->SetCorners(pts[4], pts[5], pts[7], pts[8]);
+		return;
+	}
+
+	CVector a = pts[0] + ((this->mRadius * (pts[3] - pts[0])) >> 8);
+	CVector b = pts[1] + ((this->mRadius * (pts[4] - pts[1])) >> 8);
+	CVector c = pts[2] + ((this->mRadius * (pts[5] - pts[2])) >> 8);
+
+	this->mpQuads[0]->SetCorners(pts[0], pts[1], a, b);
+	this->mpQuads[1]->SetCorners(pts[1], pts[2], b, c);
+
+	a = pts[6] + ((this->mRadius * (pts[3] - pts[6])) >> 8);
+	b = pts[7] + ((this->mRadius * (pts[4] - pts[7])) >> 8);
+	c = pts[8] + ((this->mRadius * (pts[5] - pts[8])) >> 8);
+
+	this->mpQuads[2]->SetCorners(a, b, pts[6], pts[7]);
+	this->mpQuads[3]->SetCorners(b, c, pts[7], pts[8]);
 }
 
 // @Ok
