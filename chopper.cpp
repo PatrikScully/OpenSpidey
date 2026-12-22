@@ -1087,7 +1087,7 @@ void CChopperMissile::Explode(void)
 
 // @NotOk
 // Draw calls follow 0x424400. The bytes do not match.
-// 953 mnemonic diffs.
+// 947 mnemonic diffs.
 // Two quarter icons (mirrored up and down) on the target, sized by depth,
 // and one triangle bracket on each side.
 void CChopperMissile::DrawTargetRecticle(void)
