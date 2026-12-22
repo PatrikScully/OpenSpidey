@@ -24,6 +24,7 @@ public:
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 Grab(CVector*);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);
+	EXPORT virtual i32 Hit(SHitInfo*);
 
 	EXPORT void PlaySingleAnim(i16, i32, i32);
 	EXPORT void StandStill(void);

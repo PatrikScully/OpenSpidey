@@ -1242,6 +1242,96 @@ void CLizMan::SlideFromHit(i32 speed, i32 frames, CVector& dir)
 	this->dumbAssPad = 0;
 }
 
+// @NotOk
+// 0x44BA00. Behaviour follows the original, 147 mnemonic diffs left.
+i32 CLizMan::Hit(SHitInfo* pHit)
+{
+	i32 anim = 0;
+
+	if (pHit->field_0 & 4)
+		this->mHealth -= pHit->field_8;
+
+	if (pHit->field_0 & 2)
+		this->field_318 = pHit->field_4;
+	else
+		this->field_318 = 0;
+
+	this->field_374 = G_TIMER_RELATED;
+	this->field_218 &= ~0xC00;
+
+	if (this->field_318 == 3 && this->mHealth > 0)
+	{
+		new CMessage(this, this, 20, 0);
+		return 1;
+	}
+
+	this->WarnOtherLizMans();
+
+	if (this->mHealth <= 0)
+	{
+		if (this->field_31C.bothFlags != 20)
+		{
+			this->Neutralize();
+			this->field_31C.bothFlags = 20;
+			this->dumbAssPad = 0;
+
+			if (pHit->field_0 & 0x10)
+				this->SlideFromHit(pHit->field_18, pHit->field_1A, pHit->field_C);
+		}
+
+		return 1;
+	}
+
+	if (this->CheckStateFlags(gLizManStateFlags, 19) & 0x10)
+		return 0;
+
+	this->Neutralize();
+	SFX_PlayPos((Rnd(2) + 130) | 0x8000, &this->mPos, 0);
+	this->field_31C.bothFlags = 8;
+	this->dumbAssPad = 0;
+
+	if (this->field_318 == 1)
+	{
+		this->mRMinor = 0;
+		anim = 14;
+	}
+
+	if (this->field_318 == 21)
+		pHit->field_18 >>= 1;
+
+	if (pHit->field_0 & 8)
+	{
+		CSVector aim;
+		CVector source = this->mPos + (pHit->field_C << 12);
+		Utils_CalcAim(&aim, &source, &this->mPos);
+
+		i32 turn = aim.vy - this->mAngles.vy;
+		if (turn < -2048)
+			turn += 4096;
+		else if (turn > 2048)
+			turn -= 4096;
+
+		if (turn < -256)
+			this->field_218 |= 0x800;
+		else if (turn > 256)
+			this->field_218 |= 0x400;
+	}
+
+	if (pHit->field_0 & 0x18)
+	{
+		this->SlideFromHit(pHit->field_18, pHit->field_1A, pHit->field_C);
+		if (!anim)
+			anim = 13;
+	}
+	else if (!anim)
+	{
+		anim = 12;
+	}
+
+	this->PlaySingleAnim(anim, 0, -1);
+	return 1;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
