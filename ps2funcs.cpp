@@ -870,7 +870,8 @@ i16* gsub_46E430(i16 *a1)
 	return a1;
 }
 
-// @Ok
+// @NotOk
+// 207 mnemonic diffs against 0x46F820.
 // Decompiled 2026-08-31 from Hex-Rays at 0x0046F820. Unnamed in the IDB.
 // Applies a hook's part-local offset (pOffset, a CSVector-shaped 6-byte
 // vector: SHook::Part in m3dutils.h) through pPoseFrame (the part's pose
@@ -880,17 +881,16 @@ i16* gsub_46E430(i16 *a1)
 // GTE "long vector" accumulator (gGeneralLongVector, same global
 // gte_stlvnl reads) for a following gte_stlvnl call to pick up. Both
 // stages are the same fixed-point rotate-then-translate shape as
-// FixedXForm plus a translation add; the "64 bit multiply" the decompiler
-// showed is IDA's mixed i16/i32 type inference, not a real 64 bit op (the
-// original hardware does this as ordinary 32 bit multiplies). Used by
+// FixedXForm plus a translation add; the products and sums are 64 bit in the
+// original (__allmul, __allshr). Used by
 // M3dUtils_GetHookPosition and M3dUtils_GetDynamicHookPosition
 // (m3dutils.cpp).
 void gsub_46F820(void *pOffset, SMatrix *pPoseFrame, MATRIX *pTransform)
 {
 	i16 *pOff = reinterpret_cast<i16*>(pOffset);
-	i16 offX = pOff[0];
-	i16 offY = pOff[1];
-	i16 offZ = pOff[2];
+	GteI64 offX = pOff[0];
+	GteI64 offY = pOff[1];
+	GteI64 offZ = pOff[2];
 
 	i16 localX = static_cast<i16>(pPoseFrame->t[0]
 		+ ((pPoseFrame->m[0][0] * offX + pPoseFrame->m[0][1] * offY + pPoseFrame->m[0][2] * offZ) >> 12));
@@ -900,11 +900,11 @@ void gsub_46F820(void *pOffset, SMatrix *pPoseFrame, MATRIX *pTransform)
 		+ ((pPoseFrame->m[2][0] * offX + pPoseFrame->m[2][1] * offY + pPoseFrame->m[2][2] * offZ) >> 12));
 
 	G_GENERAL_LONG_VECTOR.vx = pTransform->t[0]
-		+ ((pTransform->m[0][0] * localX + pTransform->m[0][1] * localY + pTransform->m[0][2] * localZ) >> 12);
+		+ (i32)(((GteI64)pTransform->m[0][0] * localX + (GteI64)pTransform->m[0][1] * localY + (GteI64)pTransform->m[0][2] * localZ) >> 12);
 	G_GENERAL_LONG_VECTOR.vy = pTransform->t[1]
-		+ ((pTransform->m[1][0] * localX + pTransform->m[1][1] * localY + pTransform->m[1][2] * localZ) >> 12);
+		+ (i32)(((GteI64)pTransform->m[1][0] * localX + (GteI64)pTransform->m[1][1] * localY + (GteI64)pTransform->m[1][2] * localZ) >> 12);
 	G_GENERAL_LONG_VECTOR.vz = pTransform->t[2]
-		+ ((pTransform->m[2][0] * localX + pTransform->m[2][1] * localY + pTransform->m[2][2] * localZ) >> 12);
+		+ (i32)(((GteI64)pTransform->m[2][0] * localX + (GteI64)pTransform->m[2][1] * localY + (GteI64)pTransform->m[2][2] * localZ) >> 12);
 }
 
 // @Ok
