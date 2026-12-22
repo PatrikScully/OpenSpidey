@@ -37,6 +37,7 @@ public:
 	EXPORT void HideLikeThePussyYouAre(void);
 	EXPORT void InitState(void);
 	EXPORT void GoAroundScorp(CBody*);
+	EXPORT void DoMGSShadow(void);
 
 
 	PADDING(0x328-0x324);

@@ -1257,6 +1257,92 @@ void CJonah::GoAroundScorp(CBody* pScorp)
 	}
 }
 
+// @NotOk
+// 0x446980. Behaviour follows the original.
+// 15 mnemonic diffs left.
+void CJonah::DoMGSShadow(void)
+{
+	CVector points[4];
+	SHook h;
+
+	h.Part.vx = 0;
+	h.Part.vy = 0;
+	h.Part.vz = 0;
+
+	h.Offset = 3;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&points[0]), this, &h);
+	h.Offset = 6;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&points[1]), this, &h);
+	h.Offset = 10;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&points[2]), this, &h);
+	h.Offset = 15;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&points[3]), this, &h);
+
+	CVector plane(0, this->field_21E << 12, 0);
+	points[0] -= this->mPos;
+	points[1] -= this->mPos;
+	points[2] -= this->mPos;
+	points[3] -= this->mPos;
+
+	MATRIX localMtx;
+	M3dMaths_TransposeMatrix1(&this->mTransform, &localMtx);
+	gte_SetRotMatrix(&localMtx);
+
+	i32 maxX = 0x20, maxZ = 0x40, minX = -0x20, minZ = -0x40;
+	i32 i;
+
+	for (i = 0; i < 4; i++)
+	{
+		points[i] >>= 12;
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&points[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&points[i]));
+
+		if (points[i].vx > maxX) maxX = points[i].vx;
+		else if (points[i].vx < minX) minX = points[i].vx;
+
+		if (points[i].vz > maxZ) maxZ = points[i].vz;
+		else if (points[i].vz < minZ) minZ = points[i].vz;
+	}
+
+	// rotated like the original does, the result is not used
+	plane >>= 12;
+	gte_ldlvl(reinterpret_cast<VECTOR*>(&plane));
+	gte_rtir();
+	gte_stlvnl(reinterpret_cast<VECTOR*>(&plane));
+
+	points[0].vx = minX; points[0].vy = 0; points[0].vz = maxZ;
+	points[1].vx = minX; points[1].vy = 0; points[1].vz = minZ;
+	points[2].vx = maxX; points[2].vy = 0; points[2].vz = maxZ;
+	points[3].vx = maxX; points[3].vy = 0; points[3].vz = minZ;
+
+	print_if_false(1, "Bad register index");
+	i32 ground = this->realRegisterArr[0] << 12;
+
+	gte_SetRotMatrix(&this->mTransform);
+	for (i = 0; i < 4; i++)
+	{
+		gte_ldlvl(reinterpret_cast<VECTOR*>(&points[i]));
+		gte_rtir();
+		gte_stlvnl(reinterpret_cast<VECTOR*>(&points[i]));
+		points[i] <<= 12;
+		points[i].vx += this->mPos.vx;
+		points[i].vy = ground;
+		points[i].vz += this->mPos.vz;
+	}
+
+	if (!this->field_374)
+	{
+		this->field_374 = new CQuadBit();
+		this->field_374->SetTexture(0, 0);
+		this->field_374->mFrigDeltaZ = 0x20;
+	}
+
+	this->field_374->SetTransparency(0x40);
+	this->field_374->SetSubtractiveTransparency();
+	this->field_374->SetCorners(points[0], points[1], points[2], points[3]);
+}
+
 void validate_CJonah(void){
 	VALIDATE_SIZE(CJonah, 0x380);
 
