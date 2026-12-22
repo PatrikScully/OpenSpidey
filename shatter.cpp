@@ -652,7 +652,8 @@ void Split(
 	bit->mShardColor = a10;
 }
 
-// @Ok
+// @NotOk
+// 76 mnemonic diffs left.
 // 2026-08-31: session bar is functional decomp (see task instructions), so this is now
 // implemented, but it is unverifiable against original bytes and currently has no real
 // caller (Shatter_Face/Split, its only plausible callers, are still stubs, see their notes).
@@ -675,4 +676,5 @@ void TransformVertex(CVector *a, SVECTOR *pVertices, u8 *pVertexNums, i32 Vertex
 	gte_ldv0(&pVertices[pVertexNums[Vertex]]);
 	gte_rtv0tr();
 	gte_stlvnl((VECTOR*)a);
+	*a <<= 12;
 }
