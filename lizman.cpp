@@ -1915,6 +1915,101 @@ u8 CLizMan::DetermineFightState(void)
 	return oldState != this->field_31C.bothFlags;
 }
 
+// Takes the role of the lizard man that fights up close, or one of the eight
+// places around the player.
+// @NotOk
+// 0x44AFC0. Behaviour follows the original, 125 mnemonic diffs left.
+i32 CLizMan::SetAttackFlags(void)
+{
+	this->ClearAttackFlags();
+
+	if (G_MECHLIST_PLAYER->field_57C)
+		return 0;
+
+	i32 dist = this->DistanceToPlayer(2);
+	if (dist < 819200)
+	{
+		CLizMan* pLeader = G_GLOBAL_LIZ_MAN;
+		if (pLeader)
+		{
+			i32 dy = G_MECHLIST_PLAYER->mPos.vy - pLeader->field_29C - 0x4000;
+			if (my_abs(dy) < 819200)
+			{
+				if (dist < pLeader->DistanceToPlayer(2) - 150)
+				{
+					pLeader = G_GLOBAL_LIZ_MAN;
+					if (pLeader->field_31C.bothFlags == 3 || pLeader->field_31C.bothFlags == 4)
+						pLeader->DetermineFightState();
+
+					G_GLOBAL_LIZ_MAN->ClearAttackFlags();
+				}
+
+				pLeader = G_GLOBAL_LIZ_MAN;
+			}
+		}
+
+		if (!pLeader)
+		{
+			i32 myDy = G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000;
+			if (my_abs(myDy) < 819200)
+			{
+				G_GLOBAL_LIZ_MAN = this;
+				this->field_39C = 1;
+				return 1;
+			}
+		}
+	}
+
+	i32 dz = this->mPos.vz - G_MECHLIST_PLAYER->mPos.vz;
+	i32 bit = 1 << (this->field_39F & 7);
+
+	if (this->mPos.vx - G_MECHLIST_PLAYER->mPos.vx > 0)
+	{
+		if (dz > 0)
+		{
+			if (bit & 0x70)
+				this->field_39F = 7;
+		}
+		else if (bit & 0xC1)
+		{
+			this->field_39F = 1;
+		}
+	}
+	else
+	{
+		if (dz > 0)
+		{
+			if (bit & 0x1C)
+				this->field_39F = 5;
+		}
+		else if (bit & 7)
+		{
+			this->field_39F = 3;
+		}
+	}
+
+	i32 tries = 0;
+	u8 place = this->field_39F;
+	while ((1 << (place & 7)) & G_LIZ_MAN_ATTACK_FLAG)
+	{
+		if (++tries >= 8)
+		{
+			this->field_39C = 0;
+			return 0;
+		}
+
+		place++;
+	}
+
+	this->field_39F = place & 7;
+	this->field_39D = 1 << (place & 7);
+	G_LIZ_MAN_ATTACK_FLAG |= this->field_39D;
+	this->field_39C = 2;
+
+	this->SetAnimMode(4, 0);
+	return 1;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
