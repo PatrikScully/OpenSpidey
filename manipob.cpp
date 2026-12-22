@@ -633,7 +633,7 @@ INLINE void CManipOb::SendPulse(void)
 	if(!this->field_124)
 	{
 		this->field_124 = 1;
-		Trig_SendPulseToNode(reinterpret_cast<i32>(Trig_GetLinksPointer(this->mNode)));
+		Trig_SendPulse(Trig_GetLinksPointer(this->mNode));
 	}
 }
 
