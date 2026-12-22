@@ -6,6 +6,8 @@
 #include "ps2lowsfx.h"
 #include "utils.h"
 #include "ps2funcs.h"
+#include "m3dcolij.h"
+#include "m3dzone.h"
 
 
 // @Ok
@@ -255,6 +257,48 @@ CTurretChunk::CTurretChunk(CVector* pPos, CSVector* pAngles, CVector* pVel)
 CTurretChunk::~CTurretChunk(void)
 {
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+}
+
+// @NotOk
+// Behaviour follows the original (0x4E43A0), 82 mnemonic diffs left.
+void CTurretChunk::AI(void)
+{
+	this->field_F8 -= this->field_80;
+	if (this->field_F8 <= 0)
+	{
+		this->Die();
+		return;
+	}
+
+	CVector old = this->mPos;
+
+	for (i32 i = 0; i < this->field_80; i++)
+	{
+		this->mVel += this->mAcc;
+		this->mVel %= this->mFric;
+		this->mPos += this->mVel;
+		this->mAngles += this->mAngVel;
+	}
+
+	SLineInfo info;
+	info.StartCoords = old;
+	info.EndCoords = this->mPos;
+	info.MinCoords.vx = 0;
+	info.MinCoords.vy = 0;
+	info.MinCoords.vz = 0;
+	info.MaxCoords.vx = 0;
+	info.MaxCoords.vy = 0;
+	info.MaxCoords.vz = 0;
+	info.Position.vx = 0;
+	info.Position.vy = 0;
+	info.Position.vz = 0;
+
+	M3dColij_InitLineInfo(&info);
+	M3dZone_LineToItem(&info, 1);
+
+	// gone when it hits the level
+	if (info.pItem)
+		this->Die();
 }
 
 void validate_CTurret(void)

@@ -76,6 +76,7 @@ class CTurretChunk : public CBody
 	public:
 		EXPORT CTurretChunk(CVector*, CSVector*, CVector*);
 		EXPORT virtual ~CTurretChunk(void);
+		EXPORT virtual void AI(void) OVERRIDE;
 
 		PADDING(0xF8 - 0xF4);
 
