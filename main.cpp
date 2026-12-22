@@ -1504,6 +1504,13 @@ extern "C" EXPORT int run_assertions(void)
 	validate_CNonRenderedBit();
 	validate_SPSXRegion();
 	validate_CSimbyShot();
+	validate_CSymBlob();
+	validate_CSimbyEmergeSplat();
+	validate_CSimbyEmerge();
+	validate_CSimbyMeltSplat();
+	validate_CSimbyFireDeath();
+	validate_CSimbyDropSplat();
+	validate_CSimbyShotSplat();
 	validate_CVenomElectrified();
 	validate_CCarnageElectrified();
 	validate_CConstantLaser();
