@@ -1113,6 +1113,135 @@ void CLizMan::WarnOtherLizMans(void)
 	}
 }
 
+// @NotOk
+// 0x44B5B0. Behaviour follows the original, 234 mnemonic diffs left.
+void CLizMan::SlideFromHit(i32 speed, i32 frames, CVector& dir)
+{
+	CVector from;
+	CVector delta;
+	CVector to;
+	CVector hit;
+
+	print_if_false(frames != 0, "Illegal to specify 0 frames for HITINFO slide frames.");
+#ifdef SPIDEY_STANDALONE
+	// the original divides by zero here
+	if (!frames)
+		frames = 1;
+#endif
+
+	this->field_2A8 &= ~0x10;
+	this->field_1F8 = frames;
+
+	delta.vx = speed * dir.vx;
+	delta.vy = 0;
+	delta.vz = speed * dir.vz;
+
+	from.vx = this->mPos.vx;
+	from.vy = this->mPos.vy + ((this->field_21E - 40) << 12);
+	from.vz = this->mPos.vz;
+
+	to = this->mPos + delta;
+
+	delta.vx /= this->field_1F8;
+	delta.vz /= this->field_1F8;
+
+	i32 check = this->PathCheck(&from, &to, &hit, 0x37);
+	if (check == 2)
+	{
+		i32 dx = hit.vx - from.vx;
+		dx = my_abs(dx);
+		i32 dz = hit.vz - from.vz;
+		dz = my_abs(dz);
+
+		i32 steps;
+		i32 divisor = dx > dz ? delta.vx : delta.vz;
+		divisor = my_abs(divisor);
+#ifdef SPIDEY_STANDALONE
+		if (!divisor)
+			steps = 0;
+		else
+#endif
+			steps = (dx > dz ? dx : dz) / divisor;
+
+		this->field_1F8 = steps;
+		if (steps < 4)
+			return;
+
+		this->field_1F8 = steps - 2;
+		to.vx = this->mPos.vx + delta.vx * (steps - 2);
+		to.vy = this->mPos.vy;
+		to.vz = this->mPos.vz + delta.vz * (steps - 2);
+	}
+	else if (check == 4)
+	{
+		return;
+	}
+
+	if (this->AddPointToPath(&this->mPos, 0) && this->AddPointToPath(&to, 0))
+		this->field_2A8 &= ~0x10000000;
+	else
+		this->mHealth = 0;
+
+	this->Neutralize();
+
+	// a killing hit throws it, with a spin
+	if (this->mHealth <= 0 && this->field_1F8 >= 8)
+	{
+		if (this->field_218 & 0xC00)
+		{
+			this->field_218 |= 0x1000;
+
+			CSVector aim;
+			Utils_CalcAim(&aim, &to, &this->mPos);
+
+			i32 turn = aim.vy - this->mAngles.vy;
+			if (turn < -2048)
+				turn += 4096;
+			else if (turn > 2048)
+				turn -= 4096;
+
+			this->field_330 = 0;
+			if (this->field_218 & 0x400)
+				this->field_334 = (turn - 4096) / this->field_1F8;
+			else
+				this->field_334 = (turn + 4096) / this->field_1F8;
+		}
+		else
+		{
+			u16 anim = G_MECHLIST_PLAYER->mAnim;
+			if (anim == 106 || anim == 113 || anim == 284)
+			{
+				this->field_218 |= 0x1000;
+				this->field_1F8 *= 2;
+				delta /= 2;
+				this->field_334 = 0;
+
+				CVector target;
+				this->field_330 = 4096 / this->field_1F8;
+
+				if (Rnd(2))
+				{
+					this->field_330 = -this->field_330;
+					target = this->mPos - delta * (2 * this->field_1F8);
+				}
+				else
+				{
+					target = this->mPos + delta * (2 * this->field_1F8);
+				}
+
+				new CAIProc_LookAt(this, static_cast<CBody*>(0), &target, 0, 80, 200);
+			}
+		}
+	}
+
+	this->mVel = delta;
+	this->mFric.vx = 31;
+	this->mFric.vy = 31;
+	this->mFric.vz = 31;
+	this->field_31C.bothFlags = 13;
+	this->dumbAssPad = 0;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
