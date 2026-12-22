@@ -855,6 +855,34 @@ void CSimbyDrop::Move(void)
 		this->Die();
 }
 
+// @NotOk
+// Behaviour follows the original, 20 mnemonic diffs.
+// 0x4A5B40
+void Simby_MakeDroplets(CVector* pPos, i32 count)
+{
+	i32 groundY = Web_GetGroundY(pPos);
+
+	i32 surfaceVal = 0;
+	if (G_LINE_INFO.pItem && (G_LINE_INFO.pItem->mFlags & 0x100))
+		surfaceVal = *reinterpret_cast<i32*>(reinterpret_cast<u8*>(G_LINE_INFO.pItem) + 100);
+
+	for (; count > 0; count--)
+	{
+		CVector vel;
+		i32 pitch = Rnd(1024) & 0xFFF;
+		i32 yaw = Rnd(4096) & 0xFFF;
+		i32 speed = Rnd(20);
+
+		i32 sinPitch = G_RCOSSIN_TBL[pitch].sin;
+		speed += 10;
+		vel.vx = (speed * sinPitch * G_RCOSSIN_TBL[yaw].sin) >> 12;
+		vel.vy = -(speed * G_RCOSSIN_TBL[pitch].cos);
+		vel.vz = (speed * sinPitch * G_RCOSSIN_TBL[yaw].cos) >> 12;
+
+		new CSimbyDrop(pPos, &vel, groundY, surfaceVal);
+	}
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
