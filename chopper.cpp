@@ -2582,7 +2582,8 @@ void CSearchlight::AI(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 64 mnemonic diffs left.
 CSearchlight::CSearchlight(i32 a2)
 {
 	this->field_104.vx = 0;
@@ -2609,13 +2610,13 @@ CSearchlight::CSearchlight(i32 a2)
 
 	Trig_GetPosition(&this->mPos, a2);
 	u16 *LinksPointer = Trig_GetLinksPointer(a2);
-	print_if_false(*LinksPointer == 0, "No path for searchlight");
+	print_if_false(*LinksPointer != 0, "No path for searchlight");
 
 	this->field_F8 = LinksPointer[1];
 	Trig_GetPosition(&this->field_104, this->field_F8);
 
 	u16 *OtherLinks = Trig_GetLinksPointer(this->field_F8);
-	print_if_false(*OtherLinks == 0, "No path for searchlight");
+	print_if_false(*OtherLinks != 0, "No path for searchlight");
 
 	this->field_FC = OtherLinks[1];
 	Trig_GetPosition(&this->field_110, this->field_FC);
