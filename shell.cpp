@@ -10514,6 +10514,16 @@ CScorpExplosion::CScorpExplosion(CVector* pPos)
 }
 
 // @Ok
+// @Matching
+// 0x483180, slot 1 of both explosion vtables (0x53BE24 and 0x53BF24). The bit
+// lives until the second ring is gone.
+void CScorpExplosion::Move(void)
+{
+	if (!Mem_RecoverPointer(&this->field_44))
+		this->Die();
+}
+
+// @Ok
 // 0x48FCD0. The other three quads are protected bits, only this frees them.
 CShellSimbySlimeBase::~CShellSimbySlimeBase(void)
 {

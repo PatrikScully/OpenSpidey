@@ -627,9 +627,14 @@ class CScorpExplosion : public CNonRenderedBit
 {
 	public:
 		EXPORT CScorpExplosion(CVector* pPos);
+		EXPORT virtual void Move(void);
 
 		SHandle field_3C;
 		SHandle field_44;
+
+	protected:
+		// for the in game copy in scorpion.cpp, which has its own constructor
+		CScorpExplosion(void) {}
 };
 
 // Reverse engineered from the constructor at 0x48F8A0 and SetQuadCoords at 0x48FD50 (both
