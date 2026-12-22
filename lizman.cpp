@@ -2052,6 +2052,61 @@ void CLizMan::SubwayFlyback(void)
 	}
 }
 
+// @NotOk
+// 0x44EFA0. Behaviour follows the original, 10 mnemonic diffs left.
+void CLizMan::Fall(void)
+{
+	this->field_394 |= 3;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->ClearAttackFlags();
+			this->field_310 = 0;
+		case 1:
+			this->mAcc.vy = 147456;
+			new CAIProc_Fall(this, 4);
+
+			if (!(this->field_218 & 2))
+				this->PlaySingleAnim(21, 0, -1);
+
+			this->dumbAssPad++;
+			SFX_PlayPos(32895, &this->mPos, 0);
+			this->field_1F8 = 120;
+			break;
+		case 2:
+			if (this->mVel.vy >= 0x80000)
+				this->mVel.vy = 0x80000;
+
+			if (this->field_288 & 4)
+			{
+				this->field_288 &= ~4;
+				this->mHealth = 0;
+				this->field_29C = this->mPos.vy;
+				this->field_2A0 = this->mPos.vy + (this->field_21E << 12);
+				this->Neutralize();
+				this->field_31C.bothFlags = 20;
+				this->dumbAssPad = 0;
+			}
+			else if (this->field_1F8 <= this->field_80)
+			{
+				this->field_1F8 = 0;
+				this->mHealth = 0;
+				this->Neutralize();
+				this->field_31C.bothFlags = 21;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->field_1F8 -= this->field_80;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
