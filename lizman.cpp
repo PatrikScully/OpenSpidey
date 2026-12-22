@@ -2646,6 +2646,83 @@ void CLizMan::GetTrapped(void)
 	}
 }
 
+// Swung around on the web along the points from the player
+// @Ok
+// @Matching
+// 0x44E2D0.
+void CLizMan::GetWhippedLikeTheWhoreYouAre(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->PlaySingleAnim(20, 0, -1);
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+		case 1:
+		{
+			print_if_false(this->field_388 != 0, "Pointer to mpThrowPoints is NULL.");
+			this->field_394 |= 2;
+
+			i32 blocked = this->PathCheck(&this->mPos, &this->field_388[this->field_1F8], 0, 0x37);
+
+			if (blocked
+					|| !this->AddPointToPath(&this->field_388[this->field_1F8], 0)
+					|| (++this->field_1F8) >= 8)
+			{
+				i32 fall = this->ShouldFall(0xC8, this->field_398);
+				if (fall)
+				{
+					if (fall == -1 || fall > 1024000)
+					{
+						this->field_31C.bothFlags = 18;
+						this->field_218 |= 2;
+						this->dumbAssPad = 0;
+					}
+					else
+					{
+						this->dumbAssPad = 4;
+					}
+				}
+				else
+				{
+					if (blocked)
+						this->PlaySingleAnim(14, 0, -1);
+					this->dumbAssPad++;
+				}
+			}
+			else
+			{
+				this->mPos = this->field_388[this->field_1F8 - 1];
+			}
+			break;
+		}
+		case 2:
+			this->PlaySingleAnim(16, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 3:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->field_31C.bothFlags = 0;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 4:
+			this->mPos.vy += 409600;
+			if (this->mPos.vy > this->field_308)
+			{
+				SFX_PlayPos(32898, &this->mPos, 0);
+				this->mPos.vy = this->field_308;
+				this->dumbAssPad = 2;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

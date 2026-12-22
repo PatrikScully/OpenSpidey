@@ -62,6 +62,7 @@ public:
 	EXPORT void TakeHit(void);
 	EXPORT void DieLizMan(i32);
 	EXPORT void GetTrapped(void);
+	EXPORT void GetWhippedLikeTheWhoreYouAre(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
