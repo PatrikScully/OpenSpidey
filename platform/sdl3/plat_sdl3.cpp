@@ -21,6 +21,7 @@
 #include "../../ps2m3d.h"
 #include "../../front.h"
 #include "../../utils.h"
+#include "../../ps2gamefmv.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -67,6 +68,10 @@ static i32 VideoSetting(const char* name, i32 fallback, i32 minimum, i32 maximum
 		return fallback;
 	return (i32)value;
 }
+
+// set when the window loses the focus, used to open the pause menu
+static i32 gPauseForFocus;
+static u32 gPauseKeyUntil;
 
 // @Bogus
 static void UpdateViewport(void)
@@ -313,6 +318,10 @@ i32 Plat_Yield(void)
 			SDL_SetWindowRelativeMouseMode(gWindow, !SDL_GetWindowRelativeMouseMode(gWindow));
 		if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
 			UpdateViewport();
+		if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
+			gPauseForFocus = VideoSetting("SPIDEY_PAUSE_ON_FOCUS_LOSS", 1, 0, 1);
+		if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+			gPauseForFocus = 0;
 	}
 	return !gQuit;
 }
@@ -947,6 +956,18 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		if ((mouse & SDL_BUTTON_LMASK) && punch < 256) dikState[punch] = 0x80;
 		if ((mouse & SDL_BUTTON_RMASK) && web < 256) dikState[web] = 0x80;
 	}
+
+	// Alt tab and the like: the original kept running, open the pause menu
+	// instead. Wait for gameplay (not a scene or a movie, Escape would skip
+	// those) as long as the window stays in the background.
+	if (gPauseForFocus && G_MECHLIST_PLAYER && !G_MECHLIST_PLAYER->field_1AC &&
+		!gWideScreen && !gPausedMenu && !G_GAME_FMV_ACTIVE)
+	{
+		gPauseForFocus = 0;
+		gPauseKeyUntil = (u32)SDL_GetTicks() + 120;
+	}
+	if ((u32)SDL_GetTicks() < gPauseKeyUntil)
+		dikState[0x01] = 0x80;
 
 	if (gScriptCount < 0)
 		parseScript();

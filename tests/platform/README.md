@@ -127,3 +127,6 @@ g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
 `SPIDEY_TRACE_FPS=1` prints presented frames and game vblanks every second.
 Expect about 62 flips on the title screen (`SPIDEY_MAX_FPS`, 0 removes the
 limit), 30 in the menus and in gameplay, and about 60 vblanks.
+
+The game opens its pause menu when the window loses the focus during
+gameplay (`SPIDEY_PAUSE_ON_FOCUS_LOSS=0` turns this off).
