@@ -935,6 +935,115 @@ CSimbyShotSplat::CSimbyShotSplat(CVector* pPos, CVector* pNormal)
 	this->mType = 17;
 }
 
+// @NotOk
+// Behaviour follows the original, 310 mnemonic diffs.
+// 0x4A6520. The shot flies towards the point picked by the constructor, hurts
+// Spidey on the way and splashes on the wall at the end.
+void CSimbyShot::Move(void)
+{
+	if (this->mDead)
+		return;
+
+	this->field_AC += 150;
+	this->field_B0 += 150;
+
+	if (this->field_AC >= 0)
+	{
+		if (this->field_AC <= this->field_B4)
+			this->mPos = this->field_94 + this->field_AC * this->field_A0;
+		else
+			this->mPos = this->field_94 + this->field_B4 * this->field_A0;
+	}
+	else
+	{
+		this->mPos = this->field_94;
+	}
+
+	if (this->field_B0 >= 0)
+	{
+		if (this->field_B0 <= this->field_B4)
+			this->mPosC = this->field_94 + this->field_B0 * this->field_A0;
+		else
+			this->mPosC = this->field_94 + this->field_B4 * this->field_A0;
+	}
+	else
+	{
+		this->mPosC = this->field_94;
+	}
+
+	CVector facing;
+	Utils_CalcUnitFacingCamera(&this->mPos, &this->mPosC, &facing);
+
+	this->mPosB = this->mPos + 20 * facing;
+	this->mPosD = this->mPosC + 20 * facing;
+
+	CVector hitPos;
+	CBody* pHit = M3dColij_LineToSphere(&this->mPos, &this->mPosC, &hitPos, G_MECHLIST_PLAYER, 0, 0x1000);
+
+	if (pHit)
+	{
+		SHitInfo info;
+		info.field_C.vx = 0;
+		info.field_C.vy = 0;
+		info.field_C.vz = 0;
+		info.field_0 = 6;
+		info.field_1 = 0;
+		info.field_4 = 28;
+		info.field_8 = 10;
+		pHit->Hit(&info);
+
+		SFX_PlayPos((361 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+
+		CGlowFlash* pFlash = new CGlowFlash(
+				&hitPos, 5, 255, 255, 255, 0, 100, 0, 100, 0, 9, 0, 1, 12, 40, 6, 20, 1, 1);
+		pFlash->mAngle = Rnd(4096);
+
+		Simby_MakeDroplets(&hitPos, 10);
+	}
+	else
+	{
+		if (this->field_AC <= this->field_B4)
+			return;
+
+		if (this->field_84)
+		{
+			CVector perpUp;
+			CVector perpSide;
+			Utils_CalcWallPerps(&this->field_88, &perpUp, &perpSide);
+
+			CVector groundCheckPos = this->mPos + this->field_88 * 100;
+			i32 groundY = Web_GetGroundY(&groundCheckPos);
+
+			i32 surfaceVal = 0;
+			if (G_LINE_INFO.pItem && (G_LINE_INFO.pItem->mFlags & 0x100))
+				surfaceVal = *reinterpret_cast<i32*>(reinterpret_cast<u8*>(G_LINE_INFO.pItem) + 100);
+
+			for (i32 i = 10; i != 0; i--)
+			{
+				i32 angle1 = (static_cast<i16>(Rnd(8193)) - 5120) & 0xFFF;
+				i32 cos1 = G_RCOSSIN_TBL[angle1].cos;
+				i32 sin1 = G_RCOSSIN_TBL[angle1].sin;
+
+				CVector circle = (cos1 * perpUp + sin1 * perpSide) >> 12;
+
+				i32 angle2 = Rnd(512) & 0xFFF;
+				i32 sin2 = G_RCOSSIN_TBL[angle2].sin;
+				i32 cos2 = G_RCOSSIN_TBL[angle2].cos;
+
+				CVector cone = (sin2 * this->field_88 + cos2 * circle) >> 12;
+				cone *= (Rnd(40) + 30);
+
+				new CSimbyDrop(&this->mPos, &cone, groundY, surfaceVal);
+			}
+
+			new CSimbyShotSplat(&this->mPos, &this->field_88);
+			SFX_PlayPos((361 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+		}
+	}
+
+	this->Die();
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
