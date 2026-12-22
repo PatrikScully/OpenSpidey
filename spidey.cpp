@@ -4456,7 +4456,8 @@ static i32 ** const gLookaroundZipHeldAnimTable = (i32**)0x6A86C8;
 static i32 ** const gLookaroundZipAnimTable = (i32**)0x6A86A0;
 static i32 ** const gLookaroundSwingAnimTable = (i32**)0x6A86FC;
 
-// @Ok
+// @NotOk
+// 99 mnemonic diffs
 // residue: 100 mnemonic diffs (cmpsum, 0x4C3580, improved from an
 // earlier 133 once the CameraList placeholder-address bug above was
 // fixed). known blocker: calls
@@ -4529,11 +4530,11 @@ void CPlayer::EnterLookaroundMode(void)
 	for (i32 i = 0; i < 0x18; i++)
 	{
 		if (i == 0)
-			path[i] = this->field_C94;
-		else if (i == 0x17)
 			path[i] = this->field_CA4;
+		else if (i == 0x17)
+			path[i] = this->field_C94;
 		else
-			Quat_Slerp(path[i], this->field_C94, i * 4096 / 23, this->field_CA4);
+			Quat_Slerp(this->field_CA4, this->field_C94, i * 4096 / 23, path[i]);
 	}
 }
 
