@@ -839,31 +839,6 @@ i32 Shell_ChooseEnemy(i32 a1, u8 a2, i8 a3)
 	return v17;
 }
 
-// Re-checked this session (Mac symbol table only: spiderman_names.txt has
-// Shell_ChooseItemCollection__Fi at Mac address 0xec8d0, no PC counterpart).
-// Confirmed no PC address exists: names.json has no entry, IDA's own string
-// search on the PC exe finds nothing, and the callers we can trace on PC
-// (Shell_DoShell's training dispatch, case 4, via sub_4970B0's menu-code
-// loop) only reach sub_49EBA0/sub_49F2F0/sub_49FAF0/sub_50CE70/sub_4977D0/
-// sub_50D9B0/sub_498450, none of which are this function under a different
-// name (checked each one's approximate size against the Mac prototype, no
-// match). Looks like PC-side dead code the port dropped. Left as a stub.
-// @Bogus
-void Shell_ChooseItemCollection(i32)
-{
-    printf("Shell_ChooseItemCollection(i32)");
-}
-
-// Re-checked this session, same conclusion as Shell_ChooseItemCollection
-// above: Mac-only (spiderman_names.txt, Mac address 0xec450), no PC
-// address in names.json or via string/xref search on the PC exe. Left as
-// a stub.
-// @Bogus
-void Shell_ChooseSpeedTraining(i32)
-{
-    printf("Shell_ChooseSpeedTraining(i32)");
-}
-
 // arena names for the two AddEntry calls (0x54BAEC/0x54BAF0 in the original, plain
 // string-literal globals like gShowRecordTitle below since we only ever read them).
 static char* STR_ARENA_COMBAT_ROOM = "combat room";
@@ -945,7 +920,7 @@ EXPORT i32 gTrainingArenaChoice = -1;
 // the allocator's decision; the isolated-preamble test above only tried the
 // construction site itself with nothing added around it.
 // @Ok
-void Shell_ChooseSurvivalArena(i32 fromHighScores)
+i32 Shell_ChooseSurvivalArena(i32 fromHighScores)
 {
 	// defined once in PCShell.cpp, called here through a local extern (same pattern
 	// as Shell_ScreenAdjust/Shell_ShowRecord above).
@@ -964,6 +939,8 @@ void Shell_ChooseSurvivalArena(i32 fromHighScores)
 		gsub_46CB90((void*)"stubbed out: DrawSync");
 
 	PShell_NormalFont();
+
+	i32 picked = 0;
 
 	CMenu* menu = new CMenu(0x100, 0, 0, 0x100, 0x100, 0x10);
 
@@ -1019,7 +996,7 @@ void Shell_ChooseSurvivalArena(i32 fromHighScores)
 		Pad_Update();
 
 		if (*gShellMenuAbort)
-			return;
+			return 0;
 
 		CheckForPadUnplugged();
 
@@ -1057,6 +1034,7 @@ void Shell_ChooseSurvivalArena(i32 fromHighScores)
 			else
 				print_if_false(0, STR_BAD_ARENA_CHOICE);
 
+			picked = 1;
 			break;
 		}
 
@@ -1091,10 +1069,12 @@ void Shell_ChooseSurvivalArena(i32 fromHighScores)
 		gsub_46CB90((void*)"stubbed out: DrawSync");
 
 	Pad_ClearTriggers(G_SCONTROL);
+
+	return picked;
 }
 
 // @Ok
-void Shell_ChooseTime(i32 a1, i32 a2)
+i32 Shell_ChooseTime(i32 a1, i32 a2)
 {
 	Pause(1);
 	if (!gPrintStubbed)
@@ -1170,7 +1150,7 @@ void Shell_ChooseTime(i32 a1, i32 a2)
 			Pad_ClearTriggers(G_SCONTROL);
 		Pad_Update();
 		if (*(i32*)0x0054D38C != 0)
-			return;
+			return 0;
 		CheckForPadUnplugged();
 		pMenu->Update();
 		if (PCSHELL_CheckTriggers(131616, 1, 1))
@@ -1182,7 +1162,7 @@ void Shell_ChooseTime(i32 a1, i32 a2)
 			if (!gPrintStubbed)
 				gsub_46CB90((void*)"stubbed out: DrawSync");
 			Pad_ClearTriggers(G_SCONTROL);
-			return;
+			return 0;
 		}
 		i32 IsMouseOverText = 0;
 		if (PCSHELL_CheckTriggers(256, 1, 1))
@@ -1222,6 +1202,501 @@ void Shell_ChooseTime(i32 a1, i32 a2)
 	if (!gPrintStubbed)
 		gsub_46CB90((void*)"stubbed out: DrawSync");
 	Pad_ClearTriggers(G_SCONTROL);
+	return 1;
+}
+
+// Picks of the training menus. 0x551288 is named gTrainingSeconds in the IDB,
+// the other names are my guess from how the menus below use them.
+#define gTrainingSeconds (*reinterpret_cast<i32*>(0x00551288))
+#define gTrainingEnemy (*reinterpret_cast<i32*>(0x0055128C))
+#define gTrainingSpeedCourse (*reinterpret_cast<i32*>(0x00551290))
+#define gTrainingItemMode (*reinterpret_cast<i32*>(0x00551298))
+
+// DrawSync written out, as the other shell menus do
+// @Bogus
+static void Shell_TrainingDrawSync(void)
+{
+	extern void gsub_430680(void);
+
+	if (!gPrintStubbed)
+		gsub_46CB90((void*)"stubbed out: DrawSync");
+	gsub_430680();
+}
+
+// common frame start of the three training menus
+// @Bogus
+static i32 Shell_TrainingFrameStart(i32 fromHighScores, i32 titleEase)
+{
+	extern void gsub_430880(void);
+
+	gsub_430880();
+	Db_FlipClear();
+	CalcPolyBufferEnd();
+
+	i32 vblanks = G_VBLANKS;
+	if (!G_SCENE_RELATED)
+		PCGfx_BeginScene(1, -1);
+
+	Shell_DrawBackground();
+	Shell_DrawTitleBar(titleEase, 38, fromHighScores ? "High Scores" : "training", 1, 0, 150, -21, 29);
+	return vblanks;
+}
+
+// common mouse or enter check of the three training menus
+// @Bogus
+static i32 Shell_TrainingMenuSelected(CMenu* pMenu)
+{
+	i32 mouseSelected = 0;
+	if (PCSHELL_CheckTriggers(0x100, 1, 1))
+	{
+		i32 x, y;
+		const char* name = pMenu->mEntry[pMenu->mLine].name;
+		pMenu->GetEntryXY(name, &x, &y);
+		mouseSelected = PCSHELL_IsMouseOverText(name, x, y, pMenu->mJustification);
+	}
+
+	return pMenu->mLine < 0x28 && (mouseSelected || PCSHELL_CheckTriggers(0x10010, 1, 1));
+}
+
+// common frame end of the three training menus
+// @Bogus
+static void Shell_TrainingFrameEnd(i32 vblanks)
+{
+	if (G_VBLANKS == vblanks)
+		Pause(1);
+
+	DoVblankProcessing = 0;
+	Pause(1);
+	Shell_TrainingDrawSync();
+
+	if (!DoVblankProcessing)
+	{
+		Utils_VblankProcessing();
+		DoVblankProcessing = 1;
+	}
+
+	PCSHELL_Relax();
+}
+
+// @Bogus
+static void Shell_TrainingMenuClose(CMenu* pMenu)
+{
+	delete pMenu;
+	Pause(1);
+	Shell_TrainingDrawSync();
+	if (!gPrintStubbed)
+		gsub_46CB90((void*)"stubbed out: DrawSync");
+	Pad_ClearTriggers(G_SCONTROL);
+}
+
+// @Ok
+// 0x499AB0. Shell_ChooseSpeedTraining__Fi in the Mac build (same place in the
+// function order), the PC names list has no entry for it.
+i32 Shell_ChooseSpeedTraining(i32 fromHighScores)
+{
+	Pause(1);
+	Shell_TrainingDrawSync();
+	if (!gPrintStubbed)
+		gsub_46CB90((void*)"stubbed out: DrawSync");
+
+	i32 picked = 0;
+	PShell_NormalFont();
+
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 16);
+	pMenu->AddEntry("speed training 1");
+	pMenu->AddEntry("speed training 2");
+	pMenu->AddEntry("speed training 3");
+	pMenu->CentreY();
+	pMenu->Zoom(0);
+
+	while (1)
+	{
+		i32 vblanks = Shell_TrainingFrameStart(fromHighScores, 128);
+		pMenu->Display();
+
+		if (!fromHighScores && pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 60, "select which area to train in!", 0, 0x1000);
+
+			if (pMenu->mLine == 0)
+				Mess_DrawText(256, 185, "first speed training course!", 0, 0x1000);
+			else if (pMenu->mLine == 1)
+				Mess_DrawText(256, 185, "second speed training course!", 0, 0x1000);
+			else if (pMenu->mLine == 2)
+				Mess_DrawText(256, 185, "third speed training course!", 0, 0x1000);
+		}
+
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+
+		*(i32*)0x005512EC = PShell_MoveTowards(*(i32*)0x005512EC, 384);
+		if (pMenu->mLine > 0x28)
+			Pad_ClearTriggers(G_SCONTROL);
+		Pad_Update();
+		if (*gShellMenuAbort)
+			return 0;
+		CheckForPadUnplugged();
+		pMenu->Update();
+
+		if (PCSHELL_CheckTriggers(0x20220, 1, 1))
+		{
+			G_SCONTROL[0].Circle.Triggered = 0;
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+
+		if (Shell_TrainingMenuSelected(pMenu))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
+			G_SCONTROL[0].X.Triggered = 0;
+			SFX_Play(0x1F, 0x2000, 0);
+			picked = 1;
+			gTrainingSpeedCourse = static_cast<u8>(pMenu->mLine);
+			break;
+		}
+
+		Shell_TrainingFrameEnd(vblanks);
+	}
+
+	Shell_TrainingMenuClose(pMenu);
+	return picked;
+}
+
+// @Ok
+// 0x499EE0. Shell_ChooseItemCollection__Fi in the Mac build, the PC names list
+// has no entry for it.
+i32 Shell_ChooseItemCollection(i32 fromHighScores)
+{
+	Pause(1);
+	Shell_TrainingDrawSync();
+	if (!gPrintStubbed)
+		gsub_46CB90((void*)"stubbed out: DrawSync");
+
+	i32 picked = 0;
+	PShell_NormalFont();
+
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 16);
+	pMenu->AddEntry("item hunt");
+	pMenu->AddEntry("zip-line training");
+	pMenu->CentreY();
+	pMenu->Zoom(0);
+
+	while (1)
+	{
+		i32 vblanks = Shell_TrainingFrameStart(fromHighScores, 128);
+		pMenu->Display();
+
+		if (!fromHighScores && pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 60, "select a collection mode to train in!", 0, 0x1000);
+
+			if (pMenu->mLine == 0)
+			{
+				Mess_DrawText(256, 170, "collect all of the coins as quickly as", 0, 0x1000);
+				Mess_DrawText(256, 182, "possible to get the best time!", 0, 0x1000);
+			}
+			else if (pMenu->mLine == 1)
+			{
+				Mess_DrawText(256, 157, "collect as many coins as possible to", 0, 0x1000);
+				Mess_DrawText(256, 169, "get the highest score! Drop from the", 0, 0x1000);
+				Mess_DrawText(236, 181, "ceiling then zip-line up and be careful", 0, 0x1000);
+				Mess_DrawText(256, 193, "not to touch the electrical floor!", 0, 0x1000);
+				Mess_DrawText(256, 205, "", 0, 0x1000);
+			}
+		}
+
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+
+		*(i32*)0x005512EC = PShell_MoveTowards(*(i32*)0x005512EC, 384);
+		if (pMenu->mLine > 0x28)
+			Pad_ClearTriggers(G_SCONTROL);
+		Pad_Update();
+		if (*gShellMenuAbort)
+			return 0;
+		CheckForPadUnplugged();
+		pMenu->Update();
+
+		if (PCSHELL_CheckTriggers(0x20220, 1, 1))
+		{
+			G_SCONTROL[0].Circle.Triggered = 0;
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+
+		if (Shell_TrainingMenuSelected(pMenu))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
+			G_SCONTROL[0].X.Triggered = 0;
+			SFX_Play(0x1F, 0x2000, 0);
+			picked = 1;
+			// 4 is item hunt, 5 is zip-line training
+			gTrainingItemMode = (pMenu->mLine != 0) + 4;
+			break;
+		}
+
+		Shell_TrainingFrameEnd(vblanks);
+	}
+
+	Shell_TrainingMenuClose(pMenu);
+	return picked;
+}
+
+// @Ok
+// 0x49A3B0. Shell_ChooseTrainingMission__Fi in the Mac build, the PC names list
+// has no entry for it. Shell_DoShell calls it with 0 for the training menu and
+// with 1 for the high score menu. Returns 1 when a mission was picked, after
+// writing the level code into the save game.
+i32 Shell_ChooseTrainingMission(i32 fromHighScores)
+{
+	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
+
+	gTrainingSeconds = -1;
+	gTrainingEnemy = -1;
+	gTrainingSpeedCourse = -1;
+	gTrainingArenaChoice = -1;
+	gTrainingItemMode = -1;
+
+	PShell_NormalFont();
+
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 16);
+	pMenu->AddEntry("time attack");
+	pMenu->AddEntry("survival mode");
+	pMenu->AddEntry("speed training");
+	pMenu->AddEntry("target practice");
+	pMenu->AddEntry("item collection");
+	pMenu->CentreY();
+	pMenu->Zoom(0);
+
+	i32 titleEase = 0;
+	SRecordRelated* pPicked = 0;
+
+	while (1)
+	{
+		i32 vblanks = Shell_TrainingFrameStart(fromHighScores, titleEase);
+		pMenu->Display();
+
+		if (!fromHighScores && pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 60, "select the type of training!", 0, 0x1000);
+
+			switch (pMenu->mLine)
+			{
+				case 0:
+					Mess_DrawText(256, 180, "train your fighting skills. eliminate as", 0, 0x1000);
+					Mess_DrawText(256, 192, "many opponents as possible within the", 0, 0x1000);
+					Mess_DrawText(256, 204, "selected amount of time!", 0, 0x1000);
+					break;
+				case 1:
+					Mess_DrawText(256, 180, "train your survival skills. try to", 0, 0x1000);
+					Mess_DrawText(256, 192, "dodge and avoid your opponents for", 0, 0x1000);
+					Mess_DrawText(256, 204, "as long as you can!", 0, 0x1000);
+					break;
+				case 2:
+					Mess_DrawText(256, 180, "train your web slinging abilities. try", 0, 0x1000);
+					Mess_DrawText(256, 192, "to arrive at the destination point as", 0, 0x1000);
+					Mess_DrawText(256, 204, "quickly as possible!", 0, 0x1000);
+					break;
+				case 3:
+					Mess_DrawText(256, 180, "Train your web shot! Eliminate the bad", 0, 0x1000);
+					Mess_DrawText(256, 192, "guys without hitting Spidey's friends!", 0, 0x1000);
+					Mess_DrawText(256, 204, "One point per foe. minus one per friend!", 0, 0x1000);
+					break;
+				case 4:
+					Mess_DrawText(256, 180, "train your item collecting abilities.", 0, 0x1000);
+					Mess_DrawText(256, 192, "collect the pickups as quickly as possible!", 0, 0x1000);
+					break;
+				default:
+					break;
+			}
+		}
+
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+
+		titleEase = PShell_MoveTowards(titleEase, 128);
+		*(i32*)0x005512EC = PShell_MoveTowards(*(i32*)0x005512EC, 384);
+		if (pMenu->mLine > 0x28)
+			Pad_ClearTriggers(G_SCONTROL);
+		Pad_Update();
+		if (*gShellMenuAbort)
+			return 0;
+		CheckForPadUnplugged();
+		pMenu->Update();
+
+		if (PCSHELL_CheckTriggers(0x20220, 1, 1))
+		{
+			G_SCONTROL[0].Circle.Triggered = 0;
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+
+		if (Shell_TrainingMenuSelected(pMenu))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
+			G_SCONTROL[0].X.Triggered = 0;
+			titleEase = 128;
+			SFX_Play(0x1F, 0x2000, 0);
+
+			i32 i;
+
+			if (pMenu->ChoiceIs("time attack"))
+			{
+				if (Shell_ChooseTime(fromHighScores, 0))
+				{
+					do
+					{
+						while (Shell_ChooseEnemy(fromHighScores, 0, 0))
+						{
+							for (i = 0; i < NUM_CHALLS; i++)
+							{
+								STrainingMission* pMission = reinterpret_cast<STrainingMission*>(&gChallenges[i]);
+								if (gChallenges[i].field_6 == 0
+										&& pMission->mAreaId == gTrainingSeconds
+										&& gChallenges[i].field_9 == gTrainingEnemy)
+								{
+									if (fromHighScores)
+										Shell_ShowRecord(0, 0, pMission);
+									else
+										pPicked = &gChallenges[i];
+								}
+							}
+							if (pPicked)
+								break;
+						}
+					} while (!pPicked && Shell_ChooseTime(fromHighScores, 0));
+				}
+				pMenu->Zoom(0);
+			}
+
+			if (pMenu->ChoiceIs("survival mode"))
+			{
+				if (Shell_ChooseSurvivalArena(fromHighScores))
+				{
+					do
+					{
+						while (Shell_ChooseEnemy(fromHighScores, 1, static_cast<i8>(gTrainingArenaChoice)))
+						{
+							for (i = 0; i < NUM_CHALLS; i++)
+							{
+								if (gChallenges[i].field_6 == 1
+										&& gChallenges[i].field_8 == gTrainingArenaChoice
+										&& gChallenges[i].field_9 == gTrainingEnemy)
+								{
+									if (fromHighScores)
+										Shell_ShowRecord(0, 0, reinterpret_cast<STrainingMission*>(&gChallenges[i]));
+									else
+										pPicked = &gChallenges[i];
+								}
+							}
+							if (pPicked)
+								break;
+						}
+					} while (!pPicked && Shell_ChooseSurvivalArena(fromHighScores));
+				}
+				pMenu->Zoom(0);
+			}
+
+			if (pMenu->ChoiceIs("speed training") && Shell_ChooseSpeedTraining(fromHighScores))
+			{
+				for (i = 0; i < NUM_CHALLS; i++)
+				{
+					if (gChallenges[i].field_6 == 2 && gChallenges[i].field_A == gTrainingSpeedCourse)
+					{
+						if (fromHighScores)
+							Shell_ShowRecord(0, 0, reinterpret_cast<STrainingMission*>(&gChallenges[i]));
+						else
+							pPicked = &gChallenges[i];
+					}
+				}
+				pMenu->Zoom(0);
+			}
+
+			if (pMenu->ChoiceIs("target practice"))
+			{
+				for (i = 0; i < NUM_CHALLS; i++)
+				{
+					if (gChallenges[i].field_6 == 3)
+					{
+						if (fromHighScores)
+						{
+							Shell_ShowRecord(0, 0, reinterpret_cast<STrainingMission*>(&gChallenges[i]));
+							pMenu->Zoom(0);
+						}
+						else
+						{
+							pPicked = &gChallenges[i];
+						}
+					}
+				}
+			}
+
+			if (pMenu->ChoiceIs("item collection"))
+			{
+				if (Shell_ChooseItemCollection(fromHighScores))
+				{
+					do
+					{
+						while (1)
+						{
+							// item hunt has no time to pick
+							if (gTrainingItemMode != 4 && !Shell_ChooseTime(fromHighScores, 1))
+								break;
+
+							for (i = 0; i < NUM_CHALLS; i++)
+							{
+								STrainingMission* pMission = reinterpret_cast<STrainingMission*>(&gChallenges[i]);
+								if (gChallenges[i].field_6 == gTrainingItemMode
+										&& (gTrainingItemMode == 4
+											|| (gTrainingItemMode == 5 && pMission->mAreaId == gTrainingSeconds)))
+								{
+									if (fromHighScores)
+										Shell_ShowRecord(0, 0, pMission);
+									else
+										pPicked = &gChallenges[i];
+								}
+							}
+
+							if (gTrainingItemMode == 4 || pPicked)
+								break;
+						}
+					} while (!pPicked && Shell_ChooseItemCollection(fromHighScores));
+				}
+				pMenu->Zoom(0);
+			}
+		}
+
+		Shell_TrainingFrameEnd(vblanks);
+
+		if (pPicked)
+			break;
+	}
+
+	Shell_TrainingMenuClose(pMenu);
+
+	if (!pPicked)
+		return 0;
+
+	// level code "l<level>a<area>_t" of the picked mission
+	i16 levelId = reinterpret_cast<STrainingMission*>(pPicked)->mLevelId;
+	u32 level = static_cast<u16>(levelId) >> 8;
+
+	G_SAVE_GAME.field_4[0] = 'l';
+	G_SAVE_GAME.field_4[1] = static_cast<char>(level >= 10 ? level + 81 : level + '0');
+	G_SAVE_GAME.field_4[2] = 'a';
+	G_SAVE_GAME.field_4[3] = static_cast<char>((levelId & 0xFF) + '0');
+	G_SAVE_GAME.field_4[4] = '_';
+	G_SAVE_GAME.field_4[5] = 't';
+	G_SAVE_GAME.field_4[6] = 0;
+	G_SAVE_GAME.mRestartPointName[0] = 0;
+
+	return 1;
 }
 
 // @Ok
@@ -1370,16 +1845,6 @@ i32 Shell_ChooseTrainingControlType(void)
 	Pad_ClearTriggers(G_SCONTROL);
 	Redbook_XAStop();
 	return v12;
-}
-
-// Re-checked this session, same conclusion as Shell_ChooseItemCollection/
-// Shell_ChooseSpeedTraining above: Mac-only (spiderman_names.txt, Mac
-// address 0xecdb0), no PC address in names.json or via string/xref search
-// on the PC exe. Left as a stub.
-// @Bogus
-void Shell_ChooseTrainingMission(i32)
-{
-    printf("Shell_ChooseTrainingMission(i32)");
 }
 
 // @Ok
@@ -3090,22 +3555,6 @@ static i32 DoShell_NumCostumes(void)
 #endif
 }
 
-// sub_49A3B0: training/arena chooser. Forward to original.
-typedef i32 (*DoShell_TrainingChooser_t)(i32);
-// @Bogus
-static i32 DoShell_TrainingChooser(i32 a1)
-{
-#ifdef SPIDEY_STANDALONE
-	// @TODO Phase 2: sub_49A3B0 (2326 bytes, the training/arena menu) is
-	// not decompiled yet. Acts as "player backed out".
-	printf("DoShell_TrainingChooser(%d): not available in the standalone build yet\n", a1);
-	return 0;
-#else
-	DoShell_TrainingChooser_t func = (DoShell_TrainingChooser_t)0x0049A3B0;
-	return func(a1);
-#endif
-}
-
 // Find the description for the given name in charbio.dat.
 // Returns the offset into gBiographies of the description, or 0 if not found.
 // @Bogus
@@ -3359,7 +3808,7 @@ void Shell_DoShell(const u32 *a1,u32 *)
 				i32 v61 = 0;
 				while (v61 != 0 || Shell_ChooseTrainingControlType() != 0)
 				{
-					v61 = DoShell_TrainingChooser(0);
+					v61 = Shell_ChooseTrainingMission(0);
 					if (v61 != 0)
 					{
 						if (G_SAVE_GAME.field_7C != 0)
@@ -3375,7 +3824,7 @@ void Shell_DoShell(const u32 *a1,u32 *)
 				continue;  // retry menu
 			}
 			case 6:
-				DoShell_TrainingChooser(1);
+				Shell_ChooseTrainingMission(1);
 				continue;  // retry menu
 			case 7:  // gallery
 			{
@@ -11789,6 +12238,7 @@ void validate_SRecordRelated(void)
 
 	VALIDATE(SRecordRelated, field_8, 0x8);
 	VALIDATE(SRecordRelated, field_9, 0x9);
+	VALIDATE(SRecordRelated, field_A, 0xA);
 
 	VALIDATE(SRecordRelated, field_C, 0xC);
 }

@@ -47,8 +47,10 @@ struct SRecordRelated
 
 	i8 field_8;
 	i8 field_9;
+	// speed training course number
+	i8 field_A;
 
-	PADDING(0xC-0x9-1);
+	PADDING(0xC-0xA-1);
 
 	i8 field_C;
 
@@ -918,12 +920,12 @@ EXPORT u32 Shell_CalculateGameChecksum(SSaveGame *);
 EXPORT void Shell_CharacterViewer(void);
 EXPORT void Shell_Cheats(void);
 EXPORT i32 Shell_ChooseEnemy(i32,u8,signed char);
-EXPORT void Shell_ChooseItemCollection(i32);
-EXPORT void Shell_ChooseSpeedTraining(i32);
-EXPORT void Shell_ChooseSurvivalArena(i32);
-EXPORT void Shell_ChooseTime(i32,i32);
+EXPORT i32 Shell_ChooseItemCollection(i32);
+EXPORT i32 Shell_ChooseSpeedTraining(i32);
+EXPORT i32 Shell_ChooseSurvivalArena(i32);
+EXPORT i32 Shell_ChooseTime(i32,i32);
+EXPORT i32 Shell_ChooseTrainingMission(i32);
 EXPORT i32 Shell_ChooseTrainingControlType(void);
-EXPORT void Shell_ChooseTrainingMission(i32);
 EXPORT void Shell_DrawComicHighlightBox(i16,i16,SAnimFrame*,i32);
 EXPORT void Shell_ComicCollection(void);
 EXPORT void Shell_CostumeViewer(void);
