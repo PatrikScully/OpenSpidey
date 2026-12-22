@@ -158,6 +158,14 @@ CJonah::CJonah(i16* a2, i32 a3)
 }
 
 // @Ok
+// 0x444530. Without it a dead Jonah stays linked in BaddyList.
+CJonah::~CJonah(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+	Panel_DestroyHealthBar();
+}
+
+// @Ok
 void Jonah_CreateJonah(const u32 *stack, u32 *result)
 {
 	i16* v2 = reinterpret_cast<i16*>(*stack);

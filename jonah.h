@@ -12,6 +12,7 @@ class CJonah : public CBaddy {
 public:
 	EXPORT CJonah(void);
 	EXPORT CJonah(i16*, i32);
+	EXPORT virtual ~CJonah(void);
 	EXPORT void GraspWaypoint(SLinkInfo* a2);
 	EXPORT i32 LinkedHidingPlaceStillExists(i32);
 	EXPORT i32 StartRunningToNextRoom(void);
