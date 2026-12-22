@@ -98,6 +98,7 @@ class CDomePiece : public CBody
 	public:
 		EXPORT CDomePiece(CVector*, i32, i32, i32);
 		EXPORT virtual ~CDomePiece(void) OVERRIDE;
+		EXPORT virtual void AI(void);
 
 		i32 field_F4;
 		// frames to wait before fading in

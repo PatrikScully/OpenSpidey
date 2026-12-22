@@ -398,6 +398,30 @@ CDomePiece::~CDomePiece(void)
 	this->DeleteFrom(&MiscList);
 }
 
+// @NotOk
+// Behaviour follows the original (0x4FA5E0), 23 mnemonic diffs left.
+// Waits, then fades the piece in (or out when the step is negative).
+void CDomePiece::AI(void)
+{
+	if (this->field_F8)
+	{
+		this->field_F8--;
+		return;
+	}
+
+	i32 grey = (this->mRGB & 0xFF) + this->field_FC;
+	if (grey > 32)
+	{
+		this->mRGB = 0x202020;
+		return;
+	}
+
+	if (grey < 0)
+		grey = 0;
+
+	this->mRGB = grey | ((grey | (grey << 8)) << 8);
+}
+
 // @Ok
 CDome::CDome(
 		CPlayer* pSpidey,
