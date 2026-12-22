@@ -373,7 +373,8 @@ void CAIProc_MonitorAttack::Execute(void)
 		this->mNext->Execute();
 }
 
-// @Ok
+// @NotOk
+// 28 mnemonic diffs against 0x4016B0.
 CAIProc_AccZ::CAIProc_AccZ(CBaddy* pBaddy, int Accel, int a4, int a5)
 {
 	print_if_false(Accel != 0, "no accelration specificed");
@@ -382,7 +383,7 @@ CAIProc_AccZ::CAIProc_AccZ(CBaddy* pBaddy, int Accel, int a4, int a5)
 
 	this->field_24 = a4 >> 4 << 12;
 	if (this->field_24)
-		pBaddy->field_2A8 |= 0x80000000;
+		pBaddy->field_2A8 |= 0x8000000;
 
 	int v9 = Accel >> 4 << 12;
 	if (this->field_24 > pBaddy->field_27C.vz)
