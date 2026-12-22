@@ -356,6 +356,38 @@ void CSymbioteBladeSplat::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x41A6B0
+CSymbioteBladeSplat::CSymbioteBladeSplat(CVector* pPos, SVECTOR* pNormal)
+{
+	switch (Rnd(3))
+	{
+		case 0:
+			this->SetTexture(G_ANIM_TABLE[14][7].pTexture);
+			break;
+		case 1:
+			this->SetTexture(G_ANIM_TABLE[14][8].pTexture);
+			break;
+		case 2:
+			this->SetTexture(G_ANIM_TABLE[14][9].pTexture);
+			break;
+	}
+
+	this->SetSemiTransparent();
+	this->SetTint(0x80, 0, 0);
+
+	this->mTargetSize = Rnd(10) + 20;
+	this->mCentre = *pPos;
+	this->OrientUsing(&this->mCentre, pNormal, 1, 1, Rnd(4096));
+
+	this->mAxisU = (this->mPosB - this->mPos) >> 1;
+	this->mAxisV = (this->mPosC - this->mPos) >> 1;
+
+	this->Move();
+	this->mType = 32;
+}
+
+// @Ok
 // 0x41A880
 CSymbioteBladeSplat::~CSymbioteBladeSplat(void)
 {
