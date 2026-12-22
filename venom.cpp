@@ -95,9 +95,10 @@ void CVenom::EnterWaitState(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 159 mnemonic diffs.
 // Verified against IDA decompile of 0x4E8990 (??0CVenomHitSpark@@QAE@PBVCVector@@@Z). Same body
-// shape as CCarnageHitSpark::CCarnageHitSpark (carnage.cpp, also @Ok): camera-facing normal via
+// shape as CCarnageHitSpark::CCarnageHitSpark (carnage.cpp): camera-facing normal via
 // gte_ldopv1/gte_ldopv2/gte_op0, tangent via gte_ldlvl/gte_sqr0, M3dMaths_SquareRoot0 normalize,
 // then three rcossin_tbl-scaled offset vectors (mVel, mPos, mPosD +-mPosC, mPosB); texture/tint/
 // type constants at the end (SetTexture(0x877E63C8), SetTint(0xFF,0x80,0), mType=30) all match
@@ -143,7 +144,7 @@ CVenomHitSpark::CVenomHitSpark(const CVector *pVec)
 
 	i32 v9 = Rnd(4096);
 	i32 v10 = Rnd(30);
-	i32 v11 = (4 * v9) & 0x3FFC;
+	i32 v11 = v9 & 0xFFF;
 
 	i32 v12 = ((v10 + 5) * G_RCOSSIN_TBL[v11].cos) >> 12;
 	i32 v22 = ((v10 + 5) * G_RCOSSIN_TBL[v11].sin) >> 12;
@@ -156,7 +157,7 @@ CVenomHitSpark::CVenomHitSpark(const CVector *pVec)
 
 	CVector v33 = (v14 * v41) + (v20 * v40);
 
-	i32 v15 = (4 * (v9 + 1024)) & 0x3FFC;
+	i32 v15 = (v9 + 1024) & 0xFFF;
 
 	i32 v18 = (10 * G_RCOSSIN_TBL[v15].sin) >> 12;
 	i32 v19 = (10 * G_RCOSSIN_TBL[v15].cos) >> 12;
