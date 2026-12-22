@@ -1079,6 +1079,7 @@ void CTrapWebEffect::AddAnotherStrand(void)
 static CVector * const gTrapWebHookPositions = (CVector*)0x6B5180;
 
 // @NotOk
+// 281 mnemonic diffs left.
 // 0x4F8860, 1195 bytes. The trap web's per-frame update. Recomputes every hook
 // position from the baddy's current pose, rebuilds the hook polyline (mStart plus
 // one segment end per hook), then recolours the segments, the start vertex and
@@ -1135,7 +1136,7 @@ void CTrapWebEffect::Move(void)
 		i32 RampEighth = static_cast<i16>(this->field_41C >> 3);
 
 		i32 Color = 0x200000 - (RampEighth << 16);
-		i32 Term = (((Bright * 135) >> 8) - 32);
+		i32 Term = (((Bright * 123) >> 8) - 32);
 		Term = ((Term * Ramp) >> 8) + 32;
 		Color |= Term << 8;
 		Term = (((Bright - 32) * Ramp) >> 8) + 32;
@@ -1215,6 +1216,10 @@ void CTrapWebEffect::Move(void)
 		pLine->mStartR = Shade;
 		pLine->mStartG = Shade;
 		pLine->mStartB = Shade;
+
+		// The strands are one step darker, so 256 becomes 255.
+		if (Grey)
+			Grey--;
 
 		for (i32 j = 0; j < this->field_374; j++)
 		{
