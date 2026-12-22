@@ -1380,6 +1380,43 @@ void CMysterioLaserSpark::Move(void)
 		this->Die();
 }
 
+// Mac: the two laser handles, one per eye. Cleared by the laser dtor.
+static SHandle * const gMystLaserHandles = reinterpret_cast<SHandle*>(0x0060D980);
+
+// @NotOk
+// Behaviour follows the original (0x45B3E0), 85 mnemonic diffs left.
+CMysterioLaser::CMysterioLaser(void)
+{
+	this->mLastHit.vx = 0;
+	this->mLastHit.vy = 0;
+	this->mLastHit.vz = 0;
+
+	this->mpRibbon = new CGouraudRibbon(3, 0);
+	this->mpRibbon->SetWidth(40);
+	this->mpRibbon->mProtected = 1;
+
+	this->mpRibbonCore = new CGouraudRibbon(3, 0);
+	this->mpRibbonCore->SetWidth(20);
+	this->mpRibbonCore->mProtected = 1;
+
+	i32 i;
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+	{
+		this->mpRibbon->mpPoints[i].r = 255;
+		this->mpRibbon->mpPoints[i].g = 0;
+		this->mpRibbon->mpPoints[i].b = 0;
+	}
+
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons?");
+
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+	{
+		i32 grey = Rnd(256);
+		*reinterpret_cast<u32*>(&this->mpRibbonCore->mpPoints[i].r) =
+			grey | ((grey | (grey << 8)) << 8);
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
@@ -1431,6 +1468,11 @@ void validate_CMysterioLaserSpark(void)
 
 void validate_CMysterioLaser(void)
 {
+	VALIDATE(CMysterioLaser, mpRibbon, 0x3C);
+	VALIDATE(CMysterioLaser, mAlive, 0x44);
+	VALIDATE(CMysterioLaser, mHaveLastHit, 0x50);
+	VALIDATE(CMysterioLaser, mLastHit, 0x54);
+	VALIDATE(CMysterioLaser, mIndex, 0x60);
 	VALIDATE_SIZE(CMysterioLaser, 0x64);
 
 	VALIDATE(CMysterioLaser, field_4C, 0x4C);

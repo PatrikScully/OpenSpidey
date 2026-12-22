@@ -12,6 +12,7 @@
 #include "reloc.h"
 
 class CSmokeGenerator;
+class CGouraudRibbon;
 
 class CMystFoot : public CBaddy
 {
@@ -159,13 +160,24 @@ class CMysterio : public CBaddy {
 class CMysterioLaser : public CNonRenderedBit
 {
 	public:
+		EXPORT CMysterioLaser(void);
 		EXPORT void SetDamage(int);
 
-		PADDING(0x11-4);
+		CGouraudRibbon *mpRibbon; // 0x3C
+		CGouraudRibbon *mpRibbonCore; // 0x40
+		u8 mAlive; // 0x44, Move kills the beam when SetPos did not run
 
-		i32 field_4C;
+		PADDING(0x4C-0x44-1);
 
-		PADDING(0x64-0x4C-4);
+		i32 field_4C; // damage
+
+		u8 mHaveLastHit; // 0x50
+
+		PADDING(3);
+
+		CVector mLastHit; // 0x54
+
+		i32 mIndex; // 0x60, slot in the laser handles
 };
 
 // sparks where a laser touches the level
