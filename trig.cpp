@@ -3406,7 +3406,8 @@ INLINE u16* Trig_GetLinksPointer(int node)
 	return reinterpret_cast<u16*>(trigNodePtr + 2);
 }
 
-// @Ok
+// @NotOk
+// 66 mnemonic diffs
 void Trig_SendPulse(u16* pLinkInfo)
 {
 	u16 NumLinks = pLinkInfo[0];
