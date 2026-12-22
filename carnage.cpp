@@ -1288,7 +1288,7 @@ i32 CCarnage::Hit(SHitInfo* pInfo)
 			this->field_334 = (pInfo->field_C * pInfo->field_18) / pInfo->field_1A;
 			this->field_330 = pInfo->field_1A;
 
-			if (*reinterpret_cast<i16*>(&pInfo[1]) > 128)
+			if (pInfo->field_18 > 128)
 			{
 				if ((this->field_218 & 0x40) == 0)
 				{
