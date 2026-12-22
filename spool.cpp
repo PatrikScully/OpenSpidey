@@ -1519,7 +1519,8 @@ void Spool_MaskFaceFlags(
 	}
 }
 
-// @Ok
+// @NotOk
+// 300 mnemonic diffs against 0x4CB0C0.
 // @Validate
 void Spool_ReloadAll(void)
 {
@@ -1750,27 +1751,27 @@ INLINE void restoreRegionAccess(i32 region)
 		switch (pAccess->mType)
 		{
 			case 0:
-				pAccess->pLst = reinterpret_cast<void**>(Spool_GetModel(pAccess->mChecksum, region));
+				*pAccess->pLst = reinterpret_cast<void*>(Spool_GetModel(pAccess->mChecksum, region));
 				break;
 			case 1:
 				print_if_false(region == EnvRegions[0], "Non-Enviro Item Accessed!");
-				pAccess->pLst = reinterpret_cast<void**>(Spool_FindEnviroItem(pAccess->mChecksum));
+				*pAccess->pLst = reinterpret_cast<void*>(Spool_FindEnviroItem(pAccess->mChecksum));
 				break;
 			case 2:
-				pAccess->pLst = reinterpret_cast<void**>(Spool_FindAnim(pAccess->mName, 1));
+				*pAccess->pLst = reinterpret_cast<void*>(Spool_FindAnim(pAccess->mName, 1));
 				break;
 			case 3:
-				pAccess->pLst = reinterpret_cast<void**>(Spool_FindTextureEntry(pAccess->mChecksum));
+				*pAccess->pLst = reinterpret_cast<void*>(Spool_FindTextureEntry(pAccess->mChecksum));
 				break;
 			case 4:
-				pAccess->pLst = reinterpret_cast<void**>(Spool_FindTextureEntry(pAccess->mName));
+				*pAccess->pLst = reinterpret_cast<void*>(Spool_FindTextureEntry(pAccess->mName));
 				break;
 			default:
-				pAccess->pLst = 0;
+				*pAccess->pLst = 0;
 				break;
 		}
 
-		print_if_false(pAccess->pLst != 0, "Unable to restore previous PSX access!");
+		print_if_false(*pAccess->pLst != 0, "Unable to restore previous PSX access!");
 	}
 }
 
