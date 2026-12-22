@@ -393,6 +393,42 @@ CSymbioteBladeSplat::~CSymbioteBladeSplat(void)
 {
 }
 
+// @NotOk
+// Behaviour follows the original (0x41AA20).
+// 146 mnemonic diffs left, mostly print_if_false being inlined here.
+CSymbioteBladeSpark::CSymbioteBladeSpark(CVector* pPos, i32 groundY, CSVector* pNormal)
+{
+	this->mGroundY = groundY;
+	this->mPos = *pPos;
+
+	CVector normal(pNormal->vx, pNormal->vy, pNormal->vz);
+	CVector perpA;
+	CVector perpB;
+	Utils_CalcPerps(&normal, &perpA, &perpB);
+
+	i32 angle = Rnd(1024) & 0xFFF;
+	this->mVel = ((40 * rcossin_tbl[angle].cos) >> 12) * normal;
+
+	i32 radius = (40 * rcossin_tbl[angle].sin) >> 12;
+	i32 spin = Rnd(4096) & 0xFFF;
+	i32 s = (rcossin_tbl[spin].sin * radius) >> 12;
+	i32 c = (rcossin_tbl[spin].cos * radius) >> 12;
+	this->mVel += c * perpA + s * perpB;
+
+	this->SetTint(0x80, 0, 0);
+	this->SetSemiTransparent();
+	this->mLifetime = Rnd(20) + 10;
+
+	for (i32 i = 0; i < 8; i++)
+	{
+		this->mFrames[i] = G_ANIM_TABLE[14][18 - i].pTexture;
+		print_if_false(this->mFrames[i] != 0, "Could not find texture");
+	}
+
+	this->SetTexture(G_ANIM_TABLE[14][18].pTexture);
+	this->mScale = Rnd(300) + 80;
+}
+
 // @Ok
 // 0x41AD20
 CSymbioteBladeSpark::~CSymbioteBladeSpark(void)
