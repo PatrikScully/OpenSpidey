@@ -923,6 +923,53 @@ i32 CScorpion::GonnaHitWallGuts(i32 a2)
 	return 1;
 }
 
+// @Ok
+// @Matching
+// 0x484A90. Turns to where Spidey was seen,
+// roars and goes back to searching.
+void CScorpion::LookAround(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			if (this->field_31C.bothFlags == 17)
+			{
+				this->dumbAssPad = 2;
+			}
+			else
+			{
+				new CAIProc_LookAt(this, 0, &this->field_C00, 2, 50, 56);
+				this->dumbAssPad++;
+			}
+			break;
+		case 1:
+			this->RunAppropriateAnim();
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			this->RunAnim(0xF, 0, -1);
+			if (Rnd(4))
+				this->PlayXA_NoRepeat(13, 10, 3, &this->field_BE4, this);
+			this->dumbAssPad++;
+			break;
+		case 3:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
