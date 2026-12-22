@@ -402,6 +402,7 @@ void CChopper::StartStrafeOnslaught(void)
 }
 
 // @Ok
+// @Matching
 // @Test
 void CChopper::Shoot(void)
 {
@@ -416,7 +417,7 @@ void CChopper::Shoot(void)
 				if ((G_ATTACK_RELATED & 3) == 0)
 				{
 					CVector v8;
-					M3dUtils_GetHookPosition(reinterpret_cast<VECTOR *>(&v8), this, 1);
+					M3dUtils_GetHookPosition(reinterpret_cast<VECTOR *>(&v8), this, 0);
 
 					CVector v7 = this->field_394 * this->field_3A0;
 					v7 += this->field_388;
