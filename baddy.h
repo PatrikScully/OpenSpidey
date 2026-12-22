@@ -48,6 +48,7 @@ public:
 	EXPORT int SmackSpidey(int, CVector*, int, int);
 	EXPORT void RunAppropriateAnim(void);
 	EXPORT i32 GetNextWaypoint(void);
+	EXPORT i32 RunCurrentScript(void);
 	EXPORT i32 AddPointToPath(CVector*, i32);
 	EXPORT void GetWaypointNearTarget(CVector*, i32, i32, CVector*);
 	EXPORT i16 GetScriptValue(void);

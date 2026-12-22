@@ -190,6 +190,30 @@ i32 CBaddy::AddPointToPath(
 }
 
 
+// @NotOk
+// 0x402E10. Behaviour follows the original. Runs the script of the current
+// trigger node again, for CJonah and CScorpion on a waypoint. The original
+// writes the ParseScript loop out inline.
+// 101 mnemonic diffs left because of the call.
+i32 CBaddy::RunCurrentScript(void)
+{
+	if (!*reinterpret_cast<u16*>(Trig_GetLinksPointer(this->field_1F4)))
+		return 0;
+
+	i16* pNode = reinterpret_cast<i16*>(G_OFFSETLIST[this->field_1F4]);
+	this->field_2F0 = 0;
+
+	if (*pNode == 1000 || *pNode == 1002)
+	{
+		CVector pos;
+		u16* pScript = Trig_GetPosition(&pos, this->field_1F4) + 3;
+		this->field_2F4 = 0;
+		this->ParseScript(pScript);
+	}
+
+	return 1;
+}
+
 // @Ok
 i32 CBaddy::GetNextWaypoint(void)
 {
