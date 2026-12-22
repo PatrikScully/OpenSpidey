@@ -21,7 +21,8 @@ extern SZone Zones[NUM_ZONES];
 //#define G_ZONES (Zones)
 #define G_ZONES (reinterpret_cast<SZone*>(0x005FC640))
 
-// @Ok
+// @NotOk
+// 449 mnemonic diffs left.
 // functional: line-vs-zone-grid collision walk. Ghidra's generic v-names
 // were replaced with descriptive ones and locals moved to first use;
 // no arithmetic, operand order or control flow was changed from the
@@ -139,7 +140,7 @@ void M3dZone_LineToItem(
 						if (startZ >= endZ)
 							endZ += M3dMaths_MulDiv64(endX - xMax, startZ - endZ, endX - startX);
 						else
-							endZ = startZ + M3dMaths_MulDiv64(xMax - startX, startZ - endZ, endX - startX);
+							endZ = startZ + M3dMaths_MulDiv64(xMax - startX, endZ - startZ, endX - startX);
 						endX = xMax;
 					}
 
