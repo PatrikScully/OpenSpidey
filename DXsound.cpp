@@ -1450,7 +1450,8 @@ void gsub_514ED0(void)
 	*gLowGraphicsPaletteDirty = 0;
 }
 
-// @Ok
+// @NotOk
+// 217 mnemonic diffs left.
 void DXPOLY_EndScene(bool a1)
 {
 #if defined(_WIN32) && !defined(SPIDEY_STANDALONE)
@@ -1461,7 +1462,8 @@ void DXPOLY_EndScene(bool a1)
 		if (gLowGraphics)
 		{
 			gsub_514ED0();
-			g_pDDS_Scene->Unlock(0);
+			HRESULT hr = g_pDDS_Scene->Unlock(0);
+			D3D_ERROR_LOG_AND_QUIT(hr);
 		}
 		else
 		{
