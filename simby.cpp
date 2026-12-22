@@ -3538,6 +3538,30 @@ void CSimby::SlinkToTarget(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 9 mnemonic diffs.
+// 0x4AB490. Keeps field_3A4 at the ceiling height above the Simby.
+i32 CSimby::StillTouchingCeiling(void)
+{
+	SLineInfo info;
+	info.StartCoords.vx = this->mPos.vx;
+	info.StartCoords.vy = this->mPos.vy + (this->mRMinor << 12);
+	info.StartCoords.vz = this->mPos.vz;
+	info.EndCoords.vx = this->mPos.vx;
+	info.EndCoords.vy = this->mPos.vy - (this->mRMinor << 12);
+	info.EndCoords.vz = this->mPos.vz;
+
+	M3dColij_InitLineInfo(&info);
+	info.RecordTriggerZoneHits = 0;
+	M3dZone_LineToItem(&info, 1);
+
+	if (!info.pItem)
+		return 0;
+
+	this->field_3A4 = info.Position.vy;
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
