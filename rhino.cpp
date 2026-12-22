@@ -2117,6 +2117,106 @@ void CRhino::SetUpStuckHorn(SLineInfo *a2, i32 a3)
 	this->dumbAssPad = 0;
 }
 
+// @NotOk
+// Behaviour follows the original (0x47EE70, sub_47EE70 in the IDB, slot 3 of
+// the CRhino vtable). The stingers (field_318 23 and 6) deal double damage.
+// While the rhino charges (state 12) it takes no damage and Spidey gets hit.
+// 58 mnemonic diffs left, argument push order and scheduling around the
+// CVector operator calls.
+i32 CRhino::Hit(SHitInfo* pHitInfo)
+{
+	if (this->mHealth <= 0)
+		return 0;
+
+	this->field_3D0 = 30;
+	this->field_35C = 0;
+	this->field_318 = (pHitInfo->field_0 & 2) ? pHitInfo->field_4 : 0;
+
+	if (this->field_318 == 23)
+	{
+		pHitInfo->field_8 = (pHitInfo->field_8 * 2000) >> 12;
+	}
+	else if (this->field_318 == 6)
+	{
+		pHitInfo->field_8 = (pHitInfo->field_8 * 2000) >> 12;
+	}
+	else if (this->field_31C.bothFlags == 12)
+	{
+		SHitInfo hit;
+		hit.field_0 = 14;
+		hit.field_4 = 26;
+
+		hit.field_C = (G_MECHLIST_PLAYER->mPos - this->mPos) >> 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&hit.field_C), reinterpret_cast<VECTOR*>(&hit.field_C));
+
+		hit.field_8 = 15;
+		G_MECHLIST_PLAYER->Hit(&hit);
+		return 0;
+	}
+
+	this->mHealth -= (pHitInfo->field_0 & 4) ? pHitInfo->field_8 : 0;
+	if (this->mHealth <= 0)
+	{
+		this->field_31C.bothFlags = 21;
+		this->dumbAssPad = 0;
+		return 1;
+	}
+
+	SFX_PlayPos((~G_ATTACK_RELATED & 1) | 0x8044, &this->mPos, 0);
+
+	if (this->field_31C.bothFlags == 10)
+	{
+		if (this->dumbAssPad == 2 && this->field_230 > 20)
+		{
+			this->field_388 = 0;
+			this->RunAnim(0x17, 0, -1);
+			this->dumbAssPad = 2;
+			this->PlayXAPlease(20, 2, 2);
+			this->field_218 |= 8;
+			return 1;
+		}
+	}
+	else if (!(this->CheckStateFlags(&G_RHINO_STATE_FLAGS, 0xD) & 8))
+	{
+		this->field_31C.bothFlags = 14;
+		this->dumbAssPad = 0;
+		this->Neutralize();
+
+		if (!(pHitInfo->field_0 & 0x18))
+		{
+			if (this->field_318 == 2 || this->field_318 == 6 || this->field_318 == 23)
+			{
+				CVector delta;
+				CVector dir;
+				delta.vx = this->mPos.vx - G_MECHLIST_PLAYER->mPos.vx;
+				delta.vz = this->mPos.vz - G_MECHLIST_PLAYER->mPos.vz;
+				delta >>= 12;
+
+				VectorNormal(reinterpret_cast<VECTOR*>(&delta), reinterpret_cast<VECTOR*>(&dir));
+
+				this->SlideFromHit(5, 5, &dir);
+			}
+		}
+		else
+		{
+			i16 force = pHitInfo->field_18;
+			if (force > 0x80)
+			{
+				this->SlideFromHit(
+						(force * 2252) >> 12,
+						((pHitInfo->field_1A * 2252) >> 12) + 1,
+						&pHitInfo->field_C);
+			}
+			else
+			{
+				this->SlideFromHit(force, pHitInfo->field_1A, &pHitInfo->field_C);
+			}
+		}
+	}
+
+	return 1;
+}
+
 // @Ok
 // Found the real function at 0x47F190 (not in tools/names.json; called from
 // the not-yet-decompiled CRhino::Hit) and rewrote against it. The earlier
@@ -2986,8 +3086,8 @@ void validate_SRhinoData(void)
 //
 // 2. Rhino_RelocatableModuleInit (0x47DCF0) and Rhino_CreateRhino (0x47DD40).
 //    The original inlines "new CRhino" into Rhino_CreateRhino, which stamps a
-//    vtable. Our CRhino has no Hit override, the exe's slot 3 is sub_47EE70,
-//    so a rhino built by our code would answer Hit with CBody::Hit. Init only
+//    vtable. CRhino::Hit is now written (it was missing when these were left
+//    out), but hooking them would still need a test run of its own. Init only
 //    stores the pointer to CreateRhino, so hooking it has the same effect.
 //
 // 3. CRhinoNasalSteam::Move. The original merged its body with

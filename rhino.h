@@ -37,6 +37,7 @@ public:
 	EXPORT i32 DetermineFightState(i32);
 
 	EXPORT void AI(void);
+	EXPORT virtual i32 Hit(SHitInfo*);
 	EXPORT void AttackPlayer(void);
 	EXPORT void ChargePlayer(void);
 	EXPORT void ChasePlayer(i32);
