@@ -24,6 +24,7 @@
 #include "chunk.h"
 #include "manipob.h"
 #include "jonah.h"
+#include "message.h"
 #include <cstring>
 
 
@@ -2350,6 +2351,114 @@ i32 CScorpion::IsGoingForJonah(void)
 {
 	return this->field_BF8 == 1;
 }
+
+// 0x5523A8. State and flags pairs for CheckStateFlags.
+static SStateFlags gScorpionStateFlags[10] =
+{
+	{{21, 3}},
+	{{9, 1}},
+	{{12, 1}},
+	{{3, 0x24}},
+	{{15, 8}},
+	{{19, 4}},
+	{{2, 0x30}},
+	{{18, 0x30}},
+	{{16, 0x30}},
+	{{17, 0x30}}
+};
+
+// @NotOk
+// 0x483A80. Behaviour follows the original.
+// 251 mnemonic diffs left.
+i32 CScorpion::Hit(SHitInfo* pInfo)
+{
+	i32 oldHealth = this->mHealth;
+	if (this->mHealth < 0)
+		return 0;
+
+	this->field_318 = (pInfo->field_0 & 2) ? pInfo->field_4 : 0;
+
+	if (!(G_MECHLIST_PLAYER->field_E1C & 0x800000))
+	{
+		this->field_C10 = Utils_GetValueFromDifficultyLevel(200, 500, 600, 800);
+		this->field_BF8 = 2;
+		this->hCurrentTarget = Mem_MakeHandle(G_MECHLIST_PLAYER);
+	}
+
+	this->field_3EC = 30;
+
+	if (this->field_318 == 23)
+	{
+		pInfo->field_8 = static_cast<u16>(
+				(Utils_GetValueFromDifficultyLevel(200, 100, 80, 60) * pInfo->field_8 * 40) >> 12);
+
+		if (G_MECHLIST_PLAYER->CanITalkRightNow() && Rnd(4))
+			this->PlayXA_NoRepeat(14, 11, 3, &this->field_BE0, G_MECHLIST_PLAYER);
+	}
+	else if (this->field_318 == 6)
+	{
+		pInfo->field_8 = static_cast<u16>((pInfo->field_8 * 1000) >> 12);
+	}
+
+	if (((pInfo->field_0 & 4) && (this->mHealth -= pInfo->field_8) <= 0)
+			|| (SFX_PlayPos((Rnd(3) + 164) | 0x8000, &this->mPos, 0), this->mHealth <= 0))
+	{
+		this->field_31C.bothFlags = 21;
+		this->dumbAssPad = 0;
+		return 1;
+	}
+
+	// tell Jonah when the scorpion gets low
+	i32 low = Utils_GetValueFromDifficultyLevel(450, 450, 450, 450);
+	if (oldHealth >= low && this->mHealth < low)
+	{
+		CSuper* pJonah = this->FindJonah();
+		if (pJonah)
+			new CMessage(this, reinterpret_cast<CBaddy*>(pJonah), 8, 0);
+	}
+
+	if ((this->CheckStateFlags(gScorpionStateFlags, 10) & 8) || (this->field_324 & 1))
+		return 1;
+
+	this->RunAnim(this->field_298.Bytes[0], 0, -1);
+	this->field_31C.bothFlags = 9;
+	this->dumbAssPad = 0;
+	this->Neutralize();
+
+	if (pInfo->field_0 & 0x18)
+	{
+		CVector dir;
+		dir = pInfo->field_C;
+		dir.vy = 0;
+
+		if (pInfo->field_18 > 128)
+		{
+			this->SlideFromHit(
+					(2252 * pInfo->field_18) >> 12,
+					((2252 * pInfo->field_1A) >> 12) + 1,
+					&dir);
+		}
+		else
+		{
+			this->SlideFromHit(pInfo->field_18, pInfo->field_1A, &dir);
+		}
+	}
+	else if (this->field_318 == 2 || this->field_318 == 23)
+	{
+		CVector away;
+		CVector normal;
+		away.vx = this->mPos.vx - G_MECHLIST_PLAYER->mPos.vx;
+		away.vy = 0;
+		away.vz = this->mPos.vz - G_MECHLIST_PLAYER->mPos.vz;
+		away >>= 12;
+		VectorNormal(reinterpret_cast<VECTOR*>(&away), reinterpret_cast<VECTOR*>(&normal));
+		normal *= 10;
+		this->SlideFromHit(10, 10, &normal);
+	}
+
+	return 1;
+}
+
 
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
