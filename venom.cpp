@@ -932,6 +932,10 @@ unsigned char CVenom::TugImpulse(CVector *a2, CVector *a3, CVector *a4)
 	return 0;
 }
 
+// Rest pose of the stretch attack, also applied before touching the joints.
+// Tentative name.
+static i16 * const gVenomStretchPose = (i16*)0x0055A3B4;
+
 // @Ok
 // inlined into CVenom::AI on PC
 INLINE CVenomElectrified::CVenomElectrified(CSuper* pSuper)
@@ -1683,6 +1687,60 @@ void SpideyWebYankPunchAI(CPlayer* pPlayer)
 	}
 
 	Venom_UpdateHeldSpidey(pPlayer);
+}
+
+// @NotOk
+// Behaviour follows the original (0x4ed210). 8 mnemonic diffs left.
+// Hit reaction: play the matching flinch and slide along the knockback.
+void CVenom::TakeHit(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			if (this->field_428)
+			{
+				delete this->field_428;
+				this->field_428 = 0;
+			}
+
+			if (this->field_218 & 0x20)
+				this->RunAnim(0x16, 0, -1);
+			else if (this->field_218 & 8)
+				this->RunAnim(0x14, 0, -1);
+			else if (this->field_218 & 0x10)
+				this->RunAnim(0x13, 0, -1);
+			else
+				this->RunAnim(0x15, 0, -1);
+			this->dumbAssPad++;
+
+		case 1:
+			if (this->field_378 >= this->field_80)
+			{
+				this->mPos += this->field_80 * this->field_37C;
+				this->field_378 -= this->field_80;
+			}
+			else
+			{
+				this->mPos += this->field_378 * this->field_37C;
+				this->field_378 = 0;
+			}
+
+			if (this->mAnimFinished)
+			{
+				if (this->field_36C == 1)
+				{
+					this->field_31C.bothFlags = 1;
+					this->dumbAssPad = 1;
+				}
+				else
+				{
+					this->field_31C.bothFlags = 0x20;
+					this->dumbAssPad = 0;
+					this->field_3E0 = G_TIMER_RELATED;
+				}
+			}
+			break;
+	}
 }
 
 void validate_CVenom(void){
