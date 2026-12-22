@@ -444,7 +444,8 @@ void CSpClone::KillCommandBlockByID(i32 a2)
 	}
 }
 
-// @Ok
+// @NotOk
+// 484 mnemonic diffs against 0x4B03C0.
 // A byte-code VM, same idiom as CBlackCat::SynthesizeAnalogueInput
 // (blackcat.cpp), reverse engineered from IDA decompile+disasm of 0x4B03C0
 // (2464 bytes). field_348 is the byte-code stream (i16 dueTime/opcode/params
@@ -456,8 +457,7 @@ void CSpClone::KillCommandBlockByID(i32 a2)
 //   2 = cancel any pending id-6 command block, read a trig id, enqueue a
 //       persistent id-2 "walk to trig" block, RunAnim(1).
 //   4 = Redbook_XAPlay(a,b,c).
-//   5 = read trig id + duration, enqueue persistent id-5 "move to trig for
-//       N ticks" block.
+//   5 = read trig id + speed, enqueue persistent id-5 "move to trig" block.
 //   6 = read 2 params, enqueue persistent id-6 "hold anim for N ticks"
 //       block (deadline = param2 + field_80).
 //   8 = read 2 params, enqueue persistent id-8 "look at trig for N ticks"
@@ -471,11 +471,6 @@ void CSpClone::KillCommandBlockByID(i32 a2)
 // Utils_Dist/VectorNormal into mVel directly; 6 and 8 are countdown timers
 // (field_80 per tick) that hold an anim / a look-at trig (field_324) until
 // they expire; 15 is a one-shot anim gated on mInputFlags bit 0.
-//
-// Known dead code kept for fidelity: case 5's final CVector::operator<<=
-// call on the duration (its result is discarded and never observably used,
-// same dead call already documented in CBlackCat::SynthesizeAnalogueInput),
-// omitted here too.
 //
 // Functional-only per this session's bar (session override on the matching
 // discipline): every field offset, opcode, and call target was checked
@@ -492,8 +487,8 @@ void CSpClone::SynthesizeAnalogueInput(void)
 		do
 		{
 			i16* stream = reinterpret_cast<i16*>(this->field_348);
-			i16 dueTime = stream[0];
-			if (dueTime != -1 && dueTime > this->field_340)
+			u32 dueTime = static_cast<i16>(stream[0]);
+			if (dueTime != -1 && dueTime > static_cast<u32>(this->field_340))
 				break;
 
 			this->field_340 = 0;
@@ -567,7 +562,7 @@ void CSpClone::SynthesizeAnalogueInput(void)
 				case 5:
 				{
 					i16 trigId = stream[0]; stream++;
-					i16 duration = stream[0]; stream++;
+					i16 speed = stream[0]; stream++;
 					this->field_348 = reinterpret_cast<i32>(stream);
 
 					CVector target;
@@ -580,7 +575,7 @@ void CSpClone::SynthesizeAnalogueInput(void)
 					block[2] = target.vx;
 					block[3] = target.vy;
 					block[4] = target.vz;
-					block[5] = duration;
+					block[5] = speed;
 
 					this->field_344 = 0;
 					continue;
@@ -699,7 +694,7 @@ void CSpClone::SynthesizeAnalogueInput(void)
 				target.vy = block[3];
 				target.vz = block[4];
 
-				if (Utils_Dist(target, this->mPos) < 64)
+				if (static_cast<i32>(Utils_Dist(target, this->mPos)) < 64)
 				{
 					block = this->KillCommandBlock(block);
 					this->field_344 = 1;
@@ -710,6 +705,7 @@ void CSpClone::SynthesizeAnalogueInput(void)
 				delta -= this->mPos;
 				delta >>= 12;
 				VectorNormal(reinterpret_cast<VECTOR*>(&delta), reinterpret_cast<VECTOR*>(&this->mVel));
+				this->mVel *= block[5];
 
 				block = reinterpret_cast<i32*>(block[block[1] - 1]);
 				break;
