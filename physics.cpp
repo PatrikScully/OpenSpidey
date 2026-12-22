@@ -770,12 +770,17 @@ void CPlayer::DoPhysics(void)
 	sqz = (move.vz >> 9) * (move.vz >> 9);
 	tryCount = 0;
 
-	// @Note original defect, kept: SLineInfo's members that have
+	// @Note original defect (fixed in the standalone): SLineInfo's members that have
 	// constructors get zeroed here, but pItem does not, and it is only
 	// written by M3dColij_InitLineInfo. If the player did not move at all
 	// this frame the sweep below never runs, and the "did I hit anything"
 	// test after it reads pItem uninitialized.
 	len3 = M3dMaths_SquareRoot0(sqz + sqx + (move.vy >> 9) * (move.vy >> 9));
+
+#ifdef SPIDEY_STANDALONE
+	// no sweep means no hit
+	lineInfo.pItem = 0;
+#endif
 
 	while (len3 != 0)
 	{
