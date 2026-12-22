@@ -605,14 +605,15 @@ void Front_Init(void)
 // Tentative names/globals for Front_LoadGame, no idb_globals.txt entries
 // unless noted. gFrontSlotCounter/gFrontSlotShuffleTable implement a
 // non-repeating random digit picker (Utils_Jumble reshuffles the table of 9
-// once every 9 draws); gFrontCameraModeFlagOne/Two are two byte flags set
-// from the pre-call RestartNode value, meaning unclear without a consumer.
+// once every 9 draws); gFrontCameraModeFlagOne/Two are the Draw.isbg
+// bytes of the two double buffers.
 #define gFrontSlotCounter (*reinterpret_cast<i32*>(0x00682944))
 static i32 gFrontSlotShuffleTable[9] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
 #define gFrontCameraModeFlagOne (*reinterpret_cast<u8*>(0x0056FB78))
 #define gFrontCameraModeFlagTwo (*reinterpret_cast<u8*>(0x0056FBF4))
 
-// @Ok
+// @NotOk
+// 158 mnemonic diffs
 // Functional decompile, verified field-by-field against ground-truth
 // disassembly at 0x441f90 (2026-08-31): confirmed the raw pointer math
 // resolves to `&Levels[0]` at 0x54A518 (off_54A51C, IDA's confusing name
@@ -707,11 +708,11 @@ void Front_LoadGame(SSaveGame *pSave, i32 a2, bool /* a3, unused */)
 
 	if (!gPrintStubbed)
 		stubbed_printf(reinterpret_cast<char*>(0x00549620));
-	gFrontCameraModeFlagOne = 0;
+	gFrontCameraModeFlagOne = 1;
 
 	if (!gPrintStubbed)
 		stubbed_printf(reinterpret_cast<char*>(0x00549620));
-	gFrontCameraModeFlagTwo = 0;
+	gFrontCameraModeFlagTwo = 1;
 
 	G_REDBOOK_XA_CURRENT_PRIORITY = -1;
 	Trig_ExecuteRestart();
