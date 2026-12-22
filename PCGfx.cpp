@@ -1720,7 +1720,8 @@ void PCGfx_DrawTPoly3D(
 	submitPoly(verts, 3);
 }
 
-// @Ok
+// @NotOk
+// 225 mnemonic diffs against 0x5064A0.
 // Session 2026-08-30: reversed the viewport clamp branch via Hex-Rays on
 // 0x5064a0. The four globals were already named: dword_AC08E8/dword_AC08EC
 // are the existing gDrawTexture2DRelatedOne/gDrawTexture2DRelatedTwo (an
@@ -1899,7 +1900,7 @@ void PCGfx_DrawTexture2D(
 			if (x_off >= textureWidth)
 			{
 				x_off = 0;
-				y_off = cur_height;
+				y_off += cur_height;
 			}
 		}
 	}
