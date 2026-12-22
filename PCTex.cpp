@@ -19,7 +19,7 @@
 #define G_MOVIE_DD7 (*reinterpret_cast<LPDIRECTDRAW7*>(0x006B7900))
 
 //#define G_D3DDEV_CAPS (gD3DDevCaps)
-#define G_D3DDEV_CAPS (*reinterpret_cast<D3DDEVICEDESC7*>(0x006B5788))
+#define G_D3DDEV_CAPS (*reinterpret_cast<D3DDEVICEDESC7*>(0x006B5780))
 
 #ifndef SPIDEY_STANDALONE
 EXPORT i32 gPvrCountRelated;
@@ -1648,8 +1648,8 @@ i32 PCTex_GetTextureSplitCount(i32 index)
 	return G_GLOBAL_TEXTURES[index].mSplitCount;
 }
 
-// @Ok
-// @Matching
+// @NotOk
+// 3 mnemonic diffs left.
 void PCTex_InitSystemTextures(void)
 {
 	if (G_LOWGRAPHICS)
