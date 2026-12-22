@@ -10,6 +10,8 @@
 #include "tweak.h"
 #include "ps2lowsfx.h"
 #include "PCShell.h"
+#include "front.h"
+#include "shell.h"
 
 #include "stdarg.h"
 #include <cstdio>
@@ -54,13 +56,11 @@ i32 gBrightnessRelated = 4;
 // (0x2E096F8, 0x2E0970C, 0x2E098E4) here, in the display menu and in SpideyMain.
 char gDisplayDeviceName[128];
 
-// sound settings kept in Spidey.cfg, their low words land in
-// gGameState[12]/[11]/[13], the volumes used by SFX_Play,
+// The sound settings kept in Spidey.cfg are fields of the save game, like in
+// the original (0x6828EC..0x6828F8): field_94 SFX, field_98 music, field_9C
+// voice and movie, field_A0 sound mode. The sound menu changes those. Their
+// low words land in gGameState[12]/[11]/[13], the volumes used by SFX_Play,
 // GameFMV_PlayMovie and Redbook_XAPlay
-i32 gSavedSFXVolume;
-i32 gSavedMusicVolume;
-i32 gSavedXAVolume;
-bool gSavedSoundMode;
 
 // defaults for the sound settings, at 0x550EA4 in the original
 static i32 gDefaultSFXVolume = 0x2FFF;
@@ -235,31 +235,31 @@ void SPIDEYDX_LoadSettings(void)
 
 		SPIDEYDX_DisplayDeviceSettings(deviceName);
 
-		fread(&gSavedSFXVolume, 4, 1, file);
-		fread(&gSavedMusicVolume, 4, 1, file);
-		fread(&gSavedXAVolume, 4, 1, file);
-		// the original reads 4 bytes into this 1 byte flag
-		fread(&gSavedSoundMode, 4, 1, file);
+		fread(&G_SAVE_GAME.field_94, 4, 1, file);
+		fread(&G_SAVE_GAME.field_98, 4, 1, file);
+		fread(&G_SAVE_GAME.field_9C, 4, 1, file);
+		// the original reads 4 bytes into this 1 byte flag (and its padding)
+		fread(&G_SAVE_GAME.field_A0, 4, 1, file);
 
 		fclose(file);
 	}
 	else
 	{
-		gSavedSFXVolume = gDefaultSFXVolume;
-		gSavedMusicVolume = gDefaultMusicVolume;
-		gSavedXAVolume = gDefaultXAVolume;
+		G_SAVE_GAME.field_94 = gDefaultSFXVolume;
+		G_SAVE_GAME.field_98 = gDefaultMusicVolume;
+		G_SAVE_GAME.field_9C = gDefaultXAVolume;
 		gPendingResolutionX = 640;
 		gPendingResolutionY = 480;
 		gPendingColorDepth = 16;
 		gBrightnessRelated = 4;
 		gLowGraphics = 0;
-		gSavedSoundMode = gDefaultSoundMode;
+		G_SAVE_GAME.field_A0 = gDefaultSoundMode;
 	}
 
-	gGameState[12] = gSavedSFXVolume;
-	gGameState[11] = gSavedMusicVolume;
-	gGameState[13] = gSavedXAVolume;
-	G_BOOT_ROM_SOUND_MODE = gSavedSoundMode;
+	gGameState[12] = G_SAVE_GAME.field_94;
+	gGameState[11] = G_SAVE_GAME.field_98;
+	gGameState[13] = G_SAVE_GAME.field_9C;
+	G_BOOT_ROM_SOUND_MODE = G_SAVE_GAME.field_A0;
 }
 
 // @Ok
@@ -286,11 +286,11 @@ void SPIDEYDX_SaveSettings(void)
 		fwrite(kbdMappings, 4, 11, file);
 		fwrite(ctrlMappings, 4, 11, file);
 		fwrite(gDisplayDeviceName, 0x80, 1, file);
-		fwrite(&gSavedSFXVolume, 4, 1, file);
-		fwrite(&gSavedMusicVolume, 4, 1, file);
-		fwrite(&gSavedXAVolume, 4, 1, file);
+		fwrite(&G_SAVE_GAME.field_94, 4, 1, file);
+		fwrite(&G_SAVE_GAME.field_98, 4, 1, file);
+		fwrite(&G_SAVE_GAME.field_9C, 4, 1, file);
 		// the original writes 4 bytes of this 1 byte flag
-		fwrite(&gSavedSoundMode, 4, 1, file);
+		fwrite(&G_SAVE_GAME.field_A0, 4, 1, file);
 		fflush(file);
 		fclose(file);
 	}

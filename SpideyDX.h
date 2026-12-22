@@ -52,10 +52,6 @@ EXPORT extern i32 gBrightnessRelated;
 
 EXPORT extern char gDisplayDeviceName[128];
 
-EXPORT extern i32 gSavedSFXVolume;
-EXPORT extern i32 gSavedMusicVolume;
-EXPORT extern i32 gSavedXAVolume;
-EXPORT extern bool gSavedSoundMode;
 EXPORT void validate_TwiddleStuff(void);
 
 
