@@ -418,6 +418,7 @@ void CGouraudRibbon::SetWidth(u16 Width)
 	}
 }
 
+// @Bogus
 // Vertex colour for the textured ribbon draw: the table holds 0x00BBGGRR.
 static INLINE u32 TexturedRibbon_Color(u32 bgr)
 {
