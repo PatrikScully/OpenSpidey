@@ -640,7 +640,7 @@ static float * const gGroundProbeSpread = (float*)0x0054EC84;
 static i32 * const gUseWideGroundProbe = (i32*)0x0060F894;
 
 // @NotOk
-// 896 mnemonic diffs
+// 898 mnemonic diffs
 // Original 0x466CE0. Spider-Man's per-frame physics while he is neither web
 // swinging nor crawling: integrate mVel/mAcc, sweep the movement against the
 // world (up to three times, sliding along whatever it hits), then drop a ray
