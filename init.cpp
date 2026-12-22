@@ -139,7 +139,7 @@ u8 Init_AtStart(i32)
 	SetDispMask();
 
 	Db_Init();
-	Mem_Init();
+	Utils_Init();
 
 	ClearImage2();
 	DrawSync();

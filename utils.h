@@ -17,6 +17,7 @@ EXPORT extern i32 DifficultyLevel;
 EXPORT u32 Utils_CrapDist(const CVector& a,const CVector& b);
 EXPORT u32 Utils_CrapXZDist(const CVector& a,const CVector& b);
 EXPORT i32 Utils_CompareStrings(const char* left, const char* right);
+EXPORT void Utils_Init(void);
 EXPORT i32 Utils_ArcCos(i32 val);
 EXPORT i32 Utils_CopyString(const char*, char*, i32);
 EXPORT CBody* Utils_CheckObjectCollision(CVector*, CVector*, CBody*, CBody*);
