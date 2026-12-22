@@ -121,6 +121,16 @@ Sprite2::Sprite2(
 }
 
 // @NotOk
+// 22 mnemonic diffs against 0x433310 (the base destructor is not inlined).
+// Frees the loaded picture, as the original does. It was missing,
+// so every comic cover leaked 120 KB and the heap ran out after some retries.
+Sprite2::~Sprite2(void)
+{
+	if (this->field_20)
+		Mem_Delete(this->field_20);
+}
+
+// @NotOk
 // 93 mnemonic diffs left.
 // @Test
 // @Validate

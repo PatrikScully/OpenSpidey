@@ -10,6 +10,7 @@ class Sprite2 : public SlicedImage2
 {
 	public:
 		EXPORT Sprite2(const char*, i32, i32, i32, u32);
+		EXPORT ~Sprite2(void);
 		EXPORT void setData(void*) OVERRIDE;
 
 		u8* field_20;
