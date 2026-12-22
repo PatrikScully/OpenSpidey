@@ -1689,8 +1689,8 @@ void CGoldFish::Update(CSuper* pHost)
 		this->mAngles.vy = static_cast<i16>(this->mOrbitAngle + 2048);
 }
 
-// @NotOk
-// Behaviour follows the original (0x45AE50), 0 mnemonic diffs left.
+// @Ok
+// Behaviour follows the original (0x45AE50).
 void CMysterioHeadGlow::Move(void)
 {
 	CSuper *pOwner = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->mOwnerHandle));
