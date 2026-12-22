@@ -5294,6 +5294,174 @@ void CSimby::FollowWaypoints(void)
 	}
 }
 
+// @NotOk
+// Picks one of the five melee moves and drives the arm stretch of it.
+// Behaviour follows the original, 124 mnemonic diffs left.
+void CSimby::AttackPlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->SetAlertModeTimer(2400);
+			this->field_310 = 100;
+
+			if (!(this->field_218 & 0x2700))
+			{
+				for (i32 i = 0; i < gSimbyLinks[1]; i++)
+				{
+					this->mpJoints[i].Displacement.vz = 0;
+					this->mpJoints[i].Displacement.vy = 0;
+					this->mpJoints[i].Displacement.vx = 0;
+				}
+
+				if (this->field_298.Bytes[1])
+				{
+					this->RunAnim(6, 0, -1);
+					this->field_294.Int = gSimbyStandAnims[0];
+					this->dumbAssPad = 10;
+					this->field_298.Int = gSimbyStandAnims[1];
+				}
+				else
+				{
+					this->CycleAnim(this->field_298.Bytes[0], 1);
+					new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 80, 0);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+
+		case 1:
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+
+				if (!Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+					return;
+				}
+
+				if (this->DistanceToPlayer(0) <= 200)
+					this->field_1F8 = Rnd(2);
+				else if (this->DistanceToPlayer(0) >= 350)
+					this->field_1F8 = Rnd(4);
+				else
+					this->field_1F8 = Rnd(5);
+
+				if (this->field_1F8 < 4)
+					SFX_PlayPos(0x816D, &this->mPos, 0);
+
+				switch (this->field_1F8)
+				{
+					case 0:
+						this->field_3B0 = 455;
+						this->field_1F8 = 10;
+						this->RunAnim(15, 0, -1);
+						new CAIProc_MonitorAttack(this, 10, 0x6100, 9, 0);
+						this->dumbAssPad = 2;
+						break;
+
+					case 1:
+						this->field_3B0 = 455;
+						this->field_1F8 = 10;
+						this->RunAnim(14, 0, -1);
+						new CAIProc_MonitorAttack(this, 10, 0xD00, 9, 0);
+						this->dumbAssPad = 3;
+						break;
+
+					case 2:
+						this->field_3B0 = 204;
+						this->field_1F8 = 10;
+						this->RunAnim(41, 0, -1);
+						new CAIProc_MonitorAttack(this, 10, 0x6100, 20, 0);
+						this->dumbAssPad = 2;
+						break;
+
+					case 3:
+						this->field_3B0 = 204;
+						this->field_1F8 = 10;
+						this->RunAnim(42, 0, -1);
+						new CAIProc_MonitorAttack(this, 10, 0xD00, 20, 0);
+						this->dumbAssPad = 3;
+						break;
+
+					case 4:
+						this->field_3B0 = 204;
+						this->RunAnim(16, 0, -1);
+						SFX_PlayPos((342 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+						new CAIProc_MonitorAttack(this, 10, 0x180, 20, 0);
+						this->dumbAssPad = 5;
+						break;
+				}
+
+				this->field_230 = 0;
+			}
+			break;
+
+		case 2:
+			if (this->mFrame >= this->field_1F8)
+			{
+				this->field_218 |= 0x100;
+				this->field_230 += this->field_80;
+
+				if (!this->DoStretch(11, 12)
+						&& this->field_230 >= (this->mAnim != 41 ? 9 : 20))
+					this->dumbAssPad = 4;
+			}
+			break;
+
+		case 3:
+			if (this->mFrame >= this->field_1F8)
+			{
+				this->field_218 |= 0x200;
+				this->field_230 += this->field_80;
+
+				if (!this->DoStretch(8, 9)
+						&& this->field_230 >= (this->mAnim != 42 ? 9 : 20))
+					this->dumbAssPad = 4;
+			}
+			break;
+
+		case 4:
+			if (this->mAnimFinished)
+			{
+				if (this->field_3F0 || G_MECHLIST_PLAYER->mHealth <= 0)
+				{
+					this->field_31C.bothFlags = 4;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					this->field_31C.bothFlags = 9;
+					this->dumbAssPad = 0;
+				}
+			}
+			break;
+
+		case 5:
+			if (this->mFrame >= 10)
+			{
+				this->field_218 |= 0x400;
+				this->field_230 += this->field_80;
+
+				if (!this->DoStretch(6, 5) && this->field_230 >= 20)
+					this->dumbAssPad = 4;
+			}
+			break;
+
+		case 10:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 0;
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
