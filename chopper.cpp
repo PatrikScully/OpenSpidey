@@ -1526,28 +1526,11 @@ void CSearchlight::CheckPointInScreenTri(u32 p, u32 a, u32 b, u32 c)
 	this->field_12C = 1;
 }
 
-// @Ok
-// @Note: rewritten 2026-08-31 from a fresh Hex-Rays decompile of
-// tools/functions/4334144.bin (0x422240), not the sibling's schematic. This
-// function is NOT the bracket-tick-mark twin of CChopperMissile's version:
-// it never calls sub_509000/PCGfx_DrawLine at all (confirmed absent from
-// the decompile's call list), so the old note's "same 6 line segments"
-// guess was wrong. Real structure:
-// - Two stacked icon quads (same idiom as CChopperMissile: icon2's top
-//   edge is icon1's bottom edge), but sized with a FIXED scale of 3072
-//   (0xC00 = 0.75 in Q12), not a depth-derived one: this reticle keeps a
-//   constant screen size regardless of range, unlike the missile lock box.
-// - The color is the fixed 0x2E808080 (r0=g0=b0=0x80, code=0x2E) the old
-//   draft already had right for this function (unlike CChopperMissile's,
-//   there is no shimmer-table read anywhere in this decompile).
-// - No bracket ticks. Instead, AFTER the on-screen check/icon block (this
-//   part runs unconditionally, even when the target is off-screen), there
-//   is one more PCGfx_DrawQPoly2D call: a flat, dim, semi-transparent
-//   rectangle (color 0x5F080808, i.e. alpha 0x5F over near-black) anchored
-//   at the top-left of the screen, sized 512x240 in the same
-//   gGameResolution*/Xres,Yres native-to-screen scale used everywhere else
-//   in this function. Left as a literal reproduction (a vignette/scope-dim
-//   overlay); no gameplay-affecting logic here to get wrong.
+// @NotOk
+// Draw calls follow 0x422240. The bytes do not match.
+// 675 mnemonic diffs.
+// The reticle is one quarter texture drawn 4 times and mirrored, with a
+// fixed size. When it is on screen, a dark 512x240 quad goes over the view.
 void CSniperTarget::DrawTargetRecticle(void)
 {
 	f32 scaleX = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
@@ -1572,93 +1555,74 @@ void CSniperTarget::DrawTargetRecticle(void)
 
 	if (screenX >= -200 && screenX <= 712 && screenY >= -200 && screenY <= 440)
 	{
-		i32 scale = 3072;
 		Texture* tex = this->field_11C;
 
-		u32 color = 0x2E808080u;
+		i32 width = (3072 * (((tex->u1 - tex->u0) << 9) / 320)) >> 13;
+		i32 height = (3072 * (tex->v2 - tex->v0)) >> 13;
 
-		i32 uWidth = tex->u1 - tex->u0;
-		i32 vHeight = tex->v0 - tex->v2;
-
-		i32 pixWidth = (scale * ((uWidth << 9) / 320)) >> 13;
-		i32 halfPixWidth = (scale * ((uWidth / -2) << 9) / 320) >> 13;
-		i32 topOffset = (scale * vHeight) >> 13;
-		i32 pixHeight = (scale * -vHeight) >> 13;
-
-		i32 x0 = screenX + halfPixWidth;
-		i32 x1 = x0 + pixWidth;
-		i32 y0 = screenY + topOffset;
-		i32 y2 = y0 + pixHeight;
-
-		u32 drawColor = 0xFF000000u | ((color >> 16 & 0xFFu) << 16) | ((color >> 8 & 0xFFu) << 8) | (color & 0xFFu);
-
-		POLY_FT4* poly1 = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(tex, 0));
-		if (poly1)
+		for (i32 i = 0; i < 4; i++)
 		{
-			*reinterpret_cast<u32*>(&poly1->r0) = color;
-			poly1->tpage = (poly1->tpage & ~0x20) | 0x40;
+			// outer corner of each quarter: top left, top right,
+			// bottom right, bottom left
+			i32 x = (i == 0 || i == 3) ? screenX - width : screenX + width;
+			i32 y = (i < 2) ? screenY - height : screenY + height;
 
-			poly1->x0 = static_cast<i16>(x0);
-			poly1->y0 = static_cast<i16>(y0);
-			poly1->x1 = static_cast<i16>(x1);
-			poly1->y1 = static_cast<i16>(y0);
-			poly1->x2 = static_cast<i16>(x0);
-			poly1->y2 = static_cast<i16>(y2);
-			poly1->x3 = static_cast<i16>(x1);
-			poly1->y3 = static_cast<i16>(y2);
+			POLY_FT4* poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(tex, 0));
+			if (poly)
+			{
+				*reinterpret_cast<u32*>(&poly->r0) = 0x2E808080u;
+				poly->tpage = (poly->tpage & ~0x60) | 0x40;
+
+				poly->x0 = static_cast<i16>(x);
+				poly->y0 = static_cast<i16>(y);
+				poly->x1 = static_cast<i16>(screenX);
+				poly->y1 = static_cast<i16>(y);
+				poly->x2 = static_cast<i16>(x);
+				poly->y2 = static_cast<i16>(screenY);
+				poly->x3 = static_cast<i16>(screenX);
+				poly->y3 = static_cast<i16>(screenY);
+			}
 
 			PCGfx_UseTexture(tex->clut, DCGfx_BlendingMode_1);
 
-			PCGfx_DrawQPoly2D(
-					x0 * scaleX, y0 * scaleY, 0.0f, 0.0f, drawColor,
-					x1 * scaleX, y0 * scaleY, 1.0f, 0.0f, drawColor,
-					x0 * scaleX, y2 * scaleY, 0.0f, 1.0f, drawColor,
-					x1 * scaleX, y2 * scaleY, 1.0f, 1.0f, drawColor,
-					6.0f);
+			f32 outerX = x * scaleX;
+			f32 outerY = y * scaleY;
+			f32 midX = screenX * scaleX;
+			f32 midY = screenY * scaleY;
+
+			// the mirrored quarters swap the middle two corners
+			if (i & 1)
+			{
+				PCGfx_DrawQPoly2D(
+						outerX, outerY, 0.01f, 0.01f, 0x8F606060u,
+						outerX, midY, 0.01f, 0.99f, 0x8F606060u,
+						midX, outerY, 0.99f, 0.01f, 0x8F606060u,
+						midX, midY, 0.99f, 0.99f, 0x8F606060u,
+						6.0f);
+			}
+			else
+			{
+				PCGfx_DrawQPoly2D(
+						outerX, outerY, 0.01f, 0.01f, 0x8F606060u,
+						midX, outerY, 0.99f, 0.01f, 0x8F606060u,
+						outerX, midY, 0.01f, 0.99f, 0x8F606060u,
+						midX, midY, 0.99f, 0.99f, 0x8F606060u,
+						6.0f);
+			}
 		}
 
-		// icon2 continues directly below icon1 (its top edge == icon1's bottom edge).
-		i32 y0b = y0 + 2 * pixHeight;
-		i32 y2b = y2;
+		PCGfx_UseTexture(1, DCGfx_BlendingMode_1);
 
-		POLY_FT4* poly2 = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(tex, 0));
-		if (poly2)
-		{
-			*reinterpret_cast<u32*>(&poly2->r0) = color;
-			poly2->tpage = (poly2->tpage & ~0x20) | 0x40;
+		f32 dimW = scaleX * 512.0f;
+		f32 dimH = scaleY * 240.0f;
 
-			poly2->x0 = static_cast<i16>(x0);
-			poly2->y0 = static_cast<i16>(y0b);
-			poly2->x1 = static_cast<i16>(x1);
-			poly2->y1 = static_cast<i16>(y0b);
-			poly2->x2 = static_cast<i16>(x0);
-			poly2->y2 = static_cast<i16>(y2b);
-			poly2->x3 = static_cast<i16>(x1);
-			poly2->y3 = static_cast<i16>(y2b);
-
-			PCGfx_UseTexture(tex->clut, DCGfx_BlendingMode_1);
-
-			PCGfx_DrawQPoly2D(
-					x0 * scaleX, y0b * scaleY, 0.0f, 0.0f, drawColor,
-					x1 * scaleX, y0b * scaleY, 1.0f, 0.0f, drawColor,
-					x0 * scaleX, y2b * scaleY, 0.0f, 1.0f, drawColor,
-					x1 * scaleX, y2b * scaleY, 1.0f, 1.0f, drawColor,
-					6.0f);
-		}
+		PCGfx_DrawQPoly2D(
+				0.0f, 0.0f, 0.0f, 0.0f, 0x5F080808u,
+				dimW, 0.0f, 1.0f, 0.0f, 0x5F080808u,
+				0.0f, dimH, 1.0f, 1.0f, 0x5F080808u,
+				dimW, dimH, 0.0f, 1.0f, 0x5F080808u,
+				5.0f);
 	}
-
-	PCGfx_UseTexture(1, DCGfx_BlendingMode_1);
-
-	f32 dimW = scaleX * 512.0f;
-	f32 dimH = scaleY * 240.0f;
-	u32 dimColor = 0x5F080808u;
-
-	PCGfx_DrawQPoly2D(
-			0.0f, 0.0f, 0.0f, 0.0f, dimColor,
-			dimW, 0.0f, 1.0f, 0.0f, dimColor,
-			0.0f, dimH, 0.0f, 1.0f, dimColor,
-			dimW, dimH, 1.0f, 1.0f, dimColor,
-			5.0f);
 }
 
 // @NotOk
