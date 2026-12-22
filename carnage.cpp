@@ -151,8 +151,8 @@ EXPORT SSkinGooSource gCarnageSkinGooSource[NUM_CARNAGE_GOOS] =
 };
 #endif
 
-// The exe still owns this table. CCarnageElectrified::Move (0x0041B910) is not in this repo and
-// reads it every frame (push 548CC8h at 0x0041B986, push 548DB0h at 0x0041B97F, so the array
+// The exe still owns this table. The original CCarnageElectrified::Move (0x0041B910) reads
+// it every frame (push 548CC8h at 0x0041B986, push 548DB0h at 0x0041B97F, so the array
 // really does start at 0x00548CC8 and hold 19 twelve byte entries), while our hooked
 // SetTheCarnageGooSourcesChecksums writes the resolved texture checksums into it. Both halves
 // have to see one copy, so the macro points at the exe's memory for now.
@@ -650,6 +650,15 @@ void CCarnage::ThrowBlades(void)
 }
 
 // @Ok
+INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
+{
+	print_if_false(pSuper != 0, "NULL pSuper sent to CVenomWrap");
+	print_if_false(pSuper->mType == 314, "Non carnage sent to CCarnageElectrified");
+
+	this->field_3C = Mem_MakeHandle(pSuper);
+}
+
+// @Ok
 // Verified against IDA decompile+disasm of 0x41C7F0 (CCarnage_AI). Fixed several real bugs:
 // - the pending-message switch dispatched on msg->field_14 - 5 (grouping fake ranges 0/1, 2/3,
 //   4/5/6). The original switches directly on msg->field_14 with exactly 4 handled values: 5, 6,
@@ -812,19 +821,7 @@ void CCarnage::AI(void)
 		this->field_328 -= this->field_80;
 
 		if (!this->field_32C)
-		{
-			CNonRenderedBit *wrap = new CNonRenderedBit();
-			if (wrap)
-			{
-				print_if_false(this != 0, "AI");
-				print_if_false(this->mType == 0x13A, "AI");
-				this->field_32C = wrap;
-			}
-			else
-			{
-				this->field_32C = 0;
-			}
-		}
+			this->field_32C = new CCarnageElectrified(this);
 	}
 	else
 	{
@@ -3291,18 +3288,32 @@ void CCarnage::Shouldnt_DoPhysics_Be_Virtual(void)
 }
 
 // @Ok
-INLINE CCarnageElectrified::CCarnageElectrified(CSuper* pSuper)
-{
-	print_if_false(pSuper != 0, "NULL pSuper sent to CVenomWrap");
-	print_if_false(pSuper->mType == 314, "Non carnage sent to CCarnageElectrified");
-
-	this->field_3C = Mem_MakeHandle(pSuper);
-}
-
-// @Ok
 // @Matching
 CCarnageElectrified::~CCarnageElectrified(void)
 {
+}
+
+// SSkinGooParams of the electrified carnage goo, only Move reads it.
+static SSkinGooParams * const gCarnageElectrifiedGooParams = reinterpret_cast<SSkinGooParams*>(0x00548DB0);
+
+// @Ok
+// @Matching
+// Drops one goo strand on carnage every frame (0x41B910).
+void CCarnageElectrified::Move(void)
+{
+	CSuper* pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
+
+	if (!pSuper)
+	{
+		this->Die();
+		return;
+	}
+
+	if (++this->field_44 > 0)
+	{
+		new CSkinGoo(pSuper, G_CARNAGE_SKIN_GOO_SOURCE, 19, gCarnageElectrifiedGooParams);
+		this->field_44 = 0;
+	}
 }
 
 void validate_CCarnage(void){
