@@ -2444,6 +2444,125 @@ void CVenom::GoToSwitch(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ee460). 129 mnemonic diffs left.
+// Picks the next attack from the distance to Spidey and what is in the way.
+void CVenom::EnterFightMode(void)
+{
+	if (static_cast<u32>(G_TIMER_RELATED - this->field_3E0) > 1200
+			|| G_MECHLIST_PLAYER->field_E1C == 0x20000000)
+	{
+		this->field_31C.bothFlags = 1;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	if (G_MECHLIST_PLAYER->field_E1C == 0x800000
+			|| G_MECHLIST_PLAYER->field_36C != 0
+			|| G_MECHLIST_PLAYER->mHealth <= 0)
+	{
+		this->mVel.vz = 0;
+		this->mVel.vy = 0;
+		this->mVel.vx = 0;
+		this->field_218 &= ~3;
+		this->field_31C.bothFlags = 64;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	if (this->dumbAssPad)
+		return;
+
+	u32 dist = Utils_Dist(this->mPos, G_MECHLIST->mPos);
+
+	if (dist < 0x100)
+	{
+		this->mVel.vz = 0;
+		this->mVel.vy = 0;
+		this->mVel.vx = 0;
+		this->field_218 = (this->field_218 & ~3) | 4;
+		this->field_31C.bothFlags = 64;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	if (dist < 0x400 && !G_MECHLIST_PLAYER->field_AD4)
+	{
+		i32 height = Utils_GetGroundHeight(&G_MECHLIST->mPos, 0, 0x2000, 0)
+			- (this->field_21E << 12) - this->mPos.vy;
+		i32 absHeight = my_abs(height);
+
+		if ((absHeight & ~0xFFF) > 0x80000
+				&& Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0))
+		{
+			goto webYank;
+		}
+
+		this->field_31C.bothFlags = 128;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	if (dist < 0x800)
+	{
+		if (!Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0))
+		{
+			if (this->ScanNodesForJumpTarget())
+				goto jump;
+
+			this->field_31C.bothFlags = 0x8000;
+			this->dumbAssPad = 0;
+			return;
+		}
+
+		if (G_MECHLIST_PLAYER->field_8E8 || G_MECHLIST_PLAYER->field_8E9)
+			goto webYank;
+
+		if (this->ScanNodesForJumpTarget() && Rnd(100) < this->field_39C)
+			goto jump;
+
+		if (Rnd(100) < 60)
+		{
+			this->field_31C.bothFlags = 256;
+			this->dumbAssPad = 0;
+			return;
+		}
+		goto webYank;
+	}
+	else
+	{
+		if (!Utils_LineOfSight(&this->mPos, &G_MECHLIST->mPos, 0, 0))
+		{
+			if (this->ScanNodesForJumpTarget())
+				goto jump;
+
+			this->field_31C.bothFlags = 0x8000;
+			this->dumbAssPad = 0;
+			return;
+		}
+
+		if (G_MECHLIST_PLAYER->field_8E8 || G_MECHLIST_PLAYER->field_8E9)
+			goto webYank;
+
+		if (!this->ScanNodesForJumpTarget() || Rnd(100) >= this->field_39C)
+			goto webYank;
+	}
+
+jump:
+	this->CalculateJumpPositionArray(&this->field_3A0, 48);
+	print_if_false(1, "Bad register index");
+	this->realRegisterArr[2] = 32;
+	print_if_false(1, "Bad register index");
+	this->realRegisterArr[3] = 0;
+	this->field_31C.bothFlags = 16;
+	this->dumbAssPad = 0;
+	return;
+
+webYank:
+	this->field_31C.bothFlags = 512;
+	this->dumbAssPad = 0;
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
