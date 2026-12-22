@@ -1596,7 +1596,7 @@ void CSniperTarget::DrawTargetRecticle(void)
 }
 
 // @NotOk
-// 533 mnemonic diffs against 0x421900.
+// 538 mnemonic diffs against 0x421900.
 // @Note: state 2 rebuilt from the 0x421900 disassembly this session. The old
 // case-2 body was a paraphrase with several real bugs, now fixed:
 // - position was `field_104 += field_148 * field_80`; the original does
