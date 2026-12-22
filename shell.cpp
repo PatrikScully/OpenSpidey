@@ -3601,7 +3601,8 @@ static i32 DoShell_FindBioDesc(const char *pName)
 	return result;
 }
 
-// @Ok
+// @NotOk
+// 659 mnemonic diffs at 0x4A1A80.
 void Shell_DoShell(const u32 *a1,u32 *)
 {
 	// The original takes a single pointer param which points to an array of
@@ -3704,7 +3705,11 @@ void Shell_DoShell(const u32 *a1,u32 *)
 		}
 	}
 
-	// Credits / force-exit setup.
+	// Set after the last level was beaten.
+	if (rollCredits != 0)
+		Shell_RollCredits();
+
+	// Force-exit setup.
 	if (*gDoShellForceLevelExit != 0)
 	{
 		*gDoShellShowTitle = 1;
@@ -3783,9 +3788,8 @@ void Shell_DoShell(const u32 *a1,u32 *)
 								if (v59 == 21)
 								{
 									i32 saveFlag = 0;
-									i32 rcFlag = rollCredits;
-									Shell_SaveGame((const u32*)&saveFlag, (u32*)&rcFlag);
-									if (rcFlag != 0)
+									Shell_SaveGame((const u32*)&saveFlag, (u32*)&rollCredits);
+									if (rollCredits != 0)
 										goto optionsLoop;
 								}
 							}
@@ -3817,7 +3821,8 @@ void Shell_DoShell(const u32 *a1,u32 *)
 			}
 			case 5:  // training
 			{
-				i32 v61 = 0;
+				// Coming back from training skips the control type screen.
+				i32 v61 = fromGame;
 				while (v61 != 0 || Shell_ChooseTrainingControlType() != 0)
 				{
 					v61 = Shell_ChooseTrainingMission(0);
@@ -3833,6 +3838,7 @@ void Shell_DoShell(const u32 *a1,u32 *)
 						break;
 					}
 				}
+				fromGame = 0;
 				continue;  // retry menu
 			}
 			case 6:
