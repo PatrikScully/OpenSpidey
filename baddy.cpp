@@ -3959,7 +3959,8 @@ void validate_SStateFlags(void){
 // specific. Just this file's local handle on it.
 static CVector * const gGlowZeroPos = reinterpret_cast<CVector*>(0x60D9D0);
 
-// @Ok
+// @NotOk
+// 176 mnemonic diffs left, the original inlines the child constructors.
 // Decompiled from 0x45AAA0 (0x307 bytes, SEH-protected because of the two
 // nested "new" calls below). See the class comment in mysterio.h for how
 // the CGlow base class and the 0x5C+ field layout were worked out (the
