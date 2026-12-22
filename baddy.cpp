@@ -4098,7 +4098,8 @@ CSoftSpot::CSoftSpot(CBaddy* owner, i32 health, i32 node, i32 type)
 	this->field_2A8 |= 0x200;
 }
 
-// @Ok
+// @NotOk
+// 17 mnemonic diffs left.
 // 0x45F8C0. Without it a deleted soft spot stays linked in BaddyList. Also
 // clears the owner's slot so Mysterio does not keep a dead pointer.
 CSoftSpot::~CSoftSpot(void)
