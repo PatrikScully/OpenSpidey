@@ -57,9 +57,16 @@ class CTurretSteam : public CFlatBit
 		EXPORT virtual void Move(void) OVERRIDE;
 };
 
-class CTurretBase : public CBody {
-public:
-	PADDING(0x8);
+// what is left on the wall or floor of a destroyed turret
+class CTurretBase : public CBody
+{
+	public:
+		EXPORT CTurretBase(CVector*, CSVector*);
+		EXPORT virtual ~CTurretBase(void);
+
+		PADDING(0xF8 - 0xF4);
+
+		i32 field_F8; // ticks since the turret died
 };
 
 class CTurretLaser : public CNonRenderedBit

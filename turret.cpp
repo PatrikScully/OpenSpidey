@@ -162,6 +162,31 @@ void CTurretSteam::Move(void)
 	}
 }
 
+// @NotOk
+// Inlined into CTurret::Hit (0x4E4C70) in the original.
+CTurretBase::CTurretBase(CVector* pPos, CSVector* pAngles)
+{
+	this->InitItem("turret");
+	this->AttachTo(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	this->mFlags = static_cast<u16>((this->mFlags & 0xFFFD) | 0x200);
+	this->mModel = 0;
+	this->mRMinor = 0;
+	this->mType = 401;
+	this->mScale.vx = 256;
+	this->mScale.vy = 256;
+	this->mScale.vz = 256;
+	this->mPos = *pPos;
+	this->mAngles = *pAngles;
+}
+
+// @Ok
+// @Matching
+CTurretBase::~CTurretBase(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
@@ -176,6 +201,8 @@ void validate_CTurret(void)
 void validate_CTurretBase(void)
 {
 		VALIDATE_SIZE(CTurretBase, 0xFC);
+
+		VALIDATE(CTurretBase, field_F8, 0xF8);
 }
 
 
