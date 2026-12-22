@@ -3057,6 +3057,113 @@ void CCop::FlyAcrossRoom(void)
 	}
 }
 
+// @NotOk
+// 0x4297D0. Behaviour follows the exe, instruction matching is pending.
+void CCop::SlideFromHit(i32 distance, i32 frames, CVector& direction)
+{
+	CVector start;
+	CVector velocity;
+	CVector target;
+	CVector hit;
+
+	print_if_false(frames != 0, "Illegal to specify 0 frames for HITINFO slide frames.");
+	this->field_2A8 &= ~0x10;
+	this->field_1F8 = frames;
+	velocity = direction;
+	velocity.vx *= distance;
+	velocity.vz *= distance;
+	velocity.vy = 0;
+	start = this->mPos;
+	start.vy += (this->field_21E - 20) << 12;
+	target = start + velocity;
+	velocity.vx /= this->field_1F8;
+	velocity.vz /= this->field_1F8;
+
+	i32 result = this->PathCheck(&start, &target, &hit, 55);
+	if (result == 2)
+	{
+		i32 x = hit.vx - start.vx;
+		x = my_abs(x);
+		i32 z = hit.vz - start.vz;
+		z = my_abs(z);
+		if (x > z)
+			this->field_1F8 = x / (my_abs(velocity.vx));
+		else
+			this->field_1F8 = z / (my_abs(velocity.vz));
+		if (this->field_1F8 < 4)
+			return;
+		this->field_1F8--;
+		target.vx = this->mPos.vx + velocity.vx * this->field_1F8;
+		target.vy = this->mPos.vy;
+		target.vz = this->mPos.vz + velocity.vz * this->field_1F8;
+	}
+	else if (result == 4)
+		return;
+
+	if (this->AddPointToPath(&this->mPos, 0) && this->AddPointToPath(&target, 0))
+		this->field_2A8 &= ~0x10000000;
+	else
+		this->mHealth = 0;
+
+	this->Neutralize();
+	if (this->mHealth <= 0 && this->field_1F8 >= 8)
+	{
+		CSVector angles;
+		angles.vx = 0;
+		angles.vy = 0;
+		angles.vz = 0;
+		CVector end = this->mPos + velocity * this->field_1F8;
+		Utils_CalcAim(&angles, &end, &this->mPos);
+		i32 delta = angles.vy - this->mAngles.vy;
+		if (delta < -2048)
+			delta += 4096;
+		else if (delta > 2048)
+			delta -= 4096;
+
+		if (delta < -455 || delta > 455)
+		{
+			this->field_218 |= 0x2000;
+			CSVector aim;
+			aim.vx = 0;
+			aim.vy = 0;
+			aim.vz = 0;
+			Utils_CalcAim(&aim, &target, &this->mPos);
+			i32 turn = aim.vy - this->mAngles.vy;
+			if (turn < -2048)
+				turn += 4096;
+			else if (turn > 2048)
+				turn -= 4096;
+			this->field_330 = 0;
+			if (turn <= 0)
+				turn += 4096;
+			else
+				turn -= 4096;
+			this->field_334 = turn / this->field_1F8;
+		}
+		else if (this->SpideyAnimUppercut())
+		{
+			this->field_218 |= 0x2000;
+			this->field_1F8 *= 2;
+			velocity /= 2;
+			this->field_330 = 4096 / this->field_1F8;
+			this->field_334 = 0;
+			CVector look;
+			if (Rnd(2))
+			{
+				this->field_330 = -this->field_330;
+				look = this->mPos - velocity * (2 * this->field_1F8);
+			}
+			else
+				look = this->mPos + velocity * (2 * this->field_1F8);
+			new CAIProc_LookAt(this, 0, &look, 0, 80, 200);
+		}
+	}
+
+	this->field_31C.bothFlags = 17;
+	this->dumbAssPad = 0;
+	this->mVel = velocity;
+}
+
 #include "my_patch.h"
 
 // @Bogus
