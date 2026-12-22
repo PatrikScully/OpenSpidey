@@ -5980,7 +5980,7 @@ void Shell_MovieViewer(void)
 				const char* selName = pMenu->mEntry[pMenu->mLine].name;
 				for (i32 i = 0; i < 21; i++)
 				{
-					if (Utils_CompareStrings(selName, gMovieTable[i].pDisplayName) == 0)
+					if (Utils_CompareStrings(selName, gMovieTable[i].pDisplayName))
 						playId = gMovieTable[i].mUnlockId;
 				}
 				if (playId != -1)
