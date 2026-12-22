@@ -1956,7 +1956,6 @@ static matrix4x4 * const gComicViewMatrix = (matrix4x4*)0x0056E570;
 static matrix4x4 * const gComicProjMatrix = (matrix4x4*)0x0056E6F8;
 static matrix4x4 * const gComicCamMatrix = (matrix4x4*)0x0056E778;
 static volatile f32 * const gM3dProjConst = (f32*)0x00550064;
-static u16 * const gComicBmpNamePrefix = (u16*)0x00555124;
 
 // @Ok
 void Shell_ComicCollection(void)
@@ -2221,12 +2220,10 @@ void Shell_ComicCollection(void)
 					{
 						SFX_Play(31, 0x2000, 0);
 
-						char bmpName[8];
-						*(u16*)bmpName = *gComicBmpNamePrefix;
+						// cb00.bmp to cb31.bmp (template at 0x555124)
+						char bmpName[12] = "cb**.bmp";
 						bmpName[2] = (char)(viewCell / 10 + 48);
 						bmpName[3] = (char)(viewCell % 10 + 48);
-						strcpy(bmpName + 4, ".bmp");
-						bmpName[7] = 0;
 						BMP_Draw(bmpName);
 
 						i32 paged = 0;
