@@ -1623,8 +1623,9 @@ void CDocOc::FourArmStandardAttack(void)
 	}
 }
 
-// @NotOk
-// 0x4389A0, behaviour follows the original, register diffs not checked.
+// @Ok
+// @Matching
+// 0x4389A0
 // Only hurt while a shock, stagger or hit reaction leaves him open (states
 // 0x400, 0x1000 and 0x2000) and mRMinor is set.
 i32 CDocOc::Hit(SHitInfo* pHit)
