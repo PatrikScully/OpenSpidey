@@ -816,6 +816,46 @@ CSimbyDropSplat::CSimbyDropSplat(CVector* pPos, i32 fallSpeed)
 }
 
 // @Ok
+// @Matching
+// 0x4A5980. A drop of symbiote falls until it reaches the ground, then turns
+// into a splat.
+void CSimbyDrop::Move(void)
+{
+	this->mPos = this->mPosC;
+
+	this->mPosC.vx += this->mVel.vx;
+	this->mPosC.vy += this->mVel.vy;
+	this->mVel.vy += 0x7390;
+	this->mPosC.vz += this->mVel.vz;
+
+	if (this->field_84 && this->mPosC.vy > this->field_88)
+	{
+		this->field_88 = Web_GetGroundY(&this->mPos);
+		if (G_LINE_INFO.pItem && (G_LINE_INFO.pItem->mFlags & 0x100))
+			this->field_8C = *reinterpret_cast<i32*>(reinterpret_cast<u8*>(G_LINE_INFO.pItem) + 100);
+		this->field_84 = 0;
+	}
+
+	if (this->mPosC.vy > this->field_88)
+		this->mPosC.vy = this->field_88;
+
+	CVector facing;
+	Utils_CalcUnitFacingCamera(&this->mPosC, &this->mPos, &facing);
+
+	this->mPosD = this->mPosC + 10 * facing;
+	this->mPosB = this->mPos + 10 * facing;
+
+	if (this->mPosC.vy == this->field_88 && this->mPos.vy == this->field_88)
+	{
+		new CSimbyDropSplat(&this->mPosC, this->field_8C);
+		this->Die();
+	}
+
+	if (++this->mAge > 60)
+		this->Die();
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
