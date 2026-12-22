@@ -582,7 +582,8 @@ void CGlowFlash::Move(void)
 	this->Die();
 }
 
-// @Ok
+// @NotOk
+// 84 mnemonic diffs against 0x43C480.
 // @Note: Just like Crate_Destroy there's some flag shenanigans that are
 // optimized out.
 void Exp_HitEnvItem(CItem* pItem, u32* pFace, i32 Damage)
@@ -603,7 +604,7 @@ void Exp_HitEnvItem(CItem* pItem, u32* pFace, i32 Damage)
 		print_if_false(G_PSXREGION[pItem->mRegion].Usable != 0, "Eh? Env item spooled out??");
 		SModel* v4 = G_PSXREGION[pItem->mRegion].ppModels[pItem->mModel];
 
-		if (v4->Flags)
+		if (v4->Flags & 2)
 		{
 			if (Damage == 0xFFFF)
 				Crate_Destroy(pItem);
