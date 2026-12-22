@@ -3107,6 +3107,226 @@ void CLizMan::ShootPlayer(void)
 	}
 }
 
+// Close combat: two swipes, or a grab and bite
+// @NotOk
+// 0x44CD70. Behaviour follows the original, 292 mnemonic diffs left.
+void CLizMan::AttackPlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_310 = 160;
+			this->Neutralize();
+			this->dumbAssPad++;
+			this->field_39E = 0;
+		case 1:
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 128, 91);
+			this->dumbAssPad++;
+
+			if (G_MECHLIST_PLAYER->mHealth <= 0)
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 2:
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->MarkAIProcList(0, 0x100, 0);
+				this->mAngVel.vy = 0;
+				this->mAngAcc.vy = 0;
+				SFX_PlayPos((Rnd(2) + 134) | 0x8000, &this->mPos, 0);
+
+				i32 kind = Rnd(2);
+				if (kind)
+				{
+					if (kind == 1)
+					{
+						this->PlaySingleAnim(29, 0, -1);
+						this->dumbAssPad = 8;
+					}
+				}
+				else
+				{
+					this->field_3A1 = Rnd(3) != 0;
+					this->PlaySingleAnim(17, 0, -1);
+					new CAIProc_MonitorAttack(this, 4, 320, 10, 0);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		case 3:
+		{
+			u16 anim = this->mAnim;
+
+			if (anim == 17)
+			{
+				if (this->mFrame >= 4 && this->mFrame <= 9)
+					this->field_3A3 = 1;
+			}
+			else if (anim == 28)
+			{
+				if (this->mFrame >= 4 && this->mFrame <= 10)
+					this->field_3A2 = 1;
+			}
+
+			if (anim == 17 && this->field_3A1 && this->mFrame >= 9)
+			{
+				this->PlaySingleAnim(28, 0, -1);
+				new CAIProc_MonitorAttack(this, 4, 40, 10, 0);
+			}
+
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 0xFFFF)
+				return;
+
+			this->dumbAssPad++;
+		}
+		case 4:
+		{
+			if (this->DistanceToPlayer(0) >= 256
+					|| my_abs((this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy)) >= 0x32000)
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			if (++this->field_39E < 3)
+			{
+				this->dumbAssPad = 1;
+			}
+			else
+			{
+				this->dumbAssPad = 5;
+				this->field_230 = Rnd(30) + 20;
+			}
+			break;
+		}
+		case 5:
+			if (this->field_230 < this->field_80)
+			{
+				this->field_230 = 0;
+				this->field_39E = 0;
+				this->dumbAssPad = 1;
+			}
+			else
+			{
+				this->field_230 -= this->field_80;
+			}
+			break;
+		case 6:
+			if (this->field_1F8 <= this->field_80)
+			{
+				this->field_1F8 = 0;
+				this->dumbAssPad = 4;
+			}
+			else
+			{
+				this->field_1F8 -= this->field_80;
+				this->mPos.vx += (this->field_1A8[this->field_1F0].vx - this->mPos.vx) >> 1;
+				this->mPos.vz += (this->field_1A8[this->field_1F0].vz - this->mPos.vz) >> 1;
+			}
+			break;
+		case 8:
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 30)
+			{
+				CVector dir;
+				dir.vx = 0;
+				dir.vy = 0;
+				dir.vz = 0;
+				Utils_GetVecFromMagDir(&dir, 128, &this->mAngles);
+				dir >>= 7;
+
+				CVector grabPos = this->mPos + dir * 136;
+
+				if (static_cast<u32>(Utils_Dist(grabPos, G_MECHLIST_PLAYER->mPos)) <= 130
+						&& G_MECHLIST_PLAYER->CheckSwitchToGrabbedMode(&grabPos, &dir))
+				{
+					this->field_218 &= ~0x4000;
+					this->dumbAssPad++;
+					this->field_1F8 = 0;
+				}
+				else
+				{
+					this->PlaySingleAnim(32, 0, -1);
+				}
+			}
+			else if (G_LIZMAN_FOLLOW_ON_ANIM == 32)
+			{
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 9:
+			if (G_MECHLIST_PLAYER->mAnim == 153)
+			{
+				this->PlaySingleAnim(13, 0, -1);
+				this->dumbAssPad++;
+			}
+			else if (G_MECHLIST_PLAYER->mHealth > 0)
+			{
+				if (G_LIZMAN_FOLLOW_ON_ANIM == 31)
+					this->field_391 = 0;
+
+				if (this->mAnim == 31 && !this->field_391 && this->mFrame >= 15)
+				{
+					this->field_391 = 1;
+					SFX_PlayPos(32894, &this->mPos, 0);
+
+					SHitInfo hit;
+					hit.field_0 = 6;
+					hit.field_4 = 17;
+					hit.field_8 = 8;
+					hit.field_C.vx = 0;
+					hit.field_C.vy = 0;
+					hit.field_C.vz = 0;
+					G_MECHLIST_PLAYER->Hit(&hit);
+				}
+
+				// the player struggles free after three tries
+				if (this->field_218 & 0x4000)
+				{
+					this->field_218 &= ~0x4000;
+					this->field_1F8++;
+				}
+
+				if (this->field_1F8 >= 3)
+				{
+					if (G_LIZMAN_FOLLOW_ON_ANIM == 31)
+					{
+						this->PlaySingleAnim(32, 0, -1);
+						G_MECHLIST_PLAYER->field_564 = 1;
+						this->dumbAssPad++;
+					}
+				}
+				else if (G_MECHLIST_PLAYER->field_E1C != 0x10000000)
+				{
+					this->PlaySingleAnim(32, 0, -1);
+					this->dumbAssPad++;
+				}
+			}
+			else
+			{
+				this->dumbAssPad = 10;
+			}
+			break;
+		case 10:
+			if (G_LIZMAN_FOLLOW_ON_ANIM == 0xFFFF)
+				return;
+
+			if (this->mAnim != 5)
+				this->PlaySingleAnim(5, 0, -1);
+
+			this->field_31C.bothFlags = 25;
+			this->dumbAssPad = 0;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
