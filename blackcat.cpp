@@ -267,7 +267,8 @@ void CBlackCat::AI(void)
 
 }
 
-// @Ok
+// @NotOk
+// 181 mnemonic diffs left against 0x414c50.
 // 4 leg/paw hook positions rotated into local (body) space via the
 // transposed body matrix give an X/Z footprint box (floor -0x20/0x20 on X,
 // -0x40/0x40 on Z), then the box corners are rotated back to world space and
@@ -394,9 +395,7 @@ void CBlackCat::DoMGSShadow(void)
 
 	if (!this->field_33C)
 	{
-		G_TOTALBITUSAGE = 0;
 		this->field_33C = new CQuadBit();
-		G_TOTALBITUSAGE = -1;
 
 		reinterpret_cast<CQuadBit*>(this->field_33C)->SetTexture(0, 0);
 		reinterpret_cast<CQuadBit*>(this->field_33C)->mFrigDeltaZ = 32;
