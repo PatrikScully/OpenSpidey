@@ -5421,7 +5421,8 @@ static i32 * const gMainMenuMysteryValue = (i32*)0x005512EC;
 // 0x6A777C, the DCCard-exists flag (4 bytes before gBackgroundAnimFrame).
 static u8 * const gMainMenuDCCardFlag = (u8*)0x006A777C;
 
-// @Ok
+// @NotOk
+// 499 mnemonic diffs left against 0x493990.
 i32 Shell_MainMenu(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -5519,7 +5520,7 @@ i32 Shell_MainMenu(EShellResult a1)
 			if (allComplete == 0 || continueLevel != 0)
 				Mess_DrawText(256, 178, Levels[continueLevel].mDisplayName, 0, 0x1000);
 			else
-				Mess_DrawText(256, 162, "costume viewer", 0, 0x1000);
+				Mess_DrawText(256, 162, "play again!", 0, 0x1000);
 		}
 
 		if (gBackgroundAnimFrame == 0)
@@ -5675,6 +5676,7 @@ i32 Shell_MainMenu(EShellResult a1)
 			{
 				v20 = 1;
 				line = 1;
+				playMoveSound = 1;
 			}
 		}
 
