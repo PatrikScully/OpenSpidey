@@ -8036,7 +8036,8 @@ void Shell_ShowRecord(char const *, char const *, STrainingMission* pMission)
 	gShellMenuEase = 0x200;
 }
 
-// @Ok
+// @NotOk
+// 284 mnemonic diffs left against 0x49e660.
 i32 Shell_Special(EShellResult a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_Special() without shell initialised");
@@ -8081,7 +8082,6 @@ i32 Shell_Special(EShellResult a1)
 	}
 
 	i32 v1 = 0;
-	*(i32*)0x005512EC = 0;
 
 	while (1)
 	{
