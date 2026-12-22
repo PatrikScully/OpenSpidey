@@ -1294,6 +1294,62 @@ i32 CVenom::ScanNodesForJumpTarget(void)
 	return node;
 }
 
+// @NotOk
+// Behaviour follows the original (0x4ef440). 7 mnemonic diffs left.
+// Finds a spot to walk to near Spidey: his own position, or one of three random
+// points around him. Puts it in field_240, returns its distance or -1.
+u32 CVenom::CalculateGetWithinAttackRangePoint(void)
+{
+	u32 best = 0xFFFFFFFF;
+
+	for (i32 i = 0; i < 4; i++)
+	{
+		CVector pos;
+		if (!i)
+		{
+			pos = G_MECHLIST->mPos;
+		}
+		else
+		{
+			i32 radius = Rnd(256) + 256;
+
+			i32 angle = Rnd(4096);
+			CSVector dir;
+			dir.vy = angle;
+			Utils_GetVecFromMagDir(&pos, radius, &dir);
+			pos += G_MECHLIST->mPos;
+		}
+
+		i32 ground = Utils_GetGroundHeight(&pos, 0, 0x2000, 0);
+		if (ground != -1)
+		{
+			pos.vy = ground - (this->field_21E << 12);
+
+			// not my_abs((a - b) >> 12): MSVC6 folds the macro's two shifts
+			// into one bogus "sar 43"
+			i32 height = (pos.vy - this->mPos.vy) >> 12;
+			if (my_abs(height) <= 64 &&
+					Utils_LineOfSight(&this->mPos, &pos, 0, 0))
+			{
+				if (i == 0)
+				{
+					this->field_240 = pos;
+					return 0;
+				}
+
+				u32 dist = Utils_Dist(this->mPos, pos);
+				if (dist < best)
+				{
+					best = dist;
+					this->field_240 = pos;
+				}
+			}
+		}
+	}
+
+	return best;
+}
+
 void validate_CVenom(void){
 	VALIDATE_SIZE(CVenom, 0x468);
 
