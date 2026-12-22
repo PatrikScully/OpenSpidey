@@ -30,6 +30,7 @@ public:
 	EXPORT void ResolveSwitches(void);
 	EXPORT void UniformCurveTesselator(CVector*, u32, SSimpleRibbonParams*);
 	EXPORT void BuildArms(void);
+	EXPORT void TrackArm(u32, u32, i32);
 
 	// index into field_334, the position the boss turns to
 	i32 field_324;

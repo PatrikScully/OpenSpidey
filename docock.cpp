@@ -551,6 +551,29 @@ void CDocOc::BuildArms(void)
 	}
 }
 
+// @NotOk
+// 0x435580, behaviour follows the original, register diffs not checked.
+// Selects the spine points of one arm that can hit the player. count is the
+// number of bits set in mask; 0, 0 turns the arm off.
+void CDocOc::TrackArm(u32 arm, u32 count, i32 mask)
+{
+	print_if_false(arm < 4, "Bad arm");
+	this->field_520[arm] = mask;
+
+	if (this->field_530[arm])
+	{
+		Mem_Delete(this->field_530[arm]);
+		this->field_530[arm] = 0;
+	}
+
+	if (count)
+	{
+		this->field_530[arm] = static_cast<CVector*>(
+				DCMem_New(count * sizeof(CVector), 0, 1, 0, 1));
+		this->field_520[arm] |= 0x80000000;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
