@@ -1228,6 +1228,43 @@ CSimbyMeltSplat::CSimbyMeltSplat(CVector* pPos)
 	this->mType = 21;
 }
 
+// @NotOk
+// Behaviour follows the original, 54 mnemonic diffs.
+// 0x4A3640
+CSimbyFireDeath::CSimbyFireDeath(CSimby* pSimby)
+{
+	print_if_false(pSimby != 0, "NULL pSimby?");
+	print_if_false(pSimby->mType == 324, "Non symbiote sent to CSimbyEmerge");
+
+	this->field_3C = Mem_MakeHandle(pSimby);
+
+	pSimby->mExtraFlags |= 8;
+	pSimby->mFlags |= 0x408;
+	pSimby->field_218 |= 0x1000;
+	pSimby->field_156 = static_cast<i16>((pSimby->mPos.vy >> 12) + 100);
+	pSimby->mRGB = 0x202020;
+
+	u32 count = G_PSXREGION[pSimby->mRegion].NumParts;
+	this->field_44 = static_cast<CVector*>(DCMem_New(12 * count, 0, 1, 0, 1));
+
+	CVector* pPoint = this->field_44;
+	for (u32 i = 0; i < count; i++)
+	{
+		u8* pModel = reinterpret_cast<u8*>(G_PSXREGION[pSimby->mRegion].ppModels[i]);
+		i32 vert = Rnd(*reinterpret_cast<u16*>(pModel + 2));
+
+		SHook hook;
+		hook.Offset = static_cast<i16>(i);
+		hook.Part = *reinterpret_cast<CSVector*>(pModel + 8 * vert + 0x1C);
+		M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(pPoint), pSimby, &hook);
+		pPoint++;
+	}
+
+	CVector firePos = pSimby->mPos;
+	firePos.vy += 0x64000;
+	new CSymBurn(&firePos);
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
