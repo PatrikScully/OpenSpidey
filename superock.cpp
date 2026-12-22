@@ -9,6 +9,12 @@
 #include "spool.h"
 #include "panel.h"
 
+#include "m3dutils.h"
+#include "m3dcolij.h"
+#include "ps2redbook.h"
+#include "ps2funcs.h"
+#include "shell.h"
+
 #include <cmath>
 
 #include "validate.h"
@@ -619,15 +625,15 @@ CSuperDocOck::~CSuperDocOck(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 	this->KillAllCommandBlocks();
 
-	delete reinterpret_cast<CItem*>(this->field_360);
+	delete this->field_360;
 
 	for (i32 i = 0; i< 4; i++)
 	{
 		if (this->field_3B4[i])
 			Mem_Delete(this->field_3B4[i]);
 
-		delete reinterpret_cast<CItem*>(this->field_404[i]);
-		delete reinterpret_cast<CItem*>(this->field_3F4[i]);
+		delete this->field_404[i];
+		delete this->field_3F4[i];
 	}
 }
 
@@ -635,8 +641,7 @@ CSuperDocOck::~CSuperDocOck(void)
 // @AlmostMatching: global assingments slightly out of order
 CSuperDocOck::CSuperDocOck(i16 *a2, i32 a3)
 {
-	this->field_344 = reinterpret_cast<i32>(
-			this->SquirtAngles(reinterpret_cast<i16*>(this->SquirtPos(a2))));
+	this->field_344 = this->SquirtAngles(reinterpret_cast<i16*>(this->SquirtPos(a2)));
 
 	this->InitItem("superock");
 	this->mFlags |= 0x480;
@@ -728,10 +733,71 @@ INLINE void CSuperDocOck::KillAllCommandBlocks(void)
 	this->field_348 = 0;
 }
 
+// @NotOk
+// 0x4D09E0, behaviour follows the original, register diffs not checked.
+// Same integer bezier as CDocOc::UniformCurveTesselator.
+void CSuperDocOck::UniformCurveTesselator(CVector* pControl, u32 numPoints,
+		SSimpleRibbonParams* pOut)
+{
+	pOut[0].mPos = (pControl[0] << 12) + this->mPos;
+	pOut[numPoints - 1].mPos = (pControl[3] << 12) + this->mPos;
+
+	i32 t = 0;
+	for (u32 i = 1; i < numPoints - 1; i++)
+	{
+		i32 x = 0;
+		i32 y = 0;
+		i32 z = 0;
+
+		t += this->field_39C;
+
+		i32 s = 4096 - t;
+		i32 s2 = (s * s) >> 12;
+		i32 weight = ((4096 - t) * s2) >> 12;
+
+		for (u32 c = 0; c < 4; c++)
+		{
+			CVector* pPos = &pControl[c];
+			x += weight * pPos->vx;
+			z += weight * pPos->vz;
+			y += weight * pPos->vy;
+
+			if (c == 0)
+				weight = (3 * t * s2) >> 12;
+			else if (c == 1)
+				weight = (t * ((3 * t * s) >> 12)) >> 12;
+			else if (c == 2)
+				weight = (t * ((t * t) >> 12)) >> 12;
+		}
+
+		pOut[i].mPos.vx = this->mPos.vx + x;
+		pOut[i].mPos.vy = y + this->mPos.vy;
+		pOut[i].mPos.vz = z + this->mPos.vz;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
 	VALIDATE(CSuperDocOck, field_32C, 0x32C);
+	VALIDATE(CSuperDocOck, field_33C, 0x33C);
+	VALIDATE(CSuperDocOck, field_340, 0x340);
+	VALIDATE(CSuperDocOck, field_34C, 0x34C);
+	VALIDATE(CSuperDocOck, field_350, 0x350);
+	VALIDATE(CSuperDocOck, field_354, 0x354);
+	VALIDATE(CSuperDocOck, field_355, 0x355);
+	VALIDATE(CSuperDocOck, field_358, 0x358);
+	VALIDATE(CSuperDocOck, field_35C, 0x35C);
+	VALIDATE(CSuperDocOck, field_378, 0x378);
+	VALIDATE(CSuperDocOck, field_37C, 0x37C);
+	VALIDATE(CSuperDocOck, field_39C, 0x39C);
+	VALIDATE(CSuperDocOck, field_3A0, 0x3A0);
+	VALIDATE(CSuperDocOck, field_3A4, 0x3A4);
+	VALIDATE(CSuperDocOck, field_3C4, 0x3C4);
+	VALIDATE(CSuperDocOck, field_3E4, 0x3E4);
+	VALIDATE(CSuperDocOck, field_3E8, 0x3E8);
+	VALIDATE(CSuperDocOck, field_3EC, 0x3EC);
+	VALIDATE(CSuperDocOck, field_3F0, 0x3F0);
 
 	VALIDATE(CSuperDocOck, field_338, 0x338);
 
