@@ -438,6 +438,13 @@ void DXINIT_GetCurrentResolution(
 // @Matching
 u32 DXINIT_GetNextColorDepth(u32 a1)
 {
+#ifdef SPIDEY_STANDALONE
+	// There are no display modes to list, the OpenGL window is always the
+	// same. Keep the 16 bit that DXINIT_DirectX8 sets.
+	(void)a1;
+	return 16;
+#endif
+
 	u32 result = -1;
 	u32 secondResult = -1;
 #ifdef _WIN32
@@ -585,6 +592,13 @@ u8 DXINIT_GetNextResolution(
 // @Matching
 u32 DXINIT_GetPrevColorDepth(u32 a1)
 {
+#ifdef SPIDEY_STANDALONE
+	// There are no display modes to list, the OpenGL window is always the
+	// same. Keep the 16 bit that DXINIT_DirectX8 sets.
+	(void)a1;
+	return 16;
+#endif
+
 	u32 v1 = 0;
 	u32 v2 = 0;
 

@@ -438,6 +438,13 @@ void PCSHELL_DoDisplayOptions(void)
 	if (!g3DAccelator || !gMMXSupport)
 		menu->EntryEnable(1, 0);
 
+#ifdef SPIDEY_STANDALONE
+	// resolution and colour depth cannot be changed here, the window is set
+	// up by the launcher (or the SPIDEY_ variables)
+	menu->EntryEnable(0, 0);
+	menu->EntryEnable(1, 0);
+#endif
+
 	gShellTitleBarRelated = 0;
 
 	for (;;)
