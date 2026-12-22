@@ -1955,6 +1955,59 @@ i32 CScorpion::GetChaseWaypoint(CVector* pTarget, i32 method)
 	return 1;
 }
 
+// @NotOk
+// 0x487CD0. Behaviour follows the original. Goes back to its trigger node,
+// by the chase waypoints when there is no straight way.
+// 60 mnemonic diffs left.
+void CScorpion::FindPathToWall(void)
+{
+	CVector node;
+	CVector pathOut;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			Trig_GetPosition(&node, this->field_1F4);
+			node.vy = this->field_29C;
+
+			i32 res = this->ScorpPathCheck(&this->mPos, &node, &pathOut, 20);
+			if (!res || (res == 2 && static_cast<u32>(Utils_CrapXZDist(pathOut, node)) < 200))
+			{
+				this->dumbAssPad = 0;
+				this->field_31C.bothFlags = 15;
+				break;
+			}
+
+			this->CycleAnim(this->field_298.Bytes[0], 1);
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->field_1F8++ <= 64)
+			{
+				Trig_GetPosition(&node, this->field_1F4);
+				node.vy = this->mPos.vy;
+				if (!this->GetChaseWaypoint(&node, 1))
+					break;
+			}
+			else
+			{
+				this->field_1F0 = 1;
+				this->field_1A8[1] = this->mPos;
+			}
+
+			this->dumbAssPad = 0;
+			this->field_31C.bothFlags = 15;
+			break;
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
