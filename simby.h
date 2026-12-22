@@ -176,6 +176,73 @@ class CSymBlob : public CBody
 // The black puddle the Simbys sink into and rise out of (vtable 0x53C034). One
 // CQuadBit plus three more it owns, a 2x2 grid around a centre point, with the
 // four outer corners wobbling every frame.
+// splat on the floor where a Simby rises (vtable 0x53BFE0)
+class CSimbyEmergeSplat : public CQuadBit
+{
+	public:
+		EXPORT CSimbyEmergeSplat(CVector*);
+		EXPORT virtual void Move(void);
+
+		// 0 grows, 1 shrinks
+		i32 field_84;
+		// full and current size
+		i32 field_88;
+		i32 field_8C;
+		u16 field_90;
+
+		// centre and the two half axes
+		CVector field_94;
+		CVector field_A0;
+		CVector field_AC;
+};
+
+// raises the Simby out of the floor (vtable 0x53BFE8)
+class CSimbyEmerge : public CNonRenderedBit
+{
+	public:
+		EXPORT CSimbyEmerge(CSimby*);
+		EXPORT virtual ~CSimbyEmerge(void);
+		EXPORT virtual void Move(void);
+
+		SHandle field_3C;
+		// rise progress, 0..4096
+		i32 field_44;
+};
+
+// splat left by a burning Simby (vtable 0x53C004)
+class CSimbyMeltSplat : public CQuadBit
+{
+	public:
+		EXPORT CSimbyMeltSplat(CVector*);
+		EXPORT virtual void Move(void);
+
+		// 0 grows, 1 fades
+		i32 field_84;
+		// current and full size
+		i32 field_88;
+		i32 field_8C;
+
+		// centre and the two half axes
+		CVector field_90;
+		CVector field_9C;
+		CVector field_A8;
+};
+
+// burns and melts a trapped Simby (vtable 0x53C00C)
+class CSimbyFireDeath : public CNonRenderedBit
+{
+	public:
+		EXPORT CSimbyFireDeath(CSimby*);
+		EXPORT virtual ~CSimbyFireDeath(void);
+		EXPORT virtual void Move(void);
+
+		SHandle field_3C;
+		// one point per model part, they sink to the floor
+		CVector* field_44;
+		// flicker phase
+		i32 field_48;
+};
+
 class CSimbySlimeBase : public CQuadBit
 {
 	public:
@@ -404,6 +471,10 @@ void validate_CSimbySlimeBase(void);
 void validate_CEmber(void);
 void validate_CSimbyShot(void);
 void validate_CSkidMark(void);
+void validate_CSimbyEmergeSplat(void);
+void validate_CSimbyEmerge(void);
+void validate_CSimbyMeltSplat(void);
+void validate_CSimbyFireDeath(void);
 void validate_CSimbyDropSplat(void);
 void validate_CSimbyShotSplat(void);
 void validate_CFireySpark(void);

@@ -1045,6 +1045,38 @@ void CSimbyShot::Move(void)
 }
 
 // @Ok
+// @Matching
+// 0x4A2D60
+void CSimbyEmergeSplat::Move(void)
+{
+	switch (this->field_84)
+	{
+		case 0:
+			this->field_8C += (this->field_88 - this->field_8C) >> 1;
+			if (++this->mAge >= 15)
+				this->field_84 = 1;
+			break;
+		case 1:
+			this->field_90 += 170;
+			if (this->field_90 > 0x1000)
+				this->field_90 = 4096;
+
+			this->field_8C = this->field_88 - ((this->field_88 * this->field_90) >> 12);
+			if (!this->field_8C)
+				this->Die();
+			break;
+	}
+
+	CVector u = this->field_8C * this->field_A0;
+	CVector v = this->field_8C * this->field_AC;
+
+	this->mPos = (this->field_94 - u) - v;
+	this->mPosB = (this->field_94 + u) - v;
+	this->mPosC = (this->field_94 - u) + v;
+	this->mPosD = (this->field_94 + u) + v;
+}
+
+// @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
 // scattered in a cone around the a2 direction, using the same rcossin_tbl
@@ -2414,6 +2446,48 @@ void validate_CSimbyShotSplat(void)
 	VALIDATE(CSimbyShotSplat, field_8C, 0x8C);
 	VALIDATE(CSimbyShotSplat, field_98, 0x98);
 	VALIDATE(CSimbyShotSplat, field_A4, 0xA4);
+}
+
+void validate_CSimbyEmergeSplat(void)
+{
+	VALIDATE_SIZE(CSimbyEmergeSplat, 0xB8);
+
+	VALIDATE(CSimbyEmergeSplat, field_84, 0x84);
+	VALIDATE(CSimbyEmergeSplat, field_88, 0x88);
+	VALIDATE(CSimbyEmergeSplat, field_8C, 0x8C);
+	VALIDATE(CSimbyEmergeSplat, field_90, 0x90);
+	VALIDATE(CSimbyEmergeSplat, field_94, 0x94);
+	VALIDATE(CSimbyEmergeSplat, field_A0, 0xA0);
+	VALIDATE(CSimbyEmergeSplat, field_AC, 0xAC);
+}
+
+void validate_CSimbyEmerge(void)
+{
+	VALIDATE_SIZE(CSimbyEmerge, 0x48);
+
+	VALIDATE(CSimbyEmerge, field_3C, 0x3C);
+	VALIDATE(CSimbyEmerge, field_44, 0x44);
+}
+
+void validate_CSimbyMeltSplat(void)
+{
+	VALIDATE_SIZE(CSimbyMeltSplat, 0xB4);
+
+	VALIDATE(CSimbyMeltSplat, field_84, 0x84);
+	VALIDATE(CSimbyMeltSplat, field_88, 0x88);
+	VALIDATE(CSimbyMeltSplat, field_8C, 0x8C);
+	VALIDATE(CSimbyMeltSplat, field_90, 0x90);
+	VALIDATE(CSimbyMeltSplat, field_9C, 0x9C);
+	VALIDATE(CSimbyMeltSplat, field_A8, 0xA8);
+}
+
+void validate_CSimbyFireDeath(void)
+{
+	VALIDATE_SIZE(CSimbyFireDeath, 0x4C);
+
+	VALIDATE(CSimbyFireDeath, field_3C, 0x3C);
+	VALIDATE(CSimbyFireDeath, field_44, 0x44);
+	VALIDATE(CSimbyFireDeath, field_48, 0x48);
 }
 
 void validate_CSkidMark(void)
