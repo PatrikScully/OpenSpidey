@@ -2858,6 +2858,55 @@ i32 CSimby::TryJumpToTargetPos(void)
 	return 1;
 }
 
+// @NotOk
+// Behaviour follows the original, 65 mnemonic diffs.
+// 0x4A9620. 0 walks up to Spidey, 1 jumps to him.
+i32 CSimby::AttemptAttackMethod(i32 method)
+{
+	switch (method)
+	{
+		case 0:
+		{
+			CVector hit;
+			CVector start;
+
+			this->field_35C = G_MECHLIST_PLAYER->mPos - 250 * this->field_374;
+
+			start.vx = this->mPos.vx;
+			start.vy = this->mPos.vy;
+			start.vz = this->mPos.vz;
+
+			if (!(this->field_218 & 0x200000))
+			{
+				i32 dy = (this->field_21E - 50) << 12;
+				start.vy += dy;
+				this->field_35C.vy += dy;
+			}
+
+			if (!this->RegisterTargetPos(&this->field_35C))
+				return 0;
+
+			i32 res = this->PathCheck(&start, &this->field_35C, &hit, 50);
+			if (!res)
+				return 1;
+
+			if (res != 2
+					|| Utils_CrapXZDist(G_MECHLIST_PLAYER->mPos, hit) <= 150
+					|| (!(this->field_218 & 0x200000) && this->PathCheck(&this->mPos, &hit, 0, 50)))
+				return 0;
+
+			this->field_35C = hit;
+			return this->RegisterTargetPos(&this->field_35C) != 0;
+		}
+		case 1:
+			this->field_35C = G_MECHLIST_PLAYER->mPos - (350 - this->mRMinor) * this->field_374;
+			return this->TryJumpToTargetPos();
+		default:
+			print_if_false(0, "Unknown attack method.");
+			return 0;
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
