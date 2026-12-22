@@ -1086,6 +1086,33 @@ u8 CLizMan::TugImpulse(CVector*, CVector* pVel, CVector* pThrowPoints)
 	return 1;
 }
 
+// @Ok
+// @Matching
+// 0x44D520.
+void CLizMan::WarnOtherLizMans(void)
+{
+	for (CItem* pItem = G_BADDY_LIST; pItem; pItem = pItem->mNextItem)
+	{
+		if (pItem->mType != 317 || pItem == this)
+			continue;
+
+		CLizMan* pOther = static_cast<CLizMan*>(pItem);
+
+		if (static_cast<u32>(G_TIMER_RELATED - pOther->field_374) < 0x12C)
+			continue;
+
+		if (static_cast<u32>(Utils_CrapXZDist(this->mPos, pOther->mPos)) >= 0x800)
+			continue;
+
+		i32 dy = this->mPos.vy - pOther->mPos.vy;
+		if ((my_abs(dy) & ~0xFFF) >= 0x100000)
+			continue;
+
+		if (Utils_LineOfSight(&pOther->mPos, &this->mPos, 0, 0))
+			new CMessage(this, pOther, 7, 0);
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
