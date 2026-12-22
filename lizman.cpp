@@ -2010,6 +2010,48 @@ i32 CLizMan::SetAttackFlags(void)
 	return 1;
 }
 
+// Hit by a train
+// @NotOk
+// 0x44EE60. Behaviour follows the original, 25 mnemonic diffs left.
+void CLizMan::SubwayFlyback(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->ClearAttackFlags();
+			this->PlaySingleAnim(21, 0, -1);
+			SFX_PlayPos(32895, &this->mPos, 0);
+			this->field_310 = 0;
+			this->mRMinor = 0;
+			this->mAcc.vy = 0;
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+			this->field_1F8 = 90;
+			this->mAngVel.vx = Rnd(128) - 64;
+			this->mAngVel.vy = Rnd(128) - 64;
+			this->dumbAssPad++;
+			break;
+		case 1:
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+
+	if (this->field_1F8 <= this->field_80)
+	{
+		this->Die(0);
+	}
+	else
+	{
+		this->field_1F8 -= this->field_80;
+		this->mAngles.vx += this->field_80 * this->mAngVel.vx;
+		this->mAngles.vy += this->field_80 * this->mAngVel.vy;
+		this->mPos.vz += -393216 * this->field_80;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
