@@ -406,7 +406,8 @@ EXPORT u32 gPendingColorDepth;
 EXPORT u32 gPendingResolutionX;
 EXPORT u32 gPendingResolutionY;
 
-// @Ok
+// @NotOk
+// 272 mnemonic diffs against 0x50D9B0.
 void PCSHELL_DoDisplayOptions(void)
 {
 	CMenu* menu = new CMenu(0x10E, 0x6E, 2u, 0x100, 0x100, 0x14);
@@ -447,10 +448,11 @@ void PCSHELL_DoDisplayOptions(void)
 		menu->EntryEnable(1, 0);
 
 #ifdef SPIDEY_STANDALONE
-	// resolution and colour depth cannot be changed here, the window is set
-	// up by the launcher (or the SPIDEY_ variables)
-	menu->EntryEnable(0, 0);
-	menu->EntryEnable(1, 0);
+	// resolution and colour depth do nothing here, the window is set up by
+	// the launcher (or the SPIDEY_ variables), so do not offer them
+	menu->EntryOff(STR_DISPLAY_RESOLUTION);
+	menu->EntryOff(STR_DISPLAY_COLOR_DEPTH);
+	menu->SetLine(2);
 #endif
 
 	gShellTitleBarRelated = 0;
@@ -478,6 +480,7 @@ void PCSHELL_DoDisplayOptions(void)
 
 			PShell_SmallFont();
 
+#ifndef SPIDEY_STANDALONE
 			sprintf(text, FMT_DISPLAY_RESOLUTION, gPendingResolutionX, gPendingResolutionY);
 			Mess_DrawText(0x15E, 0x6D, text, 0, 0x1000);
 
@@ -490,9 +493,14 @@ void PCSHELL_DoDisplayOptions(void)
 			Mess_DrawText(0x15E, 0x81, text, 0, 0x1000);
 
 			Mess_SetRGB(0x80, 0x80, 0x80, 0);
+#endif
 
 			sprintf(text, FMT_DISPLAY_NUMBER, brightness);
+#ifdef SPIDEY_STANDALONE
+			Mess_DrawText(0x15E, 0x6D, text, 0, 0x1000);
+#else
 			Mess_DrawText(0x15E, 0x95, text, 0, 0x1000);
+#endif
 
 			PShell_NormalFont();
 		}
