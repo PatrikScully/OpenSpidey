@@ -3665,6 +3665,213 @@ void CLizMan::ChasePlayer(void)
 	}
 }
 
+// Walks the path points, and climbs walls between climb nodes
+// @NotOk
+// 0x44C640. Behaviour follows the original, 397 mnemonic diffs left.
+void CLizMan::FollowWaypoints(void)
+{
+	CVector target;
+	target.vx = 0;
+	target.vy = 0;
+	target.vz = 0;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			this->field_2A8 &= ~0x800;
+			this->field_310 = 0;
+
+			if (this->field_1F0)
+			{
+				this->field_2A8 &= ~0x10000000;
+				target = this->field_1A8[this->field_1F0];
+				this->field_2F0 = (this->field_2F0 & ~2) | 1;
+			}
+			else if (this->field_1F4 <= 0)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+				return;
+			}
+			else
+			{
+				this->field_2A8 |= 0x10000000;
+				Trig_GetPosition(&target, this->field_1F4);
+				this->ClearAttackFlags();
+			}
+
+			SMoveToInfo info;
+			info.field_0 = target;
+
+			if (this->field_2F0 & 1)
+			{
+				if (this->field_390)
+				{
+					this->SwitchFromMatrixToEuler();
+					this->field_390 = 0;
+				}
+
+				u16 anim = this->mAnim;
+				info.field_C = 96;
+				info.field_10 = 70;
+				info.field_14 = 193;
+				this->field_2F0 &= ~1;
+
+				if (anim == 5)
+					this->PlaySingleAnim(7, 0, -1);
+				else if (anim != 8)
+					this->PlaySingleAnim(8, 0, -1);
+			}
+			else if (this->field_2F0 & 0x20)
+			{
+				this->SwitchFromEulerToMatrix();
+				this->field_2F0 &= ~0x20;
+				this->field_390 = 1;
+				this->PlaySingleAnim(35, 0, -1);
+				this->KillShadow();
+				this->dumbAssPad = 16;
+				return;
+			}
+			else
+			{
+				info.field_C = 56;
+				info.field_10 = 70;
+				info.field_14 = 500;
+				this->PlaySingleAnim(2, 0, -1);
+			}
+
+			new CAIProc_MoveTo(this, &info, 1);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->field_288 & 1)
+			{
+				this->field_288 &= ~1;
+
+				i32 ground = Utils_GetGroundHeight(&this->mPos, 0, this->field_21E + 64, 0);
+				if (ground == -1)
+				{
+					this->field_31C.bothFlags = 18;
+					this->dumbAssPad = 0;
+				}
+
+				this->field_2A0 = ground;
+				this->SetHeight(1, 0x64, 0x258);
+
+				if (this->field_1F0)
+				{
+					this->field_1F0--;
+				}
+				else if (!this->GetNextWaypoint())
+				{
+					this->field_31C.bothFlags = 1;
+					this->dumbAssPad = 0;
+					return;
+				}
+
+				if (static_cast<u32>(G_TIMER_RELATED - this->field_374) >= 0x12C
+						|| !this->DetermineFightState())
+				{
+					if (!(this->field_2F0 & 2))
+					{
+						this->dumbAssPad = 0;
+						return;
+					}
+
+					this->PlaySingleAnim(5, 0, -1);
+					this->field_230 = 50;
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		case 2:
+			this->dumbAssPad = 3;
+			break;
+		case 3:
+			if (this->field_230 <= this->field_80)
+			{
+				this->field_230 = 0;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->field_230 -= this->field_80;
+			}
+			break;
+		case 16:
+		{
+			// on the wall
+			if (this->mAnim != 35)
+				this->PlaySingleAnim(35, 0, -1);
+
+			this->field_394 |= 1;
+			this->mRMinor = 0;
+
+			Trig_GetPosition(&target, this->field_1F4);
+			CVector delta = target - this->mPos;
+
+			if (delta.LengthSquared() >= (this->field_80 * this->field_80) << 8)
+			{
+				delta >>= 12;
+				VectorNormal(reinterpret_cast<VECTOR*>(&delta), reinterpret_cast<VECTOR*>(&this->mVel));
+				this->mVel *= (96 * this->field_338) >> 12;
+				this->mAcc.vz = 0;
+				this->mAcc.vy = 0;
+				this->mAcc.vx = 0;
+			}
+			else if (this->GetNextWaypoint())
+			{
+				if (this->field_2F0 & 0x40)
+				{
+					this->field_3A0 = 1;
+				}
+				else if (!*Trig_GetLinksPointer(this->field_1F4))
+				{
+					// the end of the climb
+					this->mVel.vz = 0;
+					this->mVel.vy = 0;
+					this->mVel.vx = 0;
+					this->PlaySingleAnim(36, 0, -1);
+					this->field_31C.bothFlags = 22;
+					this->dumbAssPad = 0;
+				}
+			}
+			else if (this->field_3A0)
+			{
+				this->field_2F0 &= ~0x40;
+				this->PlaySingleAnim(37, 0, -1);
+				this->field_31C.bothFlags = 19;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->SwitchFromMatrixToEuler();
+				this->mPos = target;
+				this->field_390 = 0;
+				this->mPos.vy -= this->field_21E << 12;
+
+				i32 ground = Utils_GetGroundHeight(&this->mPos, 128, 512, 0);
+				print_if_false(ground != -1, "No ground found");
+
+				this->field_2A0 = ground;
+				this->mPos.vy = ground - (this->field_21E << 12);
+				this->mVel.vz = 0;
+				this->mVel.vy = 0;
+				this->mVel.vx = 0;
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+		}
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
