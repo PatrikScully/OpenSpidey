@@ -959,7 +959,12 @@ void Front_Update(void)
 		primaryConfirm = PCSHELL_CheckTriggers(0x40040, 1, 1);
 		if (primaryConfirm)
 			gFrontConfirmSeen = 0;
+#ifndef SPIDEY_STANDALONE
+		// Logic already read the input this frame. With slow frames this
+		// second read sees a new press first, then nobody sees it as new and
+		// Esc (or a button) is lost. The standalone skips it.
 		Pad_Update();
+#endif
 	}
 
 	if (gFrontScreenState != 0 && TTime % 10 == 0)
