@@ -200,7 +200,8 @@ void CPlayer::DoSwingingPhysics(void)
 	this->mVel = this->mPos - prevPos;
 }
 
-// @Ok
+// @NotOk
+// 680 mnemonic diffs against 0x467FD0.
 // Original 0x467FD0. The per-frame physics for Spidey while he is crawling on
 // a surface (walls, ceilings, floors). Integrates mVel/mAcc, then fires four
 // short rays: one along the crawl surface from the hook position to catch a
