@@ -53,6 +53,7 @@ public:
 	EXPORT void AutoAimPlease(CVector*, CVector*, CVector*, i32);
 	EXPORT i32 LaserCollision(SLineInfo*, CVector*, i32);
 	EXPORT i32 DrawLaserSiteThingieForAlternateModel(i32);
+	EXPORT i32 DrawLaserSiteThingie(i32, CBaddy*);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);
