@@ -21,6 +21,7 @@ struct MovieState
 };
 
 static MovieState gMovie;
+i32 gPlatPlayAnyMovie;
 
 // @Bogus
 static void stopDecoder(MovieDecoder* decoder)
@@ -63,7 +64,7 @@ void Plat_MovieStop(void)
 i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 {
 	Plat_MovieStop();
-	if (getenv("SPIDEY_SKIP_MOVIES") && atoi(getenv("SPIDEY_SKIP_MOVIES")))
+	if (!gPlatPlayAnyMovie && getenv("SPIDEY_SKIP_MOVIES") && atoi(getenv("SPIDEY_SKIP_MOVIES")))
 		return 0;
 	FILE* source = fopen(path, "rb");
 	if (!source)

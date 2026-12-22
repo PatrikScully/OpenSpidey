@@ -121,6 +121,8 @@ i32 Plat_SndBufferRate(PlatSoundBuffer*);
 
 // Bink files are decoded by the ffmpeg executable. offset/bytes select a
 // stored file inside media.pkr; bytes == 0 selects a loose file.
+// SPIDEY_SKIP_MOVIES does not apply while this is set (movie viewer)
+extern i32 gPlatPlayAnyMovie;
 i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes);
 i32 Plat_MovieNextFrame(void);
 void Plat_MovieStop(void);

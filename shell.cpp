@@ -42,6 +42,9 @@
 #include <cstring>
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "platform/plat.h"
+#endif
 
 EXPORT SLight M3d_RudeSpideyLight =
 {
@@ -5880,7 +5883,8 @@ struct SMovieEntry
 };
 static SMovieEntry* const gMovieTable = (SMovieEntry*)0x00554448;
 
-// @Ok
+// @NotOk
+// 223 mnemonic diffs against 0x49D230.
 void Shell_MovieViewer(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -5979,7 +5983,14 @@ void Shell_MovieViewer(void)
 			break;
 		if (playId != -1)
 		{
+#ifdef SPIDEY_STANDALONE
+			// the player picked this movie, so "skip movies" does not apply
+			gPlatPlayAnyMovie = 1;
+#endif
 			u8 r = GameFMV_PlayMovie((u8)playId, 1, 1, 1.0f);
+#ifdef SPIDEY_STANDALONE
+			gPlatPlayAnyMovie = 0;
+#endif
 			G_PAD_IDLE_TIME = 0;
 			cdNotFound = (r == 0);
 			playId = -1;

@@ -366,7 +366,7 @@ class SetupWindow:
         self.ttk.Checkbutton(page, text="Modern controls (WASD and mouse look)", variable=self.vars["modern_controls"]).grid(row=3, column=0, columnspan=2, sticky="w", pady=p(8))
         self.choice(page, 4, "Mouse sensitivity", self.vars["mouse_sensitivity"], (0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20))
         self.ttk.Checkbutton(page, text="Invert vertical mouse look", variable=self.vars["invert_mouse_y"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.ttk.Checkbutton(page, text="Skip opening movies", variable=self.vars["skip_movies"]).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(8))
+        self.ttk.Checkbutton(page, text="Skip movies", variable=self.vars["skip_movies"]).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(8))
         keys = self.ttk.Frame(page)
         keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
         keys.columnconfigure(1, weight=1)
