@@ -1294,6 +1294,17 @@ void DXPOLY_DrawPoly(
 	}
 	else
 	{
+#ifdef SPIDEY_STANDALONE
+		// The full-map far plane squeezed every poly into the first few
+		// slots, so see-through polys came out in the wrong order. Use the
+		// slot size of the original depth range. Depth at the far limit
+		// (negative zOffset) stays in the last slots.
+		extern f32 gRenderInitTwo[2];
+		if (depth < 0.9998f)
+			depth *= gRenderInitTwo[0] / (gRenderInitTwo[1] * 4096.0f);
+		if (depth > 1.0f)
+			depth = 1.0f;
+#endif
 		i32 bucket = *gDxPolyDepthBucketBase - (i32)(gFlHudOffset * depth * -4096.0f) + depthBias;
 		if (bucket < 0)
 			bucket = 0;
