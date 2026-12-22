@@ -194,7 +194,15 @@ i32 Plat_MovieNextFrame(void)
 			break;
 		}
 		if (count < 0)
-			break;
+		{
+			// A frame is much bigger than the pipe buffer. Keep reading while
+			// the decoder writes, one buffer per call was too slow for 30
+			// frames per second.
+			if (errno != EAGAIN || (u32)(Plat_Ticks() - now) >= 20)
+				break;
+			Plat_DecoderWait(&gMovie.video, 5);
+			continue;
+		}
 		gMovie.filled += count;
 		gMovie.lastDataAt = now;
 	}

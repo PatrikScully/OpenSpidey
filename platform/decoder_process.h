@@ -12,6 +12,7 @@
 #include <windows.h>
 #else
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -185,6 +186,19 @@ static i32 Plat_DecoderStart(PlatDecoder* decoder, const char* const* args)
 	fcntl(decoder->fd, F_SETFL, O_NONBLOCK);
 #endif
 	return 1;
+}
+
+// Wait up to milliseconds for the decoder to write something.
+// @Bogus
+static void Plat_DecoderWait(PlatDecoder* decoder, u32 milliseconds)
+{
+#ifdef _WIN32
+	(void)decoder;
+	Sleep(milliseconds ? 1 : 0);
+#else
+	struct pollfd wait = { decoder->fd, POLLIN, 0 };
+	poll(&wait, 1, (int)milliseconds);
+#endif
 }
 
 // @Bogus
