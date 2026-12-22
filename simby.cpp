@@ -4970,6 +4970,76 @@ void CSimby::DieSimby(void)
 	}
 }
 
+// @NotOk
+// Pushes the Simby away along dir, over the given number of frames.
+// Behaviour follows the original, 2 mnemonic diffs left.
+void CSimby::SlideFromHit(i32 speed, i32 frames, CVector* pDir)
+{
+	CVector dir = *pDir;
+	CVector off;
+	CVector target;
+	CVector hitPos;
+	dir.vy = 0;
+
+	off = dir * speed;
+	target = this->mPos + off;
+	if (!this->RegisterTargetPos(&target))
+	{
+		off >>= 1;
+		target = this->mPos + off;
+		if (!this->RegisterTargetPos(&target))
+			return;
+
+		frames >>= 1;
+		speed >>= 1;
+	}
+
+	i32 result = this->PathCheck(&this->mPos, &target, &hitPos, 55);
+	if (result == 2)
+	{
+		CVector rest;
+		rest = hitPos - this->mPos;
+		if (!(dir.vx | dir.vz))
+			return;
+
+#ifdef SPIDEY_STANDALONE
+		// original defect: speed 0 gives off == 0 and the division faults
+		if (!speed)
+			return;
+#endif
+		i32 time = my_abs(dir.vx) > my_abs(dir.vz)
+			? rest.vx * frames / off.vx
+			: rest.vz * frames / off.vz;
+		this->field_1F8 = time;
+		if (time <= 1)
+			return;
+
+		this->mVel = rest / (time + 1);
+		if (((my_abs(rest.vx) + my_abs(rest.vz)) & ~0x1FFF) > 0x154000)
+			this->field_218 |= 0x40;
+	}
+	else if (result == 0 || result == 1)
+	{
+#ifdef SPIDEY_STANDALONE
+		// original defect: frames can be 0 here
+		if (!frames)
+			return;
+#endif
+		i32 step = speed / frames;
+		this->field_1F8 = frames;
+		this->mVel = dir * step;
+		if (speed > 170)
+			this->field_218 |= 0x40;
+	}
+	else
+	{
+		return;
+	}
+
+	this->field_31C.bothFlags = 11;
+	this->dumbAssPad = 0;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 

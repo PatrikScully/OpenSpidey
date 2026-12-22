@@ -78,6 +78,7 @@ public:
 	EXPORT void DieFireyDeath(void);
 	EXPORT void DieWhileFalling(void);
 	EXPORT void DieSimby(void);
+	EXPORT void SlideFromHit(i32, i32, CVector*);
 
 
 	i32 field_324;
