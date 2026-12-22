@@ -4517,6 +4517,86 @@ void CSimby::Trapped(void)
 	}
 }
 
+// @NotOk
+// 0x4A7BD0. Knocked into the air (field_218 0x40) or staggered.
+// Behaviour follows the original, 107 mnemonic diffs left.
+void CSimby::GetLaunched(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			SFX_PlayPos((356 - (Rnd(2) != 0)) | 0x8000, &this->mPos, 0);
+			this->dumbAssPad++;
+
+			if (this->field_3D8)
+			{
+				this->field_3D8->ScaleDownAndDie();
+				this->field_3D8 = 0;
+			}
+
+			if (this->field_218 & 0x40)
+			{
+				if (!this->field_298.Bytes[1])
+				{
+					this->field_294.Int = gSimbyStandAnims[0];
+					this->field_298.Int = gSimbyStandAnims[1];
+				}
+
+				CVector target = this->mPos;
+				target += this->mVel * 40;
+				new CAIProc_LookAt(this, 0, &target, 2, 80, 200);
+			}
+			else
+			{
+				new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 80, 0);
+
+				if (this->field_298.Bytes[1])
+				{
+					this->RunAppropriateHitAnim();
+				}
+				else
+				{
+					this->RunAnim(6, 0, -1);
+					this->field_294.Int = gSimbyStandAnims[0];
+					this->field_298.Int = gSimbyStandAnims[1];
+				}
+			}
+
+			this->field_230 = 10;
+			// fall through
+		case 1:
+			if (this->field_218 & 0x40)
+			{
+				this->field_3A0 |= 2;
+				if (this->mAnimFinished)
+					this->CycleAnim(30, 1);
+			}
+
+			this->DoPhysics(1);
+			this->RunTimer(&this->field_230);
+			if (this->field_1F8)
+				break;
+
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+			this->dumbAssPad++;
+			// fall through
+		case 2:
+			this->RunTimer(&this->field_230);
+			if (!this->field_230)
+			{
+				this->field_31C.bothFlags = 8;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 // @Ok
 // @Matching
 // 0x4A7E80, vtable slot 10. The player grabs the Simby.
