@@ -1146,6 +1146,33 @@ CSimbyEmerge::~CSimbyEmerge(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original, 14 mnemonic diffs.
+// 0x4A30F0
+void CSimbyEmerge::Move(void)
+{
+	CSimby* pSimby = static_cast<CSimby*>(Mem_RecoverPointer(&this->field_3C));
+	if (!pSimby)
+	{
+		this->Die();
+		return;
+	}
+
+	if (++this->mAge > 15)
+	{
+		this->field_44 += 200;
+		if (this->field_44 > 4096)
+			this->field_44 = 4096;
+
+		pSimby->mPos.vy = ((pSimby->field_156 + 100) << 12) - 200 * this->field_44;
+		pSimby->mRGB = (((-68 * this->field_44) >> 12) + 100)
+			| ((((32 * this->field_44) >> 12) | (((32 * this->field_44) >> 12) << 8)) << 8);
+
+		if (this->field_44 == 4096)
+			this->Die();
+	}
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
