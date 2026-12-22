@@ -782,6 +782,12 @@ void PShell_EndTrainingInit(void)
 	print_if_false(idx < NUM_CHALLS, "Training mission index out of range");
 	print_if_false(gTrainingRecordBox == 0, "pRecordBox not NULL in end training init");
 
+#ifdef SPIDEY_STANDALONE
+	// the original writes its own vtable address (0x53BDA4) here, which
+	// does not exist outside the exe. Use the constructor, same fields.
+	CRecordBox* box = new CRecordBox(0x78, 0x29,
+			reinterpret_cast<STrainingMission*>(&gChallenges[gTrainingChallengeIndex]));
+#else
 	CRecordBox* box = (CRecordBox*)CClass::operator new(0x44);
 	if (box)
 	{
@@ -798,6 +804,7 @@ void PShell_EndTrainingInit(void)
 		*(u32*)box = 0x53BDA4;
 		box->field_3C = &gChallenges[gTrainingChallengeIndex];
 	}
+#endif
 	gTrainingRecordBox = box;
 
 	i32 idx2 = gTrainingChallengeIndex;
@@ -1852,7 +1859,9 @@ CRecordBox::CRecordBox(i32 width, i32 height, STrainingMission* pMission)
 // @Ok
 CRecordBox::~CRecordBox(void)
 {
+#ifndef SPIDEY_STANDALONE
 	*(u32*)this = 0x53B234;
+#endif
 }
 
 #include "my_patch.h"
