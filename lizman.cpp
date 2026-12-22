@@ -2450,6 +2450,129 @@ void CLizMan::TakeHit(void)
 	}
 }
 
+// @NotOk
+// 0x44EBB0. Behaviour follows the original, 80 mnemonic diffs left.
+void CLizMan::DieLizMan(i32 vanish)
+{
+	if (this->mVel.vx || this->mVel.vz)
+	{
+		if (this->field_1F8 <= this->field_80)
+		{
+			this->field_1F8 = 0;
+			this->mVel.vx = 0;
+			this->mVel.vy = 0;
+			this->mVel.vz = 0;
+			this->mFric.vx = 1;
+			this->mFric.vy = 1;
+			this->mFric.vz = 1;
+
+			if (!this->SetHeight(1, 0x64, 0x258))
+			{
+				this->mVel.vx = 0;
+				this->mVel.vy = 0;
+				this->mVel.vz = 0;
+				this->field_31C.bothFlags = 18;
+				this->dumbAssPad = 0;
+				return;
+			}
+		}
+		else
+		{
+			this->field_1F8 -= this->field_80;
+		}
+	}
+
+	this->field_394 |= 1;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			G_MECHLIST_PLAYER->NotifyKill(this->mType);
+			this->ClearAttackFlags();
+			this->field_2A8 |= 0x1000;
+			this->field_310 = 0;
+
+			if (vanish)
+			{
+				this->Die(0);
+				this->dumbAssPad = 3;
+				break;
+			}
+
+			SFX_PlayPos(32895, &this->mPos, 0);
+
+			if (!(this->field_218 & 0x80))
+			{
+				if (this->mAnim != 14)
+				{
+					this->CheckFallBack();
+					this->PlaySingleAnim(14, 0, -1);
+				}
+
+				this->dumbAssPad++;
+			}
+			else
+			{
+				this->dumbAssPad = 5;
+			}
+			break;
+		case 1:
+			if (this->mAnimFinished || G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				if (this->mAnim == 16)
+					this->PlaySingleAnim(15, 0, -1);
+
+				this->field_1F8 = 0;
+				this->mRMinor = 0;
+				this->Die(1);
+				this->field_1F8 = 0;
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->Die(2))
+			{
+				this->Die(3);
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			break;
+		case 4:
+		{
+			i32 blink = this->field_1F8++;
+			if (blink <= 32)
+			{
+				if (this->field_1F8 & 4)
+					this->mFlags &= ~1;
+				else
+					this->mFlags |= 1;
+			}
+			else
+			{
+				this->Die(0);
+				this->dumbAssPad = 3;
+			}
+			break;
+		}
+		case 5:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->field_1F8 = 0;
+				this->dumbAssPad = 6;
+			}
+			break;
+		case 6:
+			this->field_1F8 += this->field_80;
+			if (this->field_1F8 >= 0)
+				this->dumbAssPad = 1;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

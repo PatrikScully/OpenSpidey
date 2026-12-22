@@ -60,6 +60,7 @@ public:
 	EXPORT void ControlledDrop(void);
 	EXPORT void GettingGrabbed(void);
 	EXPORT void TakeHit(void);
+	EXPORT void DieLizMan(i32);
 
 	i32 field_324;
 	i32 field_328;			// level id
