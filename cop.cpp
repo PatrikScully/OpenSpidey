@@ -3489,6 +3489,118 @@ startShooting:
 	}
 }
 
+// @NotOk
+// 0x42A8B0. Behaviour follows the exe, instruction matching is pending.
+void CCop::FollowWaypoints(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			SMoveToInfo move;
+			this->Neutralize();
+			this->mCBodyFlags |= 0x10;
+			this->field_2A8 &= ~0x800;
+			this->field_310 = 0;
+			if (this->field_1F0)
+			{
+				this->field_2A8 &= ~0x10000000;
+				move.field_0 = this->field_1A8[this->field_1F0];
+				this->field_2F0 = (this->field_2F0 & ~2) | 1;
+			}
+			else
+			{
+				this->field_2A8 |= 0x10000000;
+				Trig_GetPosition(&move.field_0, this->field_1F4);
+				this->ClearAttackFlags();
+			}
+
+			if (this->field_2F0 & 1)
+			{
+				this->SetAnimMode(1, 0);
+				move.field_10 = 70;
+				move.field_14 = 193;
+				move.field_C = this->mType != 306 ? 144 : 200;
+				this->field_2F0 &= ~1;
+			}
+			else
+			{
+				this->SetAnimMode(0, 1);
+				move.field_10 = 70;
+				move.field_14 = 500;
+				move.field_C = this->mType != 306 ? 48 : 120;
+			}
+			new CAIProc_MoveTo(this, &move, 1);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			this->RunAppropriateAnim();
+			if (!(this->field_288 & 1))
+				return;
+			this->field_288 &= ~1;
+			if (this->field_31C.bothFlags == 24)
+			{
+				if (this->field_324)
+				{
+					this->field_31C.bothFlags = 23;
+					this->dumbAssPad = 0;
+					return;
+				}
+				this->field_31C.bothFlags = 2;
+			}
+			if (this->field_1F0)
+				this->field_1F0--;
+			else if (!this->GetNextWaypoint())
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+				break;
+			}
+			if (!this->field_324 || !this->DetermineFightState())
+			{
+				if (this->field_2F0 & 2)
+				{
+					if (this->mType == 306)
+						this->RunAnim(12, 0, -1);
+					else
+						this->RunAnim(Rnd(4) + 3, 0, -1);
+					this->dumbAssPad++;
+				}
+				else
+					this->dumbAssPad = 0;
+			}
+			break;
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->CycleAnim(31, 1);
+				this->field_230 = 50;
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			if (this->field_230-- <= 0)
+			{
+				if (this->mType == 306)
+				{
+					this->RunAnim(7, 0, -1);
+					this->dumbAssPad++;
+				}
+				else
+					this->dumbAssPad = 0;
+			}
+			break;
+		case 4:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 0;
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
