@@ -100,7 +100,9 @@ class CDomePiece : public CBody
 		EXPORT virtual ~CDomePiece(void) OVERRIDE;
 
 		i32 field_F4;
+		// frames to wait before fading in
 		i32 field_F8;
+		// fade step, added to the grey level every frame
 		i32 field_FC;
 };
 
@@ -114,14 +116,16 @@ class CDome : public CBody
 
 		SHandle hPlayer;
 
+		// 0 waiting, 1 up, 2 done, 3 burst
 		i32 field_100;
+		// nonzero for the fire dome
 		i32 field_104;
 
-		CClass *field_108;
-		CClass *field_10C;
-		CClass *field_110;
-		CClass *field_114;
-		CClass *field_118;
+		CDomePiece *field_108;
+		CDomePiece *field_10C;
+		CDomePiece *field_110;
+		CDomePiece *field_114;
+		CDomePiece *field_118;
 
 		// Original 0x4FAD50. Pops the dome: see the stub in web.cpp.
 		EXPORT void Burst(void);
@@ -378,6 +382,7 @@ class CTrapWebEffect : public CNonRenderedBit
 		// for 0, field_10C for 1), the same split CTrapWebEffect::Burst
 		// already reads back.
 		EXPORT CTrapWebEffect(CSuper *pSuper, i32 Type);
+		EXPORT virtual ~CTrapWebEffect(void);
 
 		// 0x4F83C0. Adds one strand of webbing to the effect.
 		EXPORT void AddAnotherStrand(void);
@@ -463,12 +468,15 @@ class CDomeShockWave : public CNonRenderedBit
 
 		EXPORT void ResetHitFlags(CBody*);
 
-		PADDING(8);
+		i32 field_3C;
+		i32 field_40;
+		// colour, fades to black
 		CVector field_44;
 		i32 field_50[16];
+		// nonzero for the fire dome
 		i32 field_90;
-
-		PADDING(4);
+		// radius
+		i32 field_94;
 };
 
 EXPORT int Web_GetGroundY(const CVector*);

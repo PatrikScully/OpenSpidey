@@ -17,6 +17,8 @@
 #include "switch.h"
 #include "ps2lowsfx.h"
 #include "reloc.h"
+#include "simby.h"
+#include "dcmodel.h"
 
 #include "validate.h"
 
@@ -528,13 +530,6 @@ CDomeRing::CDomeRing(const CVector *pPos, i32 bFire)
 // 0x4F5720, 215 bytes. Puts the shared region model's vertices back the way
 // CDomeRing's constructor found them, frees the two scratch buffers and drops
 // the singleton.
-//
-// Note: CDomeRing's own virtual overrides (vtable 0x53C73C slots 2, 5, 6 and
-// 7 -- sub_4F5800 animates the model vertices outwards each frame, sub_4F58B0
-// / sub_4F5960 / sub_4F9040 are three class-specific virtuals) are still not
-// decompiled, so a repo-built CDomeRing gets CBody's vtable and never
-// animates. The constructor and destructor above are faithful; the rest of
-// the class is open work.
 CDomeRing::~CDomeRing(void)
 {
 	this->DeleteFrom(&MiscList);
@@ -568,6 +563,10 @@ CDomeRing::~CDomeRing(void)
 	*gpCurrentDomeRing = 0;
 }
 
+// Per region array of DCModelData (same address as m3dinit.cpp's
+// gDCRegionItems). Only the ring needs it here, to move the drawn vertices.
+static u8 ** const gDomeRingRegionModelData = (u8**)0x005F6764;
+
 // @Ok
 // @AlmostMatching: vector assignment is different, this one doesn't use esi either
 i32 Web_GetGroundY(const CVector* a1)
@@ -586,6 +585,17 @@ i32 Web_GetGroundY(const CVector* a1)
 		return G_LINE_INFO.EndCoords.vy;
 
 	return G_LINE_INFO.Position.vy;
+}
+
+// @Ok
+// @Matching
+// 0x4F8110, without it the hook line and the strand quads stay on screen.
+CTrapWebEffect::~CTrapWebEffect(void)
+{
+	delete this->field_44;
+
+	for (i32 i = 0; i < 20; i++)
+		delete this->field_378[i].mpBit;
 }
 
 // @Ok
@@ -1446,6 +1456,8 @@ void validate_CDomeShockWave(void)
 	VALIDATE(CDomeShockWave, field_44, 0x44);
 	VALIDATE(CDomeShockWave, field_50, 0x50);
 	VALIDATE(CDomeShockWave, field_90, 0x90);
+	VALIDATE(CDomeShockWave, field_40, 0x40);
+	VALIDATE(CDomeShockWave, field_94, 0x94);
 }
 
 void validate_CWebFrag(void)
@@ -2432,13 +2444,8 @@ void patch_web(void)
 	//    object, so every slot our class does not declare silently falls back
 	//    to the base. These classes are all short of the exe's vtable:
 	//    CWeb (0x53C768 slot 2 = CWeb_AI 0x4F6C10),
-	//    CDome (0x53C7D4 slot 2 = CDome_AI 0x4FA830),
-	//    CDomePiece (0x53C7C0 slot 2 = sub_4FA5E0),
-	//    CDomeRing (0x53C73C slot 2 = sub_4F5800),
-	//    CTrapWebEffect (0x53C798 slot 1 = CTrapWebEffect_Move 0x4F8860),
 	//    CWebFrag (0x53C7B8 slot 1 = sub_4FA340),
-	//    CImpactWeb (0x53C7B0 slot 1 = sub_4F9BD0),
-	//    CDomeShockWave (0x53C7E8 slot 1 = sub_4FB0E0).
+	//    CImpactWeb (0x53C7B0 slot 1 = sub_4F9BD0).
 	//    That also rules out the functions that build one of them:
 	//    CWeb::Fire (new CTrapWebEffect and new CKnottedWeb, and CKnottedWeb
 	//    in bit2.h is missing its own Move too), Web_Trap (new
