@@ -3608,7 +3608,7 @@ static i32 DoShell_FindBioDesc(const char *pName)
 }
 
 // @NotOk
-// 648 mnemonic diffs against 0x4A1A80.
+// 658 mnemonic diffs against 0x4A1A80.
 void Shell_DoShell(const u32 *a1,u32 *)
 {
 	// The original takes a single pointer param which points to an array of
