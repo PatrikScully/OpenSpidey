@@ -61,7 +61,8 @@ static void Training_EndExercise(void)
 	PShell_EndTrainingInit();
 }
 
-// @Ok
+// @NotOk
+// 433 mnemonic diffs left against 0x4ddcf0.
 // address 0x4ddcf0 (IDA, not in names.json/tools/functions). Functional
 // decomp, not byte matched. This is a dispatcher on gTrainingStuff[0] (set
 // from Trig_GetLevelID() in RelocatableModuleInit): each training exercise
@@ -173,7 +174,8 @@ void Training_MonitorLevel(const u32*, u32*)
 
 			i32 score = G_MECHLIST_PLAYER->field_5D0;
 			char text[16];
-			sprintf(text, "Score: %4d", score);
+			// five digits, leading zeros become spaces
+			sprintf(text, "Score: %5d", score);
 
 			Mess_SetScale(256);
 			Mess_SetTextJustify(1);
