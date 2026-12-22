@@ -12026,7 +12026,6 @@ INLINE i32 IsBetter(
 }
 
 // @Ok
-// @Matching
 // Trivial wrapper: calls the already-verified Merge(SScore*, const SScore*, i32)
 // overload once per challenge slot. No original address of its own (INLINE,
 // no standalone caller found), so it can only be checked for logical
@@ -12042,6 +12041,7 @@ INLINE void Merge(SRecords *a1, const SRecords *a2)
 }
 
 // @Ok
+// @Matching
 // @Test
 void Merge(
 		SScore *a1,
