@@ -79,7 +79,15 @@ EXPORT i32 gPcGfxBlendModeRelated;
 #else
 extern i32 gPcGfxBlendModeRelated;
 #endif
-EXPORT DXPOLY gDxPolys[15360];
+// The original pool holds 15360 polys and silently drops the rest. The
+// standalone draws the whole map (ps2m3d.cpp), so level l3a3 needs about
+// 19000 and the pause menu was dropped there.
+#ifdef SPIDEY_STANDALONE
+#define PCGFX_MAX_POLYS 65536
+#else
+#define PCGFX_MAX_POLYS 15360
+#endif
+EXPORT DXPOLY gDxPolys[PCGFX_MAX_POLYS];
 
 #ifndef SPIDEY_STANDALONE
 EXPORT f32 gRenderInitOne[3] = {  10.0f, 8048.0f, 276.0f };
@@ -955,7 +963,7 @@ void PCGfx_DrawQPoly2D(
 	dxPolyFields[3].field_8 = v27;
 	dxPolyFields[3].field_C = v32;
 
-	if (gEndSceneRelatedTwo >= 15360)
+	if (gEndSceneRelatedTwo >= PCGFX_MAX_POLYS)
 	{
 		gEndSceneRelatedTwo++;
 		return;
@@ -1321,7 +1329,7 @@ void PCGfx_DrawQuad2D(
 	dxPolyFields[2].field_18 = v30;
 	dxPolyFields[3].field_18 = v30;
 
-	if (gEndSceneRelatedTwo >= 15360)
+	if (gEndSceneRelatedTwo >= PCGFX_MAX_POLYS)
 	{
 		gEndSceneRelatedTwo++;
 		return;
@@ -1520,7 +1528,7 @@ void PCGfx_DrawTPoly2D(
 	dxPolyFields[2].field_8 = v27;
 	dxPolyFields[2].field_C = v32;
 
-	if (gEndSceneRelatedTwo >= 15360)
+	if (gEndSceneRelatedTwo >= PCGFX_MAX_POLYS)
 	{
 		gEndSceneRelatedTwo++;
 		return;
@@ -2436,7 +2444,7 @@ CSuper* createSuperItem(CItem *pItem)
 void submitPoly(_DXVERT **verts, i32 count)
 {
 	i32 idx = gEndSceneRelatedTwo;
-	if (idx >= 15360)
+	if (idx >= PCGFX_MAX_POLYS)
 	{
 		gEndSceneRelatedTwo = idx + 1;
 		return;
