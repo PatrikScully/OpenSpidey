@@ -1129,8 +1129,8 @@ void SFX_SpoolOutLevelSFX(void)
 	SFX_CloseBank(&G_SFX_RELATED_OUT_LEVEL);
 }
 
-// @Ok
-// @AlmostMatching: same size and reg allocation, just shifted pointer diff offsets for gSfxEntries
+// @NotOk
+// 8 mnemonic diffs against 0x472200.
 void SFX_Unpause(void)
 {
 	if (G_SFX_PAUSED)
@@ -1148,7 +1148,7 @@ void SFX_Unpause(void)
 
 
 				i32 v6 = (G_GAMESTATE[12] * ((G_SFX_ENTRIES[i].field_18 * G_SFX_ENTRIES[i].field_16) >> 12)) >> 14;
-				if (v6 > 0x3FF)
+				if (v6 > 0x3FFF)
 				{
 					v6 = 0x3FFF;
 				}
