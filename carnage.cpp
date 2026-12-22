@@ -2726,8 +2726,9 @@ void CCarnage::DoPhysics(void)
 	this->mAngles.Mask();
 }
 
-// @Ok
-// @AlmostMatching: On case 2, when assigning to registerArr the registers ecx and edx are swaped
+// @NotOk
+// 45 mnemonic diffs left.
+// On case 2, when assigning to registerArr the registers ecx and edx are swaped
 void CCarnage::GetTrapped(void)
 {
 	switch (this->dumbAssPad)
@@ -2782,7 +2783,7 @@ void CCarnage::GetTrapped(void)
 			break;
 		case 3:
 			this->field_328 = 16;
-			if (this->mAnim == 11)
+			if (this->mAnim != 11)
 			{
 				this->RunAnim(0xBu, 0, -1);
 				CTrapWebEffect *v9 = static_cast<CTrapWebEffect *>(
