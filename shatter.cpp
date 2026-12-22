@@ -132,7 +132,8 @@ struct SShatterFaceUV
 	u32 mPackedColor;
 };
 
-// @Ok
+// @NotOk
+// 345 mnemonic diffs left.
 // 2026-08-31: session bar is functional decomp, not byte match (see task instructions).
 // Implemented via a fresh IDA Hex-Rays decompile + raw disasm walk of 0x48C0D0 (1632 bytes,
 // tools/functions/4767952.bin), re-verifying (not just transcribing) the prior session's
@@ -297,9 +298,9 @@ i32 Shatter_Face(CItem *item, u32 *faceArg, i32 splitDepth, i32 doGlowFlash, i32
 
 		CalcRGB(face[0] & 0x800, *(u32*)((u8*)face + 8), 4, gShatterRegionColorTable[item->mRegion * 17]);
 
-		G_SHATTER_FACE_CENTER.vx = (((cornerA.vx >> 12) + (cornerB.vx >> 12) + (cornerC.vx >> 12) + (cornerD.vx >> 12)) / 4) << 12;
-		G_SHATTER_FACE_CENTER.vy = (((cornerA.vy >> 12) + (cornerB.vy >> 12) + (cornerC.vy >> 12) + (cornerD.vy >> 12)) / 4) << 12;
-		G_SHATTER_FACE_CENTER.vz = (((cornerA.vz >> 12) + (cornerB.vz >> 12) + (cornerC.vz >> 12) + (cornerD.vz >> 12)) / 4) << 12;
+		G_SHATTER_FACE_CENTER.vx = (((cornerA.vx >> 12) + (cornerB.vx >> 12) + (cornerC.vx >> 12) + (cornerD.vx >> 12)) >> 2) << 12;
+		G_SHATTER_FACE_CENTER.vy = (((cornerA.vy >> 12) + (cornerB.vy >> 12) + (cornerC.vy >> 12) + (cornerD.vy >> 12)) >> 2) << 12;
+		G_SHATTER_FACE_CENTER.vz = (((cornerA.vz >> 12) + (cornerB.vz >> 12) + (cornerC.vz >> 12) + (cornerD.vz >> 12)) >> 2) << 12;
 
 		flags = face[0];
 		if ((flags & 0x40) == 0 && (flags & 1) != 0)
@@ -326,8 +327,14 @@ i32 Shatter_Face(CItem *item, u32 *faceArg, i32 splitDepth, i32 doGlowFlash, i32
 			{
 				i16 *normal = G_SHATTER_VELOCITY_SCALE;
 				CVector normalCopy(normal[0], normal[1], normal[2]);
+#ifdef SPIDEY_STANDALONE
+				u8 green = gShatterColor->g;
+#else
+				// original bug, 0x48C68C passes blue twice
+				u8 green = gShatterColor->b;
+#endif
 				Shatter_Glass(30, &cornerA, &cornerB, &cornerC, &normalCopy,
-						gShatterColor->r, gShatterColor->g, gShatterColor->b);
+						gShatterColor->r, green, gShatterColor->b);
 				result = 2;
 			}
 			if (markProcessed != 0)
