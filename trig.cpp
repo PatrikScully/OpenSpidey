@@ -1584,7 +1584,8 @@ static u16* SkipCommand(u16* pCommands)
 	return pCommands;
 }
 
-// @Ok
+// @NotOk
+// 2714 mnemonic diffs against 0x4E0210.
 // The level trigger/script interpreter, from the original at 0x4E0210
 // (0x299E bytes, 3041 instructions, a 304 case jump table at 0x4E02BE
 // plus a shared default). Session bar is functional parity, not a byte
@@ -1607,8 +1608,7 @@ static u16* SkipCommand(u16* pCommands)
 //     empty bodies into one address, 0x4015B0).
 //
 // Original bugs kept on purpose:
-//   - The default case does not advance the cursor, so an unknown
-//     command spins forever. Real .trg files never emit one.
+//   - The default case only steps over the command word.
 //   - Command 115 (Text) logs "Command no longer supported" and does not
 //     skip its string argument, unlike SkipCommand.
 //   - SetRestart sets IsRestartDeath when the restart point is NOT
@@ -2818,6 +2818,45 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 				break;
 			}
 
+			// ChopperSetFlag (0x4E2A6D)
+			case 210:
+			{
+				trigLog("ChopperSetFlag");
+
+				CChopper* pChopper = reinterpret_cast<CChopper*>(FindBaddyOfType(0x13E));
+				if (pChopper)
+					pChopper->SetFlag(p[0], p[1]);
+
+				p += 2;
+				break;
+			}
+
+			// ChopperFireMissileAtWaypoint (0x4E2A3D)
+			case 211:
+			{
+				trigLog("ChopperFireMissileAtWaypoint");
+
+				CChopper* pChopper = reinterpret_cast<CChopper*>(FindBaddyOfType(0x13E));
+				if (pChopper)
+					pChopper->FireMissileAtWaypoint(*p);
+
+				p++;
+				break;
+			}
+
+			// ChopperFireMachineGunAtWaypoint (0x4E2AA0)
+			case 212:
+			{
+				trigLog("ChopperFireMachineGunAtWaypoint");
+
+				CChopper* pChopper = reinterpret_cast<CChopper*>(FindBaddyOfType(0x13E));
+				if (pChopper)
+					pChopper->FireMachineGunAtWaypoint(p[0], p[1]);
+
+				p += 2;
+				break;
+			}
+
 			// ChopperMinHeight (0x4E2AD4)
 			case 207:
 			{
@@ -3015,8 +3054,7 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 				Init_KillAll();
 				break;
 
-			// Unknown commands do NOT advance the cursor in the original,
-			// so a bad .trg file hangs the game here. Kept as is.
+			// The original only steps over the command word here.
 			default:
 				print_if_false(0, "Unknown command\n ");
 				break;
