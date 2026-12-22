@@ -2179,6 +2179,116 @@ void CScorpion::SetUpTailShot(void)
 	this->field_398 = dir;
 }
 
+// @NotOk
+// 0x487230. Behaviour follows the original. The tail laser.
+// 109 mnemonic diffs left.
+void CScorpion::ShootPlayer(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 50, 170);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->RunAnim(0x10, 0, -1);
+				if (!Rnd(3) && !this->field_C20)
+					Redbook_XAPlayPos(14, 0, &this->mPos, 0);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->CycleAnim(17, 1);
+				this->SetUpTailShot();
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+		{
+			if (this->field_388++ > 60)
+			{
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			SLineInfo line;
+			i32 bHit = 0;
+
+			SHook hook;
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 23;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&line.StartCoords), this, &hook);
+
+			line.EndCoords = this->field_38C + this->field_398 * this->field_388;
+
+			CVector dir;
+			dir = line.EndCoords - line.StartCoords;
+			line.EndCoords += dir;
+
+			M3dColij_InitLineInfo(&line);
+			M3dZone_LineToItem(&line, 1);
+
+			if (line.pItem && line.pItem != this && line.pItem == G_MECHLIST_PLAYER)
+			{
+				line.EndCoords = line.Position;
+				bHit = 1;
+			}
+
+			if (Utils_CheckObjectCollision(&line.StartCoords, &line.EndCoords, G_MECHLIST_PLAYER, 0))
+			{
+				CVector toPlayer;
+				bHit = 1;
+				toPlayer = G_MECHLIST_PLAYER->mPos - line.StartCoords;
+
+				// stop the beam at Spidey
+				i32 len = toPlayer.Length() << 12;
+				i32 scale = len / dir.Length();
+				dir >>= 12;
+				dir *= scale;
+				line.EndCoords = line.StartCoords + dir;
+
+				SHitInfo info;
+				info.field_0 = 6;
+				info.field_8 = 20;
+				info.field_4 = 15;
+				info.field_C.vx = 0;
+				info.field_C.vy = 0;
+				info.field_C.vz = 0;
+				G_MECHLIST_PLAYER->Hit(&info);
+
+				this->field_C10 = 0;
+				if (this->SetJonahHandle(&this->hCurrentTarget))
+					this->field_BF8 = 1;
+
+				this->field_31C.bothFlags = 2;
+				this->dumbAssPad = 0;
+			}
+
+			CConstantLaser* pLaser = static_cast<CConstantLaser*>(Mem_RecoverPointer(&this->field_3F0));
+			if (!pLaser)
+			{
+				pLaser = new CConstantLaser(380);
+				this->field_3F0 = Mem_MakeHandle(pLaser);
+				SFX_PlayPos(0x80B8, &this->mPos, 0);
+			}
+
+			pLaser->SetStartAndEnd(&line.StartCoords, &line.EndCoords, bHit);
+			break;
+		}
+		default:
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
