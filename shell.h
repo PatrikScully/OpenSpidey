@@ -590,6 +590,7 @@ class CTailRing : public CBody
 	public:
 		EXPORT CTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
 				u8 a8, u8 a9, i32 a10, i32 a11);
+		EXPORT virtual ~CTailRing(void);
 
 		PADDING(4);
 

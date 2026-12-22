@@ -9967,6 +9967,13 @@ CTailRing::CTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 a7,
 }
 
 // @Ok
+// 0x48EEE0. Without it a deleted ring stays linked in BulletList.
+CTailRing::~CTailRing(void)
+{
+	this->DeleteFrom(gEffectBodyList);
+}
+
+// @Ok
 // 0x48F040. names.json calls it CScorpExplosion_CScorpExplosion_0. The burst CDummy::AI fires
 // for the Scorpion preview (mType 310) at the end of the sting anim: two CTailRings (kept as
 // handles so whatever runs the explosion can find them again), a CGrenadeWave shock ring, and
