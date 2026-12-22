@@ -1152,6 +1152,60 @@ void CSuperDocOck::FourArmStandardAttack(void)
 	}
 }
 
+// @NotOk
+// 0x4CF360, behaviour follows the original, register diffs not checked.
+void CSuperDocOck::ThreeArmStandardAttack(void)
+{
+	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+	if (range < 1024)
+		this->mAnimSpeed = (((1024 - range) << 16) >> 10) + 0x10000;
+
+	this->field_3E0 += this->field_80;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->realRegisterArr[1] = 28;
+			this->realRegisterArr[2] = 40;
+			this->PlaySingleAnim(10, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->mFrame >= this->realRegisterArr[1])
+			{
+				this->TrackArm(0, 3, 0x70000);
+				this->TrackArm(1, 3, 0x70000);
+				this->TrackArm(2, 3, 0x70000);
+				this->TrackArm(3, 3, 0x70000);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->realRegisterArr[2] && this->mFrame >= this->realRegisterArr[2])
+			{
+				this->TrackArm(0, 0, 0);
+				this->TrackArm(1, 0, 0);
+				this->TrackArm(2, 0, 0);
+				this->TrackArm(3, 0, 0);
+				this->realRegisterArr[2] = 0;
+			}
+
+			// register 0 is left over from an earlier state
+			if (this->field_3C4[this->realRegisterArr[0]])
+			{
+				this->HitPlayer(10);
+				this->realRegisterArr[3] = 1;
+			}
+
+			if (this->mAnimFinished)
+				this->PlayIdleOrGloatAnim();
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 

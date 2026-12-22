@@ -39,6 +39,7 @@ public:
 	EXPORT void PlayXA(i32, i32, i32);
 	EXPORT void HitPlayer(i32);
 	EXPORT void FourArmStandardAttack(void);
+	EXPORT void ThreeArmStandardAttack(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
