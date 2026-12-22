@@ -1287,7 +1287,7 @@ static i32 * const gDCEnvMapTableB  = (i32*)0x00614F98;
 static u16 * const gDCEnvMapTableC  = (u16*)0x00615018;
 
 // @NotOk
-// 1196 mnemonic diffs.
+// 1209 mnemonic diffs.
 // (0x00476D00, ~5.2KB.) The real DC-format model renderer: reads every
 // field DCModel_CreateFromSModel wrote (dcmodel.h) and projects/lights/
 // batches the model's faces for PCGfx submission. Session-wide override:
@@ -1816,6 +1816,9 @@ fogScanDone:
 			{
 				u16 nextFlags = *(u16*)(pFaceCursor - 12);
 				packedFaceFlags = (u16)overrideMask | (nextFlags & (u16)(overrideMask >> 16));
+				// the original clears both for every face (0x47782D)
+				alphaMask = 0xFF000000u;
+				alphaMode = 0;
 				u8 nextLowCombined = (u8)overrideMask | (u8)(nextFlags & (u8)(overrideMask >> 16));
 				if ((nextLowCombined & 0xC0) != 0 && (*(pFaceCursor + 40) & 2) == 0)
 					break;
