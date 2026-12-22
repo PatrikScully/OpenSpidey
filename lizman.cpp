@@ -1029,6 +1029,25 @@ i32 CLizMan::GetLaunched(CVector& vel, i32 noLook, i32 frames, i32)
 	return result;
 }
 
+// State table for CheckStateFlags, 19 entries, in the exe. The name is our
+// guess.
+static SStateFlags* const gLizManStateFlags = reinterpret_cast<SStateFlags*>(0x0054B688);
+
+// @Ok
+// @Matching
+// 0x44B490.
+u8 CLizMan::Grab(CVector* pPos)
+{
+	if ((this->CheckStateFlags(gLizManStateFlags, 19) & 2) || !this->AddPointToPath(pPos, 0))
+		return 0;
+
+	this->field_31C.bothFlags = 16;
+	this->dumbAssPad = 0;
+	this->field_2A8 |= 0x40;
+
+	return 1;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
