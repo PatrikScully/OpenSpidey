@@ -1567,7 +1567,16 @@ void Port_InitAtStart(void)
 		kmSetPALEXTCallback(reinterpret_cast<void*>(0x46CD70), 0);
 		kmSetDisplayMode(122, 0, 1, 0);
 	}
+#ifdef SPIDEY_STANDALONE
+	// db.cpp and main.cpp mask poly buffer pointers with 0x7FFFFFFF, so the
+	// game heap must stay below 2 GB. malloc only does that by luck (ASan
+	// puts big blocks near the top of the address space and Db_Init crashed).
+	// A static block always has a low address.
+	static double sGameHeap[0x6E0000 / sizeof(double)];
+	gPortRelatedOne = reinterpret_cast<i32>(sGameHeap);
+#else
 	gPortRelatedOne = reinterpret_cast<i32>(syMalloc(gSomeSize));
+#endif
 	print_if_false(gPortRelatedOne != 0, "Out of system memory.");
 	DCInitSinCosTable();
 }
