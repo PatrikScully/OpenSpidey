@@ -1867,6 +1867,11 @@ void CSniperTarget::AI(void)
 				// Hand-built CGLine object (184 bytes, the CMachineGunBullet layout):
 				// base ctor, zero the bullet fields, swap the vtable to off_53B590,
 				// then Common() wires up the line from camPos to the strike position.
+#ifdef SPIDEY_STANDALONE
+				// off_53B590 does not exist outside the exe. This constructor
+				// does the same steps with our own vtable.
+				new CMachineGunBullet(&camPos, &this->field_104, this);
+#else
 				void *mem = CBit::operator new(0xB8);
 				if (mem != 0)
 				{
@@ -1889,6 +1894,7 @@ void CSniperTarget::AI(void)
 					b->field_8C = Mem_MakeHandle(this);
 					b->field_A4 = 10;
 				}
+#endif
 
 				this->field_F8++;
 			}
