@@ -2020,6 +2020,192 @@ void CMysterio::CheckOnSpideyLevel(void)
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x45E8A0), 409 mnemonic diffs left.
+// Mysterio's taunts. field_3A0 delays a follow up line (kind in field_3A4),
+// field_370 is a mask of one time lines already used.
+void CMysterio::PlayXAPlease(void)
+{
+	i32 oldMask = this->field_370;
+
+	if (this->field_3A0)
+	{
+		this->RunTimer(&this->field_3A0);
+		if (this->field_3A0)
+			return;
+
+		switch (this->field_3A4)
+		{
+			case 0:
+				if (G_MECHLIST_PLAYER->CanITalkRightNow())
+				{
+					CPlayer *pPlayer = G_MECHLIST_PLAYER;
+					i32 channel = Rnd(2) ? 8 : 10;
+					if (Redbook_XAPlay(35, channel, 100))
+					{
+						this->field_3A0 = 0;
+						this->field_39C = 480;
+						pPlayer->AttachXA(35, channel);
+					}
+				}
+				break;
+
+			case 1:
+				if (this->field_31C.bothFlags == 4)
+				{
+					i32 r = Rnd(2);
+					CPlayer *pPlayer = G_MECHLIST_PLAYER;
+					if (r)
+					{
+						if (Redbook_XAPlay(65, 2, 100))
+						{
+							this->field_3A0 = 0;
+							this->field_39C = 480;
+							pPlayer->AttachXA(65, 2);
+						}
+					}
+					else
+					{
+						if (Redbook_XAPlay(35, 9, 100))
+						{
+							this->field_3A0 = 0;
+							this->field_39C = 480;
+							pPlayer->AttachXA(35, 9);
+						}
+					}
+				}
+				break;
+
+			default:
+				print_if_false(0, "Unknown xa response");
+				break;
+		}
+
+		return;
+	}
+
+	if (this->field_370 == 0x1FFF)
+		return;
+
+	this->RunTimer(&this->field_398);
+
+	if (this->field_39C || this->field_398)
+		return;
+
+	if (!(this->CheckStateFlags(gMysterioStateFlags, 5) & 4))
+		return;
+
+	if (!G_MECHLIST_PLAYER->CanITalkRightNow())
+		return;
+
+	i32 line = Rnd(13);
+	i32 mask = this->field_370;
+	i32 found = oldMask;
+
+	if ((1 << line) & mask)
+	{
+		for (found = 0; found < 13; found++)
+		{
+			if (++line == 13)
+				line = 0;
+
+			if (!(mask & (1 << line)))
+				found = 666;
+		}
+	}
+
+	if (found != 13)
+	{
+		i32 group = 0;
+		i32 channel = 0;
+
+		switch (line)
+		{
+			case 0:
+				if (this->field_378)
+					goto done;
+				group = 65;
+				channel = 0;
+				break;
+			case 1:
+				if (!this->field_35C)
+					goto done;
+				group = 65;
+				channel = 5;
+				break;
+			case 2:
+				if (!this->field_35C)
+					goto done;
+				group = 65;
+				channel = 6;
+				break;
+			case 3:
+				if (!this->field_35C)
+					goto done;
+				group = 65;
+				channel = 7;
+				break;
+			case 4:
+				group = 65;
+				channel = 10;
+				break;
+			case 5:
+				channel = Rnd(4) + 11;
+				group = 65;
+				break;
+			case 6:
+				group = 65;
+				channel = 15;
+				break;
+			case 7:
+				group = 35;
+				channel = 3;
+				break;
+			case 8:
+				group = 35;
+				channel = 4;
+				break;
+			case 9:
+				group = 35;
+				channel = 5;
+				break;
+			case 10:
+				group = 35;
+				channel = 6;
+				break;
+			case 11:
+				group = 35;
+				channel = 7;
+				break;
+			case 12:
+				if (!Redbook_XAPlay(57, 0, 100))
+					return;
+				mask |= 0x1000;
+				this->field_39C = 480;
+				this->field_3A0 = 110;
+				this->field_370 = mask;
+				this->field_3A4 = 0;
+				goto done;
+			default:
+				print_if_false(0, "Unknown mysterio xa");
+				goto done;
+		}
+
+		if (Redbook_XAPlay(group, channel, 100))
+		{
+			this->field_3A0 = 0;
+			this->field_39C = 480;
+			G_MECHLIST_PLAYER->AttachXA(group, channel);
+		}
+
+		return;
+	}
+
+done:
+	if (oldMask != this->field_370)
+		this->field_398 = ((Rnd(600) - 1200) >> 2) + 1200;
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
