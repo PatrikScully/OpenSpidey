@@ -88,6 +88,7 @@ class CScorpion : public CBaddy {
 		EXPORT void AttackTarget(CBody* pTarget);
 		EXPORT i32 GetChaseWaypoint(CVector* pTarget, i32 method);
 		EXPORT void FindPathToWall(void);
+		EXPORT void FindPathToTarget(void);
 
 
 		i32 field_324;

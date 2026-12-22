@@ -2008,6 +2008,95 @@ void CScorpion::FindPathToWall(void)
 	}
 }
 
+// @NotOk
+// 0x486980. Behaviour follows the original. Looks for a way to the target.
+// 166 mnemonic diffs left.
+void CScorpion::FindPathToTarget(void)
+{
+	CVector pathOut;
+	CBody* pTarget = 0;
+
+	if (this->field_BF8)
+		pTarget = static_cast<CBody*>(Mem_RecoverPointer(&this->hCurrentTarget));
+
+	if (!pTarget)
+	{
+		this->DetermineTarget();
+		return;
+	}
+
+	if (this->field_BF8 == 2
+			&& G_MECHLIST_PLAYER->field_AD4
+			&& Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+	{
+		this->field_31C.bothFlags = 6;
+		this->dumbAssPad = 0;
+		return;
+	}
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+
+			if (static_cast<u32>(Utils_CrapXZDist(this->mPos, pTarget->mPos)) < 550)
+			{
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			CVector spot;
+			i32 dx = this->mPos.vx - pTarget->mPos.vx;
+			i32 dz = this->mPos.vz - pTarget->mPos.vz;
+
+			if ((my_abs(dx) >= 0xBE000 || my_abs(dz) >= 0xBE000)
+					&& Utils_LineOfSight(&this->mPos, &pTarget->mPos, 0, 1))
+			{
+				i32 res = this->ScorpPathCheck(&this->mPos, &pTarget->mPos, &spot, 20);
+				if (!res || (res == 2 && static_cast<u32>(Utils_CrapXZDist(spot, pTarget->mPos)) < 550))
+				{
+					this->field_31C.bothFlags = 3;
+					this->dumbAssPad = 0;
+					break;
+				}
+			}
+
+			this->CycleAnim(0, 1);
+			this->field_1F8 = 0;
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			if (this->field_BF8 == 2
+					&& !this->ScorpPathCheck(&this->mPos, &pTarget->mPos, &pathOut, 20))
+			{
+				this->field_31C.bothFlags = 3;
+				this->dumbAssPad = 0;
+				break;
+			}
+
+			if (this->field_1F8++ <= 16)
+				this->GetChaseWaypoint(&pTarget->mPos, 0);
+			else
+				this->dumbAssPad++;
+			break;
+		case 2:
+			this->GetChaseWaypoint(&pTarget->mPos, 1);
+			if (++this->field_1F8 > 40)
+				this->dumbAssPad++;
+			break;
+		case 3:
+			this->MoveAnywhere();
+			print_if_false(this->field_1F8 < 666, "Stuck goddammit.");
+			break;
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
 static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
