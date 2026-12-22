@@ -1562,6 +1562,14 @@ CSymBlob::CSymBlob(i32, CVector* pPos, CVector* pVel, i32 groundY)
 	this->field_F8 = groundY;
 }
 
+// @Ok
+// @Matching
+// 0x4A6C30
+CSymBlob::~CSymBlob(void)
+{
+	this->DeleteFrom(&G_BULLET_LIST);
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
