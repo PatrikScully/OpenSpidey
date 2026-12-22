@@ -395,7 +395,8 @@ static void SendExplosionMessageToNearby(CVector *pos, i32 radius)
 	}
 }
 
-// @Ok
+// @NotOk
+// 76 mnemonic diffs left.
 // was sub_43B2A0 (0x43B2A0). Spawns `count` CChunkSmoke puffs around `pos`,
 // each offset by a random magnitude (0..spread) along a random angle in the
 // dirA/dirB plane; camera-relative sign (gMikeCamera[0].Position, the
@@ -419,17 +420,21 @@ static void SpawnChunkSmokeBurst(CVector *pos, CVector *dirA, CVector *dirB, i32
 		i32 offX = (mag * G_RCOSSIN_TBL[angle].sin) >> 12;
 		i32 offZ = (mag * G_RCOSSIN_TBL[angle].cos) >> 12;
 
-		CVector smokePos;
-		smokePos.vx = pos->vx + offX * dirA->vx + offZ * dirB->vx;
-		smokePos.vy = pos->vy + offX * dirA->vy + offZ * dirB->vy;
-		smokePos.vz = pos->vz + offX * dirA->vz + offZ * dirB->vz;
+		i32 deltaX = offX * dirA->vx + offZ * dirB->vx;
+		i32 deltaY = offX * dirA->vy + offZ * dirB->vy;
+		i32 deltaZ = offX * dirA->vz + offZ * dirB->vz;
 
-		i32 side = camX * (offZ >> 12) - camZ * (offX >> 12) >= 0 ? 1 : -1;
+		CVector smokePos;
+		smokePos.vx = pos->vx + deltaX;
+		smokePos.vy = pos->vy + deltaY;
+		smokePos.vz = pos->vz + deltaZ;
+
+		i32 side = camX * (deltaZ >> 12) - camZ * (deltaX >> 12) >= 0 ? 1 : -1;
 
 		CChunkSmoke *pSmoke = static_cast<CChunkSmoke*>(CBit::operator new(sizeof(CChunkSmoke)));
 		if (pSmoke)
 		{
-			::new (pSmoke) CChunkSmoke(&smokePos, pos, side);
+			::new (pSmoke) CChunkSmoke(pos, &smokePos, side);
 		}
 	}
 }
