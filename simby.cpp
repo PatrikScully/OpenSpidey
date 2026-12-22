@@ -2612,10 +2612,10 @@ CEmber::CEmber(const CVector* a2, i32 a3)
 }
 
 // @Ok
+// @Matching
 void Simby_CreateEmber(const u32* a1, u32*)
 {
-	const CVector *vec = reinterpret_cast<const CVector*>(a1);
-	new CEmber(vec, vec->vy);
+	new CEmber(reinterpret_cast<const CVector*>(a1[0]), a1[1]);
 }
 
 // @Ok
