@@ -161,6 +161,28 @@ CVertexWobble::CVertexWobble(u32 a1, u32 a2, u32 a3, u8* a4, i32 a5, i32 a6, i32
 	}
 }
 
+// @NotOk
+// Behaviour follows the original (0x43BA70), 36 mnemonic diffs left.
+// The class is a CNonRenderedBit, so Move runs.
+// Puts the model vertices back where they were.
+CVertexWobble::~CVertexWobble(void)
+{
+	if (Mem_RecoverPointer(reinterpret_cast<SHandle*>(&this->field_3C)))
+	{
+		SVertexWobbleEntry *entry = reinterpret_cast<SVertexWobbleEntry*>(this->field_54);
+
+		for (i32 i = 0; i < this->field_50; i++, entry++)
+		{
+			i16 *vertex = reinterpret_cast<i16*>(reinterpret_cast<u8*>(this->field_4C) + 0x1C + entry->vertexIndex * 8);
+			vertex[0] = entry->vx;
+			vertex[1] = entry->vy;
+			vertex[2] = entry->vz;
+		}
+	}
+
+	Mem_Delete(this->field_54);
+}
+
 // @Ok
 // Functional decompile (session-wide bar 2026-08-30: correctness, not byte
 // match). Semantics match (verified by reading the disasm field by field):

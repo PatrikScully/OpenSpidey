@@ -229,10 +229,11 @@ class CElectroLine : public CElectro
 		u16 field_6A;
 };
 
-class CVertexWobble : public CBit
+class CVertexWobble : public CNonRenderedBit
 {
 	public:
 		EXPORT CVertexWobble(u32, u32, u32, u8*, i32, i32, i32, i32);
+		EXPORT virtual ~CVertexWobble(void) OVERRIDE;
 		EXPORT virtual void Move(void);
 
 		// SHandle wrapping G_PSXREGION[Region].pPSX
