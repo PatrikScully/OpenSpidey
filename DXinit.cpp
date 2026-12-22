@@ -1999,7 +1999,8 @@ INLINE char* getNextNumber(
 	return a1;
 }
 
-// @Ok
+// @NotOk
+// 735 mnemonic diffs against 0x4FE1B0.
 u8 initDirect3D7(u32 a1)
 {
 #ifdef _WIN32
@@ -2074,7 +2075,7 @@ u8 initDirect3D7(u32 a1)
 		}
 		else if (i_RGB != -1)
 		{
-			i_d3dDevice = -1;
+			i_d3dDevice = i_RGB;
 		}
 
 		if (!g3DAccelator)
