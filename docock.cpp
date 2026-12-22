@@ -653,6 +653,14 @@ void CDocOc::DoArmCollision(void)
 	}
 }
 
+// @NotOk
+// 0x434F50, behaviour follows the original, register diffs not checked.
+void CDocOc::PlayXA(i32 channel, i32 track, i32 chance)
+{
+	if (Rnd(100) <= chance)
+		Redbook_XAPlayPos(channel, track, &this->mPos, 0);
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
