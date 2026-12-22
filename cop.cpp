@@ -3164,6 +3164,68 @@ void CCop::SlideFromHit(i32 distance, i32 frames, CVector& direction)
 	this->mVel = velocity;
 }
 
+// @NotOk
+// 0x429C60, vtable 0x53B670 slot 3. Instruction matching is pending.
+i32 CCop::Hit(SHitInfo* hit)
+{
+	if (this->field_31C.bothFlags == 26)
+	{
+		if (this->dumbAssPad == 8)
+		{
+			SFX_PlayPos((Rnd(3) + 25) | 0x8000, &this->mPos, 0);
+			SFX_PlayPos(0x8019, &this->mPos, 0);
+		}
+		return 0;
+	}
+
+	if (hit->field_0 & 4)
+		this->mHealth -= hit->field_8;
+	if (this->mHealth <= 0)
+		this->SendDeathPulse();
+
+	i32 attack = (hit->field_0 & 2) ? hit->field_4 : 0;
+	this->field_324 = 300;
+
+	if (!(hit->field_0 & 4) || this->mHealth > 0 || (hit->field_0 & 8))
+		SFX_PlayPos((Rnd(3) + 25) | 0x8000, &this->mPos, 0);
+	else if (this->field_31C.bothFlags != 26)
+	{
+		SFX_PlayPos(0x8019, &this->mPos, 0);
+		SFX_PlayPos((Rnd(3) + 21) | 0x8000, &this->mPos, 0);
+	}
+
+	if (attack == 3 && this->mHealth > 0)
+	{
+		new CMessage(this, this, 20, 0);
+		this->CycleAnim(this->mType != 306 ? 26 : 3, 1);
+		SFX_PlayPos(0x801C, &this->mPos, 0);
+		return 0;
+	}
+
+	this->field_318 = attack;
+	CCop* buddy = reinterpret_cast<CCop*>(this->GetClosest(306, 0));
+	if (!buddy)
+		buddy = reinterpret_cast<CCop*>(this->GetClosest(320, 0));
+	if (buddy && !buddy->field_324)
+		new CMessage(this, buddy, 7, 0);
+
+	if ((attack == 29 && this->field_31C.bothFlags == 20 && this->mHealth > 0)
+			|| (this->CheckStateFlags(G_COP_STATE_FLAGS, 17) & 0x10)
+			|| (this->mHealth > 0 && (this->field_38C & 1)))
+		return 0;
+
+	this->Neutralize();
+	this->dumbAssPad = 0;
+	this->field_31C.bothFlags = this->mHealth > 0 ? 12 : 26;
+
+	if (hit->field_0 & 0x18)
+	{
+		this->SlideFromHit(hit->field_18, hit->field_1A, hit->field_C);
+		this->RunAnim(21, 0, -1);
+	}
+	return 1;
+}
+
 #include "my_patch.h"
 
 // @Bogus
