@@ -1520,7 +1520,8 @@ int CMenu::ChoiceIs(const char* pString)
 	return 0;
 }
 
-// @Ok
+// @NotOk
+// 15 mnemonic diffs
 // slightly different registers but the same
 void CMenu::SetRedText(unsigned char Line)
 {
@@ -1528,8 +1529,9 @@ void CMenu::SetRedText(unsigned char Line)
 
 	this->mEntry[Line].unk_c = 255;
 	this->mEntry[Line].unk_d = 0;
-	this->mEntry[Line].unk_d = -1;
+	this->mEntry[Line].unk_e = 0;
 
+	this->mEntry[Line].field_14 = 255;
 	this->mEntry[Line].field_15 = 0;
 	this->mEntry[Line].field_16 = 0;
 
