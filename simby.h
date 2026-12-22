@@ -61,6 +61,11 @@ public:
 	EXPORT void MoveInForAttack(void);
 	EXPORT void WalkToTarget(void);
 	EXPORT void SlideToAttack(void);
+	EXPORT void DrawTheSlinkySomBitch(void);
+	EXPORT i32 ScaleUpFromSlinkPlease(void);
+	EXPORT void SlinkToTarget(void);
+	EXPORT i32 StillTouchingCeiling(void);
+	EXPORT i32 DoStretch(i32, i32);
 
 
 	i32 field_324;

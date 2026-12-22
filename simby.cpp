@@ -3243,6 +3243,38 @@ void CSimby::SlideToAttack(void)
 	}
 }
 
+// Links packet of the Simby model in the exe, the word at +2 is the joint count.
+static i16 * const gSimbyLinks = reinterpret_cast<i16*>(0x5554A0);
+
+// @NotOk
+// Behaviour follows the original, 65 mnemonic diffs.
+// 0x4AA9B0. The ribbon that stretches from the old puddle to the new one.
+void CSimby::DrawTheSlinkySomBitch(void)
+{
+	i32 total = this->field_448;
+	i32 prev = this->field_418[6];
+
+	for (i32 i = 6; i >= 0; i--)
+	{
+		total += this->field_418[i];
+
+		i32 z = total * ((this->field_35C.vz - this->field_350.vz) >> 12) + this->field_350.vz;
+		i32 y = total * ((this->field_35C.vy - this->field_350.vy) >> 12) + this->field_350.vy
+			- this->field_3A8 * G_RCOSSIN_TBL[(total >> 1) & 0xFFF].sin;
+
+		if (this->field_340)
+		{
+			CVector* pPos = &this->field_340->field_44[i].mPos;
+			pPos->vx = total * ((this->field_35C.vx - this->field_350.vx) >> 12) + this->field_350.vx;
+			pPos->vy = y;
+			pPos->vz = z;
+
+			this->field_340->SetWidthi(i, 30 - ((175 * ((prev + this->field_418[i]) >> 1)) >> 12));
+			prev = this->field_418[i];
+		}
+	}
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 
