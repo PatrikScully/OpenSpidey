@@ -2573,6 +2573,79 @@ void CLizMan::DieLizMan(i32 vanish)
 	}
 }
 
+#include "web.h"
+
+// Wrapped in trap webbing until the strands run out
+// @NotOk
+// 0x44DC00. Behaviour follows the original, 30 mnemonic diffs left.
+void CLizMan::GetTrapped(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			new CAIProc_StateSwitchSendMessage(this, 14);
+			this->WarnOtherLizMans();
+			SFX_PlayPos((Rnd(2) + 130) | 0x8000, &this->mPos, 0);
+			this->field_310 = 0;
+			this->ClearAttackFlags();
+			this->PlaySingleAnim(18, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->field_1F8 = 5;
+				this->field_378 = 0;
+				this->field_37C = 0;
+				this->dumbAssPad = 2;
+			}
+			break;
+		case 2:
+			if (this->field_37C <= this->field_80)
+				this->field_37C = 0;
+			else
+				this->field_37C -= this->field_80;
+
+			if (--this->field_1F8 <= 0)
+			{
+				CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+
+				if (!pWeb || pWeb->field_44->mNumSegs == this->field_378)
+				{
+					this->field_37C = 0;
+					this->dumbAssPad++;
+				}
+				else
+				{
+					this->field_37C += (200 * (pWeb->field_44->mNumSegs - this->field_378)) >> 12;
+					this->field_1F8 = 5;
+					this->field_378 = pWeb->field_44->mNumSegs;
+				}
+			}
+			break;
+		case 3:
+			if (this->field_37C <= this->field_80)
+			{
+				this->field_37C = 0;
+
+				CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+				if (pWeb)
+					pWeb->Burst();
+
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->field_37C -= this->field_80;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
