@@ -370,7 +370,8 @@ static void DC_WeldVertexSlots(DCModelData *pDcModel, i32 numVertices, i32 numFa
 	pDcModel->mVertexCount = nextWeldedSlot;
 }
 
-// @Ok
+// @NotOk
+// 1165 mnemonic diffs left against 0x431430.
 // (was @BIGTODO; now a full attempt -- see the confidence note near the end
 // of this comment for what changed in the 2026-08-31 re-verification pass.)
 // Reverse engineered 2026-08-31 from IDA decompiles + raw disassembly of
@@ -525,8 +526,12 @@ void DCModel_CreateFromSModel(
 			if (srcFlags & 0x10) // triangle: duplicate the 3rd vertex/color-extra into the 4th slot
 			{
 				pFace->mVertIndex[3] = pFace->mVertIndex[2];
+				pSrcVertIdx[3] = pSrcVertIdx[2];
 				if (srcFlags & 0x800)
+				{
+					pSrcColor[3] = pSrcColor[2];
 					pFace->mColorExtra = pFace->mColor[2];
+				}
 			}
 
 			for (i32 c = 0; c < 4; c++)
@@ -611,17 +616,46 @@ void DCModel_CreateFromSModel(
 						pFace->mU[c] = (f32)pSrcU[c] * (1.0f / 512.0f);
 						pFace->mV[c] = (f32)pSrcV[c] * (1.0f / 512.0f);
 					}
-					// NOTE: the original has a second correction here, gated
-					// by (formatFlags & 4) == 0, that re-derives U/V from
-					// the texture's pixel width/height with a 9-bit shift.
-					// Traced in the disassembly: it only overwrites the
-					// *source* SModel's raw u16 UV values, AFTER this call's
-					// own mU/mV floats above were already computed from the
-					// pre-overwrite values, so it has no effect on this
-					// call's own DCFace output. Skipped here for that
-					// reason; flag this if a caller is ever found to
-					// re-parse the same SModel a second time and depend on
-					// the mutated bytes.
+					// The original also rewrites the source UVs from 1/512
+					// units to texels (0x431430). DC_PSXModel_RenderModel
+					// reads them from there.
+					if (srcFlags & 0x10)
+					{
+						pSrcU[3] = pSrcU[2];
+						pSrcV[3] = pSrcV[2];
+					}
+
+					if ((formatFlags & 4) == 0)
+					{
+						i32 texelWidth = 16;
+						i32 texelHeight = 16;
+						u8 *pPvrInfo = *(u8 **)(pTexInfo + 0x1C);
+						print_if_false(pPvrInfo != 0, "Texture has no pVRAMRect info");
+						if (pPvrInfo)
+						{
+							print_if_false(*(u32 *)(pPvrInfo + 4) != 0, "pVRAMRect info has no pack info");
+							u8 packFlags = *pPvrInfo;
+							u16 *pPackInfo = *(u16 **)(pPvrInfo + 4);
+							if (packFlags & 8)
+								texelWidth = 2 * pPackInfo[2];
+							else if (packFlags & 0x10)
+								texelWidth = pPackInfo[2];
+							else
+							{
+								print_if_false((packFlags & 4) != 0, "Unexpected Texture bit depth");
+								texelWidth = 4 * pPackInfo[2];
+							}
+							texelHeight = pPackInfo[3];
+						}
+						print_if_false(texelWidth != 0, "Zero Tex Width");
+						print_if_false(texelHeight != 0, "Zero Tex Height");
+
+						for (i32 t = 0; t < 4; t++)
+						{
+							pSrcU[t] = (u16)((texelWidth * pSrcU[t]) >> 9);
+							pSrcV[t] = (u16)((texelHeight * pSrcV[t]) >> 9);
+						}
+					}
 				}
 			}
 
@@ -701,6 +735,10 @@ void DCModel_CreateFromSModel(
 				// index, stored by the vertex loop above into the high 16
 				// bits of DCVert::mFlags.
 				i32 idx = (u16)((u32)pVertLockstep->mFlags >> 16);
+				// the original also writes the shared normal back to the source
+				pSrcNorm[0] = gDCStitchNormalTable[idx].x;
+				pSrcNorm[1] = gDCStitchNormalTable[idx].y;
+				pSrcNorm[2] = gDCStitchNormalTable[idx].z;
 				nx = (f32)gDCStitchNormalTable[idx].x;
 				ny = (f32)gDCStitchNormalTable[idx].y;
 				nz = (f32)gDCStitchNormalTable[idx].z;
