@@ -722,7 +722,8 @@ void CLizMan::FlyAcrossRoom(void)
 #ifdef _MSC_VER
 #pragma auto_inline(off)
 #endif
-// @Ok
+// @NotOk
+// 138 mnemonic diffs left against 0x450920.
 // Decompiled from 0x450920 (560 bytes) via IDA disassembly + Hex-Rays,
 // cross-checked field by field against CBody's validated layout (mVel
 // 0x60, mAcc 0x6C, mFric 0x78, field_80 0x80, mAngVel 0x88, mAngAcc 0x8E,
@@ -764,7 +765,11 @@ void CLizMan::DoLizmanPhysics(void)
 			break;
 	}
 
-	this->mPos += ((this->mVel * rollFactor) >> 12) * speed;
+	// 0x4509E9: a factor of 0x1000 skips the multiply, so a high speed cannot overflow
+	if (rollFactor == 0x1000)
+		this->mPos += this->mVel * speed;
+	else
+		this->mPos += ((this->mVel * rollFactor) >> 12) * speed;
 
 	i16 angSpeed = static_cast<i16>(speed);
 	this->mAngles.vx += this->mAngVel.vx * angSpeed;
