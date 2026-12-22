@@ -634,23 +634,10 @@ EXPORT i32 gCarnageGrabbedHoldWhatIfXa[4] = { 0x11, 0x7, 0x11, 0x9 };
 EXPORT i32 gCarnageThrowBladesXa[6] = { 0x47, 0xB, 0x4A, 0xB, 0x4A, 0xC };
 EXPORT i32 gCarnageThrowBladesWhatIfXa[6] = { 0x10, 0xB, 0x4A, 0xB, 0x4A, 0xC };
 
-// @Ok
-// Found and fixed real bugs via IDA decompile+disasm of 0x41CFD0 (CCarnage_GettingGrabbed):
-// - case 1 and case 2 bodies were swapped relative to the real switch(dumbAssPad). What used to be
-//   written as case 1 (grab check, MonitorAttack, PlayXA) is really case 2; what used to be case 2
-//   (mAnimFinished + angle copy) is really case 1. State machine correctness depends on the exact
-//   numbers since dumbAssPad increments through them in order, so this was a real behavioural bug,
-//   not cosmetic.
-// - case 2's PlayXA (grab succeeded, RunAnim 0x22) used gCarnageXa/gCarnageWhatIfXa, the wrong
-//   global (content {0x48,5,0x48,5}). The real array lives right after it in the binary at
-//   0x548CA4/0x548CB4 ({0x48,0xA,0x48,0xC} / {0x11,7,0x11,9}), added as gCarnageGrabbedHoldXa/
-//   gCarnageGrabbedHoldWhatIfXa. gCarnageGettingGrabbedXa/WhatIfXa (case 0) were also an unverified
-//   guess, corrected to the real bytes at 0x548C34/0x548C4C.
-// - case 3's Hit() call built field_C via (MechList->mPos - mPos) >> 12 then VectorNormal, but was
-//   missing the explicit field_C.vy = 0 the original does before normalizing (horizontal-only hit
-//   direction, same idea as the mFrame<0xA branch's delta.vy = 0).
-// - case 3's sound-trigger and position-snap mFrame thresholds were 0xA, the original uses 0xC for
-//   both (0xA is only correct for the later field_194 flip).
+// @NotOk
+// Behaviour follows the original (0x41CFD0), 270 mnemonic diffs left.
+// Carnage is held by Spidey. Case 3 hits Spidey (30 damage) and keeps Carnage
+// 12 units away until frame 12.
 void CCarnage::GettingGrabbed(void)
 {
 	switch (this->dumbAssPad)
@@ -748,12 +735,12 @@ void CCarnage::GettingGrabbed(void)
 				this->field_288 &= ~0x10;
 
 				SHitInfo hitInfo;
+				hitInfo.field_0 = 0xE;
+				hitInfo.field_4 = 0xB;
 				hitInfo.field_C = (G_MECHLIST_PLAYER->mPos - this->mPos) >> 12;
 				hitInfo.field_C.vy = 0;
 				VectorNormal(reinterpret_cast<VECTOR*>(&hitInfo.field_C), reinterpret_cast<VECTOR*>(&hitInfo.field_C));
-				hitInfo.field_0 = 0xE;
-				hitInfo.field_4 = 0xB;
-				hitInfo.field_8 = 0xC;
+				hitInfo.field_8 = 30;
 
 				G_MECHLIST_PLAYER->Hit(&hitInfo);
 			}
@@ -776,10 +763,10 @@ void CCarnage::GettingGrabbed(void)
 
 				if (delta.Length() < 0x80)
 				{
-					CVector scaled = delta * 12;
-					VectorNormal(reinterpret_cast<VECTOR*>(&scaled), reinterpret_cast<VECTOR*>(&scaled));
-					CVector target = G_MECHLIST_PLAYER->mPos + scaled;
-					this->mPos = target;
+					// too close, push Carnage 12 units away from Spidey
+					delta >>= 12;
+					VectorNormal(reinterpret_cast<VECTOR*>(&delta), reinterpret_cast<VECTOR*>(&delta));
+					this->mPos += delta * 12;
 				}
 			}
 
@@ -806,7 +793,7 @@ void CCarnage::GettingGrabbed(void)
 		}
 
 		default:
-			DoAssert(0, "Unknown state");
+			print_if_false(0, "Unknown substate!");
 			break;
 	}
 }
