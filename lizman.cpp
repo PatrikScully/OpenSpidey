@@ -2723,6 +2723,207 @@ void CLizMan::GetWhippedLikeTheWhoreYouAre(void)
 	}
 }
 
+// Yanked (state 10) or thrown (state 11) by the web
+// @NotOk
+// 0x44E550. Behaviour follows the original, 36 mnemonic diffs left.
+void CLizMan::GetYankedBySpidey(void)
+{
+	if (this->field_31C.bothFlags == 10)
+	{
+		this->mPos.vy += 6144 * this->field_33C;
+		this->mAngles.vx += -8 * static_cast<i16>(this->field_33C);
+	}
+
+	this->field_394 |= 1;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->WarnOtherLizMans();
+			this->field_310 = 0;
+			this->ClearAttackFlags();
+			this->field_218 &= ~0x20;
+			this->field_33C = 0;
+			new CAIProc_StateSwitchSendMessage(this, 19);
+			this->PlaySingleAnim(20, 0, -1);
+
+			if (this->field_1F8 == 666)
+			{
+				this->dumbAssPad = 9;
+				this->field_394 |= 2;
+			}
+			else
+			{
+				if (this->mHealth > 0)
+					this->dumbAssPad++;
+				else
+					this->dumbAssPad = 10;
+
+				this->field_394 |= 2;
+			}
+			break;
+		case 1:
+		{
+			this->field_394 |= 2;
+			this->field_2FC = this->mPos;
+			this->DoLizmanPhysics();
+
+			if (this->field_1F8 <= this->field_80)
+				this->field_1F8 = 0;
+			else
+				this->field_1F8 -= this->field_80;
+
+			if (this->field_1F8 > 0)
+			{
+				CBody* pStruck = this->StruckGameObject(1, 0);
+				if (!pStruck)
+					break;
+
+				if (pStruck->mType == 50)
+				{
+					this->mPos = this->field_2FC;
+
+					SHitInfo hit;
+					hit.field_0 = 2;
+					hit.field_4 = 10;
+					hit.field_C.vx = 0;
+					hit.field_C.vy = 0;
+					hit.field_C.vz = 0;
+					pStruck->Hit(&hit);
+				}
+			}
+
+			this->field_31C.bothFlags = 11;
+			this->mVel.vx = 0;
+			this->mVel.vy = 0;
+			this->mVel.vz = 0;
+			this->mFric.vx = 1;
+			this->mFric.vy = 1;
+			this->mFric.vz = 1;
+			SFX_PlayPos((Rnd(2) + 130) | 0x8000, &this->mPos, 0);
+
+			if (this->ShouldFall(0xC8, this->field_398))
+			{
+				this->field_31C.bothFlags = 18;
+				this->field_218 &= ~2;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->PlaySingleAnim(14, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		}
+		case 2:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+				this->dumbAssPad = 3;
+			break;
+		case 3:
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				if (this->field_1F0 || this->field_1F4 > 0)
+					this->field_31C.bothFlags = 2;
+				else
+					this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+		case 9:
+			this->field_1F8 = 79;
+			if (this->mHealth <= 0)
+				this->field_2A8 |= 0x10;
+			this->dumbAssPad = 10;
+		case 10:
+		{
+			this->field_2FC = this->mPos;
+			this->DoLizmanPhysics();
+			this->field_394 |= 2;
+
+			CBody* pStruck = this->StruckGameObject(1, 0);
+			if (pStruck && pStruck->mType == 50)
+			{
+				this->mPos = this->field_2FC;
+
+				SHitInfo hit;
+				hit.field_0 = 2;
+				hit.field_4 = 10;
+				hit.field_C.vx = 0;
+				hit.field_C.vy = 0;
+				hit.field_C.vz = 0;
+				pStruck->Hit(&hit);
+				SFX_PlayPos(32898, &this->mPos, 0);
+			}
+
+			this->field_2A8 &= ~0x10;
+
+			if (this->field_1F8 <= this->field_80)
+				this->field_1F8 = 0;
+			else
+				this->field_1F8 -= this->field_80;
+
+			if (this->field_1F8 <= 0 || pStruck)
+			{
+				this->mVel.vx = 0;
+				this->mVel.vy = 0;
+				this->mVel.vz = 0;
+				this->mFric.vx = 1;
+				this->mFric.vy = 1;
+				this->mFric.vz = 1;
+				this->field_1F8 = 0;
+
+				if (this->ShouldFall(0xC8, this->field_398))
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 18;
+					this->field_218 &= ~2;
+					this->dumbAssPad = 0;
+				}
+				else if (this->mHealth > 0)
+				{
+					this->field_31C.bothFlags = 11;
+					this->dumbAssPad = 2;
+					this->PlaySingleAnim(14, 0, -1);
+				}
+				else
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 20;
+					this->dumbAssPad = 0;
+					SFX_PlayPos(32895, &this->mPos, 0);
+				}
+			}
+			break;
+		}
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+
+	// the pull lifts it for a while, then lets it down
+	if (this->field_31C.bothFlags == 10 && this->dumbAssPad > 0)
+	{
+		if (this->field_218 & 0x20)
+		{
+			if (this->field_33C)
+			{
+				this->field_33C -= this->field_80;
+				if (this->field_33C < 0)
+					this->field_33C = 0;
+			}
+		}
+		else
+		{
+			this->field_33C += this->field_80;
+			if (this->field_33C >= 40)
+				this->field_218 |= 0x20;
+		}
+
+		this->mPos.vy += -6144 * this->field_33C;
+		this->mAngles.vx += 8 * this->field_33C;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
