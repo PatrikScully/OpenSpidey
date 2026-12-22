@@ -1802,7 +1802,7 @@ CBaddy* CBaddy::GetClosest(i32 baddyType, i32 inSight)
 //                                    EnvironmentalObjectList, or
 //                                    sub_4DFC20)
 //   0x42B5                           forward (sub_4273D0)
-//   0x42B6 C_SET_TARGET_FRAME (uncertain name) field_230 = resolved
+//   0x42B6                           field_238 (wait in frames) = resolved
 //                                    operand, gated like 0x4281
 //   0x42B7                           field_234 = 1 (scene skip flag)
 //   0x42B8                           walks a checksum list via sub_4C9230,
@@ -1822,9 +1822,8 @@ CBaddy* CBaddy::GetClosest(i32 baddyType, i32 inSight)
 //                                    a declared virtual -- see the case),
 //                                    or forward (sub_438EE0/438E20) on
 //                                    MechList
-//   0x450D C_CAMERA_TRAJECTORY (uncertain name, "BossCamStationaryRadius")
-//                                    forward (sub_4E6150, sub_470430),
-//                                    gated on MechList != 0
+//   0x450D                           hits MechList (type 14) when it is in
+//                                    range, damage falls off with distance
 //   0x450E                           forward (sub_416880) via CameraList
 //   0x450F/0x4511/0x4512             walk BaddyList for mNode==k, poke
 //                                    mFlags/two u16 fields (offsets kept
@@ -1864,6 +1863,10 @@ static i32 * const gWideScreenShadow = reinterpret_cast<i32*>(0x60F76C);
 // other reader/writer found in this function.
 static i32 * const gBaddyScriptPosY = reinterpret_cast<i32*>(0x5FCDA8);
 
+// BitCount in the maintainer's IDB, limits the sparks of case 0x4292. bit.cpp
+// has its own macro for the same address.
+static i32 * const gScriptBitCount = reinterpret_cast<i32*>(0x56EB48);
+
 // tentative: tested alongside CurrentSuit==4 in the 0x4119 IF-condition, no
 // IDB entry.
 static i32 * const gSymbioteRelated = reinterpret_cast<i32*>(0x60CFC8);
@@ -1879,6 +1882,21 @@ static u16 CBaddy_ResolveOperand(CBaddy *self)
 
 	if (val & 0x2000)
 		val = static_cast<u16>(self->GetVariable(val));
+
+	return val;
+}
+
+// same as CBaddy_ResolveOperand for the opcodes that keep the operand in 32
+// bits: a literal is zero extended, a variable is sign extended (0x4055DD
+// movsx edi,ax only runs after the GetVariable call).
+// @Bogus
+static i32 CBaddy_ResolveOperand32(CBaddy *self)
+{
+	i32 val = static_cast<u16>(*self->field_24C);
+	self->field_24C++;
+
+	if (val & 0x2000)
+		val = self->GetVariable(static_cast<u16>(val));
 
 	return val;
 }
@@ -2104,9 +2122,9 @@ static void gsub_40F480(CVector *a2, i32 a3, i32 a4, i32 a5)
 // on the block CClass::operator new(276) just returned. Standalone: see
 // case 0x429A sub-op 3.
 // @Bogus
-static void gsub_43CEA0(i32 *a2, const char *a3, i32 a4, i32 a5, i32 a6, i32 a7, i32 a8, i32 a9, i32 a10, i16 a11, i16 a12)
+static void gsub_43CEA0(i32 *a2, const char *a3, i32 a4, i32 a5, i32 a6, i32 a7, i32 a8, i32 a9, i32 a10, i32 a11, i32 a12)
 {
-	typedef void (*func_ptr)(i32*, const char*, i32, i32, i32, i32, i32, i32, i32, i16, i16);
+	typedef void (*func_ptr)(i32*, const char*, i32, i32, i32, i32, i32, i32, i32, i32, i32);
 	func_ptr func = (func_ptr)0x43CEA0;
 	func(a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12);
 }
@@ -2212,9 +2230,9 @@ static void gsub_4708B0(i32 a2)
 // a constructor run on the block CBit::operator new(144) just returned.
 // Standalone: see case 0x429A sub-op 2.
 // @Bogus
-static void gsub_43C250(i32 *a2, i16 a3, i32 a4, i16 a5)
+static void gsub_43C250(i32 *a2, i32 a3, i32 a4, i32 a5)
 {
-	typedef void (*func_ptr)(i32*, i16, i32, i16);
+	typedef void (*func_ptr)(i32*, i32, i32, i32);
 	func_ptr func = (func_ptr)0x43C250;
 	func(a2, a3, a4, a5);
 }
@@ -2343,24 +2361,24 @@ static void gsub_470430(i32 *a2, i32 *a3)
 }
 
 // @Bogus
-static void gsub_479EE0(i16 a2, i16 a3, i16 a4)
+static void gsub_479EE0(i32 a2, i32 a3, i32 a4)
 {
 #ifdef SPIDEY_STANDALONE
 	Redbook_XAPlay(a2, a3, a4);
 #else
-	typedef void (*func_ptr)(i16, i16, i16);
+	typedef void (*func_ptr)(i32, i32, i32);
 	func_ptr func = (func_ptr)0x479EE0;
 	func(a2, a3, a4);
 #endif
 }
 
 // @Bogus
-static void gsub_479D30(i16 a2, i16 a3, CVector *a4, i16 a5)
+static void gsub_479D30(i32 a2, i32 a3, CVector *a4, i32 a5)
 {
 #ifdef SPIDEY_STANDALONE
 	Redbook_XAPlayPos(a2, a3, a4, a5);
 #else
-	typedef void (*func_ptr)(i16, i16, CVector*, i16);
+	typedef void (*func_ptr)(i32, i32, CVector*, i32);
 	func_ptr func = (func_ptr)0x479D30;
 	func(a2, a3, a4, a5);
 #endif
@@ -2405,13 +2423,14 @@ static i32 gsub_4C9180(CPlayer *pMech, i32 x, i32 z)
 #endif
 }
 
-// @Ok
-// @Note: retagged @Ok under the functional-correctness bar (2026-08-31
-// session). Every opcode value the original switch handles is covered here
+// @NotOk
+// Behaviour follows the original, 1706 mnemonic diffs left (the original
+// inlines the operand helpers).
+// Every opcode value the original switch handles is covered here
 // (no silently-dropped case), and every operand read/write and call has a
 // mechanically faithful translation. The only open questions are the
 // PURPOSE of a few opcodes (0x4102, 0x4106, 0x4118, 0x4227, 0x4280,
-// 0x429A/0x42A6-0x42A8, 0x42A3/0x450A, 0x42B8, 0x450D) beyond "what the
+// 0x429A/0x42A6-0x42A8, 0x42A3/0x450A, 0x42B8) beyond "what the
 // bytes do", which does not affect functional correctness. The only
 // opcodes not individually named are 0x4103 and 0x4108-0x410F, which the
 // original ITSELF routes to the same unhandled-opcode default. See the big
@@ -2423,6 +2442,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x4101: // C_GOTO
 		{
 			u16 idx = CBaddy_ReadOperand(this);
+			print_if_false(idx < 8, "C_GOTO out of bounds");
+			print_if_false(this->labelArr[idx] != 0, "C_GOTO to uninitialised label");
 			this->field_24C = this->labelArr[idx];
 			return true;
 		}
@@ -2430,6 +2451,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x4102: // C_GOTO_2 (uncertain name)
 		{
 			u16 idx = CBaddy_ReadOperand(this);
+			print_if_false(idx < 8, "C_GOTO out of bounds");
+			print_if_false(this->labelArr[idx] != 0, "C_GOTO to uninitialised label");
 			bool cond = this->mType == 203;
 			this->field_24C = this->labelArr[idx];
 			return cond && this->field_234 != 0 && *gSubmarinerDieRelated != 0;
@@ -2506,9 +2529,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 		case 0x4112: // C_IF_GREATER
 		{
-			u16 a = CBaddy_ResolveOperand(this);
-			u16 b = CBaddy_ResolveOperand(this);
-			if (static_cast<i16>(a) > static_cast<i16>(b))
+			i32 a = CBaddy_ResolveOperand32(this);
+			i32 b = CBaddy_ResolveOperand32(this);
+			if (a > b)
 				return true;
 			CBaddy_SkipToMatchingEndif(this);
 			return true;
@@ -2516,9 +2539,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 		case 0x4113: // C_IF_LESS
 		{
-			u16 a = CBaddy_ResolveOperand(this);
-			u16 b = CBaddy_ResolveOperand(this);
-			if (static_cast<i16>(a) < static_cast<i16>(b))
+			i32 a = CBaddy_ResolveOperand32(this);
+			i32 b = CBaddy_ResolveOperand32(this);
+			if (a < b)
 				return true;
 			CBaddy_SkipToMatchingEndif(this);
 			return true;
@@ -2526,8 +2549,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 		case 0x4114: // C_IF_EQUAL
 		{
-			u16 a = CBaddy_ResolveOperand(this);
-			u16 b = CBaddy_ResolveOperand(this);
+			i32 a = CBaddy_ResolveOperand32(this);
+			i32 b = CBaddy_ResolveOperand32(this);
 			if (a == b)
 				return true;
 			CBaddy_SkipToMatchingEndif(this);
@@ -2661,7 +2684,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			// per-step average (mPos after - mPos before) / (2*val) in
 			// field_2D0 and (angles accumulated - mAngles before) / field_2B4
 			// in field_2E8, and put mPos/mAngles back.
-			u16 val = CBaddy_ResolveOperand(this);
+			i32 val = CBaddy_ResolveOperand32(this);
 
 			if (this->mType == 203 && this->field_234 != 0 && *gSubmarinerDieRelated != 0)
 				return true;
@@ -2743,7 +2766,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x428E:
 		case 0x4290:
 		{
-			u16 val = CBaddy_ReadOperand(this);
+			i16 val = static_cast<i16>(CBaddy_ReadOperand(this));
 			if (!(this->mType == 203 && this->field_234 != 0 && *gSubmarinerDieRelated != 0))
 			{
 				i32 flags = (cmd == 0x428E) ? 0x8000 : 0;
@@ -2757,7 +2780,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x428F:
 		case 0x4291:
 		{
-			u16 val = CBaddy_ReadOperand(this);
+			i16 val = static_cast<i16>(CBaddy_ReadOperand(this));
 			if (!(this->mType == 203 && this->field_234 != 0 && *gSubmarinerDieRelated != 0))
 				gsub_471EA0(val | ((cmd == 0x428F) ? 0x8000 : 0), &this->mPos, 0);
 			return true;
@@ -2767,7 +2790,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		{
 			u16 count = CBaddy_ReadOperand(this);
 
-			if (G_TOTALBITUSAGE < 200)
+			if (*gScriptBitCount < 200)
 			{
 				gsub_40F3D0(&this->mAngles);
 				i16 params[3] = { 512, 4096, 0 };
@@ -2825,7 +2848,8 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 		case 0x4296:
 		case 0x4297:
-			this->field_24C += 2;
+			// one word, the original adds 2 to the byte pointer
+			this->field_24C += 1;
 			return true;
 
 		case 0x4298:
@@ -2857,7 +2881,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x429A:
 		case 0x42A6:
 		{
-			i32 posBuf[3];
+			i32 posBuf[3] = { 0, 0, 0 };
 
 			if (cmd == 0x429A)
 			{
@@ -2866,9 +2890,6 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			}
 			else
 			{
-				// the original's own guard here checks `a2==17050`, which
-				// can never be true for these opcode values -- dead code,
-				// kept as written rather than "fixed" (CLAUDE.md guidance).
 				posBuf[0] = this->mPos.vx;
 				posBuf[1] = this->mPos.vy;
 				posBuf[2] = this->mPos.vz;
@@ -2884,13 +2905,13 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 				case 2:
 				{
-					i16 a = static_cast<i16>(*this->field_24C);
+					// 0x405B0F..0x405B2C: both words are zero extended
+					u16 a = static_cast<u16>(*this->field_24C);
 					this->field_24C++;
 					if (!(a & 0x8000) && (a & 0x2000))
-						a = this->GetVariable(a);
-					i16 b = *reinterpret_cast<i16*>(reinterpret_cast<char*>(this->field_24C) + 2);
-					this->field_24C = reinterpret_cast<i16*>(reinterpret_cast<char*>(this->field_24C) + 2);
-					i16 c = *this->field_24C;
+						a = static_cast<u16>(this->GetVariable(a));
+					this->field_24C++;
+					u16 c = static_cast<u16>(*this->field_24C);
 					this->field_24C++;
 #ifdef SPIDEY_STANDALONE
 					// CFlameExplosion::CFlameExplosion(const CVector*, i32,
@@ -2906,13 +2927,13 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 				case 3:
 				{
-					i16 v110 = *this->field_24C; this->field_24C++;
-					i16 v112 = *this->field_24C; this->field_24C++;
-					i16 v113 = *this->field_24C; this->field_24C++;
-					i16 v114 = *this->field_24C; this->field_24C++;
-					i16 v115 = *this->field_24C; this->field_24C++;
-					i16 v116 = *this->field_24C; this->field_24C++;
-					i16 v117 = *this->field_24C; this->field_24C++;
+					u16 v110 = *this->field_24C; this->field_24C++;
+					u16 v112 = *this->field_24C; this->field_24C++;
+					u16 v113 = *this->field_24C; this->field_24C++;
+					u16 v114 = *this->field_24C; this->field_24C++;
+					u16 v115 = *this->field_24C; this->field_24C++;
+					u16 v116 = *this->field_24C; this->field_24C++;
+					u16 v117 = *this->field_24C; this->field_24C++;
 					i16 v118 = *this->field_24C; this->field_24C++;
 					i16 v119 = *this->field_24C; this->field_24C++;
 					i16 v120 = *this->field_24C; this->field_24C++;
@@ -2938,6 +2959,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 				}
 
 				default:
+					print_if_false(0, "Bad explosion type");
 					return true;
 			}
 
@@ -2983,11 +3005,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x429C:
 		{
 			u8 *p = reinterpret_cast<u8*>(this->field_24C);
-			i32 a2 = p[6];
-			i32 a3 = p[4];
-			i32 a4 = p[2];
-			i32 a5 = p[0];
-			gsub_43D830(a5, a4, a5, a2, 0, a2);
+			// 0x406426..0x406447: R, G, B, frames, importance 0, sort
+			gsub_43D830(p[0], p[2], p[4], *reinterpret_cast<u16*>(p + 6), 0,
+					*reinterpret_cast<u16*>(p + 8));
 			this->field_24C = reinterpret_cast<i16*>(p + 10);
 			return true;
 		}
@@ -3027,9 +3047,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x42A3:
 		case 0x450A: // C_PLAY_FX (uncertain name)
 		{
-			i16 v196 = static_cast<i16>(CBaddy_ReadOperand(this));
-			i16 v197 = static_cast<i16>(CBaddy_ReadOperand(this));
-			i16 v198 = static_cast<i16>(CBaddy_ReadOperand(this));
+			u16 v196 = CBaddy_ReadOperand(this);
+			u16 v197 = CBaddy_ReadOperand(this);
+			u16 v198 = CBaddy_ReadOperand(this);
 
 			if (!(this->mType == 203 && this->field_234 != 0 && *gSubmarinerDieRelated != 0))
 			{
@@ -3094,12 +3114,12 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			return true;
 		}
 
-		case 0x42B6: // C_SET_TARGET_FRAME (uncertain name)
+		case 0x42B6: // wait a number of frames (field_238, not the timer field_230)
 		{
-			u16 val = CBaddy_ResolveOperand(this);
+			i32 val = CBaddy_ResolveOperand32(this);
 			if (this->mType == 203 && this->field_234 != 0 && *gSubmarinerDieRelated != 0)
 				return true;
-			this->field_230 = val;
+			this->field_238 = val;
 			return false;
 		}
 
@@ -3118,6 +3138,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			for (; *p != 0; p++)
 			{
 				i32 hit = gsub_4C9230(*p);
+				print_if_false(hit != 0, "Bad checksum in C_SEND_PUSHBACK");
 				if (hit != 0)
 				{
 					// the hit object's real type is not established here;
@@ -3199,9 +3220,9 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			gsub_438EE0(G_MECHLIST_PLAYER);
 			return true;
 
-		case 0x450D: // C_CAMERA_TRAJECTORY (uncertain name, "BossCamStationaryRadius")
+		case 0x450D: // hits the player when he is near: damage, inner radius, outer radius, flag
 		{
-			i16 v188 = *this->field_24C; this->field_24C++;
+			u16 v188 = *this->field_24C; this->field_24C++;
 			u16 v189 = *reinterpret_cast<u16*>(this->field_24C); this->field_24C++;
 			u16 v190 = *reinterpret_cast<u16*>(this->field_24C); this->field_24C++;
 			u16 v191 = *reinterpret_cast<u16*>(this->field_24C); this->field_24C++;
@@ -3212,22 +3233,28 @@ int CBaddy::ExecuteCommand(u16 cmd)
 
 				if (dist <= static_cast<i32>(v190))
 				{
-					i32 buf[3];
-					buf[0] = (G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx) >> 12;
-					buf[1] = 0;
-					buf[2] = (G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz) >> 12;
+					SHitInfo hit;
 
-					gsub_470430(buf, buf);
+					hit.field_C.vx = 0;
+					hit.field_C.vy = 0;
+					hit.field_C.vz = 0;
 
-					i32 result;
+					hit.field_0 = 14;
+					hit.field_C.vx = (G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx) >> 12;
+					hit.field_C.vy = 0;
+					hit.field_C.vz = (G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz) >> 12;
+
+					gsub_470430(reinterpret_cast<i32*>(&hit.field_C), reinterpret_cast<i32*>(&hit.field_C));
+
 					if (dist > static_cast<i32>(v189))
-						result = v188 * (dist - v189) / (v190 - v189);
+						hit.field_8 = v188 * (dist - v189) / (v190 - v189);
 					else
-						result = v188;
+						hit.field_8 = v188;
 
-					print_if_false(true, "bad value send to BossCamStationaryRadius");
-					(void)result;
-					(void)v191;
+					hit.field_4 = (v191 != 0) + 8;
+
+					// 0x4067F5, vtable slot 3
+					G_MECHLIST_PLAYER->Hit(&hit);
 				}
 			}
 
@@ -3242,7 +3269,7 @@ int CBaddy::ExecuteCommand(u16 cmd)
 			// CameraList), i.e. CCamera::field_2A8. The only Shake call in
 			// this function is in case 0x4298. The assert (0x4068AA test
 			// edi,edi; setge cl) is on the zero-extended operand, so it can
-			// never fire, same as the 0x450D copy above.
+			// never fire.
 			if (G_CAMERA_LIST != 0)
 			{
 				print_if_false(true, "bad value send to BossCamStationaryRadius");
@@ -3764,6 +3791,7 @@ void CBaddy::DoPhysics(i32 a2)
 }
 
 // @Ok
+// @Matching
 void CBaddy::Baddy_SendSignal(void)
 {
 	u16 *ptr = reinterpret_cast<u16*>(
@@ -3792,7 +3820,6 @@ CBaddy* FindBaddyOfType(i32 type)
 }
 
 // @Ok
-// @Matching
 // @Matching
 void CBaddy::MarkAIProcList(i32 a2, i32 a3, i32 a4)
 {
