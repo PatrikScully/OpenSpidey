@@ -624,9 +624,10 @@ void PCSHELL_DoDisplayOptions(void)
 }
 
 // @Ok
+// @Matching
 void PCSHELL_DrawMouseCursor(void)
 {
-	if (!(gRenderTest & 0x10) && gCursorSprite)
+	if (!(gRenderTest & 0x10) && gCursorSprite && PCINPUT_GetMouseStatus())
 	{
 		gCursorSprite->draw(gShellMouseX, gShellMouseY, 0, 0);
 	}
