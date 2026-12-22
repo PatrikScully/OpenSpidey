@@ -1355,6 +1355,27 @@ void CLizSpitSplat::Move(void)
 		this->Die();
 }
 
+// @Ok
+// @Matching
+// 0x44A670.
+CLizSpitSplat::CLizSpitSplat(const CVector& pos, const SVECTOR& normal)
+{
+	this->SetTexture(G_ANIM_TABLE[14][6].pTexture);
+	this->SetSemiTransparent();
+	this->SetTint(0, 0x40, 0);
+
+	this->field_84 = Rnd(10) + 10;
+	this->field_8C = pos;
+
+	this->OrientUsing(&this->field_8C, const_cast<SVECTOR*>(&normal), 1, 1, Rnd(4096));
+
+	this->field_98 = (this->mPosB - this->mPos) >> 1;
+	this->field_A4 = (this->mPosC - this->mPos) >> 1;
+
+	this->Move();
+	this->mType = 37;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

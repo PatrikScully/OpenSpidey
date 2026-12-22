@@ -101,6 +101,7 @@ public:
 class CLizSpitSplat : public CQuadBit
 {
 public:
+	EXPORT CLizSpitSplat(const CVector&, const SVECTOR&);
 	EXPORT virtual void Move(void);
 
 	i32 field_84;			// size it grows to
