@@ -140,10 +140,37 @@ public:
 	void (*field_45C)(CPlayer*);
 };
 
+// The symbiote mound a Simby leaves or rises from (vtable 0x53C100). It grows
+// to field_328 while its owner lives, then shrinks and deletes itself.
 class CSimbyBase : public CBaddy
 {
 	public:
-		PADDING(0x334 - 0x324);
+		EXPORT CSimbyBase(CVector*, CSVector*, CSimby*);
+		EXPORT virtual ~CSimbyBase(void);
+		EXPORT virtual void AI(void);
+
+		// set while it grows or shrinks towards field_328
+		i32 field_324;
+		i32 field_328;
+
+		// the owner Simby
+		SHandle field_32C;
+};
+
+// A blob of symbiote thrown around when a Simby dies (vtable 0x53C05C).
+class CSymBlob : public CBody
+{
+	public:
+		EXPORT CSymBlob(i32, CVector*, CVector*, i32);
+		EXPORT virtual ~CSymBlob(void);
+		EXPORT virtual void AI(void);
+
+		PADDING(4);
+
+		// ground height, age in frames, set once it lands
+		i32 field_F8;
+		i32 field_FC;
+		i32 field_100;
 };
 
 // The black puddle the Simbys sink into and rise out of (vtable 0x53C034). One
@@ -336,6 +363,7 @@ void validate_CPunchOb(void);
 void validate_CSimbyDrop(void);
 void validate_CSimby(void);
 void validate_CSimbyBase(void);
+void validate_CSymBlob(void);
 void validate_CSimbySlimeBase(void);
 void validate_CEmber(void);
 void validate_CSimbyShot(void);

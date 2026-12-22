@@ -20,6 +20,7 @@
 #include "exp.h"
 #include "switch.h"
 #include "ps2funcs.h"
+#include "bullet.h"
 
 // Simby's state flag table. The IDB names 0x00555564 gSimbyFlags, and
 // CSimby::AI (0x4AE3D0) and CSimby::Hit (0x4A8AB0) push that address into
@@ -1472,6 +1473,24 @@ void CSimby::ExplosionReaction(void)
 	this->field_218 |= 0x8000;
 }
 
+// @Ok
+// Inlined into CSimby::DieSimby, SlinkToTarget, ClimbToTarget and DropDown on
+// PC. Mac: CSimbyBase(CVector&, CSVector&, CSimby*).
+CSimbyBase::CSimbyBase(CVector* pPos, CSVector* pAngles, CSimby* pOwner)
+{
+	this->AttachTo(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+	this->mCBodyFlags &= ~0x10;
+
+	this->mPos = *pPos;
+	i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 150, 0);
+	if (ground != -1)
+		this->mPos.vy = ground;
+
+	this->mAngles = *pAngles;
+	this->InitItem("sym_base");
+	this->field_32C = Mem_MakeHandle(pOwner);
+}
+
 // @NotOk
 // 0x4A46D0. Behaviour follows the original, 185 mnemonic diffs (the zeroing of
 // the corner array and what follows it).
@@ -1886,6 +1905,21 @@ void validate_CSimby(void){
 
 void validate_CSimbyBase(void){
 	VALIDATE_SIZE(CSimbyBase, 0x334);
+	VALIDATE_VTABLE(CSimbyBase, AI, 2);
+
+	VALIDATE(CSimbyBase, field_324, 0x324);
+	VALIDATE(CSimbyBase, field_328, 0x328);
+	VALIDATE(CSimbyBase, field_32C, 0x32C);
+}
+
+void validate_CSymBlob(void)
+{
+	VALIDATE_SIZE(CSymBlob, 0x104);
+	VALIDATE_VTABLE(CSymBlob, AI, 2);
+
+	VALIDATE(CSymBlob, field_F8, 0xF8);
+	VALIDATE(CSymBlob, field_FC, 0xFC);
+	VALIDATE(CSymBlob, field_100, 0x100);
 }
 
 void validate_CSimbySlimeBase(void)
