@@ -8178,7 +8178,8 @@ done:
 	return v10;
 }
 
-// @Ok
+// @NotOk
+// 299 mnemonic diffs against 0x49D6E0.
 void Shell_StoryBoards(void)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -8256,7 +8257,7 @@ void Shell_StoryBoards(void)
 			const char* selName = pMenu->mEntry[pMenu->mLine].name;
 			for (i32 i = 0; i < 21; i++)
 			{
-				if (Utils_CompareStrings(selName, gMovieTable[i].pDisplayName) == 0)
+				if (Utils_CompareStrings(selName, gMovieTable[i].pDisplayName))
 					pSel = &gMovieTable[i];
 			}
 			print_if_false(pSel != 0, "Storyboard not found");
