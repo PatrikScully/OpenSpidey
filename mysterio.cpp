@@ -15,6 +15,7 @@
 #include "mem.h"
 #include "spool.h"
 #include "bit2.h"
+#include "music.h"
 
 extern struct tag_S_Pal *pPaletteList;
 extern CBody *MiscList;
@@ -754,13 +755,6 @@ CMysterio::~CMysterio(void)
 
 }
 
-// tentative, address not in the maintainer's IDB. Zeroed unconditionally at
-// the very top of CMysterio::CMysterio, before InitItem is even called.
-// Purpose unknown (no other reader/writer found in this file). Nearest
-// named neighbours: gSfxGlobal (0x60D86C, before) and gMystHandle (0x60D9A0,
-// after, idb_globals.txt); not proven related to either.
-EXPORT i32 gMysterioCtorFlag;
-
 // CMysterioHeadGlow::CMysterioHeadGlow and CSoftSpot::CSoftSpot (both
 // @SMALLTODO stubs) are defined in baddy.cpp, not here. mysterio.cpp
 // compiles with /Ob2 (auto-inline), so a same-TU printf placeholder for a
@@ -805,7 +799,7 @@ INLINE CMystFoot::CMystFoot(void)
 // gPSXRegionActiveFlags comment above (also cites this constructor).
 CMysterio::CMysterio(i16 *a1, i32 a2)
 {
-	gMysterioCtorFlag = 0;
+	gMusicPhase = 0;
 
 	this->SquirtAngles(reinterpret_cast<i16*>(this->SquirtPos(a1)));
 	this->InitItem("mysterio");

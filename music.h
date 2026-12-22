@@ -12,7 +12,8 @@
 EXPORT extern u8 gMusicTrackEnding;
 
 // 0x0060D880. Picks which track list a level uses when it has more than one
-// (level 0x202 and level 0x705). Written by CScorpion::AI (0x00488802,
+// (level 0x202 and level 0x705). CMysterio::CMysterio resets it (0x0045C965).
+// Also written by CScorpion::AI (0x00488802,
 // 0x00488828, 0x0048883E, values 0/1/2) and by CMysterio::AI (0x0045F198,
 // value 1).
 EXPORT extern i32 gMusicPhase;
