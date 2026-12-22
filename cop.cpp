@@ -2001,6 +2001,26 @@ void CCop::CheckFallBack(void)
 		new CAIProc_RotY(this, 2047, 4, 0);
 }
 
+// @NotOk
+// 0x42B300. Behaviour follows the exe, instruction matching is pending.
+void CCop::AutoAimPlease(CVector* origin, CVector* target, CVector* direction, i32 spread)
+{
+	*direction = G_MECHLIST_PLAYER->mPos - *origin;
+	this->field_388 = ((G_MECHLIST_PLAYER->mPos.vy - this->field_388) >> ((this->mType != 306) + 1)) + this->field_388;
+	direction->vy += this->field_388 - G_MECHLIST_PLAYER->mPos.vy;
+	while (my_abs(direction->vz) + my_abs(direction->vx) < 0xBB8000)
+	{
+		*direction <<= 1;
+		spread <<= 1;
+	}
+	if (direction->vx > direction->vz)
+		direction->vz += (Rnd(spread) - (spread >> 1)) << 12;
+	else
+		direction->vx += (Rnd(spread) - (spread >> 1)) << 12;
+	direction->vy += (Rnd(spread) - (spread >> 1)) << 12;
+	*target = *origin + *direction;
+}
+
 #include "my_patch.h"
 
 // @Bogus
