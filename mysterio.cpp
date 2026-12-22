@@ -2415,6 +2415,212 @@ i32 CMysterio::SnapSpideyToHand(void)
 	return Utils_CrapDist(G_MECHLIST_PLAYER->mPos, pos) < 30;
 }
 
+static VECTOR * const gMystGrabHook = reinterpret_cast<VECTOR*>(0x0054E0D0);
+
+// @NotOk
+// Behaviour follows the original (0x45DDE0), 102 mnemonic diffs left.
+void CMysterio::GrabAttack(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->RunAnim(0xB, 0, -1);
+			this->RotateToOptimalAttackAngle(200, 60);
+			this->dumbAssPad++;
+			return;
+
+		case 1:
+			if (this->mFrame < 22)
+				return;
+
+			if (G_MECHLIST_PLAYER->mHealth <= 0)
+			{
+				this->dumbAssPad = 2;
+				return;
+			}
+
+			if (this->MonitorAttack(5, gMystGrabHook, 90))
+			{
+				this->dumbAssPad = 5;
+
+				if (!this->field_39C)
+				{
+					// one of three grab lines, never the same twice
+					i32 line = Rnd(3);
+					if (this->field_3BC == line)
+					{
+						if (++line >= 3)
+							line -= 3;
+					}
+					this->field_3BC = line;
+
+					switch (line)
+					{
+						case 0:
+							if (!this->field_3C0)
+							{
+								if (Redbook_XAPlay(65, 2, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 1;
+							}
+							else
+							{
+								if (Redbook_XAPlay(57, 6, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 0;
+								this->field_3A4 = 1;
+								this->field_3A0 = 150;
+							}
+							break;
+
+						case 1:
+							if (!this->field_3C0)
+							{
+								if (Redbook_XAPlay(65, 3, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 1;
+							}
+							else
+							{
+								if (Redbook_XAPlay(58, 9, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 0;
+							}
+							break;
+
+						case 2:
+							if (!this->field_3C0)
+							{
+								if (Redbook_XAPlay(65, 4, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 1;
+							}
+							else
+							{
+								if (Redbook_XAPlay(58, 10, 200))
+								{
+									this->field_3A0 = 0;
+									this->field_39C = 480;
+								}
+								this->field_3C0 = 0;
+								this->field_3A4 = 1;
+								this->field_3A0 = 110;
+							}
+							break;
+					}
+
+					return;
+				}
+			}
+
+			if (this->mAnimFinished || this->mFrame - 22 > 50)
+				this->dumbAssPad++;
+			// fall through
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0x15, 0, -1);
+				this->dumbAssPad++;
+			}
+			return;
+
+		case 5:
+			this->field_1F8 = 0;
+			G_MECHLIST_PLAYER->PlaySingleAnim(0x97, 0, -1);
+			G_MECHLIST_PLAYER->PriorToVenomDistanceAttack(G_MECHLIST_PLAYER->field_C6C);
+
+			// take Spidey's AI over until ThrowSpidey
+			this->field_3CC = G_MECHLIST_PLAYER->field_554;
+			G_MECHLIST_PLAYER->field_554 = SpideyAI_ThrownByMysterio;
+			this->field_3C8 = G_MECHLIST_PLAYER->field_194;
+			G_MECHLIST_PLAYER->field_194 = 4096;
+			G_MECHLIST_PLAYER->field_194 |= 0x2000;
+			G_MECHLIST_PLAYER->field_194 |= 0x4000;
+			G_MECHLIST_PLAYER->field_194 |= 0x8000;
+			G_MECHLIST_PLAYER->field_194 |= 0x10000;
+			G_MECHLIST_PLAYER->field_194 |= 0x20000;
+			G_MECHLIST_PLAYER->field_194 |= 1;
+			this->dumbAssPad++;
+			// fall through
+		case 6:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0x16, 0, -1);
+				this->dumbAssPad++;
+			}
+			this->field_1F8 = this->SnapSpideyToHand();
+			return;
+
+		case 7:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0xC, 0, -1);
+				this->dumbAssPad++;
+			}
+			this->field_1F8 = this->SnapSpideyToHand();
+			return;
+
+		case 8:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(0xD, 0, -1);
+				this->dumbAssPad++;
+			}
+			this->field_1F8 = this->SnapSpideyToHand();
+			return;
+
+		case 9:
+			if (this->mFrame >= 25)
+			{
+				this->dumbAssPad = 10;
+				SFX_PlayPos(0x8141, &G_MECHLIST_PLAYER->mPos, 0);
+			}
+			// fall through
+		case 10:
+			this->field_1F8 = this->SnapSpideyToHand();
+			if (this->mFrame < 41)
+				return;
+			this->dumbAssPad++;
+			this->ThrowSpidey(0);
+			// fall through
+		case 11:
+			if (G_MECHLIST_PLAYER->field_E1C != 4)
+			{
+				this->dumbAssPad++;
+				SFX_PlayPos(0x813B, &G_MECHLIST_PLAYER->mPos, 0);
+			}
+			// fall through
+		case 3:
+		case 12:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			return;
+
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
