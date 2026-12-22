@@ -3599,7 +3599,8 @@ CShatterBit::~CShatterBit(void)
 		delete this->mTrailRibbon;
 }
 
-// @Ok
+// @NotOk
+// 88 mnemonic diffs against 0x48BF20.
 // 2026-08-31: functional decomp (session bar). Derived from 0x48BF20 disasm + Hex-Rays
 // decompile. sub_408950 resolves in tools/names.json to CBit::SetPos(const CVector&) (base
 // class call, already @Ok); sub_408930 to CBit::Die(); the two CVector operator calls
@@ -3635,7 +3636,7 @@ void CShatterBit::SetPos(const CVector& pos)
 
 	if (Rnd(20) == 0)
 	{
-		this->mVel >>= 1;
+		this->mVel <<= 1;
 	}
 
 	if (this->mVel.vy > 0)
