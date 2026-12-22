@@ -1480,6 +1480,53 @@ void CLizManSpit::MakeFlashAndDie(void)
 	this->Die();
 }
 
+#include "bullet.h"
+#include "spool.h"
+
+// @NotOk
+// 0x451B80. Behaviour follows the original, 71 mnemonic diffs left.
+CLizManSpit::CLizManSpit(CVector& pos, const CSVector& angles, i32 speed, i32 a5)
+{
+	this->AttachTo(reinterpret_cast<CBody**>(&G_BULLET_LIST));
+
+	this->mModel = Spool_GetModel(0x3C245DC1, G_OBJ_FILE_REGION);
+	this->mRegion = G_OBJ_FILE_REGION;
+	this->mAngles = angles;
+
+	this->field_104 = a5;
+	this->field_108 = speed;
+	this->field_F8 = G_TIMER_RELATED;
+	this->field_FC = &G_MECHLIST_PLAYER;
+
+	this->field_100 = new CSmokeTrail(&pos, 10, 16, 32, 16);
+	this->field_100->mProtected = 1;
+
+	Utils_GetVecFromMagDir(&this->mVel, this->field_108, const_cast<CSVector*>(&angles));
+	this->field_114 = this->mVel / this->field_108;
+	this->mPos = pos;
+
+	this->InterpolateCollision();
+	this->field_1C4 = 1;
+
+	G_LINE_INFO.StartCoords = this->mPos;
+	G_LINE_INFO.EndCoords.vx = this->mPos.vx;
+	G_LINE_INFO.EndCoords.vy = this->mPos.vy + 0x1388000;
+	G_LINE_INFO.EndCoords.vz = this->mPos.vz;
+
+	M3dColij_InitLineInfo(&G_LINE_INFO);
+	M3dZone_LineToItem(&G_LINE_INFO, 1);
+
+	for (i32 i = 0; i < 5; i++)
+	{
+		CVector vel = this->field_114 * 10;
+		i32 side = Rnd(21) - 10;
+		vel.vx += side * this->field_114.vz;
+		vel.vz -= this->field_114.vx * side;
+
+		new CLizSpitDroplet(this->mPos, vel, &G_LINE_INFO);
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

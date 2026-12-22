@@ -126,6 +126,7 @@ public:
 class CLizManSpit : public CBody
 {
 public:
+	EXPORT CLizManSpit(CVector&, const CSVector&, i32, i32);
 	EXPORT void MakeFlashAndDie(void);
 	EXPORT void InterpolateCollision(void);
 
