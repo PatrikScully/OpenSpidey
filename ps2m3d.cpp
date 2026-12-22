@@ -2955,8 +2955,8 @@ static volatile i32 * const gM3dFogFlag = (i32*)0x0054D384;
 static volatile i32 * const gM3dCameraPtr = (i32*)0x00628640;
 static volatile i32 * const gM3dViewportPtr = (i32*)0x0064E514;
 static volatile i32 * const gM3dRenderArg = (i32*)0x00660F68;
-static volatile u16 * const gM3dPixelAspectX = (u16*)0x00654F58;
-static volatile u16 * const gM3dPixelAspectY = (u16*)0x00654F5C;
+static volatile i32 * const gM3dPixelAspectX = (i32*)0x00654F58;
+static volatile i32 * const gM3dPixelAspectY = (i32*)0x00654F5C;
 static volatile i16 * const gM3dProjMatrix = (i16*)0x0065CEB8;
 static volatile u8 * const gM3dRenderFlag = (u8*)0x00660FE8;
 static volatile i32 * const gM3dCamOffsetX = (i32*)0x00660730;
@@ -2970,7 +2970,8 @@ static volatile u8 * const gM3dObjFileRegion = (u8*)0x006B3824;
 static volatile u8 * const gM3dRegionTwo = (u8*)0x006B4678;
 static volatile i32 * const gM3dCamFocusX = (i32*)0x005FCDA8;
 
-// @Ok
+// @NotOk
+// 539 mnemonic diffs left.
 // (0x00472DC0, 2605 bytes). Sets up the 3D render for a frame: advances the
 // fade timer, sets fog params, computes the viewport projection matrix from
 // the SViewport (xL/xR/yT/yB/Zoom/Hither/Yon), sets the GTE rotation and
@@ -2990,7 +2991,7 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 		(*gM3dFadeCount)--;
 		(*gM3dFadeNear) += *gM3dFadeNearStep;
 		u32 c = *gM3dFadeColour;
-		u32 v54 = ((u8)(c >> 16) << 16) + ((c >> 8) & 0xFF) + (c & 0xFF00FF00);
+		u32 v54 = ((c & 0xFF) << 16) + ((c >> 16) & 0xFF) + (c & 0xFF00FF00);
 		if ((v54 & 0xFFFFFF) == 0xFFFFFF)
 		{
 			*gM3dFogFlag = 1;
@@ -3015,9 +3016,8 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 	u32 *v5 = G_PPOLY;
 	if (gPrintStubbed == 0)
 		stubbed_printf((char*)"stubbed out: SetDrawArea");
-	G_PPOLY = v5 + 12;
-	if (gPrintStubbed == 0)
-		stubbed_printf((char*)G_RENDER_BUF);
+	G_PPOLY = v5 + 3;
+	stubbed_printf((char*)G_RENDER_BUF);
 
 	u16 xL = *(u16*)((char*)pView + 0x00);
 	u16 yB = *(u16*)((char*)pView + 0x02);
@@ -3171,10 +3171,10 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 	// [2] (+4, the field this function calls xR) and its width is [0] - [2]
 	// (+0 minus +4). With the two swapped the x scale came out negative and
 	// the standalone drew the world mirrored and upside down.
-	f32 left = (f32)xR * a1a;
-	f32 right = (f32)(xL - xR) * a1a;
-	f32 top = (f32)yT * a1b;
-	f32 bottom = (f32)(yB - yT) * a1b;
+	f32 left = (f32)(i32)((f32)xR * a1a);
+	f32 right = (f32)(i32)((f32)(xL - xR) * a1a);
+	f32 top = (f32)(i32)((f32)yT * a1b);
+	f32 bottom = (f32)(i32)((f32)(yB - yT) * a1b);
 	f32 yon = (f32)vpYon;
 	f32 hither = (f32)vpHither;
 	f32 invRange = yon / (yon - hither);
