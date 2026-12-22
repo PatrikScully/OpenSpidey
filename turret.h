@@ -10,6 +10,8 @@
 #include "reloc.h"
 
 
+class CGouraudRibbon;
+
 class CTurret : public CBaddy
 {
 	public:
@@ -86,13 +88,23 @@ class CTurretChunk : public CBody
 class CTurretLaser : public CNonRenderedBit
 {
 	public:
+		EXPORT CTurretLaser(void);
 		EXPORT void SetDamage(int);
 
-		PADDING(0x11-4);
+		CGouraudRibbon *mpRibbon; // 0x3C
+		CGouraudRibbon *mpRibbonCore; // 0x40
+		u8 mAlive; // 0x44, Move kills the beam when SetPos did not run
 
-		i32 field_4C;
+		PADDING(0x4C-0x44-1);
 
-		PADDING(0x64-0x4C-4);
+		i32 field_4C; // damage
+
+		i32 mLastHitTime; // 0x50
+		u8 mHaveLastHit; // 0x54
+
+		PADDING(3);
+
+		CVector mLastHit; // 0x58
 };
 
 void validate_CTurret(void);

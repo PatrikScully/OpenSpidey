@@ -8,6 +8,7 @@
 #include "ps2funcs.h"
 #include "m3dcolij.h"
 #include "m3dzone.h"
+#include "bit2.h"
 
 
 // @Ok
@@ -301,6 +302,40 @@ void CTurretChunk::AI(void)
 		this->Die();
 }
 
+// @NotOk
+// Behaviour follows the original (0x4E3BD0), 111 mnemonic diffs left.
+CTurretLaser::CTurretLaser(void)
+{
+	this->mLastHit.vx = 0;
+	this->mLastHit.vy = 0;
+	this->mLastHit.vz = 0;
+
+	this->mpRibbon = new CGouraudRibbon(16, 0);
+	this->mpRibbon->SetWidth(20);
+	this->mpRibbon->mProtected = 1;
+
+	this->mpRibbonCore = new CGouraudRibbon(16, 0);
+	this->mpRibbonCore->SetWidth(5);
+	this->mpRibbonCore->mProtected = 1;
+
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons");
+
+	i32 i;
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+		*reinterpret_cast<u32*>(&this->mpRibbon->mpPoints[i].r) = 255;
+
+	print_if_false(this->mpRibbon && this->mpRibbonCore, "No ribbons");
+
+	for (i = 0; i < this->mpRibbon->mNumPoints; i++)
+	{
+		i32 v = Rnd(256);
+		*reinterpret_cast<u32*>(&this->mpRibbonCore->mpPoints[i].r) =
+			(255 * v) | (65280 * v) | ((255 * v) >> 8);
+	}
+
+	this->field_4C = 25;
+}
+
 void validate_CTurret(void)
 {
 	VALIDATE_SIZE(CTurret, 0x37C);
@@ -332,6 +367,8 @@ void validate_CTurretLaser(void)
 
 		VALIDATE(CTurretLaser, field_4C, 0x4C);
 		VALIDATE_SIZE(CTurretSteam, 0x68);
+		VALIDATE(CTurretLaser, mpRibbon, 0x3C);
+		VALIDATE(CTurretLaser, mLastHit, 0x58);
 
 }
 
