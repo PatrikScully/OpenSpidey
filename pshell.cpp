@@ -319,7 +319,7 @@ i32 ActivateCheat(i32 a1)
 }
 
 // @Ok
-// @NotMatching - those ++ are weird man
+// @Matching
 void DisplayScore(
 		i32 a1,
 		i32 a2,
@@ -329,8 +329,9 @@ void DisplayScore(
 	char v9[0x34];
 	if (!a4)
 	{
-		i32 v4 = a3 / 6 / 600;
-		i32 v5 = a3 / 6 % 600;
+		i32 v5 = a3 / 6;
+		i32 v4 = v5 / 600;
+		v5 -= 600 * v4;
 
 		if ( v4 > 99 )
 			v4 = 99;
@@ -342,15 +343,14 @@ void DisplayScore(
 			v9[0] = v4 / 10 + '0';
 		}
 
-		*v6 = v4 % 10 + '0';
-		char* v7 = v6 + 1;
-		*v7++ = 58;
-		*v7++ = (char)v5 / 100 + '0';
-		*v7++ = v5 % 100 / 10 + '0';
-		*v7++ = 46;
+		*v6++ = v4 % 10 + '0';
+		*v6++ = 58;
+		*v6++ = v5 / 100 + '0';
+		*v6++ = v5 % 100 / 10 + '0';
+		*v6++ = 46;
 
-		*v7 = v5 % 100 % 10 + '0';
-		v7[1] = 0;
+		*v6++ = v5 % 100 % 10 + '0';
+		*v6 = 0;
 		Mess_DrawText(a1, a2, v9, 0, 0x1000);
 	}
 	else
