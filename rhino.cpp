@@ -2632,6 +2632,7 @@ void CRhino::TakeHit(void)
 }
 
 // @Ok
+// @Matching
 void CRhino::HitWall(void)
 {
 	switch (this->dumbAssPad)
@@ -2655,6 +2656,7 @@ void CRhino::HitWall(void)
 				else
 				{
 					this->PlaySingleAnim(0x12u, 0, -1);
+					this->dumbAssPad++;
 				}
 			}
 			break;
