@@ -986,6 +986,15 @@ void CSuperDocOck::DoMGSShadow(void)
 	this->field_3A0->SetCorners(corners[0], corners[1], corners[2], corners[3]);
 }
 
+// @Ok
+// @Matching
+// Same code as CDocOc::PlayXA (0x434F50, the linker kept one copy).
+void CSuperDocOck::PlayXA(i32 channel, i32 track, i32 chance)
+{
+	if (static_cast<i32>(Rnd(100)) <= chance)
+		Redbook_XAPlayPos(channel, track, &this->mPos, 0);
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
