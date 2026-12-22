@@ -2630,6 +2630,42 @@ void CSkidMark::Move(void)
 	}
 }
 
+// written by the line of sight and path checks
+extern SLineInfo line_info;
+
+// Anim sets copied into field_294 and field_298, exe 0x5521B8 (on the floor).
+static const i32 gSimbyStandAnims[2] = { 0x201, 0 };
+
+// Places the Simbies are moving to, one per bit of gSimbySlotMask, so two do
+// not pick the same one. Exe 0x6A7B10.
+static CVector gSimbyTargetPos[8];
+
+// @NotOk
+// Behaviour follows the original, 15 mnemonic diffs.
+// 0x4A2680
+i32 CSimby::RegisterTargetPos(CVector* pPos)
+{
+	for (i32 i = 0; i < 8; i++)
+	{
+		if (!(*gSimbySlotMask & (1 << i)) || this->field_3AC == i + 1)
+		{
+			if (!this->field_3AC)
+				this->field_3AC = i + 1;
+		}
+		else if ((my_abs(pPos->vx - gSimbyTargetPos[i].vx) >> 12) < this->mRMinor
+				&& (my_abs(pPos->vz - gSimbyTargetPos[i].vz) >> 12) < this->mRMinor)
+		{
+			return 0;
+		}
+	}
+
+	print_if_false(this->field_3AC != 0, "Not enough slots.  Fire Matt.");
+
+	gSimbyTargetPos[this->field_3AC - 1] = *pPos;
+	*gSimbySlotMask |= 1 << (this->field_3AC - 1);
+	return 1;
+}
+
 void validate_CPunchOb(void){
 	VALIDATE_SIZE(CPunchOb, 0x32C);
 

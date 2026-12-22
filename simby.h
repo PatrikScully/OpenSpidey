@@ -53,6 +53,15 @@ public:
 	EXPORT void SetUpHandPos(void);
 	EXPORT void SimbyKnockSpideyDown(i32);
 
+	EXPORT i32 RegisterTargetPos(CVector*);
+	EXPORT i32 SetAttackData(void);
+	EXPORT i32 TryJumpToTargetPos(void);
+	EXPORT i32 AttemptAttackMethod(i32);
+	EXPORT i32 GetToTarget(i32);
+	EXPORT void MoveInForAttack(void);
+	EXPORT void WalkToTarget(void);
+	EXPORT void SlideToAttack(void);
+
 
 	i32 field_324;
 	i16 field_328;
