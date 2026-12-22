@@ -882,7 +882,7 @@ CMysterio::CMysterio(i16 *a1, i32 a2)
 			}
 			else
 			{
-				print_if_false(code - 1 < 0xB, "Bad mysterio link code");
+				print_if_false(code - 1 < 0xB, "Too Many Softspots on Mysterio");
 
 				if (code - 1 >= 8)
 				{
@@ -890,7 +890,7 @@ CMysterio::CMysterio(i16 *a1, i32 a2)
 				}
 				else
 				{
-					print_if_false(*pSlot == 0, "Too many mysterio soft spots");
+					print_if_false(*pSlot == 0, "Repeated softspot");
 					*pSlot = new CSoftSpot(this, 100, pLink->field_0, code - 1);
 					this->field_358 += 100;
 				}
