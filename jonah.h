@@ -34,6 +34,7 @@ public:
 	EXPORT void DieJonah(void);
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 	EXPORT void FretPussFace(void);
+	EXPORT void HideLikeThePussyYouAre(void);
 
 
 	PADDING(0x328-0x324);

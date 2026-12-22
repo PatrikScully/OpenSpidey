@@ -1054,6 +1054,83 @@ void CJonah::FretPussFace(void)
 	}
 }
 
+// @NotOk
+// 0x446130. Behaviour follows the original.
+// Waits behind the hiding place until Spidey picks it up.
+// 1 mnemonic diffs left.
+void CJonah::HideLikeThePussyYouAre(void)
+{
+	i32 hiding = this->LinkedHidingPlaceStillExists(0);
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->field_1F8 = 0;
+			this->field_218 &= ~0x1C;
+
+			if (!this->field_298.Bytes[1])
+			{
+				this->RunAnim(0xB, 0, -1);
+				this->dumbAssPad = 5;
+				break;
+			}
+
+			this->dumbAssPad++;
+		case 1:
+			this->CycleAnim(8, 1);
+			this->dumbAssPad++;
+			break;
+		case 2:
+			if (hiding && !(this->field_218 & 0x200)
+					&& (!Mem_RecoverPointer(&this->field_364)
+						|| this->field_364.pWhatever != G_MECHLIST_PLAYER->mHeldObject))
+				return;
+
+			if (this->field_218 & 0x200)
+				this->field_218 = (this->field_218 & ~4) | 1;
+			else
+				this->field_218 &= ~1;
+
+			if (!(this->field_218 & 4))
+			{
+				CBaddy* pScorp = this->FindScorp();
+				if (!pScorp || static_cast<i32>(Utils_CrapDist(pScorp->mPos, this->mPos)) >= 500)
+				{
+					if (this->GetNextWaypointPlease())
+					{
+						this->field_31C.bothFlags = 1;
+						this->dumbAssPad = 0;
+					}
+					else
+					{
+						this->dumbAssPad++;
+					}
+					break;
+				}
+			}
+
+			this->GetNextWaypointPlease();
+			this->field_1F8 = 100;
+			this->field_31C.bothFlags = 3;
+			this->dumbAssPad = 0;
+			break;
+		case 3:
+			break;
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->field_294.Int = gJonahSetup[0];
+				this->field_298.Int = gJonahSetup[1];
+				this->dumbAssPad = 1;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate.");
+			break;
+	}
+}
+
 // @Bogus
 // One step of the offset towards the target, used by GoAroundScorp.
 static INLINE i32 Jonah_Ease(i32 cur, i32 target)
