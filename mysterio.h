@@ -58,18 +58,16 @@ class CMysterioHeadGlow : public CGlow
 		EXPORT CMysterioHeadGlow(CMysterio*);
 		EXPORT virtual ~CMysterioHeadGlow(void);
 
-		// two parallel 8-entry arrays, randomized in the ctor once per
-		// CGlow section (this->mNumSections, always 8 for the CVector-arg
-		// CGlow overload used here): Rnd(4096) is the same 0x1000 angle-
-		// table modulus used elsewhere in bit.cpp (rcossin_tbl), so this is
-		// read as a per-section random flicker phase; the second array
-		// (Rnd(50)+200) is read as a per-section timer/period. Guesses, not
-		// confirmed against any reader elsewhere.
-		i32 mSectionPhase[8]; // 0x5C
-		i32 mSectionPeriod[8]; // 0x7C
+		EXPORT virtual void Move(void) OVERRIDE;
 
-		// unclear purpose; always zeroed in the ctor, no other reader/writer
-		// found.
+		// two 8 entry arrays, one per CGlow section. Move adds the speed to
+		// the angle each frame and uses its sine for the section radius.
+		// The ctor stores Rnd(4096) at 0x7C and Rnd(50)+200 at 0x5C.
+		i32 mSectionSpeed[8]; // 0x5C
+		i32 mSectionPhase[8]; // 0x7C
+
+		// set when the dome soft spot is hit (CMysterio::AI), the glow pulses
+		// harder and throws sparks
 		i32 field_A4;
 
 		// Mem_MakeHandle(owner) result, stored so the head glow can find its

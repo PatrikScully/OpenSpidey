@@ -3994,7 +3994,7 @@ CMysterioHeadGlow::CMysterioHeadGlow(CMysterio *owner)
 	for (u32 i = 0; i < this->mNumSections; i++)
 	{
 		this->mSectionPhase[i] = Rnd(4096);
-		this->mSectionPeriod[i] = Rnd(50) + 200;
+		this->mSectionSpeed[i] = Rnd(50) + 200;
 	}
 
 	if (this->field_B0 && this->field_B4)

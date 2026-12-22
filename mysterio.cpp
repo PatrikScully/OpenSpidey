@@ -1684,6 +1684,50 @@ void CGoldFish::Update(CSuper* pHost)
 		this->mAngles.vy = static_cast<i16>(this->mOrbitAngle + 2048);
 }
 
+// @NotOk
+// Behaviour follows the original (0x45AE50), 12 mnemonic diffs left.
+void CMysterioHeadGlow::Move(void)
+{
+	CSuper *pOwner = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->mOwnerHandle));
+	if (pOwner)
+	{
+		M3d_BuildTransform(pOwner);
+
+		if (this->field_B0 && this->field_B4)
+		{
+			this->field_B0->Update(pOwner);
+			this->field_B4->Update(pOwner);
+		}
+		else if (this->field_B8)
+		{
+			this->field_B8->Update(pOwner);
+		}
+	}
+
+	u32 i;
+	if (this->field_A4)
+	{
+		for (i = 0; i < this->mNumSections; i++)
+		{
+			this->mSectionPhase[i] += this->mSectionSpeed[i];
+			this->mpSections[i].Radius = (55 * Sine(this->mSectionPhase[i] & 0xFFF)) / 4096 + 175;
+			this->mAngle += 100;
+		}
+	}
+	else
+	{
+		for (i = 0; i < this->mNumSections; i++)
+		{
+			this->mSectionPhase[i] += this->mSectionSpeed[i];
+			this->mpSections[i].Radius = (52 * Sine(this->mSectionPhase[i] & 0xFFF)) / 4096 + 150;
+			this->mAngle += 30;
+		}
+	}
+
+	if (this->field_A4 && !Rnd(2))
+		new CAngrySpark(&this->mPos);
+}
+
 void validate_CMysterio(void){
 	VALIDATE_SIZE(CMysterio, 0x3D0);
 
