@@ -266,8 +266,8 @@ INLINE void Pad_Clear(SControl *pControl)
 	G_SCONTROL[0].AnalogueAimLeftRight = 0;
 }
 
-// @Ok
-// @Matching
+// @NotOk
+// 20 mnemonic diffs left against 0x4793c0.
 INLINE void Pad_ClearAll(void)
 {
 	for (i32 i = 0; i < 1; i++)
@@ -282,13 +282,11 @@ INLINE void Pad_ClearAllOne(i32 a1)
 {
 	Pad_Clear(&G_SCONTROL[a1]);
 
-	/*
-	G_SCONTROL[a1].field_170 = 0;
-	G_SCONTROL[a1].field_16B = 0;
-	G_SCONTROL[a1].field_16A = 0;
-	G_SCONTROL[a1].field_169 = 0;
-	G_SCONTROL[a1].field_168 = 0;
-	*/
+	G_SCONTROL[a1].ResetCounter = 0;
+	G_SCONTROL[a1].AnalogueAimLeftRight = 0;
+	G_SCONTROL[a1].AnalogueAimForwardsBackwards = 0;
+	G_SCONTROL[a1].AnalogueMoveLeftRight = 0;
+	G_SCONTROL[a1].AnalogueMoveForwardsBackwards = 0;
 }
 
 // @Ok
