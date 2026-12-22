@@ -37,6 +37,8 @@ public:
 	EXPORT void TrackArm(u32, u32, i32);
 	EXPORT void DoMGSShadow(void);
 	EXPORT void PlayXA(i32, i32, i32);
+	EXPORT void HitPlayer(i32);
+	EXPORT void FourArmStandardAttack(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);

@@ -995,6 +995,163 @@ void CSuperDocOck::PlayXA(i32 channel, i32 track, i32 chance)
 		Redbook_XAPlayPos(channel, track, &this->mPos, 0);
 }
 
+// XA lines said after a hit, channel and track pairs. Original table at
+// 0x55799C.
+static const i32 gSuperDocOckHitXA[4] = { 69, 2, 69, 3 };
+
+// @Bogus
+// The arm attacks do this inline. field_3C4 is never set in the original, so
+// it does not happen.
+INLINE void CSuperDocOck::HitPlayer(i32 damage)
+{
+	SHitInfo hit;
+	hit.field_0 = 12;
+	hit.field_8 = damage;
+	hit.field_4 = 20;
+
+	VECTOR dir;
+	dir.vx = (G_MECHLIST_PLAYER->mPos.vx - this->mPos.vx) >> 12;
+	dir.vy = 0;
+	dir.vz = (G_MECHLIST_PLAYER->mPos.vz - this->mPos.vz) >> 12;
+	VectorNormal(&dir, reinterpret_cast<VECTOR*>(&hit.field_C));
+
+	G_MECHLIST_PLAYER->Hit(&hit);
+
+	i32 line = Rnd(4) & 0xFE;
+	this->PlayXA(gSuperDocOckHitXA[line], gSuperDocOckHitXA[line + 1], 60);
+}
+
+// @NotOk
+// 0x4CE970, behaviour follows the original, register diffs not checked.
+// Nothing in the exe enters the arm attack states of this boss except
+// ZeroArmStandardAttack. Kept for completeness.
+void CSuperDocOck::FourArmStandardAttack(void)
+{
+	i32 range = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+	if (range < 1024)
+		this->mAnimSpeed = (((1024 - range) << 16) >> 10) + 0x10000;
+
+	this->field_3E0 += this->field_80;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->PlaySingleAnim(36, 0, -1);
+			this->realRegisterArr[0] = 36;
+			this->realRegisterArr[2] = 999;
+			this->realRegisterArr[3] = 0;
+			this->TrackArm(0, 6, 0x7E000);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->field_3C4[0] || this->field_3C4[1]
+					|| this->field_3C4[2] || this->field_3C4[3])
+			{
+				this->HitPlayer(10);
+				this->realRegisterArr[3] = 1;
+			}
+
+			if (this->mAnimFinished)
+			{
+				if ((this->field_218 & 0x10) || this->field_3E0 > 600)
+					this->realRegisterArr[3] = 1;
+
+				switch (this->mAnim)
+				{
+					case 36:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(37, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(40, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+					case 37:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(39, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(38, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+					case 39:
+					{
+						i32 dist = Utils_XZDist(&this->mPos, &G_MECHLIST_PLAYER->mPos);
+						if (!this->realRegisterArr[3] && dist > 450)
+						{
+							this->PlaySingleAnim(37, 0, -1);
+							this->realRegisterArr[2] = this->mFrame;
+						}
+						else
+						{
+							this->PlaySingleAnim(40, 0, -1);
+							this->dumbAssPad++;
+							return;
+						}
+						break;
+					}
+				}
+			}
+
+			if (this->mFrame >= this->realRegisterArr[2])
+			{
+				if (this->realRegisterArr[0] == 36)
+				{
+					this->TrackArm(2, 6, 0x7E000);
+					this->TrackArm(3, 6, 0x7E000);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+				else if (this->realRegisterArr[0] == 37)
+				{
+					this->TrackArm(0, 6, 0x7E000);
+					this->TrackArm(1, 6, 0x7E000);
+					this->TrackArm(3, 0, 0);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+				else if (this->realRegisterArr[0] == 39)
+				{
+					this->TrackArm(2, 6, 0x7E000);
+					this->TrackArm(3, 6, 0x7E000);
+					this->TrackArm(1, 0, 0);
+					this->realRegisterArr[0] = this->mAnim;
+					this->realRegisterArr[2] = 999;
+				}
+			}
+			break;
+		case 2:
+			if (this->mAnimFinished)
+			{
+				this->TrackArm(0, 0, 0);
+				this->TrackArm(1, 0, 0);
+				this->TrackArm(2, 0, 0);
+				this->TrackArm(3, 0, 0);
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 
