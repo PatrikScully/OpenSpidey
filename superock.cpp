@@ -59,7 +59,8 @@ static i32 * const gSuperDocOckBarCoords = (i32*)0x557b9c;
 // Screen y-offset added to several bar draws (0x60F76C, a global i32).
 static i32 * const gSuperDocOckBarScreenOffset = (i32*)0x60f76c;
 
-// @Ok
+// @NotOk
+// 290 mnemonic diffs left.
 // Re-verified line by line against the 0x4D0E70 disassembly (not just Hex-Rays) via idalib. This
 // is a single-baddy HUD (FindBaddyOfType(0x135), CSuperDocOck only) - there is no second/Jameson
 // bar in this function, unlike Panel_DisplayHealthBar's Scorpion+Jameson pair; every draw call
@@ -184,7 +185,7 @@ void SuperDocOck_DisplayProgressBars(const u32*, u32*)
 
 	// Anim
 	SAnimFrame* anim = Spool_FindAnim("Sp", 1);
-	anim += 2;
+	anim += 1;
 	i32 shake = 128;
 	if (doc->field_378 > 0xC00) {
 		i32 idx = (G_TIMER_RELATED << 4) & 0xFFF;
@@ -221,7 +222,7 @@ void SuperDocOck_DisplayProgressBars(const u32*, u32*)
 	DCPanel_DrawTexturedPoly(2.999f, v14, G_SUPER_DOC_TEXS[14], 0);
 
 	// Anim 2 (anim+8)
-	anim += 2;
+	anim += 1;
 	POLY_FT4* v15 = (POLY_FT4*)Panel_DrawTexturedPoly(anim, 0);
 	if (v15 != 0) {
 		Panel_SetStretchedScreenCoords(
@@ -229,8 +230,8 @@ void SuperDocOck_DisplayProgressBars(const u32*, u32*)
 			gSuperDocOckBarCoords[29] + *gSuperDocOckBarScreenOffset + 200,
 			v15, anim,
 			gSuperDocOckBarCoords[30], gSuperDocOckBarCoords[31]);
+		DCPanel_DrawTexturedPoly(3.0f, v15, anim, 0);
 	}
-	DCPanel_DrawTexturedPoly(3.0f, v15, anim, 0);
 
 	// Flat shaded polys (field_378 based)
 	i32 val = doc->field_378;
