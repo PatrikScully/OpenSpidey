@@ -1183,7 +1183,8 @@ struct PlatSoundVoice
 	i32 playing;
 	i32 loop;
 	f32 gain;        // linear
-	f32 pan;         // -1..1
+	f32 panLeft;     // linear, from the DirectSound pan value
+	f32 panRight;
 };
 
 static SDL_AudioStream* gStream;
@@ -1205,8 +1206,8 @@ static void SDLCALL mixCallback(void*, SDL_AudioStream* stream, int additional, 
 			continue;
 		PlatSoundBuffer* b = voice->buf;
 		f64 step = (f64)voice->rate / MIX_RATE;
-		f32 gl = voice->gain * (voice->pan <= 0.0f ? 1.0f : 1.0f - voice->pan);
-		f32 gr = voice->gain * (voice->pan >= 0.0f ? 1.0f : 1.0f + voice->pan);
+		f32 gl = voice->gain * voice->panLeft;
+		f32 gr = voice->gain * voice->panRight;
 		for (i32 i = 0; i < frames; i++)
 		{
 			i32 p = (i32)voice->pos;
@@ -1334,7 +1335,8 @@ PlatSoundVoice* Plat_SndCreateVoice(PlatSoundBuffer* b)
 	v->playing = 0;
 	v->loop = 0;
 	v->gain = 1.0f;
-	v->pan = 0.0f;
+	v->panLeft = 1.0f;
+	v->panRight = 1.0f;
 	SDL_LockMutex(gMixLock);
 	for (i32 i = 0; i < MAX_VOICES; i++)
 	{
@@ -1390,7 +1392,10 @@ void Plat_SndSetPan(PlatSoundVoice* v, i32 hundredthsDb)
 {
 	if (hundredthsDb < -10000) hundredthsDb = -10000;
 	if (hundredthsDb > 10000) hundredthsDb = 10000;
-	v->pan = hundredthsDb / 10000.0f;
+	// DirectSound: the value is the attenuation of one channel in hundredths
+	// of a decibel, negative lowers the right one, positive the left one
+	v->panLeft = hundredthsDb > 0 ? powf(10.0f, -hundredthsDb / 2000.0f) : 1.0f;
+	v->panRight = hundredthsDb < 0 ? powf(10.0f, hundredthsDb / 2000.0f) : 1.0f;
 }
 
 void Plat_SndSetFrequency(PlatSoundVoice* v, i32 hz)

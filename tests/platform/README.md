@@ -109,3 +109,17 @@ Run it on a test X11 display. The game itself accepts
 `SPIDEY_PAD="ms:start,ms:a"` for scripted gamepad runs, with the same
 timing as `SPIDEY_KEYS`. Button names are `a b x y back start l1 r1 l2 r2
 up down left right`.
+
+The mixer fixture calls the SDL sound mixer directly and compares the
+output of each channel with the DirectSound volume and pan rules. It needs
+no audio device or game assets and exits with 1 on a mismatch.
+
+```sh
+PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
+g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
+  -ffunction-sections -fdata-sections tests/platform/mixer_sdl.cpp \
+  -Wl,--gc-sections -o mixer_sdl \
+  $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
+  -lGL -lpthread
+./mixer_sdl
+```
