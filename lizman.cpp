@@ -1621,6 +1621,30 @@ void CLizMan::NewFootstepBit(const CVector& pos)
 		this->field_368 = 0;
 }
 
+// @NotOk
+// 0x450D40. Behaviour follows the original, 24 mnemonic diffs left.
+void CLizMan::UpdateFootstepBits(void)
+{
+	for (i32 i = 0; i < 8; i++)
+	{
+		if (!this->field_348[i])
+			continue;
+
+		// the green part of the tint
+		i32 green = reinterpret_cast<u8*>(&this->field_348[i]->mTint)[1] - this->field_80 / 2;
+
+		if (green > 0)
+		{
+			this->field_348[i]->SetTint(0, green, 0);
+		}
+		else
+		{
+			delete this->field_348[i];
+			this->field_348[i] = 0;
+		}
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
