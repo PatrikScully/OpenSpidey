@@ -1196,6 +1196,63 @@ void CDocOc::ZeroArmStandardAttack(void)
 	}
 }
 
+// @NotOk
+// 0x437430, behaviour follows the original, register diffs not checked.
+void CDocOc::ThreeArmStandardAttack(void)
+{
+	this->AttackTick();
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->realRegisterArr[1] = 30;
+			this->realRegisterArr[2] = 52;
+			this->PlaySingleAnim(10, 0, -1);
+			this->dumbAssPad++;
+			break;
+		case 1:
+			if (this->mFrame >= this->realRegisterArr[1])
+			{
+				this->field_218 &= ~1;
+				this->TrackArm(0, 3, 0x70000);
+				this->TrackArm(1, 3, 0x70000);
+				this->TrackArm(2, 3, 0x70000);
+				this->TrackArm(3, 3, 0x70000);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			if (this->realRegisterArr[2] && this->mFrame >= this->realRegisterArr[2])
+			{
+				this->TrackArm(0, 0, 0);
+				this->TrackArm(1, 0, 0);
+				this->TrackArm(2, 0, 0);
+				this->TrackArm(3, 0, 0);
+				this->realRegisterArr[2] = 0;
+				this->field_218 |= 2;
+			}
+
+			if (this->field_540[0] | this->field_540[1]
+					| this->field_540[2] | this->field_540[3])
+			{
+				this->HitPlayer(10);
+				this->realRegisterArr[3] = 1;
+			}
+
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 2;
+				this->field_218 = (this->field_218 & ~3) | 1;
+				this->dumbAssPad = 0;
+				this->PlayIdleOrGloatAnim();
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate");
+			break;
+	}
+}
+
 void validate_CDocOc(void){
 	VALIDATE_SIZE(CDocOc, 0x590);
 
