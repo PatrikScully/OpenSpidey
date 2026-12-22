@@ -43,8 +43,8 @@ extern LPDIRECTDRAWSURFACE7 gDDSurface7;
 #define G_DD_SURFACE7 (*reinterpret_cast<LPDIRECTDRAWSURFACE7*>(0x006B7A74))
 EXPORT bool gTexAlpha = false;
 EXPORT u32 dword_6B7A8C;
-EXPORT f32 flt_56817C = 10.0f;
-EXPORT i32 dword_568184;
+// owned by PCGfx.cpp, 0x56817C
+EXPORT extern f32 gRenderInitOne[3];
 EXPORT DXPOLY* gSceneBuffer[0x1001];
 EXPORT u8 gInBeginScene;
 EXPORT i32 gScreenshotNumber;
@@ -1026,27 +1026,30 @@ i32 DXINPUT_StopForceFeedbackEffect(void)
 // Tentative globals for the low graphics scanline setup below. Names and
 // guessed roles are ours, not confirmed against his IDB (idb_globals.txt has
 // nothing at these addresses except gLowGraphicsRelated, already known).
-static void* gLowGraphicsSurface;             // 0x2E096D4, cached lpSurface
-static i32 gLowGraphicsPixelCount;            // 0x2E096DC, width * height
+// They are fixed addresses because the forwarded originals (0x511860,
+// 0x513FF0, 0x514B10, 0x514C60) read the same memory.
+#define gLowGraphicsSurface (*reinterpret_cast<void**>(0x02E096D4))      // cached lpSurface
+#define gLowGraphicsPixelCount (*reinterpret_cast<i32*>(0x02E096DC))     // width * height
 static u8* const gLowGraphicsPaletteDirty = (u8*)0x2E096E1; // set 1 here, cleared by gsub_514ED0
 static i32* const gLowGraphicsColor16 = (i32*)0x2E096D0;    // packed 16 bit color, read first thing in gsub_514ED0
-static i32 gLowGraphicsWidth;                 // 0x568F90, cached every call
-static i32 gLowGraphicsHeight;                // 0x568F98, cached, used to detect a size change
-static i32 gLowGraphicsPitch;                 // 0x568F94, cached every call, read back as a row stride in gsub_514ED0
-static f32 gLowGraphicsFadeColor;             // 0x2E04568
-static i32 gLowGraphicsColorRelated;          // 0x282854C
-static f32 gLowGraphicsHalfWidth;             // 0xADC4EC
-static f32 gLowGraphicsHalfHeight;            // 0xADC4F0
+#define gLowGraphicsWidth (*reinterpret_cast<i32*>(0x00568F90))          // cached every call
+#define gLowGraphicsHeight (*reinterpret_cast<i32*>(0x00568F98))         // used to detect a size change
+#define gLowGraphicsPitch (*reinterpret_cast<i32*>(0x00568F94))          // row stride in gsub_514ED0
+#define gLowGraphicsFadeColor (*reinterpret_cast<f32*>(0x02E04568))
+#define gLowGraphicsColorRelated (*reinterpret_cast<f32*>(0x0282854C))
+#define gLowGraphicsHalfWidth (*reinterpret_cast<f32*>(0x00ADC4EC))
+#define gLowGraphicsHalfHeight (*reinterpret_cast<f32*>(0x00ADC4F0))
 // Two small descriptor structs the fog/backdrop code reads back elsewhere
 // (not in this file). Field layout is a guess from the store pattern only.
-static void* gLowGraphicsFadeDescPtrA;        // 0xADC4E0, set to a fixed address
-static void* gLowGraphicsFadeDescPtrB;        // 0xADC4E4, set to a fixed address
-static i32 gLowGraphicsFadeDescUnused14;      // 0xADC4F4
-static i32 gLowGraphicsViewWidth;             // 0x2828548
-static i32 gLowGraphicsViewUnused8;           // 0x2828550
-static i32 gLowGraphicsViewHeight;            // 0x2828554
+#define gLowGraphicsFadeDescPtrA (*reinterpret_cast<void**>(0x00ADC4E0))
+#define gLowGraphicsFadeDescPtrB (*reinterpret_cast<void**>(0x00ADC4E4))
+#define gLowGraphicsFadeDescUnused14 (*reinterpret_cast<i32*>(0x00ADC4F4))
+#define gLowGraphicsViewWidth (*reinterpret_cast<i32*>(0x02828548))
+#define gLowGraphicsViewUnused8 (*reinterpret_cast<i32*>(0x02828550))
+#define gLowGraphicsViewHeight (*reinterpret_cast<i32*>(0x02828554))
 
-// @Ok
+// @NotOk
+// 18 mnemonic diffs left.
 // Functional: low-graphics scanline table setup, logic verified against
 // Hex-Rays at 0x514DB0. Reallocates gLowGraphicsRelated (16 bytes per
 // scanline) only when the height changes; caches pitch for gsub_514ED0.
@@ -1060,7 +1063,7 @@ EXPORT void gsub_514DB0(
 		LONG pitch,
 		u32 color16,
 		f32 fadeColor,
-		i32 colorRelated,
+		f32 colorRelated,
 		f32 halfWidth,
 		f32 halfHeight)
 {
@@ -1082,8 +1085,8 @@ EXPORT void gsub_514DB0(
 			free(oldBuf);
 
 		gLowGraphicsRelated = malloc(gLowGraphicsHeight * 0x10);
-		memset(gLowGraphicsRelated, 0, gLowGraphicsHeight * 0x10);
 	}
+	memset(gLowGraphicsRelated, 0, gLowGraphicsHeight * 0x10);
 
 	gLowGraphicsFadeDescPtrA = (void*)0x2828558;
 	gLowGraphicsFadeDescPtrB = (void*)0xADC4F8;
@@ -1133,8 +1136,8 @@ void DXPOLY_BeginScene(void)
 			height,
 			v13.lPitch,
 			(gDxPolyBackgroundColor & 0xF8 | ((gDxPolyBackgroundColor & 0xFC00 | (gDxPolyBackgroundColor >> 3) & 0x1F0000) >> 2)) >> 3,
-			flt_56817C,
-			dword_568184,
+			gRenderInitOne[0],
+			gRenderInitOne[2],
 			v7,
 			v8);
 	}
@@ -1545,18 +1548,13 @@ EXPORT u32 gFogColor;
 EXPORT DWORD gAddressU;
 EXPORT DWORD gAddressV;
 
-u32 dword_568F98;
-u32 dword_568F94;
-u32 dword_568F90;
-u32 dword_2E096D4;
-
 // @Ok
 EXPORT void gsub_515270(void)
 {
-	dword_568F98 = 0;
-	dword_568F94 = 0;
-	dword_568F90 = 0;
-	dword_2E096D4 = 0;
+	gLowGraphicsHeight = 0;
+	gLowGraphicsPitch = 0;
+	gLowGraphicsWidth = 0;
+	gLowGraphicsSurface = 0;
 	gLowGraphicsRelated = 0;
 }
 
