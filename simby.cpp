@@ -1103,6 +1103,35 @@ CSimbyEmergeSplat::CSimbyEmergeSplat(CVector* pPos)
 	this->mType = 19;
 }
 
+// @NotOk
+// Behaviour follows the original, 6 mnemonic diffs.
+// 0x4A2F30. Hides the Simby below the floor, Move brings it up.
+CSimbyEmerge::CSimbyEmerge(CSimby* pSimby)
+{
+	print_if_false(pSimby != 0, "NULL pSimby?");
+	print_if_false(pSimby->mType == 324, "Non symbiote sent to CSimbyEmerge");
+
+	this->field_3C = Mem_MakeHandle(pSimby);
+
+	pSimby->mExtraFlags |= 8;
+	pSimby->mFlags |= 0x408;
+	pSimby->field_218 |= 0x800;
+	pSimby->mRGB = 100;
+	pSimby->field_156 = static_cast<i16>((pSimby->mPos.vy >> 12) + 100);
+
+	CVector pos;
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+	hook.Offset = 1;
+	M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&pos), pSimby, &hook);
+
+	new CSimbyEmergeSplat(&pos);
+
+	pSimby->mPos.vy = (pSimby->field_156 + 100) << 12;
+}
+
 // @Ok
 // verified against IDA decompile+disasm of sub_4A6D50 (0x4A6D50). Spawns
 // one CGlowFlash at the impact point plus a3 CSimbyDrop debris particles
