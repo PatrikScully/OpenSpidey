@@ -6378,17 +6378,17 @@ CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight
 	return best;
 }
 
-// @Ok
+// @NotOk
+// 113 mnemonic diffs at 0x4C8570.
 // address found and verified this session: IDA sub_4C8570 (0x4C8570,
-// 0x253 = 595 bytes, matches the size noted below). cmpsum confirms the
-// documented 111 mnemonic diffs.
+// 0x253 = 595 bytes, matches the size noted below).
 // walks G_CONTROL_BADDY_LIST (CItem::mNextItem/mType, same walk idiom as
 // BuildOffscreenSpideySenseIndicatorList above), only mType 407 nodes
 // (switches, cmp at 0x4C85A2), looking for the CSwitch
 // with the best score inside maxDist that also
 // passes a line-of-sight check to it. facingWeight doubles as a flag: 0
 // skips the facing/angle refinement entirely, nonzero also weights it.
-// residue: 111 mnemonic diffs, cascading from the prologue: original loads
+// residue: cascading from the prologue: original loads
 // G_CONTROL_BADDY_LIST once into esi and reuses ebx/edi/ebp across the loop
 // (the same register-generation-reuse pattern documented on DrawReticle
 // above and on BuildOffscreenSpideySenseIndicatorList), needing sub
@@ -6421,8 +6421,9 @@ CVector *CPlayer::SelectTargetSwitch(i32 maxDist, i32 minFacing, SHandle *out, i
 
 		CVector targetPos(target->vx, target->vy, target->vz);
 
-		u32 dist = Utils_CrapDist(this->mPos, targetPos);
-		if (dist >= (u32)maxDist)
+		// 0x4C85FB: signed compare and signed divide
+		i32 dist = Utils_CrapDist(this->mPos, targetPos);
+		if (dist >= maxDist)
 			continue;
 
 		i32 score = (weight * (((maxDist - dist) << 12) / maxDist)) >> 12;
