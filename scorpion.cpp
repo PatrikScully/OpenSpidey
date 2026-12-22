@@ -2905,7 +2905,8 @@ static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
 	G_PSXREGION[region].NumParts = 0;
 }
 
-// @Ok
+// @NotOk
+// 53 mnemonic diffs left.
 // 0x4836D0. Without it a deleted scorpion stays linked in BaddyList.
 CScorpion::~CScorpion(void)
 {
