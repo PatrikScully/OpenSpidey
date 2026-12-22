@@ -2893,30 +2893,30 @@ void CScorpion::AI(void)
 
 // @Bogus
 // Frees one tail region, the original inlines it twice in ~CScorpion.
-static void Scorpion_FreeTailRegion(u8 region, void* pGeometry)
+static void Scorpion_FreeTailRegion(u16 region, void** ppGeometry)
 {
 	G_PSXREGION[region].Filename[0] = 0;
 	G_PSXREGION[region].Usable = 0;
 	G_PSXREGION[region].Protected = 0;
-	Mem_Delete(pGeometry);
+	Mem_Delete(*ppGeometry);
 	G_PSXREGION[region].ppModels = 0;
 	Mem_Delete(G_PSXREGION[region].pColourTable);
 	G_PSXREGION[region].pColourTable = 0;
 	G_PSXREGION[region].NumParts = 0;
 }
 
-// @NotOk
-// 53 mnemonic diffs left.
+// @Ok
+// @Matching
 // 0x4836D0. Without it a deleted scorpion stays linked in BaddyList.
 CScorpion::~CScorpion(void)
 {
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 
 	if (this->field_3F8.mRegion != 0xFF)
-		Scorpion_FreeTailRegion(this->field_3F8.mRegion, this->mpTailGeometry);
+		Scorpion_FreeTailRegion(this->field_3F8.mRegion, reinterpret_cast<void**>(&this->mpTailGeometry));
 
 	if (this->field_440.mRegion != 0xFF)
-		Scorpion_FreeTailRegion(this->field_440.mRegion, this->field_488);
+		Scorpion_FreeTailRegion(this->field_440.mRegion, reinterpret_cast<void**>(&this->field_488));
 
 	Panel_DestroyHealthBar();
 	gBossRelated = 0;
