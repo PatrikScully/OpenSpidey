@@ -64,6 +64,7 @@ public:
 	EXPORT void GetTrapped(void);
 	EXPORT void GetWhippedLikeTheWhoreYouAre(void);
 	EXPORT void GetYankedBySpidey(void);
+	EXPORT void BackpedalPlease(void);
 
 	i32 field_324;
 	i32 field_328;			// level id

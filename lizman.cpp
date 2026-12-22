@@ -2924,6 +2924,57 @@ void CLizMan::GetYankedBySpidey(void)
 	}
 }
 
+// @NotOk
+// 0x450480. Behaviour follows the original, 101 mnemonic diffs left.
+void CLizMan::BackpedalPlease(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			this->Neutralize();
+			this->field_1F8 = 0;
+
+			CVector away = this->mPos;
+			away.vx += 6 * ((this->mPos.vx - G_MECHLIST_PLAYER->mPos.vx) >> 2);
+			away.vz += 6 * ((this->mPos.vz - G_MECHLIST_PLAYER->mPos.vz) >> 2);
+
+			if (this->AddPointToPath(&this->mPos, 0) && this->AddPointToPath(&away, 0))
+			{
+				this->mVel = (this->mPos - G_MECHLIST_PLAYER->mPos) >> 2;
+				this->mVel.vy = 0;
+			}
+
+			this->PlaySingleAnim(12, 0, -1);
+			this->dumbAssPad++;
+			break;
+		}
+		case 1:
+			this->DoLizmanPhysics();
+
+			if (this->field_1F8 <= this->field_80)
+			{
+				this->field_1F8 = 0;
+				this->Neutralize();
+			}
+			else
+			{
+				this->field_1F8 -= this->field_80;
+			}
+
+			if (G_LIZMAN_FOLLOW_ON_ANIM != 0xFFFF)
+			{
+				this->Neutralize();
+				this->field_31C.bothFlags = 25;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
