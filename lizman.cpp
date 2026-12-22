@@ -17,6 +17,10 @@
 // field_294/field_298. Same pattern as gJonahSetup/gRhinoStrangeInitData.
 EXPORT i32 gLizManSetup[2] = { 0x2020201, 0 };
 
+// The hook packet (6 hooks). The data lives in the exe. It starts with two
+// zero bytes, so it looks like an empty string in a disassembler.
+static void* const gLizManHooksPacket = (void*)0x0054B654;
+
 // @Ok
 // Field offsets, branch conditions and every store verified against the
 // original disassembly (0x44aba0). Functional bar only this session: logic
@@ -39,7 +43,7 @@ CLizMan::CLizMan(i16* a1, i32 a2)
 	this->field_294.Int = gLizManSetup[0];
 	this->field_298.Int = gLizManSetup[1];
 
-	M3dUtils_ReadHooksPacket(this, const_cast<char*>(""));
+	M3dUtils_ReadHooksPacket(this, gLizManHooksPacket);
 
 	this->field_338 = 0x1000;
 	this->field_32C = gAttackRelated;
