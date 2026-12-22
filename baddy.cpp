@@ -4049,6 +4049,18 @@ CSoftSpot::CSoftSpot(CBaddy* owner, i32 health, i32 node, i32 type)
 	this->field_2A8 |= 0x200;
 }
 
+// @Ok
+// 0x45F8C0. Without it a deleted soft spot stays linked in BaddyList. Also
+// clears the owner's slot so Mysterio does not keep a dead pointer.
+CSoftSpot::~CSoftSpot(void)
+{
+	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
+
+	CMysterio *pOwner = reinterpret_cast<CMysterio*>(Mem_RecoverPointer(&this->field_330));
+	if (pOwner)
+		pOwner->field_32C[this->field_324] = 0;
+}
+
 #include "my_patch.h"
 
 // @Bogus

@@ -25,6 +25,7 @@ class CSoftSpot : public CBaddy
 {
 	public:
 		EXPORT CSoftSpot(CBaddy*, i32, i32, i32);
+		EXPORT virtual ~CSoftSpot(void);
 
 		i32 field_324;
 		i32 field_328;
