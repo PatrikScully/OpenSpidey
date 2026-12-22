@@ -806,6 +806,95 @@ INLINE void CConstantLaser::SetRGB(
 }
 
 
+// @NotOk
+// 0x48A350. Behaviour follows the original. A jittered beam of 20 points from
+// pStart to pEnd, redrawn every frame it is called, with a glow at pStart.
+// 105 mnemonic diffs left, register allocation in the point loops.
+void CConstantLaser::SetStartAndEnd(const CVector* pStart, const CVector* pEnd)
+{
+	if (!this->field_58)
+		this->field_58 = SFX_Play(0x81CD, 0x2000, 0);
+
+	if (!this->field_3C)
+	{
+		this->field_3C = new CGouraudRibbon(20, 0);
+		this->field_3C->mProtected = 1;
+		this->field_3C->SetWidth(16);
+
+		this->field_40 = new CGouraudRibbon(20, 0);
+		this->field_40->mProtected = 1;
+		this->field_40->SetWidth(8);
+	}
+
+	if (!this->field_5C)
+	{
+		this->field_5C = new CGlow(7, 1);
+		this->field_5C->mProtected = 1;
+		this->field_5C->SetCentreRGB(this->field_4C[9], this->field_4C[10], this->field_4C[11]);
+		this->field_5C->SetRGB(this->field_4C[6], this->field_4C[7], this->field_4C[8]);
+		this->field_5C->SetFringeRGB(0, 0, 0, 0);
+		this->field_5C->SetFringeWidth(0, (10 * this->field_60) >> 8);
+		this->field_5C->mFrigDeltaZ = 20;
+	}
+
+	CVector side;
+	Utils_CalcUnitFacingCamera(pStart, pEnd, &side);
+	print_if_false(1, "CONSTANT_NUMPOINTS too small");
+
+	CVector step = (*pEnd - *pStart) / 19;
+
+	this->field_40->mpPoints[0].Pos.vx = this->field_3C->mpPoints[0].Pos.vx = pStart->vx;
+	this->field_40->mpPoints[0].Pos.vy = this->field_3C->mpPoints[0].Pos.vy = pStart->vy;
+	this->field_40->mpPoints[0].Pos.vz = this->field_3C->mpPoints[0].Pos.vz = pStart->vz;
+
+	this->field_40->mpPoints[19].Pos.vx = this->field_3C->mpPoints[19].Pos.vx = pEnd->vx;
+	this->field_40->mpPoints[19].Pos.vy = this->field_3C->mpPoints[19].Pos.vy = pEnd->vy;
+	this->field_40->mpPoints[19].Pos.vz = this->field_3C->mpPoints[19].Pos.vz = pEnd->vz;
+
+	CVector cur;
+	cur.vx = step.vx + pStart->vx;
+	cur.vy = step.vy + pStart->vy;
+	cur.vz = step.vz + pStart->vz;
+	for (i32 i = 1; i < 19; i++)
+	{
+		i32 r = Rnd(41) - 20;
+
+		this->field_40->mpPoints[i].Pos.vx = this->field_3C->mpPoints[i].Pos.vx = cur.vx + side.vx * r;
+		this->field_40->mpPoints[i].Pos.vy = this->field_3C->mpPoints[i].Pos.vy = cur.vy + r * side.vy;
+		this->field_40->mpPoints[i].Pos.vz = this->field_3C->mpPoints[i].Pos.vz = cur.vz + r * side.vz;
+
+		cur.vx += step.vx;
+		cur.vy += step.vy;
+		cur.vz += step.vz;
+	}
+
+	this->field_3C->SetRGB(this->field_4C[0], this->field_4C[1], this->field_4C[2]);
+
+	i32 flicker = static_cast<i16>(Rnd(64)) + 192;
+	this->field_40->SetRGB(
+			(flicker * this->field_4C[3]) >> 8,
+			(flicker * this->field_4C[4]) >> 8,
+			(flicker * this->field_4C[5]) >> 8);
+
+	for (i32 j = 1; j < 19; j++)
+		this->field_3C->mpPoints[j].Width = Rnd(7) + 20;
+
+	this->field_3C->mpPoints[0].Width = 8;
+	this->field_3C->mpPoints[19].Width = 8;
+
+	if (this->field_5C)
+	{
+		i32 radius = (20 * this->field_60) >> 8;
+		for (u32 k = 0; k < this->field_5C->mNumSections; k++)
+			this->field_5C->mpSections[k].Radius = radius + Rnd(radius);
+
+		this->field_5C->mAngle = Rnd(1024);
+		this->field_5C->SetPos(*pStart);
+	}
+
+	this->field_44 = 1;
+}
+
 // @Ok
 // @Matching
 // 0x48A7B0
