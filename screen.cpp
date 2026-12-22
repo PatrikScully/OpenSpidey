@@ -194,7 +194,8 @@ void Screen_DrawArrow(void)
 	gsub_46CB90(G_RENDER_BUF);
 }
 
-// @Ok
+// @NotOk
+// 213 mnemonic diffs
 // (0x0048AA90, 925 bytes). Draws the 4-triangle target reticle. The IDB
 // decompiler mangled the FPU scaling; the logic is: project the target with
 // the GTE, then for each of 4 triangles build 3 corners from rcossin_tbl
@@ -236,7 +237,7 @@ void Screen_DrawTarget(void)
 	for (i32 i = 0; i < 4; i++)
 	{
 		u8 *v = pQuad + i * 20;
-		*(u32*)v = 41120;  // 0xA0A0 gray
+		*(u32*)v = 41120;  // r = g = 0xA0, b = 0
 
 		i16 c0x = screenX + (((G_TARGET_ONE - 12) * G_RCOSSIN_TBL[angleA & 0xFFF].sin) >> 12);
 		i16 c0y = screenY + 320 * (((G_TARGET_ONE - 12) * G_RCOSSIN_TBL[angleA & 0xFFF].cos) >> 12) / 512;
@@ -259,8 +260,13 @@ void Screen_DrawTarget(void)
 		f32 p2x = (f32)c2x * xScale;
 		f32 p2y = (f32)c2y * yScale;
 
-		PCGfx_DrawQPoly2D(p0x, p0y, 1.0f, 0.0f, 41120, p1x, p1y, 0.0f, 0.0f, 41120,
-				p2x, p2y, 0.0f, 1.0f, 41120, p2x, p2y, 1.0f, 1.0f, 41120, 5.0f);
+		// 0x48AC79: PSX r,g,b bytes turned into an opaque ARGB color
+		u32 color = 0xFFFFFF00 | v[0];
+		color = (color << 8) | v[1];
+		color = (color << 8) | v[2];
+
+		PCGfx_DrawQPoly2D(p1x, p1y, 1.0f, 0.0f, color, p0x, p0y, 0.0f, 0.0f, color,
+				p2x, p2y, 0.0f, 1.0f, color, p2x, p2y, 1.0f, 1.0f, color, 5.0f);
 
 		angleA += 1024;
 		angleB += 1024;
