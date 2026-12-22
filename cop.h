@@ -55,6 +55,7 @@ public:
 	EXPORT i32 DrawLaserSiteThingieForAlternateModel(i32);
 	EXPORT i32 DrawLaserSiteThingie(i32, CBaddy*);
 	EXPORT void ShootPlayer(void);
+	EXPORT void DieCop(i32);
 
 	EXPORT virtual void CreateCombatImpactEffect(CVector*, i32);
 	EXPORT virtual u8 TugImpulse(CVector*, CVector*, CVector*);

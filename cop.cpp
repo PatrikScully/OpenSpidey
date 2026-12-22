@@ -2296,6 +2296,107 @@ finishShooting:
 	}
 }
 
+// @NotOk
+// 0x42D9E0. Behaviour follows the exe, instruction matching is pending.
+void CCop::DieCop(i32 instant)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			G_MECHLIST_PLAYER->NotifyKill(this->mType);
+			this->SetHeight(1, 100, 600);
+			this->ClearAttackFlags();
+			this->field_310 = 0;
+			this->Neutralize();
+			this->mCBodyFlags &= ~0x10;
+			this->field_2A8 |= 0x41000;
+			if (instant)
+			{
+				this->Die(0);
+				this->dumbAssPad = 3;
+			}
+			else if (this->field_218 & 0x80)
+			{
+				this->RunAnim(36, 0, -1);
+				this->dumbAssPad = 5;
+			}
+			else
+			{
+				if (this->mAnim != 24 && this->mAnim != 22)
+				{
+					this->CheckFallBack();
+					this->RunAnim((this->field_2A8 & 0x10) ? 24 : 22, 0, -1);
+				}
+				this->field_1F8 = 0;
+				this->dumbAssPad++;
+			}
+			break;
+		case 1:
+			this->SetHeight(0, 100, 600);
+			if (this->mAnimFinished)
+			{
+				this->mRMinor = 0;
+				this->Die(1);
+				this->field_1F8 = 0;
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			this->SetHeight(0, 100, 600);
+			if (this->Die(2))
+			{
+				this->Die(3);
+				this->dumbAssPad++;
+			}
+			break;
+		case 3:
+			break;
+		case 5:
+			if (this->mAnimFinished)
+			{
+				this->RunAnim(37, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 6:
+			if (this->mAnimFinished)
+			{
+				this->field_1F8 = 0;
+				this->dumbAssPad = 7;
+			}
+			break;
+		case 7:
+			this->field_1F8 += this->field_80;
+			if (this->field_1F8 >= 10)
+			{
+				if (!(this->field_2A8 & 0x4000))
+					this->SendDeathPulse();
+				this->CycleAnim(38, 1);
+				this->field_1F8 = 120;
+				this->field_338 = Rnd(300) + 150;
+				this->dumbAssPad++;
+			}
+			break;
+		case 8:
+			this->RunTimer(&this->field_1F8);
+			this->RunTimer(&this->field_338);
+			if (!this->field_1F8)
+			{
+				this->RunAnim(this->mAnim, 0, -1);
+				this->dumbAssPad = 1;
+			}
+			else if (!this->field_338)
+			{
+				this->field_338 = Rnd(300) + 150;
+				SFX_PlayPos((Rnd(2) + 43) | 0x8000, &this->mPos, 0);
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown substate!");
+			break;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
