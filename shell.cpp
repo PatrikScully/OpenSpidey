@@ -10472,6 +10472,20 @@ CScorpExplosion::CScorpExplosion(CVector* pPos)
 }
 
 // @Ok
+// 0x48FCD0. The other three quads are protected bits, only this frees them.
+CShellSimbySlimeBase::~CShellSimbySlimeBase(void)
+{
+	if (this->field_B4)
+		delete this->field_B4;
+
+	if (this->field_B8)
+		delete this->field_B8;
+
+	if (this->field_BC)
+		delete this->field_BC;
+}
+
+// @Ok
 // 0x48FD50. names.json calls it CShellSimbySlimeBase_SetQuadCoords. Spreads the four outer
 // corners in field_C0 over the four quads of the puddle. Each quad gets one outer corner, the
 // midpoints of the two edges that meet there, and the centre of the whole patch, so the four

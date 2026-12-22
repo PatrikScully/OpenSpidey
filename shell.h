@@ -638,6 +638,7 @@ class CShellSimbySlimeBase : public CQuadBit
 {
 	public:
 		EXPORT CShellSimbySlimeBase(CVector* pPos, CSVector* pAngles, i32 a4);
+		EXPORT virtual ~CShellSimbySlimeBase(void);
 		EXPORT void SetQuadCoords(void);
 
 		// the puddle centre and the angles it was built at, both copies of the constructor
