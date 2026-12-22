@@ -47,6 +47,9 @@ int main(void)
 {
 	setvbuf(stdout, 0, _IONBF, 0);
 	setenv("SPIDEY_PAD", "", 1);
+	// SDL drops new presses while no window of ours has the focus, the test
+	// must not depend on the window manager
+	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 	assert(Plat_Init(640, 480, 0));
 	poll();
 	assert(gCount == 12);
@@ -85,6 +88,27 @@ int main(void)
 	poll();
 	assert(gX == -1000 && gY == 0 && gPov == 0);
 	printf("PASS stick and dpad\n");
+
+	// unplugged while a button is held: the poll fails with no buttons, and
+	// a pad plugged back in is found on the very next poll
+	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, true);
+	poll();
+	unplugVirtualPad();
+	Plat_Yield();
+	gCount = 99;
+	assert(!Plat_InputPollController(&gX, &gY, &gPov, gButtons, &gCount));
+	assert(gCount == 0);
+	printf("PASS unplug\n");
+	for (i32 i = 0; i < 3; i++)
+		assert(!Plat_InputPollController(&gX, &gY, &gPov, gButtons, &gCount));
+	plugVirtualPad();
+	Plat_Yield();
+	poll();
+	assert(gCount == 12 && gX == 0 && gY == 0 && gPov == 0xFFFFFFFF);
+	expectOnly("plugged back in, nothing held", -1);
+	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, true);
+	poll();
+	expectOnly("south after replug", 3);
 
 	Plat_Shutdown();
 	return 0;

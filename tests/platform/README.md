@@ -77,8 +77,9 @@ g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
   -lGL -lpthread
 ```
 
-On a private Xvfb display with XTEST enabled, run the driver with
-`python-xlib` installed:
+On a private Xvfb display with XTEST enabled and a window manager (Openbox
+is enough, Alt+Enter needs one), run the driver with `python-xlib`
+installed:
 
 ```sh
 DISPLAY=:108 python3 tests/platform/input_sdl.py ./input_sdl
@@ -87,14 +88,16 @@ DISPLAY=:108 python3 tests/platform/input_sdl.py ./input_sdl
 The driver injects real X11 key presses and releases through XTEST and a
 `WM_DELETE_WINDOW` close message. The fixture only polls platform keyboard
 state; it does not render or call a separate event pump. It checks A and
-Escape down/up, F12 down/up with quit state, and window close in a fresh
-process. Injecting only `SDL_PushEvent` keyboard events would miss the
+Escape down/up, Alt+Enter to fullscreen and back (the game must not see the
+Enter, the window must get its old size back), F12 down/up with quit state,
+and window close in a fresh process. Injecting only `SDL_PushEvent` keyboard events would miss the
 cached keyboard-state regression. Game timing and cover duration are not
 part of this platform fixture.
 
 The gamepad fixture attaches an SDL virtual gamepad, so it needs no real
 device. It checks the button numbers the game receives against its default
-controller mapping, both triggers, the left stick and the d-pad.
+controller mapping, both triggers, the left stick and the d-pad, then
+unplugs the pad with a button held and plugs it back in.
 
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
@@ -108,7 +111,10 @@ g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
 Run it on a test X11 display. The game itself accepts
 `SPIDEY_PAD="ms:start,ms:a"` for scripted gamepad runs, with the same
 timing as `SPIDEY_KEYS`. Button names are `a b x y back start l1 r1 l2 r2
-up down left right`.
+up down left right rright rdown`, plus `unplug` and `plug`, which take the
+virtual pad away and back without waiting for the button before them.
+
+Alt+Enter toggles between a window and borderless fullscreen.
 
 The mixer fixture calls the SDL sound mixer directly and compares the
 output of each channel with the DirectSound volume and pan rules. It needs

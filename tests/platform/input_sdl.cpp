@@ -36,9 +36,18 @@ int main(void)
 	assert(window);
 	printf("READY %lld\n", (long long)window);
 
+	// the size Alt+Enter has to give back, or the default when the run
+	// started fullscreen and never had a window
+	int windowWidth = 0, windowHeight = 0;
+	assert(SDL_GetWindowSize(gWindow, &windowWidth, &windowHeight));
+	if (SDL_GetWindowFlags(gWindow) & SDL_WINDOW_FULLSCREEN)
+	{
+		windowWidth = 1280;
+		windowHeight = 960;
+	}
 	char command[32];
-	unsigned key, down, quit;
-	while (scanf("%31s %u %u %u", command, &key, &down, &quit) == 4)
+	unsigned key, down, quit, full;
+	while (scanf("%31s %u %u %u %u", command, &key, &down, &quit, &full) == 5)
 	{
 		assert(key < 256);
 		u8 state[256];
@@ -47,13 +56,24 @@ int main(void)
 		{
 			// No render, WinYield, SDL event calls or separate platform yield.
 			Plat_InputPollKeyboard(state);
-			if ((state[key] != 0) == (down != 0) && (gQuit != 0) == (quit != 0))
+			i32 isFull = (SDL_GetWindowFlags(gWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+			int width = 0, height = 0;
+			SDL_GetWindowSize(gWindow, &width, &height);
+			if ((state[key] != 0) == (down != 0) && (gQuit != 0) == (quit != 0)
+					&& isFull == (i32)full
+					&& (full || (width == windowWidth && height == windowHeight)))
 				break;
 			Plat_Sleep(2);
 		} while (Plat_Ticks() < deadline);
-		printf("CHECK %s key=%u down=%u quit=%u\n", command, key, state[key] != 0, gQuit != 0);
+		i32 isFull = (SDL_GetWindowFlags(gWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+		int width = 0, height = 0;
+		SDL_GetWindowSize(gWindow, &width, &height);
+		printf("CHECK %s key=%u down=%u quit=%u fullscreen=%d size=%dx%d\n", command, key,
+				state[key] != 0, gQuit != 0, isFull, width, height);
 		assert((state[key] != 0) == (down != 0));
 		assert((gQuit != 0) == (quit != 0));
+		assert(isFull == (i32)full);
+		assert(full || (width == windowWidth && height == windowHeight));
 		printf("PASS %s\n", command);
 	}
 	Plat_Shutdown();

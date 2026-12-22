@@ -73,6 +73,52 @@ static i32 VideoSetting(const char* name, i32 fallback, i32 minimum, i32 maximum
 static i32 gPauseForFocus;
 static u32 gPauseKeyUntil;
 
+static SDL_Gamepad* gPad;
+static i32 gPadChecked;
+// set by Alt+Enter so that the Enter does not reach the game
+static i32 gSwallowEnter;
+// zero when the game started fullscreen and never had a window yet
+static i32 gHadWindow;
+
+static void stepScriptedPad(void);
+static void UpdateViewport(void);
+
+// Alt+Enter. Fullscreen is borderless, at the desktop resolution.
+// @Bogus
+static void ToggleFullscreen(void)
+{
+	bool full = (SDL_GetWindowFlags(gWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+	if (!full)
+		SDL_SetWindowFullscreenMode(gWindow, 0);
+	if (!SDL_SetWindowFullscreen(gWindow, !full))
+	{
+		printf("Plat(sdl3): fullscreen toggle failed: %s\n", SDL_GetError());
+		return;
+	}
+	SDL_SyncWindow(gWindow);
+	if (full && !gHadWindow)
+	{
+		// else the window keeps the size of the whole screen
+		i32 scale = VideoSetting("SPIDEY_SCALE", 2, 1, 8);
+		i32 width = gWidth * scale, height = gHeight * scale;
+		SDL_Rect usable;
+		if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(gWindow), &usable))
+		{
+			while (scale > 1 && (width > usable.w || height > usable.h))
+			{
+				scale--;
+				width = gWidth * scale;
+				height = gHeight * scale;
+			}
+		}
+		SDL_SetWindowSize(gWindow, width, height);
+		SDL_SetWindowPosition(gWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+		SDL_SyncWindow(gWindow);
+		gHadWindow = 1;
+	}
+	UpdateViewport();
+}
+
 // @Bogus
 static void UpdateViewport(void)
 {
@@ -185,6 +231,7 @@ i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 			printf("Plat(sdl3): fullscreen failed, using windowed: %s\n", SDL_GetError());
 		SDL_SyncWindow(gWindow);
 	}
+	gHadWindow = !requestedMode;
 	SDL_GL_MakeCurrent(gWindow, gGL);
 	// GLX updates resized drawables at the first swap.
 	glClearColor(0, 0, 0, 1);
@@ -316,6 +363,21 @@ i32 Plat_Yield(void)
 			gQuit = 1;
 		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F1)
 			SDL_SetWindowRelativeMouseMode(gWindow, !SDL_GetWindowRelativeMouseMode(gWindow));
+		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.mod & SDL_KMOD_ALT) &&
+			(e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER))
+		{
+			gSwallowEnter = 1;
+			ToggleFullscreen();
+		}
+		// a pad plugged in or out, do not wait for the next rescan
+		if (e.type == SDL_EVENT_GAMEPAD_REMOVED && gPad && e.gdevice.which == SDL_GetGamepadID(gPad))
+		{
+			SDL_CloseGamepad(gPad);
+			gPad = 0;
+			gPadChecked = 0;
+		}
+		if (e.type == SDL_EVENT_GAMEPAD_ADDED)
+			gPadChecked = 0;
 		if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
 			UpdateViewport();
 		if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
@@ -323,6 +385,7 @@ i32 Plat_Yield(void)
 		if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
 			gPauseForFocus = 0;
 	}
+	stepScriptedPad();
 	return !gQuit;
 }
 
@@ -918,8 +981,6 @@ static void parseScript(void)
 	}
 }
 
-static SDL_Gamepad* gPad;
-
 void Plat_InputPollKeyboard(u8 dikState[256])
 {
 	// Comic-cover waits poll input without entering the normal frame loop.
@@ -971,6 +1032,13 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		if ((mouse & SDL_BUTTON_LMASK) && punch < 256) dikState[punch] = 0x80;
 		if ((mouse & SDL_BUTTON_RMASK) && web < 256) dikState[web] = 0x80;
 	}
+
+	if (!keys[SDL_SCANCODE_RETURN] && !keys[SDL_SCANCODE_KP_ENTER])
+		gSwallowEnter = 0;
+	else if (keys[SDL_SCANCODE_LALT] || keys[SDL_SCANCODE_RALT])
+		gSwallowEnter = 1;
+	if (gSwallowEnter)
+		dikState[0x1C] = dikState[0x9C] = 0;
 
 	// Movies are skipped with Escape. Let a gamepad do it too, the original
 	// only took keyboard keys.
@@ -1085,12 +1153,12 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 	buttons[2] = (b & SDL_BUTTON_MMASK) ? 0x80 : 0;
 }
 
-static i32 gPadChecked;
-
 // SPIDEY_PAD="ms:a,ms:start,..." scripted gamepad, same timing as SPIDEY_KEYS.
 // Attaches an SDL virtual gamepad so that automated runs go through the normal
-// gamepad code. Rumble requests are printed.
+// gamepad code. Rumble requests are printed. "unplug" and "plug" remove the
+// pad and attach it again.
 static SDL_Joystick* gVirtualPad;
+static SDL_JoystickID gVirtualPadId;
 static struct { u32 atMs; u32 holdMs; i32 button; i32 axis; } gPadScript[64];
 static i32 gPadScriptCount, gPadScriptNext;
 static i32 gPadScriptActive = -1;
@@ -1100,6 +1168,40 @@ static bool SDLCALL virtualRumble(void*, Uint16 low, Uint16 high)
 {
 	printf("Plat(sdl3): virtual rumble %u %u\n", low, high);
 	return true;
+}
+
+static void plugVirtualPad(void)
+{
+	if (gVirtualPad)
+		return;
+	SDL_VirtualJoystickDesc desc;
+	SDL_INIT_INTERFACE(&desc);
+	desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+	desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+	desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+	desc.name = "OpenSpidey scripted pad";
+	desc.Rumble = virtualRumble;
+	gVirtualPadId = SDL_AttachVirtualJoystick(&desc);
+	if (gVirtualPadId)
+		gVirtualPad = SDL_OpenJoystick(gVirtualPadId);
+	if (!gVirtualPad)
+	{
+		printf("Plat(sdl3): virtual gamepad failed: %s\n", SDL_GetError());
+		return;
+	}
+	// triggers rest at the bottom of the axis range
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+	SDL_UpdateJoysticks();
+}
+
+static void unplugVirtualPad(void)
+{
+	if (!gVirtualPad)
+		return;
+	SDL_CloseJoystick(gVirtualPad);
+	SDL_DetachVirtualJoystick(gVirtualPadId);
+	gVirtualPad = 0;
 }
 
 static void attachScriptedPad(void)
@@ -1117,6 +1219,7 @@ static void attachScriptedPad(void)
 		{ "up", SDL_GAMEPAD_BUTTON_DPAD_UP, -1 }, { "down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1 },
 		{ "left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1 }, { "right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1 },
 		{ "rright", -1, SDL_GAMEPAD_AXIS_RIGHTX }, { "rdown", -1, SDL_GAMEPAD_AXIS_RIGHTY },
+		{ "unplug", -2, -1 }, { "plug", -3, -1 },
 	};
 
 	char buf[512];
@@ -1150,29 +1253,17 @@ static void attachScriptedPad(void)
 		}
 	}
 
-	SDL_VirtualJoystickDesc desc;
-	SDL_INIT_INTERFACE(&desc);
-	desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-	desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
-	desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-	desc.name = "OpenSpidey scripted pad";
-	desc.Rumble = virtualRumble;
-	SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
-	if (id)
-		gVirtualPad = SDL_OpenJoystick(id);
-	if (!gVirtualPad)
-	{
-		printf("Plat(sdl3): virtual gamepad failed: %s\n", SDL_GetError());
-		return;
-	}
-	// triggers rest at the bottom of the axis range
-	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
-	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
-	SDL_UpdateJoysticks();
+	plugVirtualPad();
 }
 
 static void pressScripted(i32 button, i32 axis, bool down)
 {
+	if (button == -2 && down)
+		unplugVirtualPad();
+	if (button == -3 && down)
+		plugVirtualPad();
+	if (!gVirtualPad || button < -1)
+		return;
 	if (button >= 0)
 		SDL_SetJoystickVirtualButton(gVirtualPad, button, down);
 	else
@@ -1183,10 +1274,16 @@ static void pressScripted(i32 button, i32 axis, bool down)
 
 static void stepScriptedPad(void)
 {
-	if (!gVirtualPad)
+	if (!gPadScriptCount)
 		return;
 	u32 now = (u32)SDL_GetTicks();
-	if (gPadScriptActive >= 0 && now >= gPadScriptUntil)
+	// unplug and plug do not wait for a held button
+	if (gPadScriptNext < gPadScriptCount && gPadScript[gPadScriptNext].button < -1 &&
+		now >= gPadScript[gPadScriptNext].atMs)
+	{
+		pressScripted(gPadScript[gPadScriptNext++].button, -1, true);
+	}
+	else if (gPadScriptActive >= 0 && now >= gPadScriptUntil)
 	{
 		pressScripted(gPadScript[gPadScriptActive].button, gPadScript[gPadScriptActive].axis, false);
 		gPadScriptActive = -1;
@@ -1237,8 +1334,6 @@ i32 Plat_InputPollController(i32* x, i32* y, u32* pov, u8 buttons[32], i32* numB
 		*numButtons = 0;
 		return 0;
 	}
-
-	stepScriptedPad();
 
 	*x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) * 1000 / 32767;
 	*y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) * 1000 / 32767;

@@ -19,18 +19,21 @@ def read_line(process, selector):
     return line.strip()
 
 
-def check(process, selector, label, key, down, quit):
-    process.stdin.write(f"{label} {key} {int(down)} {int(quit)}\n".encode())
+def check(process, selector, label, key, down, quit, full=False):
+    process.stdin.write(f"{label} {key} {int(down)} {int(quit)} {int(full)}\n".encode())
     process.stdin.flush()
     while read_line(process, selector) != f"PASS {label}":
         pass
 
 
 def run(binary, mode):
+    # "fullscreen-start" starts fullscreen, the first Alt+Enter leaves it
+    started = mode == "fullscreen-start"
     connection = display.Display()
     env = os.environ.copy()
     env.update(SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy",
-               SPIDEY_WINDOW_MODE="windowed", SPIDEY_VSYNC="0", SPIDEY_MSAA="0")
+               SPIDEY_WINDOW_MODE="fullscreen" if started else "windowed",
+               SPIDEY_VSYNC="0", SPIDEY_MSAA="0")
     process = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, bufsize=0, env=env)
     selector = selectors.DefaultSelector()
@@ -44,9 +47,9 @@ def run(binary, mode):
                 break
         window.set_input_focus(X.RevertToParent, X.CurrentTime)
         connection.sync()
-        check(process, selector, "initial", 0x1E, False, False)
+        check(process, selector, "initial", 0x1E, False, False, started)
 
-        for name, dik in (("a", 0x1E), ("Escape", 0x01)):
+        for name, dik in () if started else (("a", 0x1E), ("Escape", 0x01)):
             keycode = connection.keysym_to_keycode(XK.string_to_keysym(name))
             xtest.fake_input(connection, X.KeyPress, keycode)
             pressed.add(keycode)
@@ -57,7 +60,35 @@ def run(binary, mode):
             connection.sync()
             check(process, selector, name + "-up", dik, False, False)
 
-        if mode == "f12":
+        alt = connection.keysym_to_keycode(XK.string_to_keysym("Alt_L"))
+        enter = connection.keysym_to_keycode(XK.string_to_keysym("Return"))
+
+        def send(event, keycode):
+            xtest.fake_input(connection, event, keycode)
+            if event == X.KeyPress:
+                pressed.add(keycode)
+            else:
+                pressed.discard(keycode)
+            connection.sync()
+
+        # Alt+Enter goes fullscreen and back, and the game never sees the Enter.
+        for label, full, release in (("alt-enter-on", not started, (enter, alt)),
+                                     ("alt-enter-off", started, (alt, enter))):
+            send(X.KeyPress, alt)
+            send(X.KeyPress, enter)
+            check(process, selector, label, 0x1C, False, False, full)
+            send(X.KeyRelease, release[0])
+            check(process, selector, label + "-half", 0x1C, False, False, full)
+            send(X.KeyRelease, release[1])
+            check(process, selector, label + "-up", 0x1C, False, False, full)
+        send(X.KeyPress, enter)
+        check(process, selector, "enter-down", 0x1C, True, False, started)
+        send(X.KeyRelease, enter)
+        check(process, selector, "enter-up", 0x1C, False, False, started)
+
+        if started:
+            event = None
+        elif mode == "f12":
             keycode = connection.keysym_to_keycode(XK.string_to_keysym("F12"))
             xtest.fake_input(connection, X.KeyPress, keycode)
             pressed.add(keycode)
@@ -92,4 +123,5 @@ if __name__ == "__main__":
     binary = str(Path(sys.argv[1]).resolve())
     run(binary, "f12")
     run(binary, "close")
-    print("PASS real X11 key down/up, F12 and close during keyboard-only polling")
+    run(binary, "fullscreen-start")
+    print("PASS real X11 key down/up, Alt+Enter, F12 and close during keyboard-only polling")
