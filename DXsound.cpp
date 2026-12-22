@@ -1779,7 +1779,8 @@ void DXPOLY_SaveScreen(void)
 #endif
 }
 
-// @Ok
+// @NotOk
+// 234 mnemonic diffs left.
 // Writes a bottom-up 24 bit BGR BMP of a surface to disk. Understands 3
 // 16 bit source pixel formats (555 with a top 1 bit alpha, 565, 4444) plus a
 // 32 bit 0x00RRGGBB path. `flag` picks an alternate per pixel source read:
@@ -1883,6 +1884,7 @@ void DXPOLY_SaveSurfaceAsBMP(
 	bmih.biHeight = height;
 	bmih.biPlanes = 1;
 	bmih.biBitCount = 0x18;
+	bmih.biSizeImage = imageSize;
 	fwrite(&bmih, 0x28, 1, f);
 
 	u8* row = (u8*)malloc(rowBytes);
