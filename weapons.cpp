@@ -1038,7 +1038,8 @@ CTexturedRibbon::~CTexturedRibbon(void)
 	Mem_Delete(this->field_60);
 }
 
-// @Ok
+// @NotOk
+// 74 mnemonic diffs left against 0x4f2ab0.
 // @Validate
 void CalcScreenNormal(
 		SCalcBuffer* pBuffer,
@@ -1050,7 +1051,7 @@ void CalcScreenNormal(
 	{
 		i32 v4 = pBuffer->field_20;
 		i32 v5 = ((pBuffer->field_20 << 16) >> 16) - ((pBuffer->field_0 << 16) >> 16);
-		i32 v6 = (pBuffer->field_20 >> 16) - ((pBuffer->field_0 << 16) >> 16);
+		i32 v6 = (pBuffer->field_20 >> 16) - (pBuffer->field_0 >> 16);
 		*a2 = v6;
 		i32 v7 = 320 * v5 / 512;
 		i32 v8 = 320 * v5 / -512;
