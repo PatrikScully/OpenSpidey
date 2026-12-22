@@ -3252,7 +3252,8 @@ void Shell_DrawKiddy(SAnimFrame* pAnim, i32 x, i32 y, i32 kidMode, i32 scale)
 	}
 }
 
-// @Ok
+// @NotOk
+// 494 mnemonic diffs.
 i32 Shell_Difficulty(i32 a1)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
@@ -3266,6 +3267,8 @@ i32 Shell_Difficulty(i32 a1)
 	pMenu->CentreY();
 	pMenu->SetLine(2);
 	pMenu->mY = 93;
+	// a blank line under "kid mode" (0x4A1016)
+	pMenu->mEntry[1].unk_a = 13;
 	pMenu->Zoom(0);
 
 	i32 v3 = 0;
