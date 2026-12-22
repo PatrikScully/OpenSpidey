@@ -2033,6 +2033,8 @@ static const u32 * const gVenomXaWrap = (const u32*)0x0055A570;
 static const u32 * const gVenomXaWrapWhatIf = (const u32*)0x0055A580;
 static const u32 * const gVenomXaHold = (const u32*)0x0055A54C;
 static const u32 * const gVenomXaHoldSwinging = (const u32*)0x0055A55C;
+static const u32 * const gVenomXaStretchGrab = (const u32*)0x0055A564;
+static const u32 * const gVenomXaDrop = (const u32*)0x0055A56C;
 
 // @NotOk
 // Behaviour follows the original (0x4ed790). 109 mnemonic diffs left.
@@ -3075,6 +3077,328 @@ void CVenom::WebYankAndPunchAttack(void)
 			break;
 
 		case 4:
+			if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 1;
+				this->dumbAssPad = 0;
+			}
+			break;
+	}
+}
+
+// @NotOk
+// Behaviour follows the original (0x4efec0). 666 mnemonic diffs left.
+// Stretches his arm out to grab Spidey, pulls him in, chokes him and drops
+// him.
+void CVenom::StretchGrabChokeDropAttack(void)
+{
+	SHook hook;
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->field_218 = (this->field_218 & ~1) | 4;
+			this->mVel.vz = 0;
+			this->mVel.vy = 0;
+			this->mVel.vx = 0;
+
+			if (this->mAnim != 26)
+			{
+				this->mFlags |= 4;
+				this->field_218 &= ~1;
+				this->mVel.vz = 0;
+				this->mVel.vy = 0;
+				this->mVel.vx = 0;
+				this->RunAnim(0x1A, 0, -1);
+				this->field_3FC = 0;
+
+				u32 line;
+				do
+				{
+					if (G_MECHLIST_PLAYER->field_AD4)
+						line = gVenomXaHoldSwinging[Rnd(2)];
+					else
+						line = gVenomXaHold[Rnd(4)];
+				}
+				while (line == this->field_44C);
+				this->field_44C = line;
+				Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+			}
+			else if (this->mFrame >= 5)
+			{
+				this->dumbAssPad++;
+				SFX_PlayPos(0x80F4, &this->mPos, 0);
+			}
+			break;
+
+		case 1:
+		{
+			hook.Part.vx = -1230;
+			hook.Part.vy = -500;
+			hook.Part.vz = 0;
+			hook.Offset = 7;
+
+			CVector fromHand;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&fromHand), this, &hook);
+			fromHand -= this->mPos;
+
+			// original bug: the line of sight test starts from an offset to Venom,
+			// not from the hand
+			if (!Utils_LineOfSight(&fromHand, &G_MECHLIST->mPos, 0, 0))
+			{
+				if (!this->field_3FC)
+					this->field_3FC = 1;
+				this->dumbAssPad++;
+				break;
+			}
+
+			i32 stretch = this->field_80 + this->field_3FC;
+			if (stretch > 32)
+				stretch = 32;
+			this->field_3FC = stretch;
+
+			CVector target = G_MECHLIST->mPos;
+			target.vy -= 0x40000;
+
+			if (!this->mpJoints)
+				this->ApplyPose(gVenomStretchPose);
+			i16* pPose = reinterpret_cast<i16*>(this->mpJoints);
+			pPose[107] = 0;
+			pPose[106] = 0;
+			pPose[105] = 0;
+			pPose[101] = 0;
+			pPose[100] = 0;
+			pPose[99] = 0;
+			this->ApplyPose(gVenomStretchPose);
+
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 12;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+			this->field_40C -= this->mPos;
+
+			CVector reach = ((((target - this->mPos) - this->field_40C) >> 12) * stretch) / 32;
+
+			MATRIX transposed;
+			M3dMaths_TransposeMatrix1(&this->mTransform, &transposed);
+			gte_SetRotMatrix(&transposed);
+			gte_ldlvl(reinterpret_cast<VECTOR*>(&reach));
+			gte_rtir();
+			gte_stlvnl(reinterpret_cast<VECTOR*>(&reach));
+
+			// the two arm joints share the stretch
+			pPose = reinterpret_cast<i16*>(this->mpJoints);
+			pPose[99] = reach.vx * 16 / 2;
+			reinterpret_cast<i16*>(this->mpJoints)[100] = reach.vy * 16 / 2;
+			reinterpret_cast<i16*>(this->mpJoints)[101] = reach.vz * 16 / 2;
+			reinterpret_cast<i16*>(this->mpJoints)[105] = reach.vx * 16 / 2;
+			reinterpret_cast<i16*>(this->mpJoints)[106] = reach.vy * 16 / 2;
+			reinterpret_cast<i16*>(this->mpJoints)[107] = reach.vz * 16 / 2;
+
+			if (stretch == 32)
+			{
+				this->field_218 &= ~4;
+				this->ApplyPose(gVenomStretchPose);
+				hook.Offset = 14;
+				M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_40C), this, &hook);
+
+				this->field_400.vx = reinterpret_cast<i16*>(this->mpJoints)[105];
+				this->field_400.vy = reinterpret_cast<i16*>(this->mpJoints)[106];
+				this->field_400.vz = reinterpret_cast<i16*>(this->mpJoints)[107];
+
+				if (Utils_Dist(this->field_40C, target) < 0x80
+						&& G_MECHLIST_PLAYER->field_E1C != 0x20000000)
+				{
+					this->dumbAssPad += 2;
+					G_MECHLIST_PLAYER->RunAnim(0xB7, 0, -1);
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[1] = 30;
+
+					CSVector aim;
+					Utils_CalcAim(&aim, &this->mPos, &G_MECHLIST->mPos);
+					aim.vx = 0;
+
+					CVector dir;
+					Utils_GetVecFromMagDir(&dir, 4096, &aim);
+					dir >>= 12;
+					G_MECHLIST_PLAYER->PriorToVenomDistanceAttack(dir);
+
+					this->field_218 |= 0x4000;
+					this->field_424 = G_MECHLIST_PLAYER->field_554;
+					G_MECHLIST_PLAYER->field_554 = SpideyStretchGrabChokeDropAttackAI;
+					this->ApplyPose(gVenomStretchPose);
+
+					SHook neck;
+					neck.Part.vx = 0;
+					neck.Part.vy = 0;
+					neck.Part.vz = 0;
+					neck.Offset = 14;
+					M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_418), this, &neck);
+					this->field_418.vy += 0x40000;
+
+					u32 line = gVenomXaStretchGrab[Rnd(2)];
+					Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+				}
+				else
+				{
+					SFX_PlayPos(0x80F4, &this->mPos, 0);
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		}
+
+		case 2:
+			// missed, pull the arm back
+			if (this->field_3FC)
+			{
+				i32 back = this->field_3FC - this->field_80;
+				if (back < 0)
+				{
+					this->mFlags &= ~4;
+					this->RunAnim(0x1D, 0, -1);
+					this->field_3FC = 0;
+				}
+				else
+				{
+					if (!this->mpJoints)
+						this->ApplyPose(gVenomStretchPose);
+					reinterpret_cast<i16*>(this->mpJoints)[99] = this->field_400.vx * back / 32;
+					reinterpret_cast<i16*>(this->mpJoints)[100] = this->field_400.vy * back / 32;
+					reinterpret_cast<i16*>(this->mpJoints)[101] = this->field_400.vz * back / 32;
+					reinterpret_cast<i16*>(this->mpJoints)[105] = this->field_400.vx * back / 32;
+					reinterpret_cast<i16*>(this->mpJoints)[106] = this->field_400.vy * back / 32;
+					reinterpret_cast<i16*>(this->mpJoints)[107] = this->field_400.vz * back / 32;
+					this->field_3FC = back;
+				}
+			}
+			else if (this->mAnimFinished)
+			{
+				this->field_31C.bothFlags = 32;
+				this->dumbAssPad = 0;
+			}
+			break;
+
+		case 3:
+		{
+			// reel him in
+			print_if_false(1, "Bad register index");
+			i32 wait = this->realRegisterArr[1];
+			if (wait > this->field_80)
+			{
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[1] = wait - this->field_80;
+			}
+			else
+			{
+				if (wait)
+					SFX_PlayPos(0x80F4, &this->mPos, 0);
+				print_if_false(1, "Bad register index");
+				this->realRegisterArr[1] = 0;
+
+				i32 back = this->field_3FC - this->field_80;
+				if (back < 0)
+					back = 0;
+				this->field_3FC = back;
+
+				if (!this->mpJoints)
+					this->ApplyPose(gVenomStretchPose);
+				reinterpret_cast<i16*>(this->mpJoints)[99] = this->field_400.vx * back / 32;
+				reinterpret_cast<i16*>(this->mpJoints)[100] = this->field_400.vy * back / 32;
+				reinterpret_cast<i16*>(this->mpJoints)[101] = this->field_400.vz * back / 32;
+				reinterpret_cast<i16*>(this->mpJoints)[105] = this->field_400.vx * back / 32;
+				reinterpret_cast<i16*>(this->mpJoints)[106] = this->field_400.vy * back / 32;
+				reinterpret_cast<i16*>(this->mpJoints)[107] = this->field_400.vz * back / 32;
+
+				if (!back)
+				{
+					this->RunAnim(0x1B, 0, -1);
+					G_MECHLIST_PLAYER->RunAnim(0xBC, 0, -1);
+					this->mFlags &= ~4;
+					i32 chokes = Rnd(2) + 1;
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[1] = chokes;
+					this->dumbAssPad++;
+				}
+				else if (G_MECHLIST_PLAYER->mAnim == 0xB7)
+				{
+					G_MECHLIST_PLAYER->RunAnim(0xB8, 0, -1);
+				}
+			}
+
+			this->ApplyPose(gVenomStretchPose);
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_418), this, &hook);
+			this->field_418.vy += 0x40000;
+			break;
+		}
+
+		case 4:
+		{
+			SHitInfo hit;
+			hit.field_0 = 6;
+			hit.field_4 = 16;
+			hit.field_8 = 1;
+			G_MECHLIST->Hit(&hit);
+
+			M3d_BuildTransform(this);
+			hook.Part.vx = 0;
+			hook.Part.vy = 0;
+			hook.Part.vz = 0;
+			hook.Offset = 14;
+			M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->field_418), this, &hook);
+			this->field_418.vy += 0x40000;
+
+			if (this->mAnimFinished)
+			{
+				print_if_false(1, "Bad register index");
+				i32 chokes = this->realRegisterArr[1];
+				if (chokes)
+				{
+					print_if_false(1, "Bad register index");
+					this->realRegisterArr[1] = chokes - 1;
+					this->RunAnim(0x1B, 0, -1);
+					G_MECHLIST_PLAYER->RunAnim(0xBC, 0, -1);
+				}
+				else
+				{
+					this->RunAnim(0x1C, 0, -1);
+					G_MECHLIST->mVel.vz = 0;
+					G_MECHLIST->mVel.vy = 0;
+					G_MECHLIST->mVel.vx = 0;
+					G_MECHLIST_PLAYER->field_554 = this->field_424;
+
+					u32 line = gVenomXaDrop[Rnd(1)];
+					Redbook_XAPlayPos(static_cast<u16>(line), line >> 16, &this->mPos, 0);
+
+					if (G_MECHLIST_PLAYER->mHealth > 0)
+					{
+						G_MECHLIST_PLAYER->field_E1C = 0x800000;
+						G_MECHLIST_PLAYER->PlaySingleAnim(0xAC, 0, -1);
+					}
+					else
+					{
+						G_MECHLIST_PLAYER->field_E1C = 1;
+
+						SHitInfo kill;
+						kill.field_0 = 6;
+						kill.field_8 = 666;
+						kill.field_4 = 11;
+						G_MECHLIST->Hit(&kill);
+					}
+
+					this->field_218 &= ~0x4000;
+					this->dumbAssPad++;
+				}
+			}
+			break;
+		}
+
+		case 5:
 			if (this->mAnimFinished)
 			{
 				this->field_31C.bothFlags = 1;
