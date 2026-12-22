@@ -3275,6 +3275,220 @@ void CCop::Caution(void)
 	}
 }
 
+// @NotOk
+// 0x42A060. Behaviour follows the exe, instruction matching is pending.
+void CCop::ChasePlayer(i32 depth)
+{
+	CVector target;
+	target.vx = 0;
+	target.vy = 0;
+	target.vz = 0;
+
+	print_if_false(depth < 5, "Matt needs to fix ChasePlayer.");
+
+	switch (this->dumbAssPad)
+	{
+		case 0:
+			this->Neutralize();
+			this->mCBodyFlags |= 0x10;
+			this->field_354 = 0;
+			// fall through
+		case 1:
+			this->field_310 = 20;
+			if (this->SetAnimMode(1, 1))
+			{
+				this->dumbAssPad = 5;
+				return;
+			}
+			this->SetAttackFlags();
+			this->GetAttackPosition(&target);
+
+			if (this->DistanceToPlayer(2) >= (this->mType != 306 ? 300 : 200)
+					|| my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) >= 204800)
+			{
+				if (!this->PathCheck(&this->mPos, &target, 0, 55)
+						&& (this->AddPointToPath(&target, 0)
+							|| (this->AddPointToPath(&this->mPos, 0)
+								&& this->AddPointToPath(&target, 0))))
+				{
+					this->mAcc.vz = 0;
+					this->field_27C.vz = 0;
+					goto nextState;
+				}
+
+				this->field_392++;
+				this->Neutralize();
+				if (G_MECHLIST_PLAYER->field_57C
+						|| !(this->field_390 & 1)
+						|| G_COP_LIST
+						|| G_MECHLIST_PLAYER->mHeldObject
+						|| this->DistanceToPlayer(2) <= 650
+						|| this->DistanceToPlayer(2) >= 1500)
+				{
+					this->field_31C.bothFlags = 1;
+				}
+				else
+				{
+					G_COP_LIST = this;
+					this->field_31C.bothFlags = 9;
+				}
+				this->dumbAssPad = 0;
+				this->ClearAttackFlags();
+			}
+			else if (this->field_390 & 1)
+			{
+				this->dumbAssPad = 0;
+				this->field_31C.bothFlags = G_MECHLIST_PLAYER->field_57C ? 1 : 5;
+			}
+			else
+				this->dumbAssPad = 20;
+			return;
+		case 2:
+		{
+			print_if_false(this->field_1F0 != 0, "What, no waypoint in cache?");
+			SMoveToInfo move;
+			move.field_0 = this->field_1A8[this->field_1F0];
+			move.field_C = this->mType != 306 ? 144 : 200;
+			move.field_10 = 70;
+			move.field_14 = 193;
+			new CAIProc_MoveTo(this, &move, 1);
+			this->dumbAssPad++;
+			this->field_2FC = this->mPos;
+			goto checkAgain;
+		}
+		case 3:
+			if ((this->field_390 & 1) && this->DistanceToPlayer(0) < (this->mType != 306 ? 300 : 200))
+			{
+				this->MarkAIProcList(1, 0, 0);
+				this->mAcc.vz = this->mAcc.vy = this->mAcc.vx = 0;
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+				return;
+			}
+			this->RunAppropriateAnim();
+			if (!(this->field_288 & 1))
+			{
+				i32 wasTime = 0;
+				if (this->field_1F8++ <= 6)
+				{
+					if (this->DistanceToPlayer(2) >= (this->mType != 306 ? 450 : 300))
+						return;
+				}
+				else
+					wasTime = 1;
+
+				this->SetAttackFlags();
+				if (this->DistanceToPlayer(2) < 800)
+				{
+					if (wasTime)
+						this->field_354++;
+					if (this->field_354 >= 6)
+					{
+						this->field_354--;
+						if (!G_MECHLIST_PLAYER->field_57C && !G_COP_LIST && !G_MECHLIST_PLAYER->mHeldObject)
+							goto startShooting;
+					}
+				}
+
+				if (this->field_390 & 1)
+				{
+					if (this->DistanceToPlayer(2) < (this->mType != 306 ? 300 : 200)
+							&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 204800)
+					{
+						this->dumbAssPad = 0;
+						this->field_31C.bothFlags = G_MECHLIST_PLAYER->field_57C ? 1 : 5;
+						return;
+					}
+
+					u32 toPoint = Utils_CrapXZDist(this->mPos, this->field_1A8[this->field_1F0]);
+					if (static_cast<u32>(this->DistanceToPlayer(2) + 50) < toPoint)
+					{
+						if (!G_MECHLIST_PLAYER->field_57C
+								&& !G_MECHLIST_PLAYER->mHeldObject
+								&& !G_COP_LIST
+								&& this->DistanceToPlayer(2) > 650
+								&& !Rnd(5))
+							goto startShooting;
+						this->MarkAIProcList(1, 0, 0);
+						this->mAcc.vz = this->mAcc.vy = this->mAcc.vx = 0;
+						this->dumbAssPad = 1;
+					}
+				}
+				this->field_1F8 = 0;
+				return;
+			}
+			this->field_288 &= ~1;
+nextState:
+			this->dumbAssPad++;
+checkAgain:
+			if (this->field_31C.bothFlags == 4)
+				this->ChasePlayer(depth + 1);
+			return;
+		case 4:
+			if ((this->field_390 & 1)
+					&& this->DistanceToPlayer(2) < (this->mType != 306 ? 300 : 200)
+					&& my_abs(this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy) < 204800)
+			{
+				this->Neutralize();
+				this->RunAnim(static_cast<u8>(this->field_298.Bytes[0]), 0, -1);
+				this->field_31C.bothFlags = 5;
+				this->dumbAssPad = 0;
+			}
+			else
+			{
+				this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+				this->dumbAssPad = 20;
+			}
+			return;
+		case 5:
+			if (this->mAnimFinished)
+				this->dumbAssPad = 1;
+			return;
+		case 20:
+			this->field_310 = 20;
+			this->Neutralize();
+			this->CycleAnim(static_cast<u8>(this->field_298.Bytes[0]), 1);
+			new CAIProc_LookAt(this, G_MECHLIST_PLAYER, 0, 2, 100, 200);
+			this->dumbAssPad++;
+			return;
+		case 21:
+			this->field_38C |= 4;
+			if (this->field_288 & 2)
+			{
+				this->field_288 &= ~2;
+				this->field_1F8 = 30;
+				this->dumbAssPad = 22;
+			}
+			return;
+		case 22:
+			this->RunTimer(&this->field_1F8);
+			if (this->field_1F8)
+			{
+				this->field_38C |= 4;
+				return;
+			}
+			if (G_MECHLIST_PLAYER->field_57C
+					|| G_COP_LIST
+					|| this->DistanceToPlayer(2) >= 2000
+					|| G_MECHLIST_PLAYER->mHeldObject
+					|| (this->DistanceToPlayer(2) <= 650
+						&& my_abs(G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000) <= 409600))
+			{
+				this->dumbAssPad = 1;
+				return;
+			}
+startShooting:
+			this->Neutralize();
+			G_COP_LIST = this;
+			this->field_31C.bothFlags = 9;
+			this->dumbAssPad = 0;
+			return;
+		default:
+			print_if_false(0, "Unknown substate!");
+			return;
+	}
+}
+
 #include "my_patch.h"
 
 // @Bogus
