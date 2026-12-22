@@ -776,6 +776,96 @@ void CSuperDocOck::UniformCurveTesselator(CVector* pControl, u32 numPoints,
 	}
 }
 
+// Model hooks of the four arms, seven per arm (two bezier halves).
+static const i16 gSuperDocOckArmHooks[4][7] =
+{
+	{ 17, 18, 19, 20, 21, 22, 23 },
+	{ 31, 32, 33, 34, 35, 36, 37 },
+	{ 24, 25, 26, 27, 28, 29, 30 },
+	{ 38, 39, 40, 41, 42, 43, 44 },
+};
+
+// @NotOk
+// 0x4CD7A0, behaviour follows the original (the unrolled hook reads are
+// written as a loop), register diffs not checked.
+void CSuperDocOck::BuildArms(void)
+{
+	for (i32 ribbon = 0; ribbon < 4; ribbon++)
+	{
+		if (!this->field_404[ribbon])
+		{
+			this->field_404[ribbon] = new CSimpleTexturedRibbon(18);
+			this->field_404[ribbon]->SetTexture(
+					Spool_FindTextureEntry(const_cast<char*>("doc_arms2")));
+			this->field_404[ribbon]->SetOpaque();
+			this->field_404[ribbon]->SetRGB(128, 128, 128);
+			this->field_404[ribbon]->mProtected = 1;
+
+			for (i32 point = 0; point < 19; point++)
+				this->field_404[ribbon]->field_44[point].mWidth = 10;
+		}
+	}
+
+	CVector control[4];
+
+	SHook hook;
+	hook.Part.vx = 0;
+	hook.Part.vy = 0;
+	hook.Part.vz = 0;
+
+	for (i32 arm = 0; arm < 4; arm++)
+	{
+		const i16* pHooks = gSuperDocOckArmHooks[arm];
+
+		for (i32 h = 0; h < 4; h++)
+		{
+			hook.Offset = pHooks[h];
+			M3dUtils_GetDynamicHookPosition(
+					reinterpret_cast<VECTOR*>(&control[h]), this, &hook);
+			control[h] -= this->mPos;
+			control[h] >>= 12;
+		}
+
+		this->UniformCurveTesselator(control, 10, this->field_404[arm]->field_44);
+
+		control[0] = control[3];
+
+		for (i32 h2 = 1; h2 < 4; h2++)
+		{
+			hook.Offset = pHooks[h2 + 3];
+			M3dUtils_GetDynamicHookPosition(
+					reinterpret_cast<VECTOR*>(&control[h2]), this, &hook);
+			control[h2] -= this->mPos;
+			control[h2] >>= 12;
+		}
+
+		this->UniformCurveTesselator(control, 10, &this->field_404[arm]->field_44[9]);
+	}
+
+	// the claws at the arm tips, chained so RenderClaws draws all four
+	for (i32 claw = 3; claw >= 0; claw--)
+	{
+		if (!this->field_3F4[claw])
+		{
+			this->field_3F4[claw] = new CBody();
+			this->field_3F4[claw]->InitItem(G_OBJ_FILE);
+			this->field_3F4[claw]->mFlags &= ~2;
+			this->field_3F4[claw]->mModel =
+				Spool_GetModel(0xCAB96557, G_OBJ_FILE_REGION);
+
+			if (claw == 3)
+				this->field_3F4[3]->mNextItem = 0;
+			else
+				this->field_3F4[claw]->mNextItem = this->field_3F4[claw + 1];
+		}
+
+		this->field_3F4[claw]->mPos = this->field_404[claw]->field_44[18].mPos;
+		Utils_CalcAim(&this->field_3F4[claw]->mAngles,
+				&this->field_404[claw]->field_44[17].mPos,
+				&this->field_404[claw]->field_44[18].mPos);
+	}
+}
+
 void validate_CSuperDocOck(void){
 	VALIDATE_SIZE(CSuperDocOck, 0x414);
 

@@ -33,6 +33,7 @@ public:
 	EXPORT void HangAndGetBeaten(void);
 	EXPORT void PlaySounds(void);
 	EXPORT void UniformCurveTesselator(CVector*, u32, SSimpleRibbonParams*);
+	EXPORT void BuildArms(void);
 
 	EXPORT virtual void Shouldnt_DoPhysics_Be_Virtual(void);
 	EXPORT virtual i32 Hit(SHitInfo*);
