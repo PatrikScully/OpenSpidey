@@ -1092,6 +1092,46 @@ CGameTailRing::CGameTailRing(CVector* pPos, i32 a3, i32 a4, i32 a5, i32 a6, i32 
 	this->mCBodyFlags &= ~2;
 }
 
+// @NotOk
+// 0x482F20. Behaviour follows the original.
+// 103 mnemonic diffs left, mostly because the ring constructor gets inlined.
+CGameScorpExplosion::CGameScorpExplosion(CVector* pPos)
+{
+	CVector pos = *pPos;
+	pos.vy = Web_GetGroundY(&pos);
+
+	this->field_3C = Mem_MakeHandle(
+			new CGameTailRing(&pos, 0, 4096, 2048, 350, 6, 0, 8, 30, 105));
+	this->field_44 = Mem_MakeHandle(
+			new CGameTailRing(&pos, 0, 4096, 2048, 199, 7, 0, 8, 30, 105));
+
+	CGrenadeWave* pWave = new CGrenadeWave(&pos, 255, 200, 0, 250, 7);
+	pWave->mMask = 0xFFFFFFC0;
+	pWave->mAngle = 1024;
+
+	CSVector dir;
+	dir.vy = 0;
+	dir.vx = -312;
+
+	CVector spot;
+	spot.vx = 0;
+	spot.vz = 0;
+	spot.vy = pos.vy;
+
+	for (i32 i = 10; i != 0; i--)
+	{
+		dir.vy = static_cast<i16>(Rnd(4096));
+
+		i32 sinYaw = G_RCOSSIN_TBL[dir.vy & 0xFFF].sin;
+		i32 cosYaw = 5 * G_RCOSSIN_TBL[dir.vy & 0xFFF].cos;
+
+		spot.vx = pPos->vx - 80 * sinYaw;
+		spot.vz = pPos->vz - 16 * cosYaw;
+
+		new CPingLine(&spot, &dir, 255, 128, 0, 50, 200, Rnd(50) + 30);
+	}
+}
+
 void validate_CScorpion(void){
 	VALIDATE_SIZE(CScorpion, 0xC28);
 
