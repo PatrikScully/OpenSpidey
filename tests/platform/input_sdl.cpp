@@ -15,6 +15,9 @@ void Plat_MovieStop(void) {}
 void Plat_InputMapCutsceneSkip(u8*) {}
 
 // @Bogus
+void Plat_InputFuzz(u8*, u32) {}
+
+// @Bogus
 void PCINPUT_GetKeyboardMappingForAction(u32, u32*)
 {
 	assert(false); // Modern action remapping is disabled in this fixture.
