@@ -35,6 +35,7 @@ public:
 	INLINE void TellScorpToGetOutOfMyPath(CBaddy*);
 	EXPORT void FretPussFace(void);
 	EXPORT void HideLikeThePussyYouAre(void);
+	EXPORT void InitState(void);
 
 
 	PADDING(0x328-0x324);

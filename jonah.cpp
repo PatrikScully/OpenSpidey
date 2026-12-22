@@ -1131,6 +1131,56 @@ void CJonah::HideLikeThePussyYouAre(void)
 	}
 }
 
+// @Ok
+// @Matching
+// 0x446340.
+void CJonah::InitState(void)
+{
+	switch (this->dumbAssPad)
+	{
+		case 0:
+		{
+			i32 ground = Utils_GetGroundHeight(&this->mPos, 300, 300, 0);
+			if (ground != -1)
+			{
+				this->mPos.vy = ground - (this->field_21E << 12);
+				this->field_29C = this->mPos.vy;
+				this->field_2A0 = ground;
+				this->dumbAssPad++;
+				this->field_328 = 700;
+				this->CycleAnim(6, 1);
+				this->field_1F8 = 550;
+				this->field_218 |= 0x40;
+			}
+			break;
+		}
+		case 1:
+			this->RunTimer(&this->field_1F8);
+			if (this->mInputFlags & 1)
+			{
+				this->mInputFlags &= ~1;
+				this->RunAnim(0x19, 0, -1);
+				this->dumbAssPad++;
+			}
+			break;
+		case 2:
+			this->RunTimer(&this->field_1F8);
+			if (this->mAnimFinished)
+				this->CycleAnim(6, 1);
+
+			if (!this->field_1F8)
+			{
+				this->field_1F8 = 120;
+				this->field_31C.bothFlags = 3;
+				this->dumbAssPad = 0;
+			}
+			break;
+		default:
+			print_if_false(0, "Unknown sub-state!");
+			break;
+	}
+}
+
 // @Bogus
 // One step of the offset towards the target, used by GoAroundScorp.
 static INLINE i32 Jonah_Ease(i32 cur, i32 target)
