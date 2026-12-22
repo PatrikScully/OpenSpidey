@@ -407,7 +407,8 @@ void CLizMan::SwitchFromEulerToMatrix(void)
 	}
 }
 
-// @Ok
+// @NotOk
+// 130 mnemonic diffs left.
 // Verified against the original disassembly (0x450270). Functional bar
 // only this session: logic is correct, not chasing byte match (the
 // project-wide inlined-operator- issue documented in CLAUDE.md would block
