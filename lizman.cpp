@@ -3872,6 +3872,123 @@ void CLizMan::FollowWaypoints(void)
 	}
 }
 
+// Pose applied while it staggers from message 20, in the exe. The name is our
+// guess.
+static i16* const gLizManStaggerPose = reinterpret_cast<i16*>(0x0054B56C);
+
+// @NotOk
+// 0x450640. Behaviour follows the original, 147 mnemonic diffs left.
+void CLizMan::ProcessMessages(void)
+{
+	for (CMessage* pMsg = this->pMessage; pMsg; pMsg = pMsg->mNext)
+	{
+		if (this->field_31C.bothFlags == 20 && pMsg->field_14 < 11)
+		{
+			pMsg->field_10 |= 1;
+			continue;
+		}
+
+		switch (pMsg->field_14)
+		{
+			case 5:
+				if (this->field_31C.bothFlags != 14)
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 14;
+					this->dumbAssPad = 0;
+				}
+				else
+				{
+					if (this->dumbAssPad != 3 && this->dumbAssPad != 2)
+						continue;
+
+					this->field_1F8 = 0;
+					this->dumbAssPad = 2;
+				}
+				break;
+			case 6:
+				if (this->field_31C.bothFlags != 15)
+				{
+					this->Neutralize();
+					this->field_31C.bothFlags = 15;
+					this->dumbAssPad = 0;
+					new CAIProc_StateSwitchSendMessage(this, 15);
+				}
+				break;
+			case 7:
+				// another lizard man calls for help
+				this->HelpOutBuddy(pMsg);
+				break;
+			case 10:
+				if (this->field_31C.bothFlags == 2 || this->field_31C.bothFlags == 1)
+					this->RunToWhereActionIs(reinterpret_cast<CVector*>(pMsg->mVects));
+				this->field_374 = G_TIMER_RELATED;
+				break;
+			case 14:
+				if (!(this->field_218 & 0x40))
+				{
+					CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_104));
+					if (pWeb)
+						pWeb->Burst();
+				}
+				break;
+			case 15:
+				if (this->field_31C.bothFlags == 10)
+				{
+					new CAIProc_StateSwitchSendMessage(this, 15);
+				}
+				else
+				{
+					CTrapWebEffect* pWeb = reinterpret_cast<CTrapWebEffect*>(Mem_RecoverPointer(&this->field_10C));
+					if (pWeb)
+						pWeb->Burst();
+				}
+				break;
+			case 19:
+				if (this->mAngles.vx)
+				{
+					this->mAngles.vx = 0;
+					this->mPos.vy += 6144 * this->field_33C;
+				}
+				this->field_33C = 0;
+				this->field_218 &= ~0x20;
+				break;
+			case 20:
+				if (!this->mpJoints)
+					this->ApplyPose(gLizManStaggerPose);
+
+				if (this->field_31C.bothFlags == 20 || pMsg->field_40++ >= 8)
+				{
+					this->mpJoints[5].Angles.vz = 0;
+					this->mpJoints[8].Angles.vz = 0;
+					this->mFlags &= ~4;
+					break;
+				}
+
+				this->mFlags |= 4;
+
+				if (pMsg->field_40 >= 4)
+				{
+					this->mpJoints[5].Angles.vz >>= 1;
+					this->mpJoints[8].Angles.vz >>= 1;
+				}
+				else
+				{
+					this->mpJoints[5].Angles.vz += 800 >> pMsg->field_40;
+					this->mpJoints[8].Angles.vz -= 800 >> pMsg->field_40;
+				}
+
+				this->ApplyPose(gLizManStaggerPose);
+				// stays in the list until the stagger is over
+				continue;
+		}
+
+		pMsg->field_10 |= 1;
+	}
+
+	this->CleanUpMessages(0, 0);
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 

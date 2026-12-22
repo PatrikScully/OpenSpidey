@@ -69,6 +69,7 @@ public:
 	EXPORT void AttackPlayer(void);
 	EXPORT void ChasePlayer(void);
 	EXPORT void FollowWaypoints(void);
+	EXPORT void ProcessMessages(void);
 
 	i32 field_324;
 	i32 field_328;			// level id
