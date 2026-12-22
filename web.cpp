@@ -1574,6 +1574,12 @@ int CSwinger::IsOneTimeToDie(void)
 void CSwinger::SetSpideyAnimFrame(i32 a2)
 {
 	G_MECHLIST_PLAYER->mFrame = (a2 * (this->field_180 - 2048)) >> 11;
+#ifdef SPIDEY_STANDALONE
+	// original defect: a web longer than 14400 swings backwards, so the frame
+	// goes negative and the pose is read from before the anim cache
+	if (G_MECHLIST_PLAYER->mFrame < 0)
+		G_MECHLIST_PLAYER->mFrame = 0;
+#endif
 }
 
 
