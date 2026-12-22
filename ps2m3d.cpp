@@ -2634,6 +2634,9 @@ static volatile i32 * const gM3dBackgroundSave = (i32*)0x0054D384;
 static volatile f32 * const gM3dBackgroundScale = (f32*)0x00550090;
 static volatile u8 * const gM3dBackgroundFlagTwo = (u8*)0x00652F3C;
 static volatile u8 * const gM3dBackgroundFlagThree = (u8*)0x00660FE2;
+// tentative name: one byte per background slot 1..10, nonzero hides it. The
+// original reads [i + 0x66073B] with i from 1.
+static volatile u8 * const gM3dBackgroundHidden = (u8*)0x0066073C;
 // Fixed 2026-09-01: was i32*, which made the matrix4x4 construction
 // below CONVERT the stored float bit patterns to float (1.0f became
 // 1065353216.0f) instead of reading them as floats. The original does
@@ -2642,7 +2645,8 @@ static f32 * const gM3dIdentityOne = (f32*)0x0064E518;
 static i32 * const gM3dIdentityTwo = (i32*)0x0064E51C;
 static i32 * const gM3dIdentityThree = (i32*)0x0064E520;
 
-// @Ok
+// @NotOk
+// 253 mnemonic diffs left.
 // (0x004747C0, 1089 bytes). Renders the background models. Walks a linked
 // list of background entries (next at +0x20) from the end, and for each
 // entry that is usable and in a usable PSX region, builds a rotation matrix
@@ -2671,7 +2675,7 @@ void M3d_RenderBackground(void *pList)
 
 	for (i32 i = count; i > 0; i--)
 	{
-		if (i >= 11 || *gM3dBackgroundFlagThree == 0)
+		if (i >= 11 || gM3dBackgroundHidden[i - 1] == 0)
 		{
 			// find the i-th node from the start
 			void *v4 = pList;
