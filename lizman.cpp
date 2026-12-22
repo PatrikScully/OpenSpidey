@@ -924,6 +924,84 @@ void CLizMan::CreateCombatImpactEffect(CVector* pPos, i32)
 	new CCombatImpactRing(pPos, 0x48, 0x90, 0x48, 0xC0, 0x380, 0x48);
 }
 
+// Pushes itself along step towards dest for at most maxFrames frames.
+// Returns 3 if there is no way, 2 if it stops at a wall.
+// @NotOk
+// 0x44B200. Behaviour follows the original, 92 mnemonic diffs left.
+i32 CLizMan::WallHitCheck(CVector& dest, CVector& step, i32 maxFrames)
+{
+	CVector hit;
+	i32 check = this->PathCheck(&this->mPos, &dest, &hit, 0x37);
+
+	if (check == 4)
+	{
+		this->field_1F8 = 0;
+		return 3;
+	}
+
+	i32 result = 1;
+
+	if (check != 2)
+	{
+		this->field_1F8 = 666;
+
+		if (this->mHealth <= 0)
+			return result;
+
+		if (this->AddPointToPath(&this->mPos, 0) && this->AddPointToPath(&dest, 0))
+		{
+			this->field_2A8 &= ~0x10000000;
+			return result;
+		}
+
+		this->mHealth = 0;
+		return result;
+	}
+
+	i32 dx = hit.vx - this->mPos.vx;
+	dx = my_abs(dx);
+	i32 dz = hit.vz - this->mPos.vz;
+	dz = my_abs(dz);
+
+	i32 frames;
+	i32 divisor = dx > dz ? step.vx : step.vz;
+	divisor = my_abs(divisor);
+#ifdef SPIDEY_STANDALONE
+	// the original divides by zero when the step has no part on the long axis
+	if (!divisor)
+		frames = 0;
+	else
+#endif
+		frames = (dx > dz ? dx : dz) / divisor;
+
+	this->field_1F8 = frames;
+	if (frames >= 2)
+		this->field_1F8 = frames - 2;
+
+	if (this->field_1F8 <= maxFrames)
+		result = 2;
+	else
+		this->field_1F8 = maxFrames;
+
+	CVector point;
+	point.vx = this->mPos.vx + this->field_1F8 * step.vx;
+	point.vy = this->mPos.vy;
+	point.vz = this->mPos.vz + this->field_1F8 * step.vz;
+
+	if (this->mHealth > 0)
+	{
+		if (this->AddPointToPath(&this->mPos, 0) && this->AddPointToPath(&point, 0))
+		{
+			this->field_2A8 &= ~0x10000000;
+			return result;
+		}
+
+		this->mHealth = 0;
+	}
+
+	return result;
+}
+
 void validate_CLizMan(void){
 	VALIDATE_SIZE(CLizMan, 0x3B8);
 
