@@ -9,6 +9,8 @@
 - Smoke and fire fade where they touch a wall or the ground. You can turn this
   off in setup.
 - Distant fences and railings shimmer less.
+- After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
+  through the hole and no longer into the wall. The original game has this bug.
 
 ## v0.0.4, OpenSpidey
 
@@ -17,8 +19,6 @@
 - Add contact shadows and a light glow in levels. You can turn them off in
   setup.
 - Web lines no longer show through buildings. The original game has this bug.
-- After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
-  through the hole and no longer into the wall. The original game has this bug.
 - Some enemies walked to a point at the wrong height and got stuck. Fixed.
 - Fullscreen falls back to borderless when the display does not give the size
   you picked.
