@@ -11,6 +11,9 @@
 #include "my_assert.h"
 #include "web.h"
 #include "exp.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // @Ok
 #ifndef SPIDEY_STANDALONE
@@ -716,7 +719,9 @@ void CSuper::UpdateFrame(void){
 	i32 v5; // edx
 	i32 v6; // eax
 	u16 v7; // dx
-
+#ifdef SPIDEY_STANDALONE
+	i16 oldFrame = this->mFrame;
+#endif
 
 	if ( !this->field_80 )
 	  this->field_80 = 2;
@@ -736,6 +741,14 @@ void CSuper::UpdateFrame(void){
 	if (v5) {
 		if ( --v5 == 0)
 		{
+#ifdef SPIDEY_STANDALONE
+		  // 0x8003F5A8: a body in ice stays in its pose
+		  if (PLAT_IS_SM2 && (this->mExtraFlags & 0x10))
+		  {
+			  this->mFrame = oldFrame;
+			  return;
+		  }
+#endif
 		  v7 = this->mNumFrames;
 		  if ( (i16)v6 >= (int)v7 )
 		  {

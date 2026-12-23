@@ -8,6 +8,10 @@
 #include "spidey.h"
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_specweb.h"
+#endif
 
 // @Ok
 // @Matching
@@ -245,7 +249,12 @@ void CKnottedWeb::SetKnottedStartAndEnd(
 // Original 0x4F9150. Updates the knots and the second web strand.
 void CKnottedWeb::Move(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// the taser and the ice web change the line from outside
+	if (this->field_74 && !Sm2_IsSpecWeb(this->field_74))
+#else
 	if (this->field_74)
+#endif
 	{
 		CVector delta = this->mSegs[this->mNumSegs - 1].End - this->mStart;
 		for (i32 i = 0; i < 3; i++)

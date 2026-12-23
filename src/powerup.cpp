@@ -18,6 +18,7 @@
 #include "../platform/game_id.h"
 #include "../platform/sm2_game.h"
 #include "../platform/sm2_script.h"
+#include "../platform/sm2_specweb.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE
@@ -611,18 +612,11 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			case 18:
 				taken = 1;
 				break;
-			// Taser and ice web: only the web type is stored so far, the
-			// webs of the code module "specweb" are not there.
+			// taser web, ice web, antidote
 			case 19:
 			case 20:
-				pPlayer->mWebbing = 0x1000;
-				Sm2_SetSpecialWeb(this->mType - 17);
-				taken = 1;
-				Sm2_LogMissingObject(this->mType);
-				break;
 			case 21:
-				taken = 1;
-				Sm2_LogMissingObject(this->mType);
+				taken = Sm2_TakeSpecWeb(pPlayer, this->mType, this->mHealth) != 0;
 				break;
 			case 22:
 				G_SAVE_GAME.field_80 |= 0x100;

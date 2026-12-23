@@ -418,6 +418,9 @@ extern void * gSpideyHeadModel;
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_smoke.h"
+#include "../platform/sm2_specweb.h"
+#include "message.h"
 #endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
@@ -1189,6 +1192,11 @@ CPlayer::CPlayer(void)
 	(*gMechListCount)++;
 
 	print_if_false(*gMechListCount == 1, "2 or more CPlayers");
+
+#ifdef SPIDEY_STANDALONE
+	Sm2_ResetAntidote();
+	Sm2_SetPlayerWet(0);
+#endif
 
 	this->mCBodyFlags = (u16)(this->mCBodyFlags & 0xFFFD);
 	this->mRMinor = 100;
@@ -3621,7 +3629,11 @@ i32 CPlayer::CheckWebShot(void)
 			if (this->field_AD4 != 0)
 				return 0;
 
+#ifdef SPIDEY_STANDALONE
+			if (this->DecreaseWebbing(PLAT_IS_SM2 ? 4000 : 3072) == 0)
+#else
 			if (this->DecreaseWebbing(3072) == 0)
+#endif
 				return 0;
 
 			this->field_E1C = 0x20000000;
@@ -3652,6 +3664,10 @@ i32 CPlayer::CheckWebShot(void)
 
 	u8 bStunned = this->field_AD4;
 
+#ifdef SPIDEY_STANDALONE
+	// 0x8005564C: with antidote the shot is not a web
+	if (!PLAT_IS_SM2 || !Sm2_AntidoteCount())
+#endif
 	this->field_8F8 = 1;
 	this->field_552 = 0;
 	this->field_E1C = 0x4000;
@@ -3736,6 +3752,9 @@ void CPlayer::CreateCombatImpactEffect(CVector *pPos, i32 a3)
 	CVector *v4 = pPos;
 
 	if (this->field_5E8 != 0
+#ifdef SPIDEY_STANDALONE
+		&& !Sm2_IsSpecWeb(this->field_5E8)
+#endif
 		&& this->field_5AC != 0
 		&& (*(u16*)((char*)this + 0x12A) == 100 || *(u16*)((char*)this + 0x12A) == 102
 			|| *(u16*)((char*)this + 0x12A) == 104 || *(u16*)((char*)this + 0x12A) == 106))
@@ -3743,6 +3762,25 @@ void CPlayer::CreateCombatImpactEffect(CVector *pPos, i32 a3)
 
 	i32 v6 = 0;
 
+#ifdef SPIDEY_STANDALONE
+	// 0x8005CDC0: yellow or blue rings for the new webs
+	u8 inner[3];
+	u8 outer[3];
+	if (a3 >= 0 && a3 <= 2 && Sm2_SpecWebImpact(this->field_5E8, a3, inner, outer))
+	{
+		static const i16 rings[3][6] =
+		{
+			{ 384, 1536, 144, 192, 768, 72 },
+			{ 384, 1792, 144, 192, 896, 72 },
+			{ 512, 1792, 128, 256, 896, 64 },
+		};
+		const i16* ring = rings[a3];
+		v6 = a3 == 0 ? 6 : 12;
+		new CCombatImpactRing(v4, inner[0], inner[1], inner[2], ring[0], ring[1], ring[2]);
+		new CCombatImpactRing(v4, outer[0], outer[1], outer[2], ring[3], ring[4], ring[5]);
+	}
+	else
+#endif
 	if (a3 == 0)
 	{
 		v6 = 6;
@@ -4760,6 +4798,12 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 				return result;
 			}
 
+#ifdef SPIDEY_STANDALONE
+			// 0x8005B8A4: ice does not pull, it freezes at once
+			if (PLAT_IS_SM2 && this->field_5E8 == SM2_WEB_ICE && pHit->mType != 407)
+				new CMessage(0, reinterpret_cast<CBaddy*>(pHit), 15, 0);
+			else
+#endif
 			if (reinterpret_cast<CBaddy*>(pHit)->TugWeb() == 1)
 			{
 				result = 2;
@@ -4804,6 +4848,12 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&otherHand), this, 1);
 
 	i32 half = 1;
+#ifdef SPIDEY_STANDALONE
+	// 0x8005B8A4: a shot out of a swing punch comes from one hand
+	if (PLAT_IS_SM2 && this->mAnim == 0x113)
+		hand = otherHand;
+	else if (!PLAT_IS_SM2 || this->mAnim != 0x118)
+#endif
 	hand += (otherHand - hand) >> half;
 
 	CSVector ang;
@@ -4823,6 +4873,16 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 		SFX_PlayPos(21, &this->mPos, 0);
 		return result;
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(this->field_5E8))
+	{
+		Sm2_ShootSpecWeb(this->field_5E8, &hand, &ang, 50);
+		if (this->field_5E8 == SM2_WEB_ICE)
+			SFX_PlayPos(21, &this->mPos, 0);
+		return result;
+	}
+#endif
 
 	u32 params[7];
 	params[0] = hand.vx;

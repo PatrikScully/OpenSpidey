@@ -5,6 +5,9 @@
 #include "panel.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_boss.h"
+#include "../platform/sm2_lizard.h"
+#include "../platform/sm2_specpanel.h"
 #endif
 #include "pshell.h"
 #include "spool.h"
@@ -646,6 +649,10 @@ void Panel_Display(void)
 			pulse = 0x80;
 		pWebcart->g0 = pulse;
 		pWebcart->b0 = pulse;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_CartridgeColour(G_MECHLIST_PLAYER->field_5E8, &pWebcart->r0, &pWebcart->g0, &pWebcart->b0);
+#endif
 
 		i32 cartridges = G_MECHLIST_PLAYER->field_5D8;
 		if (cartridges >= 10)
@@ -756,6 +763,16 @@ void Panel_Display(void)
 	if (webEmpty != 0)
 		DCPanel_DrawFlatShadedPoly(3.0f, 31, *gPanelScreenY - webEmpty + 67, 11, webEmpty, 0, 0, 0, 0, 0);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		u8 r, g, b;
+		Sm2_WebMeterColour(G_MECHLIST_PLAYER->field_5E8, &r, &g, &b);
+		DCPanel_DrawFlatShadedPoly(4.0f, 31, *gPanelScreenY + 41, 11, 26, r, g, b, 0, 0);
+		Sm2_DrawSpecialPanel();
+	}
+	else
+#endif
 	if (G_MECHLIST_PLAYER->field_5E8 != 0)
 		DCPanel_DrawFlatShadedPoly(4.0f, 31, *gPanelScreenY + 41, 11, 26, 255, 0, 0, 0, 0);
 	else
@@ -1119,6 +1136,11 @@ void Panel_DisplayHealthBar(void)
 	case 314:
 		break;
 	default:
+#ifdef SPIDEY_STANDALONE
+		// Panel_CreateHealthBar only keeps types it knows
+		if (PLAT_IS_SM2)
+			break;
+#endif
 		return;
 	}
 
@@ -1181,6 +1203,10 @@ void Panel_DisplayHealthBar(void)
 		break;
 	default:
 		pBossTex = G_HEALTH_BAR_TEXTURES[0];
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2_BossHurt())
+			pBossTex = G_HEALTH_BAR_TEXTURES[2];
+#endif
 		break;
 	}
 
@@ -1205,6 +1231,14 @@ void Panel_DisplayHealthBar(void)
 
 	if (healthWidth != 0)
 		DCPanel_DrawFlatShadedPoly(3.0f, 288, *gPanelScreenY + 29, healthWidth, 8, 0, 0, 0, 0, 0);
+#ifdef SPIDEY_STANDALONE
+	// the armour of the Lizard
+	if (PLAT_IS_SM2 && Sm2_LizardIsShielded())
+	{
+		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 163, 8, 0x0000FF00, 0x0000FF00, 0x0000FF00, 0x0000FF00);
+		return;
+	}
+#endif
 	if (healthWidth <= G_HEALTH_BAR_RELATED / 2)
 		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 81, 8, 0x0000FF00, 0x0000FFFF, 0x0000FF00, 0x0000FFFF);
 	DCDrawGouraudPoly(4.0f, 369, *gPanelScreenY + 29, 82, 8, 0x0000FFFF, 0x000000FF, 0x0000FFFF, 0x000000FF);
@@ -1611,6 +1645,10 @@ void Panel_CreateHealthBar(CBody* pBody, i32 a2)
 			G_HEALTH_BAR_TEXTURES[2] = Spool_FindTextureEntry("carnage_wounded");
 			break;
 		default:
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_BossBarTextures(a2, G_HEALTH_BAR_TEXTURES))
+				break;
+#endif
 			G_HEALTH_BAR_ONE = 0;
 			G_HEALTH_BAR_ITEM_TYPE = 0;
 			break;

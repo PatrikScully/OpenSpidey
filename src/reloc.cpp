@@ -142,6 +142,24 @@ void Reloc_CallUserFunction(const char* pStr, u32 a2, const u32* a3, u32* a4)
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// The fire web is in the module of the symbiotes. Enter Electro has it in
+	// "specweb" and no symbiotes, so no level loads the module.
+	if (PLAT_IS_SM2 && !strcmp(pStr, "simby"))
+	{
+		static char name[] = "simby";
+		Reloc_Load(name, 0);
+		for (reloc_mod *pNew = gRelocRoot; pNew; pNew = pNew->pNext)
+		{
+			if (crc == pNew->mCRC && pNew->field_C[a2])
+			{
+				pNew->field_C[a2](a3, a4);
+				return;
+			}
+		}
+	}
+#endif
+
 	print_if_false(0, "Bad user function call");
 }
 

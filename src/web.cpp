@@ -22,6 +22,11 @@
 
 #include "validate.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_specweb.h"
+#endif
+
 #ifndef SPIDEY_STANDALONE
 i32 gFireDomes;
 #else
@@ -396,6 +401,10 @@ void CDomeShockWave::HitBaddies(CBody* pList, i32 bFlash)
 		info.field_C.vz = 0;
 		info.field_0 = 30;
 		info.field_4 = (this->field_90 != 0) + 21;
+#ifdef SPIDEY_STANDALONE
+		if (Sm2_IsSpecWeb(this->field_90))
+			info.field_4 = this->field_90 == SM2_WEB_TASER ? SM2_HIT_TASER_DOME : SM2_HIT_ICE_DOME;
+#endif
 		info.field_18 = 0x200;
 		info.field_1A = 15;
 
@@ -449,6 +458,12 @@ CDomePiece::CDomePiece(
 	this->mPos = *a2;
 	this->field_F8 = a4;
 
+#ifdef SPIDEY_STANDALONE
+	// 0x8002A2B4
+	if (Sm2_IsSpecWeb(a5))
+		this->InitItem(a5 == SM2_WEB_TASER ? "tzrdome" : "frzdome");
+	else
+#endif
 	if (a5)
 		this->InitItem("firedome");
 	else
@@ -506,6 +521,17 @@ CDome::CDome(
 	this->mPos.vy += pSpidey->field_EA8 << 12;
 	this->field_104 = a3;
 
+#ifdef SPIDEY_STANDALONE
+	// 0x8002A49C
+	if (Sm2_IsSpecWeb(a3))
+	{
+		this->InitItem(a3 == SM2_WEB_TASER ? "tzrdome" : "frzdome");
+		this->mModel = 1;
+		if (a3 == SM2_WEB_TASER)
+			Sm2_TaserDomeSound(1);
+	}
+	else
+#endif
 	if ( a3 )
 	{
 		this->InitItem("firedome");
@@ -536,6 +562,11 @@ CDome::~CDome(void)
 	delete this->field_114;
 	delete this->field_118;
 
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(this->field_104))
+		Sm2_TaserDomeSound(0);
+	else
+#endif
 	if (this->field_104)
 		G_FIRE_DOMES--;
 	G_NUM_DOMES--;
@@ -559,6 +590,25 @@ void CDome::AI(void)
 		this->Burst();
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// 0x8002A814: the shell of the new domes does not grow and has no embers
+	if (Sm2_IsSpecWeb(this->field_104))
+	{
+		if (this->field_100 == 0 && pSpidey && pSpidey->mFrame >= 4)
+		{
+			this->field_108 = new CDomePiece(&this->mPos, 0, 0, this->field_104);
+			this->field_108->mCBodyFlags |= 0x20;
+			this->field_10C = new CDomePiece(&this->mPos, 2, 2, this->field_104);
+			this->field_10C->mCBodyFlags |= 0x20;
+			this->field_110 = new CDomePiece(&this->mPos, 3, 4, this->field_104);
+			this->field_110->mCBodyFlags |= 0x20;
+			this->field_100 = 1;
+		}
+		else if (this->field_100 == 1)
+			this->mFlags &= ~1;
+	}
+	else
+#endif
 	if (this->field_104)
 	{
 		switch (this->field_100)
@@ -683,6 +733,11 @@ CDomeRing::CDomeRing(const CVector *pPos, i32 bFire)
 
 	this->field_10C = bFire;
 
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(bFire))
+		this->InitItem(bFire == SM2_WEB_TASER ? "tzrring" : "frzring");
+	else
+#endif
 	if (bFire != 0)
 		this->InitItem("firering");
 	else
@@ -1010,6 +1065,13 @@ CTrapWebEffect::CTrapWebEffect(CSuper *pSuper, i32 Type)
 // (0x4F8860) turns that index triple into the quad's corners every frame.
 void CTrapWebEffect::AddAnotherStrand(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(this->field_418))
+	{
+		Sm2_SpecTrapStrand(this);
+		return;
+	}
+#endif
 	print_if_false(this->field_44->mNumSegs <= 80, "Bad mNumSegs");
 
 	if (this->field_44->mNumSegs == 80)
@@ -1267,6 +1329,13 @@ void CTrapWebEffect::Move(void)
 //    prints "Bad CTrapWebEffect type", matching the original's assert.
 void CTrapWebEffect::Burst(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(this->field_418))
+	{
+		Sm2_SpecTrapBurst(this);
+		return;
+	}
+#endif
 	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
 	print_if_false(pSuper != NULL, "pSuper NULL??");
 
@@ -1495,6 +1564,9 @@ CSwinger::CSwinger(CVector* anchor, i32 length, const MATRIX* basis, CVector* di
 		line->mpExtraSegs[i].mPos = line->mSegs[i].End;
 	line->field_6D = 1;
 	line->field_74 = this->field_F8;
+#ifdef SPIDEY_STANDALONE
+	Sm2_SpecWebLine(line, line->field_74);
+#endif
 	i32 dot = ((this->mDown.vx * direction->vx) >> 12)
 		+ ((this->mDown.vy * direction->vy) >> 12)
 		+ ((this->mDown.vz * direction->vz) >> 12);
@@ -1513,6 +1585,17 @@ CSwinger::CSwinger(CVector* anchor, i32 length, const MATRIX* basis, CVector* di
 void CSwinger::AI(void)
 {
 	CKnottedWeb* line = static_cast<CKnottedWeb*>(this->mpLine);
+#ifdef SPIDEY_STANDALONE
+	if (Sm2_IsSpecWeb(this->field_F8))
+	{
+		if (line && line->field_74 != this->field_F8)
+		{
+			line->field_74 = this->field_F8;
+			Sm2_SpecWebLine(line, line->field_74);
+		}
+	}
+	else
+#endif
 	if (this->field_F8 && line)
 		line->field_74 = 1;
 	this->field_180 += (G_TIMER_RELATED - this->field_7C) * this->mPhaseSpeed;
@@ -1809,6 +1892,9 @@ void CSwinger_SwingBack(CSwinger *a1)
 		// CBit::operator new ever really returns 0 here; reproduced as-is per this repo's
 		// "reproduce the source-level bug, don't fix it" convention (CLAUDE.md).
 		pWeb->field_74 = a1->field_F8;
+#ifdef SPIDEY_STANDALONE
+		Sm2_SpecWebLine(pWeb, pWeb->field_74);
+#endif
 	}
 }
 // @NotOk
@@ -2259,6 +2345,13 @@ void CWeb::Fire(
 
 		CKnottedWebSplat *pSplat = new CKnottedWebSplat(&Target, &SplatNormal);
 
+#ifdef SPIDEY_STANDALONE
+		if (this->field_F8 == SM2_WEB_TASER && Sm2_IsSpecWeb(this->field_F8))
+			pSplat->SetTint(0xC8, 0xC8, 0);
+		else if (Sm2_IsSpecWeb(this->field_F8))
+			pSplat->SetTint(0x96, 0x96, 0xFA);
+		else
+#endif
 		if (this->field_F8 != 0)
 			pSplat->SetTint(0xFF, 0x7B, 0);
 		else
@@ -2292,6 +2385,11 @@ void CWeb::Fire(
 		}
 
 		this->field_12C->field_74 = this->field_F8;
+#ifdef SPIDEY_STANDALONE
+		// 0x80025344: the taser needs somebody to flow into
+		if (Sm2_IsSpecWeb(this->field_F8) && (pTarget || this->field_F8 == SM2_WEB_ICE))
+			Sm2_SpecWebLine(this->field_12C, this->field_F8);
+#endif
 
 		print_if_false(G_MECHLIST != 0, "No spidey?");
 
@@ -2323,7 +2421,13 @@ void CWeb::Fire(
 				print_if_false(Mem_RecoverPointer(&pSuper->field_10C) == 0,
 						"mhYankWebContact not gone?");
 
+#ifdef SPIDEY_STANDALONE
+				CTrapWebEffect *pEffect = Sm2_IsSpecWeb(this->field_F8)
+						? Sm2_MakeSpecTrap(pSuper, 1, this->field_F8)
+						: new CTrapWebEffect(pSuper, 1);
+#else
 				CTrapWebEffect *pEffect = new CTrapWebEffect(pSuper, 1);
+#endif
 
 				for (i32 j = 16; j != 0; j--)
 					pEffect->AddAnotherStrand();
@@ -2358,6 +2462,11 @@ void Web_Trap(CSuper *pSuper, i32 a2)
 
 	if (pEffect == 0)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (Sm2_IsSpecWeb(a2))
+			pEffect = Sm2_MakeSpecTrap(pSuper, 0, a2);
+		else
+#endif
 		pEffect = new CTrapWebEffect(pSuper, 0);
 		pEffect->field_418 = (u8)a2;
 
@@ -2679,6 +2788,10 @@ void CDome::Burst(void)
 
 	this->field_100 = 3;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->field_104 == SM2_WEB_ICE)
+		SFX_PlayPos(0x82B9, &this->mPos, 0);
+#endif
 	new CDomeShockWave(this->field_104);
 	new CDomeRing(&this->mPos, this->field_104);
 

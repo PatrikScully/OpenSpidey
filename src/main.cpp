@@ -134,6 +134,9 @@
 
 
 #include "my_patch.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_specweb.h"
+#endif
 
 extern int FAIL_VALIDATION;
 
@@ -656,6 +659,12 @@ void Display(void)
 	if (g3DExplosions)
 		M3d_PreprocessWibblyTextures(*gGrenadeExplosionRegion);
 
+#ifdef SPIDEY_STANDALONE
+	// the new domes and rings of Enter Electro, and their own regions
+	if (Sm2_AnimateSpecWeb(*gFireRingObject ? *reinterpret_cast<i32*>(&(*gFireRingObject)->field_10C) : 0))
+		;
+	else
+#endif
 	if (*gFireRingObject)
 	{
 		if ((*gFireRingObject)->field_10C.pWhatever)
