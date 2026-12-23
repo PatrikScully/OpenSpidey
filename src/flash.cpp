@@ -6,6 +6,10 @@
 #include "PCGfx.h"
 #include "m3dinit.h"
 #include "SpideyDX.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#include "../platform/game_id.h"
+#endif
 
 // These eleven globals stay repo local. I scanned the whole exe for each
 // address and every single reference sits inside the five functions in this
@@ -95,6 +99,29 @@ i32 Flash_FadeFinished(void)
 	return FadeCountdown == 0;
 }
 
+#ifdef SPIDEY_STANDALONE
+// 0x800C1D48 in Enter Electro: the flash takes its color away
+static i32 gFlashSubtract;
+
+// @Bogus
+void Flash_Subtract(void)
+{
+	gFlashSubtract = 1;
+}
+
+// @Bogus
+// PCGfx_DrawQPoly2D sends a color through the brightness table. This finds
+// the value that comes out as wanted.
+static u32 beforeBrightness(u32 wanted)
+{
+	extern u8 gPcGfxBrightnessValues[256];
+	u32 i = 0;
+	while (i < 255 && gPcGfxBrightnessValues[i] < wanted)
+		i++;
+	return i;
+}
+#endif
+
 // The bump-allocated scratch record buffer here is db.cpp's pPoly/PolyBufferEnd
 // (0x56FB04/0x5FCD1C), reached through G_PPOLY/G_POLY_BUFFER_END in db.h. A
 // small record is written into it, then immediately used to build a draw call.
@@ -163,6 +190,27 @@ void Flash_Display(void)
 
 	u32 color = 0x20000000u | (static_cast<u32>(r) << 16) | (static_cast<u32>(g) << 8) | b;
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro adds the color to the picture or takes it away (0x8001DF58),
+	// so a flash ends smoothly. The PC game lays a thin layer of it on top.
+	if (PLAT_IS_SM2)
+	{
+		u32 most = r > g ? r : g;
+		if (b > most)
+			most = b;
+		if (most == 0)
+			return;
+		// when it adds, the alpha carries the strength
+		u32 full = gFlashSubtract ? 255 : most;
+		color = ((gFlashSubtract ? 255 : most) << 24)
+				| (beforeBrightness(r * 255 / full) << 16)
+				| (beforeBrightness(g * 255 / full) << 8)
+				| beforeBrightness(b * 255 / full);
+		PCGfx_UseTexture(1, gFlashSubtract ? static_cast<DCGfx_BlendingMode>(PLAT_BLEND_SUBTRACT)
+				: DCGfx_BlendingMode_2);
+	}
+#endif
+
 	f32 x0 = 0.0f * scaleX;
 	f32 y0 = 0.0f * scaleY;
 	f32 x1 = 512.0f * scaleX;
@@ -197,6 +245,9 @@ void Flash_Reset(void)
 	FadeCountdown = 0;
 	Fading = 0;
 	CurrentImportance = 0;
+#ifdef SPIDEY_STANDALONE
+	gFlashSubtract = 0;
+#endif
 }
 
 // @Ok
@@ -224,6 +275,9 @@ void Flash_Screen(
 			FlashCountdown = Frames;
 			CurrentImportance = Importance;
 			FlashSort = Sort;
+#ifdef SPIDEY_STANDALONE
+			gFlashSubtract = 0;
+#endif
 		}
 	}
 

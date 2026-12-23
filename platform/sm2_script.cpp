@@ -232,6 +232,7 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 		{
 			u8 grey = static_cast<u8>(args[0]);
 			Flash_Screen(grey, grey, grey, 1000000, 0, 0);
+			Flash_Subtract();
 			break;
 		}
 		case 235:

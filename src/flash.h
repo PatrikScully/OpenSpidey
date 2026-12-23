@@ -10,6 +10,9 @@ EXPORT void Flash_Display(void);
 EXPORT void Flash_Reset(void);
 EXPORT void Flash_Screen(u8,u8,u8,i32,u8,i32);
 EXPORT void Flash_Update(void);
+#ifdef SPIDEY_STANDALONE
+void Flash_Subtract(void);
+#endif
 
 void patch_flash(void);
 #endif
