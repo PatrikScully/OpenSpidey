@@ -5,6 +5,9 @@
 // The lessons and challenges of Enter Electro (code module "training" and the
 // script variables 0x2500 to 0x2507).
 
+// thugs beaten in this level
+#define G_KILL_COUNT (*reinterpret_cast<i32*>(0x0060CFBC))
+
 void Sm2_TrainingInit(void);
 void Sm2_TrainingClear(void);
 // Once per frame.
