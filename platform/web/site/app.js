@@ -164,7 +164,7 @@ $('settings').addEventListener('click', showLayout);
 
 function showSave() {
 	const there = games[game]?.save in save.files;
-	$('save-info').textContent = there ? 'Your save is ready. In the game, choose Options, then File System, to load it.'
+	$('save-info').textContent = there ? `Your save is ready. In the game, choose ${games[game].loadWith}, to load it.`
 		: 'No save loaded. The game starts from the beginning.';
 }
 
