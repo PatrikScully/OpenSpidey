@@ -368,7 +368,7 @@ class SetupWindow:
         self.ttk.Label(page, text="Antialiasing smooths jagged edges. Texture filtering sharpens distant streets and walls. Lower both if the game runs slowly.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
         self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="60 pictures per second (turn off on a slow computer)", variable=self.vars["fps60"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="60 FPS (turn off on a slow computer)", variable=self.vars["fps60"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Health panel in the corners of a wide display", variable=self.vars["wide_panel"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Smooth light on walls and characters", variable=self.vars["smooth_light"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))

@@ -35,7 +35,7 @@ extern i32 gPlatManualCamYaw;
 extern i32 gPlatWideScene;
 extern f32 gPlatWideScale;
 
-// Pictures per second of the display when the swap waits for it, else 0.
+// FPS of the display when the swap waits for it, else 0.
 f32 Plat_GfxSyncRate(void);
 
 // ----------------------------------------------------------------- timer

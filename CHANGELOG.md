@@ -25,7 +25,7 @@
 - Levels need less than half of the processor time for each picture, and
   contact shadows cost much less on big displays, so big levels run without
   drops on more computers.
-- Levels run at 60 pictures per second. The game draws one extra picture
+- Levels run at 60 FPS. The game draws one extra picture
   between two steps, so the speed and the rules of the game stay the same. You
   can turn this off in setup.
 - The game clock is even now. Before, one picture stayed too long about twice

@@ -78,7 +78,7 @@ turn off Modern controls in setup.
 - Antialiasing, texture filtering and VSync
 - Smoother light, character and building shadows, contact shadows, light from fire and explosions, reflections, glow, distance haze and soft smoke, all optional
 - Distant buildings stay visible
-- 60 pictures per second in levels, optional. The game itself still runs at its original speed
+- 60 FPS in levels, optional. The game itself still runs at its original speed
 - Mouse look and WASD, gamepad camera control
 - The game pauses when its window loses focus
 - Fixes for crashes that the original game has too

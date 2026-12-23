@@ -18,7 +18,7 @@ export const groups = [
 		choice('anisotropy', 'SPIDEY_ANISOTROPY', 'Texture filtering', 8, [[1, 'Off'], [2, '2x'], [4, '4x'], [8, '8x'], [16, '16x']]),
 		flag('mipmaps', 'SPIDEY_MIPMAPS', 'Smooth distant textures'),
 		flag('vsync', 'SPIDEY_VSYNC', 'VSync (reduce screen tearing)'),
-		flag('fps60', 'SPIDEY_FPS', '60 pictures per second (turn off on a slow computer)'),
+		flag('fps60', 'SPIDEY_FPS', '60 FPS (turn off on a slow computer)'),
 		flag('widescreen', 'SPIDEY_WIDESCREEN', 'Widescreen (see more at the sides on a wide display)'),
 		flag('wide_panel', 'SPIDEY_WIDE_PANEL', 'Health panel in the corners of a wide display'),
 	]],

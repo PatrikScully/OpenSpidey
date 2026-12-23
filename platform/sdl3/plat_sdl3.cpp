@@ -785,7 +785,7 @@ f32 Plat_GfxSyncRate(void)
 	return mode ? mode->refresh_rate : 0.0f;
 }
 
-// The picture counter in the bottom left corner, F3 shows and hides it. Drawn
+// The FPS counter in the bottom left corner, F3 shows and hides it. Drawn
 // with small clears, so it needs no texture, shader or matrix.
 static void drawFps(void)
 {

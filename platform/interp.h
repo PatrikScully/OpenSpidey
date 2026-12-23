@@ -2,7 +2,7 @@
 #ifndef INTERP_H
 #define INTERP_H
 
-// 60 pictures per second. The game logic still runs 30 times per second. After
+// 60 FPS. The game logic still runs at 30 FPS. After
 // each logic step PlayAway draws two pictures: first one halfway between the
 // last step and this one (the half picture), then the normal one. The half
 // picture must not change anything that the logic reads.
