@@ -419,7 +419,7 @@ static void testGame(void)
 	q = playing(SFX_PlayPos(1, &pos, 500), 0);
 	assert(voiceOf(q)->hz == 44100);                // first game value, ignored
 	gAttenuation = 0;
-	SFX_ModifyPos(at, &pos, 0x1000);
+	SFX_ModifyPos(1u << p, &pos, 0x1000);
 	assert(gNear == 0x400 && gFar == 0x2000);
 	assert(voiceOf(p)->volume == -10000 && voiceOf(p)->hz == 22050);
 

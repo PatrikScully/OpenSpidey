@@ -1545,21 +1545,11 @@ u32 SFX_PlayPos(
 			pitch_offset,
 			v13 & 0xFFFF);
 
-#ifdef SPIDEY_STANDALONE
-	if (PLAT_IS_SM2 && result == 0xFFFFFFFF)
-		return result;
-#endif
-
 	for (i32 i = 0; i < 32; i++)
 	{
 		if (result & (1 << i))
 		{
 			G_SFX_FALLOFF_ARRAY[i] = soundTwo | (v13 << 16);
-#ifdef SPIDEY_STANDALONE
-			// one sound can have several voices there
-			if (PLAT_IS_SM2)
-				continue;
-#endif
 			break;
 		}
 	}
