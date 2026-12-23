@@ -24,6 +24,10 @@
 #include "simby.h"
 #include "spidey.h"
 #include "smoke.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_script.h"
+#endif
 
 // @Ok
 // @Matching
@@ -2406,6 +2410,14 @@ static i32 gsub_4C9180(CPlayer *pMech, i32 x, i32 z)
 // comment above for the full opcode map.
 int CBaddy::ExecuteCommand(u16 cmd)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		i32 sm2Result = Sm2_RunBaddyCommand(this, cmd);
+		if (sm2Result >= 0)
+			return sm2Result;
+	}
+#endif
 	switch (cmd)
 	{
 		case 0x4101: // C_GOTO

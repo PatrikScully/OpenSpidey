@@ -181,8 +181,8 @@ static void sm2LogOnce(u8* seen, i32 id, i32 max, const char* what)
 // @Bogus
 void Sm2_LogMissingCommand(i32 command)
 {
-	static u8 seen[512];
-	sm2LogOnce(seen, command, 512, "script command");
+	static u8 seen[0x4800];
+	sm2LogOnce(seen, command, 0x4800, "script command");
 }
 
 // @Bogus
@@ -190,4 +190,11 @@ void Sm2_LogMissingObject(i32 type)
 {
 	static u8 seen[1024];
 	sm2LogOnce(seen, type, 1024, "object type");
+}
+
+// @Bogus
+void Sm2_LogMissingModule(const char* name)
+{
+	fprintf(stderr, "SM2: code module %s is not implemented (level %s)\n", name,
+			G_SAVE_GAME.field_4);
 }

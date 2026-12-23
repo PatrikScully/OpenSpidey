@@ -188,7 +188,12 @@ struct SSm2AnimInsert
 static const SSm2AnimInsert gAnimInserts[] =
 {
 	{ "thug.psx", 42, 2, { { 2, 1 }, { 29, 28 } } },
-	{ "henchman.psx", 37, 4, { { 3, 2 }, { 12, 11 }, { 25, 24 }, { 33, 32 } } }
+	{ "hamthug.psx", 42, 2, { { 2, 1 }, { 29, 28 } } },
+	{ "yrdguard.psx", 42, 2, { { 2, 1 }, { 29, 28 } } },
+	// these two have a few new animations behind the known ones
+	{ "mercthug.psx", 46, 2, { { 2, 1 }, { 29, 28 } } },
+	{ "henchman.psx", 37, 4, { { 3, 2 }, { 12, 11 }, { 25, 24 }, { 33, 32 } } },
+	{ "hgoon.psx", 40, 4, { { 3, 2 }, { 12, 11 }, { 25, 24 }, { 33, 32 } } }
 };
 
 // @Bogus
@@ -298,6 +303,26 @@ static u8* wadInsertAnims(u8* data, u32* size, const SSm2AnimInsert* insert)
 	delete[] data;
 	*size = total;
 	return out;
+}
+
+// @Ok
+u16 Sm2_PcAnimNumber(const char* model, u16 anim)
+{
+	for (u32 i = 0; i < sizeof(gAnimInserts) / sizeof(gAnimInserts[0]); i++)
+	{
+		const SSm2AnimInsert* insert = &gAnimInserts[i];
+		char name[16];
+		size_t length = strlen(insert->file) - 4;
+		memcpy(name, insert->file, length);
+		name[length] = 0;
+		if (!wadSameName(name, model))
+			continue;
+		for (i32 k = 0; k < insert->count; k++)
+			if (anim >= insert->add[k].at)
+				anim++;
+		break;
+	}
+	return anim;
 }
 
 // @Bogus

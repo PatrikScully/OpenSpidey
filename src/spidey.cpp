@@ -416,6 +416,9 @@ extern void * gSpideyHeadModel;
 
 #include "camera.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
 {
@@ -1238,7 +1241,12 @@ CPlayer::CPlayer(void)
 		this->mWebbing = 4096;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// the id is -1 in Enter Electro, its player has no such rule
+	if (!PLAT_IS_SM2 && ((u32)Trig_GetFirstGameLevelId() & 0xFFFFFF00) > 0x800)
+#else
 	if (((u32)Trig_GetFirstGameLevelId() & 0xFFFFFF00) > 0x800)
+#endif
 	{
 		this->field_5D8 = 2;
 	}
@@ -4665,6 +4673,16 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 
 				pSwitchTarget = pSwitch;
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					// PS1 0x8005B8A4: a fixed part of the level can use the
+					// switch face flag too
+					if (!pSwitch || !pSwitch->CanFlick() || (pSwitch->mMode & 0x1C))
+						pSwitchTarget = 0;
+				}
+				else
+#endif
 				if (pSwitch->field_100 == 0)
 					pSwitchTarget = 0;
 			}
@@ -6432,6 +6450,11 @@ CVector *CPlayer::SelectTargetSwitch(i32 maxDist, i32 minFacing, SHandle *out, i
 		CVector *target = reinterpret_cast<CSwitch*>(node)->GetAutoAimTargetPointer();
 		if (!target)
 			continue;
+#ifdef SPIDEY_STANDALONE
+		// the short range is the web pull by hand, the long one an aimed web
+		if (PLAT_IS_SM2 && !reinterpret_cast<CSwitch*>(node)->CanSelect(maxDist > 256))
+			continue;
+#endif
 
 		CVector targetPos(target->vx, target->vy, target->vz);
 
@@ -7283,7 +7306,11 @@ gridSearchDone:
 		if ((targetInfo.pFace[3] & 0x2000000) != 0)
 		{
 			CSwitch* sw = Switch_GetCSwitchObjectFromItem(targetInfo.pItem);
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 ? sw && sw->CanFlick() : sw->field_100 != 0)
+#else
 			if (sw->field_100 != 0)
+#endif
 			{
 				this->field_DCC = sw;
 				this->field_DE8 = 0x802020;

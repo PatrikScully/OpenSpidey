@@ -38,3 +38,4 @@ extern const SSm2Course gSm2LargeCity;
 // implementation is met.
 void Sm2_LogMissingCommand(i32 command);
 void Sm2_LogMissingObject(i32 type);
+void Sm2_LogMissingModule(const char* name);

@@ -5,6 +5,9 @@
 #include "spidey.h"
 #include "spool.h"
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // @Ok
 // no address in tools/names.json for this function (the Mac build has
@@ -65,6 +68,9 @@ void INLINE Switch_SetSwitchFaceFlags(CItem *pItem)
 // guesses.
 CSwitch::CSwitch(i16 *a2, i32 a3)
 {
+#ifdef SPIDEY_STANDALONE
+	this->mMode = 0;
+#endif
 	this->mCBodyFlags &= ~0x10;
 
 	this->mType = 407;
@@ -135,6 +141,93 @@ CSwitch::CSwitch(i16 *a2, i32 a3)
 
 	this->field_FC = *reinterpret_cast<u16*>(pCursor + 1);
 }
+
+#ifdef SPIDEY_STANDALONE
+// @Ok
+// The switch of Enter Electro. PS1 0x8005FC04, 0x8005FC88 (mode in the
+// data) and 0x8005FD68. Both face items can be missing here, then the
+// target is the position of the node.
+CSwitch::CSwitch(i16* pData, i32 node, i32 mode)
+{
+	this->mNode = static_cast<u16>(node);
+	i16* p = this->SquirtAngles(this->SquirtPos(pData));
+	if (mode == SWITCH_MODE_FROM_DATA)
+		mode = *p++;
+	this->mMode = static_cast<u8>(mode);
+
+	this->mType = 407;
+	this->mRMinor = 0;
+	this->mCBodyFlags &= ~0x10;
+	this->AttachTo(&G_CONTROL_BADDY_LIST);
+
+	u32* pChecksum = reinterpret_cast<u32*>((reinterpret_cast<i32>(p) + 3) & ~3);
+	this->field_104 = Spool_FindEnviroItem(pChecksum[0]);
+	this->field_108 = Spool_FindEnviroItem(pChecksum[1]);
+	this->field_10C = this->mPos;
+	this->field_118 = this->mPos;
+	if (this->field_104)
+	{
+		this->field_10C = this->field_104->mPos;
+		Switch_SetSwitchFaceFlags(this->field_104);
+	}
+	if (this->field_108)
+	{
+		this->field_118 = this->field_108->mPos;
+		Switch_SetSwitchFaceFlags(this->field_108);
+	}
+
+	i16* pState = reinterpret_cast<i16*>(pChecksum + 2);
+	if (*pState == 1)
+		this->SwitchOff();
+	else if (*pState == 2)
+		this->SwitchOn();
+	else
+		this->SwitchInactive();
+	this->field_FC = static_cast<u16>(pState[1]);
+}
+
+// @Ok
+// PS1 0x8005FFEC: a switch that is off, broken (its face is hidden) or
+// stays on for good cannot be used.
+i32 CSwitch::CanFlick(void)
+{
+	if (this->field_100 == 0 || (this->field_100 == 2 && (this->mMode & 1)))
+		return 0;
+	if (!PLAT_IS_SM2 || this->field_104 == this->field_108)
+		return 1;
+	CItem* pFace = this->field_100 == 2 ? this->field_108 : this->field_104;
+	return !pFace || !(pFace->mFlags & 1);
+}
+
+// @Ok
+// The mode checks of the PS1 CPlayer::SelectTargetSwitch (0x8005E814),
+// 0x80060090, 0x800600A4 and 0x800600B8. aimed: 0 by hand, 1 by a web.
+i32 CSwitch::CanSelect(i32 aimed)
+{
+	if (!this->CanFlick())
+		return 0;
+	if (!aimed)
+		return !(this->mMode & 0x12);
+	return !(this->mMode & 0x14) || !(this->mMode & 0xC);
+}
+
+// @Ok
+// PS1 0x8005FEC8, used by the object scripts.
+void CSwitch::SetState(i32 state)
+{
+	if (state == this->field_100)
+		return;
+	if (state == 0)
+		this->SwitchInactive();
+	else if (state == 1)
+		this->SwitchOff();
+	else if (state == 2)
+	{
+		this->SwitchOn();
+		this->SignalAttachedItems();
+	}
+}
+#endif
 
 // @Ok
 // @Test
@@ -279,6 +372,10 @@ void CSwitch::Flick(void)
 			break;
 		case 2:
 			this->SwitchOff();
+#ifdef SPIDEY_STANDALONE
+			if (this->mMode & 1)
+				break;
+#endif
 			if (!this->field_FC)
 				this->SignalAttachedItems();
 			break;
@@ -329,6 +426,21 @@ INLINE void CSwitch::SwitchOn(void)
 	this->field_F8 = 0;
 	this->field_100 = 2;
 
+#ifdef SPIDEY_STANDALONE
+	// PS1 0x800600D4. A switch without the item it should show is off for
+	// good (Switch_SetVisible, 0x8005FAD0).
+	if (PLAT_IS_SM2)
+	{
+		this->mPos = this->field_118;
+		if (this->field_108)
+			this->field_108->mFlags &= 0xFFDE;
+		else
+			this->SwitchInactive();
+		if (this->field_104)
+			this->field_104->mFlags |= 0x21;
+		return;
+	}
+#endif
 	Switch_SetVisible(1, this->field_108);
 	Switch_SetVisible(0, this->field_104);
 }
@@ -376,6 +488,23 @@ void INLINE Switch_SetVisible(bool a1, CItem* pItem)
 // @Ok
 void INLINE CSwitch::SwitchOff(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// PS1 0x80060134
+	if (PLAT_IS_SM2)
+	{
+		if ((this->mMode & 1) && this->field_100 == 2)
+			return;
+		this->field_100 = 1;
+		this->mPos = this->field_10C;
+		if (this->field_108)
+			this->field_108->mFlags |= 0x21;
+		if (this->field_104)
+			this->field_104->mFlags &= 0xFFDE;
+		else
+			this->SwitchInactive();
+		return;
+	}
+#endif
 	this->field_100 = 1;
 	Switch_SetVisible(false, this->field_108);
 	Switch_SetVisible(true, this->field_104);

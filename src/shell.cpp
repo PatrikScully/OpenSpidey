@@ -1,4 +1,8 @@
 #include "shell.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 #include "ps2m3d.h"
 #include "utils.h"
 #include "ps2lowsfx.h"
@@ -1458,6 +1462,90 @@ i32 Shell_ChooseItemCollection(i32 fromHighScores)
 	return picked;
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// One list of the Enter Electro training menu. Returns the picked line, -1
+// for back.
+static i32 Shell_ChooseSm2Line(const char* title, const char* const* names, i32 count)
+{
+	PShell_NormalFont();
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 16);
+	for (i32 i = 0; i < count; i++)
+		pMenu->AddEntry(names[i]);
+	pMenu->CentreY();
+	pMenu->Zoom(0);
+
+	i32 picked = -1;
+	while (1)
+	{
+		i32 vblanks = Shell_TrainingFrameStart(0, 128);
+		pMenu->Display();
+		if (pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 60, title, 0, 0x1000);
+		}
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+		*(i32*)0x005512EC = PShell_MoveTowards(*(i32*)0x005512EC, 384);
+		if (pMenu->mLine > 0x28)
+			Pad_ClearTriggers(G_SCONTROL);
+		Pad_Update();
+		if (*gShellMenuAbort)
+			break;
+		CheckForPadUnplugged();
+		pMenu->Update();
+
+		if (PCSHELL_CheckTriggers(0x20220, 1, 1))
+		{
+			G_SCONTROL[0].Circle.Triggered = 0;
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+		if (Shell_TrainingMenuSelected(pMenu))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
+			G_SCONTROL[0].X.Triggered = 0;
+			SFX_Play(0x1F, 0x2000, 0);
+			picked = pMenu->mLine;
+			break;
+		}
+		Shell_TrainingFrameEnd(vblanks);
+	}
+	Shell_TrainingMenuClose(pMenu);
+	return picked;
+}
+
+// @Bogus
+// Training of Enter Electro: lessons, challenges and the free city. The PS1
+// menu (shell module, 0x805F4A18) looks different, the lists are the same.
+static i32 Shell_ChooseSm2Mission(void)
+{
+	static const char* const groups[3] = { "training", "challenge", "large city" };
+	while (1)
+	{
+		i32 group = Shell_ChooseSm2Line("select the type of training!", groups, 3);
+		if (group < 0)
+			return 0;
+		const char* code = gSm2LargeCity.mLevel;
+		if (group < SM2_NUM_COURSE_GROUPS)
+		{
+			const char* names[SM2_COURSES_PER_GROUP];
+			for (i32 i = 0; i < SM2_COURSES_PER_GROUP; i++)
+				names[i] = gSm2Courses[group][i].mTitle;
+			i32 line = Shell_ChooseSm2Line("select a course!", names, SM2_COURSES_PER_GROUP);
+			if (line < 0)
+				continue;
+			code = gSm2Courses[group][line].mLevel;
+		}
+		strcpy(G_SAVE_GAME.field_4, code);
+		G_SAVE_GAME.mRestartPointName[0] = 0;
+		return 1;
+	}
+}
+#endif
+
 // @NotOk
 // 542 mnemonic diffs left.
 // 0x49A3B0. Shell_ChooseTrainingMission__Fi in the Mac build, the PC names list
@@ -1467,6 +1555,12 @@ i32 Shell_ChooseItemCollection(i32 fromHighScores)
 i32 Shell_ChooseTrainingMission(i32 fromHighScores)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
+
+#ifdef SPIDEY_STANDALONE
+	// the records of Enter Electro are not kept yet
+	if (PLAT_IS_SM2)
+		return fromHighScores ? 0 : Shell_ChooseSm2Mission();
+#endif
 
 	gTrainingSeconds = -1;
 	gTrainingEnemy = -1;

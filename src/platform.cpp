@@ -12,6 +12,10 @@
 #endif
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_script.h"
+#endif
 
 extern CSVector gTrajectoryVector;
 extern volatile i32 TTime; // defined in bit.cpp
@@ -32,6 +36,19 @@ static CVector * const gGravity = (CVector*)0x60F7B0;
 // difference, so it does not block @Ok under the functional bar.
 void CPlatform::AI(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// 0x8003F000, the fade of script command 0x4312
+	if (this->mSm2Fading)
+	{
+		if (this->RunTimer(&this->mSm2FadeLeft))
+			this->mRGB = (this->mSm2FadeLeft * this->mSm2FadeLevel / this->mSm2FadeTime) * 0x10101;
+		else
+		{
+			this->mSm2Fading = 0;
+			this->mFlags = static_cast<u16>((this->mFlags & 0xF3FF) | 1);
+		}
+	}
+#endif
 	if (this->pMessage)
 		this->CleanUpMessages(1, 0);
 
@@ -251,6 +268,14 @@ static i32 gsub_43B740(CVector *a1, i32 a2)
 // one arg to CBaddy::ExecuteCommand, so the repo's 1-arg signature is right.
 i32 CPlatform::ExecuteCommand(u16 a2)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		i32 sm2Result = Sm2_RunPlatformCommand(this, a2);
+		if (sm2Result >= 0)
+			return sm2Result;
+	}
+#endif
 	if (a2 > 0x4305)
 	{
 		if (a2 <= 0x4507)

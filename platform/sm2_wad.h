@@ -16,6 +16,10 @@ u32 Sm2_WadRead(const char* name, u32 start, void* buffer, u32 size);
 // The whole member in a new[] buffer (the caller deletes it), or null.
 u8* Sm2_WadLoad(const char* name, u32* size);
 
+// The number our code uses for animation anim of a disc model (name without
+// the extension). Differs for the models that get animations put back.
+u16 Sm2_PcAnimNumber(const char* model, u16 anim);
+
 // The file as the game code should see it: chooses between both games and
 // adapts the files PC code indexes by number. Null = use data.pkr.
 u8* Sm2_LoadGameFile(const char* name, u32* size);

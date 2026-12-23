@@ -35,6 +35,10 @@
 #include "torch.h"
 #include "shell.h"
 #include "lizard.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 
 #define LEN_RELOC_TABLE 31
 
@@ -161,6 +165,10 @@ void Reloc_Load(char *pStr,i32)
 
 
 	reloc_mod *pReloc = static_cast<reloc_mod*>(DCMem_New(sizeof(reloc_mod), 0, 1, 0, 1));
+#ifdef SPIDEY_STANDALONE
+	// a module we do not have must not leave old bytes in its call table
+	memset(pReloc, 0, sizeof(reloc_mod));
+#endif
 	pReloc->pNext = gRelocRoot;
 	pReloc->pPrev = 0;
 
@@ -185,6 +193,11 @@ void Reloc_Load(char *pStr,i32)
 
 		i++;
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && used_index != -1)
+		Sm2_LogMissingModule(pStr);
+#endif
 
 	print_if_false(used_index == -1, "failed to load module %s", pStr);
 }
@@ -244,6 +257,12 @@ void Reloc_UnloadAll(void)
 	Reloc_Unload(Utils_GenerateCRC("training"));
 	Reloc_Unload(Utils_GenerateCRC("turret"));
 	Reloc_Unload(Utils_GenerateCRC("venom"));
+
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has modules that are not in the list above
+	while (PLAT_IS_SM2 && gRelocRoot)
+		Reloc_Unload(gRelocRoot->mCRC);
+#endif
 
 	print_if_false(gRelocRoot == 0, "Not all code modules cleared!");
 }

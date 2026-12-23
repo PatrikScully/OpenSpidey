@@ -9,6 +9,9 @@
 #include "spidey.h"
 #include "trig.h"
 #include "ps2m3d.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // guess: random XA speech sub-id table, picked with Rnd(5) when the player
 // gets close to a waiting hostage in CHostage::FollowWaypoints.
@@ -272,7 +275,11 @@ void CHostage::SetHostageType(i32 a2)
 			this->field_298.Int = gMaleHostageOne[1];
 			break;
 		case 315:
+#ifdef SPIDEY_STANDALONE
+			this->InitItem(PLAT_IS_SM2 ? "hostage2" : "hostagef");
+#else
 			this->InitItem("hostagef");
+#endif
 			this->field_21E = 100;
 			this->field_294.Int = gFemaleHostageOne[0];
 			this->field_298.Int = gFemaleHostageOne[1];
