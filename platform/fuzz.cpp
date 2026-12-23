@@ -24,10 +24,16 @@
 //                        hittype:t:dmg:kind hit every baddy of a type
 //                        list              print baddies and their state
 //                        key:code          press a DirectInput key
+//                        hold:action:ms    keep the key of an action down
+//                        shots:n:ms        save n pictures, one every ms
+//                        web:n             kind of web in Enter Electro, 21
+//                                          for antidote
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
 #include "plat.h"
+#include "game_id.h"
+#include "sm2_specweb.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -44,6 +50,19 @@
 #include <cstring>
 
 static u32 gFuzzState;
+static int gShots, gShotEvery;
+
+// @Bogus
+// True when the script wants a picture of this frame.
+int Plat_ScriptShot(u32 nowMs)
+{
+	static u32 next;
+	if (gShots <= 0 || nowMs < next)
+		return 0;
+	gShots--;
+	next = nowMs + gShotEvery;
+	return 1;
+}
 
 // @Bogus
 static u32 fuzzRand(u32 n)
@@ -145,6 +164,7 @@ static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
 	SHitInfo hit;
 	memset(&hit, 0, sizeof(hit));
 	hit.field_0 = static_cast<u8>(kind);
+	hit.field_4 = kind >> 8;
 	hit.field_8 = static_cast<u16>(damage);
 	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
 	hit.field_C.vz = p->mPos.vz - player->mPos.vz;
@@ -196,6 +216,15 @@ static void scriptRun(CPlayer* player, const char* command)
 		hit.field_C.vx = 1 << 12;
 		player->Hit(&hit);
 		printf("SCRIPT die hp now %d\n", player->mHealth);
+	}
+	else if (!strcmp(name, "web") && PLAT_IS_SM2)
+	{
+		if (a > 3)
+			Sm2_TakeSpecWeb(player, 21, 3);
+		else
+			player->field_5E8 = static_cast<char>(a);
+		player->mWebbing = 0x1000;
+		printf("SCRIPT web %d\n", a);
 	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
@@ -308,7 +337,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 {
 	static const char* next;
 	static int parsed, waiting;
-	static u32 last, waited, keyUntil, key, nextSkip;
+	static u32 last, waited, keyUntil, key, nextSkip, holdUntil, holdAction;
 	static char level[16];
 
 	if (!parsed)
@@ -328,6 +357,9 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 
 	if (nowMs < keyUntil)
 		dikState[key] = 0x80;
+
+	if (nowMs < holdUntil)
+		pressAction(dikState, holdAction);
 
 	u32 elapsed = nowMs - last;
 	last = nowMs;
@@ -390,6 +422,18 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
+	int ms;
+	if (sscanf(command, "shots:%d:%d", &gShots, &gShotEvery) == 2)
+	{
+		printf("SCRIPT t=%u %s\n", nowMs, command);
+		return;
+	}
+	if (sscanf(command, "hold:%i:%d", reinterpret_cast<int*>(&holdAction), &ms) == 2)
+	{
+		holdUntil = nowMs + ms;
+		printf("SCRIPT %s\n", command);
+		return;
+	}
 	if (!strncmp(command, "key:", 4))
 	{
 		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;

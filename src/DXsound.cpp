@@ -1558,6 +1558,8 @@ void DXPOLY_Flip(void)
 			shotNext++;
 			DXPOLY_SaveScreen();
 		}
+		if (Plat_ScriptShot(Plat_Ticks()))
+			DXPOLY_SaveScreen();
 	}
 	Plat_GfxFlip();
 	// the Windows build pumps its message queue from several places the
