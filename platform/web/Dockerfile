@@ -9,6 +9,9 @@
 #
 # The game folder has SpideyPC.exe, data.pkr, media.pkr and texture.dat, or one
 # ISO image of the disc. The image then contains the game, so keep it private.
+#
+# For the second game, Enter Electro, add --build-context sm2=/path/to/folder.
+# The folder has the BIN/CUE image of the European PlayStation disc.
 
 FROM emscripten/emsdk:7.0.5 AS build
 WORKDIR /src
@@ -23,25 +26,28 @@ RUN emcmake cmake -B out -DCMAKE_BUILD_TYPE=Release -DSPIDEY_STANDALONE=ON -DSPI
  && mkdir /site \
  && cp out/openspidey.js out/openspidey.wasm platform/web/site/* /site/
 
+# stands for the second game when nobody gives a folder for it
+FROM scratch AS sm2
+
 FROM python:3.13-slim-trixie AS assets
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg brotli \
  && rm -rf /var/lib/apt/lists/*
-COPY platform/launcher/assets.py /tools/launcher/
+COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
 COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
 # only read, the original files do not end up in a layer
-RUN --mount=type=bind,from=game,target=/game \
-    python3 /tools/web/prepare_assets.py /game /assets
+RUN --mount=type=bind,from=game,target=/game --mount=type=bind,from=sm2,target=/sm2 \
+    python3 /tools/web/prepare_assets.py /game /assets /sm2
 # names the version of the converted files, deploy.sh compares it
-RUN cd /tools && cat launcher/assets.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
+RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
 
 FROM python:3.13-slim-trixie AS site
 RUN apt-get update \
  && apt-get install -y --no-install-recommends brotli \
  && rm -rf /var/lib/apt/lists/*
-COPY platform/launcher/assets.py /tools/launcher/
+COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
 COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
-RUN cd /tools && cat launcher/assets.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
+RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
 COPY --from=build /site /site
 # VERSION=$(git describe --tags), CONTACT is a web address or mailto:name@example.com
 ARG VERSION=
@@ -50,7 +56,8 @@ ARG CONTACT=
 ARG ANALYZATI_ID=
 COPY platform/launcher/config.py platform/web/brand.py /tools/web/
 RUN python3 /tools/web/brand.py /site/index.html "$VERSION" "$CONTACT" "$ANALYZATI_ID"
-RUN cd /site && for f in *.js *.css *.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
+# index.html is not in here, the server fills it in for each visit
+RUN cd /site && for f in *.js *.css 404.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
 
 # Everything without the game. GitHub builds this and sends it to the server.
 FROM scratch AS bundle

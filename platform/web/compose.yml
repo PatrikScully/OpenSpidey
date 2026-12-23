@@ -2,6 +2,7 @@
 #
 #   VERSION=$(git describe --tags) GAME_DIR=/path/to/game docker compose -f platform/web/compose.yml up --build
 #
+# Add SM2_DIR=/path/to/folder for Enter Electro, see docs/WEB_PORT.md.
 # Then open http://localhost:8080. docs/WEB_PORT.md has the setup with a domain
 # and HTTPS, which other computers need.
 services:
@@ -15,6 +16,8 @@ services:
         CONTACT: ${CONTACT:-}
       additional_contexts:
         game: ${GAME_DIR:?Set GAME_DIR to the folder with your game files}
+        # the BIN/CUE image of the second game, the empty folder leaves it out
+        sm2: ${SM2_DIR:-./no-second-game}
     ports:
       - "${PORT:-8080}:8080"
     restart: unless-stopped
