@@ -5,6 +5,7 @@
 #include "sm2_panel.h"
 
 #include "../src/PCGfx.h"
+#include "../src/PCTex.h"
 #include "../src/SpideyDX.h"
 #include "../src/bit2.h"
 #include "../src/m3dinit.h"
@@ -183,17 +184,6 @@ void Sm2_BurstWeb(SHandle* handle)
 	handle->pWhatever = 0;
 }
 
-// @Bogus
-// PCTex puts a picture into the upper left corner of a power of two texture.
-// Half a pixel less, or the filter mixes the edge with the empty part.
-static f32 usedPart(i32 size)
-{
-	i32 full = 8;
-	while (full < size)
-		full *= 2;
-	return (size - 0.5f) / full;
-}
-
 // @Ok
 // The place is for a 512 by 240 screen, the size is that of the texture.
 void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
@@ -211,8 +201,9 @@ void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
 
 	f32 sx = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
 	f32 sy = G_GAME_RESOLUTION_Y / static_cast<f32>(G_YRES);
-	f32 u = usedPart(texture->u1 - texture->u0 + 1);
-	f32 v = usedPart(texture->v2 - texture->v0 + 1);
+	// Half a pixel less, or the filter mixes the edge with an empty border.
+	f32 u = PCTex_GetTextureWScale(texture->clut) * (1.0f - 0.5f / (texture->u1 - texture->u0 + 1));
+	f32 v = PCTex_GetTextureHScale(texture->clut) * (1.0f - 0.5f / (texture->v2 - texture->v0 + 1));
 	u32 colour = 0xFF000000 | (poly->r0 << 16) | (poly->g0 << 8) | poly->b0;
 	PCGfx_UseTexture(texture->clut, DCGfx_BlendingMode_1);
 	PCGfx_DrawQPoly2D(

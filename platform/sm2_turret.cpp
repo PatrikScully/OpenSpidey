@@ -1,4 +1,6 @@
 #include "sm2_turret.h"
+#include "sm2_beams.h"
+#include "sm2_script.h"
 #include "sm2_objects.h"
 
 #include <cstring>
@@ -82,6 +84,7 @@ class CSm2Turret : public CBaddy
 
 	private:
 		void ReadMessages(void);
+		void TaserSparks(void);
 		void ChooseSweep(void);
 		void Pattern(void);
 		void Aim(void);
@@ -209,10 +212,29 @@ int CSm2Turret::ExecuteCommand(u16 command)
 	return 1;
 }
 
+// @Ok
+// inside of 0x80721384
+void CSm2Turret::TaserSparks(void)
+{
+	Bit_SetSparkTrajectory(&this->mAngles);
+	CSVector cone;
+	cone.vx = 0x400;
+	cone.vy = -0x1000;
+	cone.vz = 0x400;
+	Bit_SetSparkTrajectoryCone(&cone);
+	Bit_SetSparkSize(1);
+	Bit_SetSparkRGB(0xF7, 0xF8, 0);
+	Bit_SetSparkFadeRGB(2, 2, 0);
+	G_TOTALBITUSAGE = 0;
+	for (i32 i = 0; i < 0x32; i++)
+		new CSpark(this->mPos, 0x20, 0x2000, 0x20);
+	G_TOTALBITUSAGE = 1;
+}
+
 // @NotOk
 // 0x80721384. Messages 0x15 and 0x16 switch the gun on and off, message 5 is
-// web that hit it. The PS1 code lets a laser turret go down only from taser
-// web, which is not there yet, so no web stops it.
+// web that hit it. A laser turret goes down only from taser web. That web has
+// no class of its own here yet, so the type comes from the player.
 void CSm2Turret::ReadMessages(void)
 {
 	if (!this->pMessage)
@@ -226,7 +248,8 @@ void CSm2Turret::ReadMessages(void)
 		else if (m->field_14 == 5)
 		{
 			CItem* web = reinterpret_cast<CItem*>(Mem_RecoverPointer(&this->field_104));
-			if (web && this->mType == TYPE_MACHINE_GUN)
+			i32 taser = web && Sm2_GetSpecialWeb() == 2;
+			if (web && (this->mType == TYPE_MACHINE_GUN || taser))
 			{
 				this->mWebs++;
 				this->mWebTimer = this->mWebs * 30;
@@ -237,6 +260,11 @@ void CSm2Turret::ReadMessages(void)
 					this->field_218 |= 0x80;
 					this->SendDeathPulse();
 					this->field_2A8 |= 0x4000;
+					if (taser)
+					{
+						this->TaserSparks();
+						reinterpret_cast<CBit*>(web)->Die();
+					}
 				}
 			}
 			else if (web)
@@ -320,14 +348,14 @@ void CSm2Turret::Pattern(void)
 	this->Aim();
 }
 
-// @NotOk
-// 0x80721B8C. The PS1 code triples the range while the laser of object 421
-// follows the player. That object is not there yet.
+// @Ok
+// 0x80721B8C. The range is three times as long while a laser is on the player.
 void CSm2Turret::Aim(void)
 {
 	this->mCanAim = 0;
 	i32 distance = Utils_CrapDist(this->mTarget, this->mPos);
-	if (distance > this->mRange || distance < 300)
+	i32 range = Sm2_GetLaserOnPlayer() ? this->mRange * 3 : this->mRange;
+	if (distance > range || distance < 300)
 	{
 		memset(&this->mGunVel, 0, sizeof(CSVector));
 		memset(&this->mGunAcc, 0, sizeof(CSVector));

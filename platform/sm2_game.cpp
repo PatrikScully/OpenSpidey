@@ -209,7 +209,7 @@ void Sm2_LogMissingModule(const char* name)
 {
 	// these are built in, see platform/sm2_<name>.cpp
 	static const char* const builtIn[] = { "xmen", "credits", "shocker", "e2m1bomb", "plane",
-			"e3m0hud", "srchlght", "sandman", "hamhead" };
+			"e3m0hud", "srchlght", "sandman", "hamhead", "sentry", "terminal", "thermo" };
 	for (u32 i = 0; i < sizeof(builtIn) / sizeof(builtIn[0]); i++)
 		if (!strcmp(name, builtIn[i]))
 			return;

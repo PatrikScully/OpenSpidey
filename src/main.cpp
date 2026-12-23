@@ -5,6 +5,8 @@
 #include "../platform/sm2_movie.h"
 
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_terminal.h"
+#include "../platform/sm2_thermo.h"
 #include <cstdlib>
 
 #include "../platform/interp.h"
@@ -480,6 +482,8 @@ void Logic(void)
 #ifdef SPIDEY_STANDALONE
 		if (upAfterPad && !G_SCONTROL[0].Up.Pressed && getenv("SPIDEY_TRACE_PAD"))
 			printf("PADCLR before Ob_AI\n");
+		if (PLAT_IS_SM2)
+			Sm2_UpdateTerminal();
 #endif
 		Ob_AI(reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER), 0);
 		Trig_ResetCPExecutedFlags();
@@ -667,6 +671,8 @@ void Display(void)
 #endif
 	Panel_Display();
 #ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && !Interp_Half())
+		Sm2_DisplayThermo();
 	Interp_KeepFlat(-1);
 #endif
 
@@ -1057,6 +1063,18 @@ void PlayAway(void)
 
 		Music_MusicUpdate();
 #ifdef SPIDEY_STANDALONE
+		// 0x80031C9C of the PS1 program: a computer terminal in use takes the
+		// whole screen
+		if (PLAT_IS_SM2 && Sm2_TerminalIsActive())
+		{
+			// not a picture that a half picture could follow
+			Interp_KeepFlat(-1);
+			Sm2_DisplayTerminal();
+			Mess_Display();
+			Front_Display();
+		}
+		else
+		{
 		DisplayStep();
 		if (Interp_WantHalf(frameStart) && !G_POST_WATER_EFFECT && !*gEndTrainingFlag
 				&& !(gRenderTest & 0x700) && !*gFrontDrawPolyFlag)
@@ -1075,6 +1093,9 @@ void PlayAway(void)
 		Interp_BeginFull();
 #endif
 		Display();
+#ifdef SPIDEY_STANDALONE
+		}
+#endif
 		gsub_430880();
 
 		if (*gShowFrameRate)

@@ -101,6 +101,18 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
 
+## Chapter 5: drones, terminals, heat and beams
+
+- `platform/sm2_sentry.cpp`: the flying drone (339), the rolling drone (344),
+  the scout (345) and the sentry items (412), module `sentry`.
+- `platform/sm2_terminal.cpp`: the computers of `e5m1` and `e5m2` (420), module
+  `terminal`. The texts come from `SLES_036.23`.
+- `platform/sm2_thermo.cpp`: the heat of the reactor room (416), module `thermo`.
+- `platform/sm2_beams.cpp`: the search laser (421) and the arcs (507).
+- Not done: the terminal of `e5m4`, and the Paddle Duel game that the "what if"
+  mode has on the terminal of `e5m1`. It shows the laser grid there.
+- Taser web has no class of its own yet. The drones and turrets ask the player
+  which web he has.
 ## Chapters 3 and 4
 
 | Object or command | Code |

@@ -28,5 +28,7 @@ i32 Sm2_PlayerTouches(CPlatform* platform);
 void Sm2_MakeSmoke(const CVector* pos, u32 colour);
 void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour);
 
+void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour);
+
 // Model file of a thug or hostage type in the current level.
 const char* Sm2_ThugModel(i32 nodeType);

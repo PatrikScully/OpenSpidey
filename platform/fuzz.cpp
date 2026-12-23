@@ -30,11 +30,15 @@
 //                        list              print baddies and their state
 //                        key:code:ms       press a DirectInput key, for 120 ms
 //                                          if no time is given
+//                        button:mask       press the key of a pad button
+//                        terminal          press the buttons that solve the
+//                                          Enter Electro terminal in use
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
 #include "plat.h"
 #include "interp.h"
+#include "sm2_terminal.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -350,7 +354,7 @@ static void scriptRun(CPlayer* player, const char* command)
 static void scriptStep(u8 dikState[256], u32 nowMs)
 {
 	static const char* next;
-	static int parsed, waiting;
+	static int parsed, waiting, solving;
 	static u32 last, waited, keyUntil, key, nextSkip;
 	static char level[16];
 
@@ -371,6 +375,8 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 
 	if (nowMs < keyUntil)
 		dikState[key] = 0x80;
+	if (solving && !gPausedMenu && Sm2_TerminalHint())
+		pressAction(dikState, static_cast<u32>(Sm2_TerminalHint()));
 
 	u32 elapsed = nowMs - last;
 	last = nowMs;
@@ -433,6 +439,24 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
+	if (!strcmp(command, "terminal"))
+	{
+		solving = 1;
+		return;
+	}
+	if (!strncmp(command, "button:", 7))
+	{
+		u32 code;
+		PCINPUT_GetKeyboardMappingForAction(
+			static_cast<u32>(strtol(command + 7, 0, 0)), &code);
+		if (code < 256)
+		{
+			key = code;
+			keyUntil = nowMs + 120;
+		}
+		printf("SCRIPT %s\n", command);
+		return;
+	}
 	if (!strncmp(command, "key:", 4))
 	{
 		char* rest;
