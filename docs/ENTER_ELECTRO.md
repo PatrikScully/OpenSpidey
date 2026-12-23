@@ -92,3 +92,23 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
   The PC menu has no slider for it, so it uses the music slider.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
+
+## Special webs and the bosses of chapter 5
+
+Everything here was translated from the PS1 code modules. The address of each
+function is in its comment.
+
+- `platform/sm2_specweb.cpp`: taser, ice and antidote webs (module `specweb`).
+  Only levels that load the models have the power ups: ice in e2m2 and e3m2,
+  taser in e5m1, e5m2, e5m3 and e6m1, antidote in e5m4.
+- `platform/sm2_lizard.cpp`: the Lizard of e5m4. Only an antidote hit opens his
+  armour for a short time, other hits do nothing before that. After 15 antidote
+  hits and one minute without other damage he gives up too.
+- `platform/sm2_sandman2.cpp`, `sm2_waterpump.cpp`, `sm2_smoke.cpp`: the second
+  Sandman of e5m6, the water pump and its sprays. Only a wet Sandman can be
+  hurt.
+- Trigger faces with bit 0x20000000 react only to impact webs and are never a
+  wall (`gSm2ImpactTriggers` in `src/m3dcolij.cpp`).
+- Not done: the light on flying pieces of ice, the web shots to the side out of
+  a swing, the colours of a fire web hit, and the unlock flag that the Lizard
+  sets.
