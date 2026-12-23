@@ -46,6 +46,14 @@ The first game must behave exactly as before when `SPIDEY_GAME` is not set.
 Code for the second game checks `PLAT_IS_SM2` (`platform/game_id.h`) inside
 `#ifdef SPIDEY_STANDALONE`.
 
+Levels are drawn 60 times per second, but the logic runs 30 times
+(`platform/interp.h`). Every second picture is a half picture between two
+steps. Drawing it must not change anything that the logic reads. Check every
+Enter Electro class that draws by itself (panels, bars, lightning, lasers,
+rings, domes): no timers, random numbers or state changes in the draw code
+when `Interp_Half()` is true. `SPIDEY_FIXED_STEP=1` with `SPIDEY_TRACE_STATE`
+must give the same game state with `SPIDEY_FPS=30` and with 60.
+
 ## Movies
 
 `platform/sm2_movie.cpp` decides which movie plays when. It follows the PS1
