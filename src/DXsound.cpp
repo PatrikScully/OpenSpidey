@@ -1,6 +1,6 @@
+#include <cmath>
 #include "DXsound.h"
 #if defined(SPIDEY_STANDALONE) && !defined(_WIN32)
-#include <cmath>
 #include <execinfo.h>
 #endif
 #ifdef SPIDEY_STANDALONE
