@@ -28,7 +28,9 @@ void Sm2_DrawPanelFrame(i32 index, i32 x, i32 y, f32 depth)
 	POLY_FT4* poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(frame->pTexture, 0));
 	if (!poly)
 		return;
-	Panel_SetStretchedScreenCoords(x, y, poly, frame, 0, 0);
+	// the pictures are the PC ones, twice the size of those on the disc
+	Panel_SetStretchedScreenCoords(x - ((6554 * frame->OffX) >> 13), y - frame->OffY / 2,
+			poly, frame, frame->Width / 2, frame->Height / 2);
 	Panel_DrawIcon(poly, frame->pTexture, depth);
 }
 

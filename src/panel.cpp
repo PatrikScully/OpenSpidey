@@ -719,6 +719,14 @@ void Panel_Display(void)
 		if (pHealthIcon == 0)
 			pHealthIcon = G_ANIM_SP;
 	}
+#ifdef SPIDEY_STANDALONE
+	// The faces on the Enter Electro disc have half the size of the PC ones and
+	// so another middle. The rest of the panel uses the PC pictures (see
+	// wadUseFirstGame), so the face goes to the same place as in the first game.
+	if (PLAT_IS_SM2 && pHealthIcon->Width <= 32)
+		PanelDisp_DrawIcon(pHealthIcon, 38, *gPanelScreenY + 28, 28, 30);
+	else
+#endif
 	PanelDisp_DrawIcon(pHealthIcon, 67, *gPanelScreenY + 45, 28, 30);
 
 	for (i32 pip = 0; pip < 50; pip += 25)
