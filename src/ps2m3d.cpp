@@ -3287,7 +3287,7 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 
 	ConvertMATRIXTomatrix4x4_0(&pCam->Transform, gM3dCamMatrix);
 #ifdef SPIDEY_STANDALONE
-	Interp_CameraView(gM3dCamMatrix->field_0[0].field_0, &pCam->Position.vx);
+	Interp_CameraView(gM3dCamMatrix->field_0[0].field_0, reinterpret_cast<const i32*>(&pCam->Position.vx));
 #endif
 	memcpy(gM3dCamInvMatrix, gM3dCamMatrix, sizeof(matrix4x4));
 	gsub_4021D0(gM3dCamInvMatrix);
