@@ -40,6 +40,9 @@
 //                        web:t:n           spray web on every baddy of a
 //                                          type for n frames, without aiming
 //                        shot              save a picture now
+//                        view:pitch:yaw:up put the camera above the player, in
+//                                          degrees, for good. up is 200 when
+//                                          left out, pitch 90 looks down
 //                        face:node         turn the player to an object
 //                        state             print what the player does
 //                        list              print baddies and their state
@@ -334,6 +337,16 @@ static void scriptRun(CPlayer* player, const char* command)
 			player->field_548 = 0;
 			player->PutCameraBehind(10);
 		}
+	}
+	else if (!strcmp(name, "view"))
+	{
+		CVector pos = player->mPos;
+		pos.vy -= (c == 4 ? 200 : c) << 12;
+		CSVector angles;
+		angles.vx = static_cast<i16>(a * 4096 / 360);
+		angles.vy = static_cast<i16>((b == 1000 ? 0 : b) * 4096 / 360);
+		angles.vz = 0;
+		G_CAMERA_LIST->SetFixedPosAnglesMode(pos, angles, 0);
 	}
 	else if (!strcmp(name, "shot"))
 	{

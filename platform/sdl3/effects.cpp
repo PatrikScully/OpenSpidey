@@ -222,11 +222,26 @@ static const char* const COPY =
 	"float depth(vec2 p) { return camera.x + texture2D(depthTex, p).r * camera.y; }\n" \
 	"bool sky(vec2 p) { return depth(p) > 400000.0; }\n"
 
+// What is below the painted sky. The color goes over from one side to the
+// other, so there is one color when looking straight down, a darker one.
+// sun.w is 1 when the level has it and 2 when only the sky gets a color, range
+// is where it starts and where it is full.
+#define FOOT \
+	"uniform vec4 footColor, sunColor, sun;\n" \
+	"uniform vec2 range;\n" \
+	"vec3 addFoot(vec3 c, vec3 dir, float down) {\n" \
+	"	if (sun.w < 0.5) return c;\n" \
+	"	vec3 foot = mix(footColor.rgb, sunColor.rgb, smoothstep(-0.5, 0.5, dot(dir, sun.xyz)));\n" \
+	"	foot *= 1.0 - 0.3 * smoothstep(0.2, 0.9, down);\n" \
+	"	return mix(c, foot, smoothstep(range.x, range.y, down));\n" \
+	"}\n"
+
 // Average color of the sky close to the horizon, drawn into one pixel and
 // mixed with the last frames. No sky in the picture keeps the old color.
 static const char* const HORIZON =
 	"#version 120\n"
 	SKY
+	FOOT
 	"uniform vec4 up;\n"
 	"void main() {\n"
 	"	vec3 sum = vec3(0.0);\n"
@@ -234,9 +249,10 @@ static const char* const HORIZON =
 	"	for (int y = 0; y < 24; y++) for (int x = 0; x < 16; x++) {\n"
 	"		vec2 p = (vec2(float(x), float(y)) + 0.5) / vec2(16.0, 24.0);\n"
 	"		if (!sky(p)) continue;\n"
-	"		float height = dot(normalize(vec3((p - 0.5) * camera.zw, 1.0)), up.xyz);\n"
+	"		vec3 dir = normalize(vec3((p - 0.5) * camera.zw, 1.0));\n"
+	"		float height = dot(dir, up.xyz);\n"
 	"		float w = exp(-abs(height + 0.08) * 14.0);\n"
-	"		sum += texture2D(tex, p).rgb * w;\n"
+	"		sum += addFoot(texture2D(tex, p).rgb, dir, -height) * w;\n"
 	"		weight += w;\n"
 	"	}\n"
 	"	gl_FragColor = weight > 0.02 ? vec4(sum / weight, up.w) : vec4(0.0);\n"
@@ -246,6 +262,7 @@ static const char* const HAZE =
 	"#version 120\n"
 	"varying vec2 uv;\n"
 	SKY
+	FOOT
 	NOISE
 	"uniform sampler2D extraTex;\n"
 	"uniform vec2 texel;\n"
@@ -259,9 +276,12 @@ static const char* const HAZE =
 	"	vec3 ray = vec3((uv - 0.5) * camera.zw, 1.0), haze = texture2D(extraTex, vec2(0.5)).rgb;\n"
 	// The game paints the foot of the buildings in the sky color of the level, in
 	// front of a background of the same color. The mist must not change that.
-	"	float down = -dot(normalize(ray), up.xyz);\n"
+	"	vec3 dir = normalize(ray);\n"
+	"	float down = -dot(dir, up.xyz);\n"
 	"	vec3 mist = mix(haze, skyColor.rgb, up.w * smoothstep(0.0, 0.15, down));\n"
+	"	mist = addFoot(mist, dir, down);\n"
 	"	if (z <= 400000.0) {\n"
+	"		if (sun.w > 1.5) discard;\n"
 	// the game draws the rooftops clear up to about 8000
 	"		float far = max(z - mix(2500.0, 8000.0, up.w), 0.0) / 11000.0;\n"
 	"		float a = 0.6 * (1.0 - exp(-far));\n"
@@ -280,7 +300,7 @@ static const char* const HAZE =
 	"		vec3 s = texture2D(tex, p).rgb, d = abs(s - c);\n"
 	"		if (max(d.r, max(d.g, d.b)) < 0.014 && sky(p)) { sum += s; count += 1.0; }\n"
 	"	}\n"
-	"	gl_FragColor = vec4(sum / count + (n - 0.5) / 255.0, 1.0);\n"
+	"	gl_FragColor = vec4(addFoot(sum / count, dir, down) + (n - 0.5) / 255.0, 1.0);\n"
 	"}\n";
 
 static const char* const CAST_VERTEX =
@@ -1092,6 +1112,9 @@ static struct
 {
 	bool on, misty;
 	f32 scaleX, scaleY, rhwScale, ground[4];
+	// the painted sky ends here, see SPlatSkyFoot
+	bool foot, alone;
+	f32 up[3], from, to;
 } gHazeNow;
 
 static f32 smoothStep(f32 from, f32 to, f32 x)
@@ -1107,6 +1130,16 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 	if (!gHazeNow.on || !(point.rhw > 0.0f))
 		return 1.0f;
 	f32 z = gHazeNow.rhwScale / point.rhw;
+	if (gHazeNow.foot && z > 400000.0f)
+	{
+		// a painted building of the background
+		const f32 x = point.viewX * gHazeNow.scaleX, y = point.viewY * gHazeNow.scaleY;
+		const f32* up = gHazeNow.up;
+		f32 down = -(x * up[0] + y * up[1] + up[2]) / sqrtf(x * x + y * y + 1.0f);
+		return 1.0f - smoothStep(gHazeNow.from, gHazeNow.to, down);
+	}
+	if (gHazeNow.alone)
+		return 1.0f;
 	f32 start = gHazeNow.misty ? 8000.0f : 2500.0f;
 	f32 clear = 1.0f - 0.6f * (1.0f - expf(-(z > start ? z - start : 0.0f) / 11000.0f));
 	if (gHazeNow.misty)
@@ -1119,7 +1152,17 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 	return clear;
 }
 
-void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground)
+static void setFoot(GLuint program, const SPlatSkyFoot* foot)
+{
+	p_glUniform4f(p_glGetUniformLocation(program, "sun"), foot ? foot->sun[0] : 0.0f, foot ? foot->sun[1] : 0.0f, foot ? foot->sun[2] : 0.0f, foot ? foot->alone ? 2.0f : 1.0f : 0.0f);
+	if (!foot)
+		return;
+	p_glUniform4f(p_glGetUniformLocation(program, "footColor"), foot->color[0][0], foot->color[0][1], foot->color[0][2], 1.0f);
+	p_glUniform4f(p_glGetUniformLocation(program, "sunColor"), foot->color[1][0], foot->color[1][1], foot->color[1][2], 1.0f);
+	p_glUniform2f(p_glGetUniformLocation(program, "range"), foot->from, foot->to);
+}
+
+void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground, const SPlatSkyFoot* foot)
 {
 	gHazeNow.on = false;
 	if (!gReady || !gHaze || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
@@ -1148,11 +1191,13 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		if (frames == 1)
 		{
 			// the level may start with no sky in the picture
-			glClearColor(gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);
+			const f32* color = foot ? foot->color[0] : gEffectsSkyColor;
+			glClearColor(color[0], color[1], color[2], 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT);
 		}
 		useScene(gHorizonProgram, nearPlane, depthRange, focal);
 		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), up[0], up[1], up[2], frames < 5 ? 1.0f : Interp_PerPicture(0.06f));
+		setFoot(gHorizonProgram, foot);
 		drawAll();
 
 		drawTo(0, 0, 0);
@@ -1161,6 +1206,7 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		p_glUniform2f(p_glGetUniformLocation(gHazeProgram, "texel"), size / gW, size / gH);
 		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "up"), up[0], up[1], up[2], ground ? 1.0f : 0.0f);
 		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "skyColor"), gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);
+		setFoot(gHazeProgram, foot);
 		if (ground)
 			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "ground"), ground[0], ground[1], ground[2], ground[3]);
 		p_glActiveTexture(GL_TEXTURE2);
@@ -1170,6 +1216,12 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 
 		gHazeNow.on = true;
 		gHazeNow.misty = ground != 0;
+		gHazeNow.foot = foot != 0;
+		gHazeNow.alone = foot && foot->alone;
+		for (i32 i = 0; i < 3; i++)
+			gHazeNow.up[i] = up[i];
+		gHazeNow.from = foot ? foot->from : 0.0f;
+		gHazeNow.to = foot ? foot->to : 0.0f;
 		gHazeNow.scaleX = 640.0f * gPlatWideScale / focal;
 		gHazeNow.scaleY = 480.0f / focal;
 		gHazeNow.rhwScale = rhwScale;
