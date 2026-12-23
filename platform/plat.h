@@ -93,6 +93,9 @@ enum EPlatPolyMark
 	PLAT_POLY_CASTER_PLAYER = 5	// the same for Spider-Man, who floats a bit
 };
 extern i32 gPlatPolyMark;
+// The game draws characters a bit nearer to the camera than they are. This is
+// the factor on 1 / distance of the model that is drawn now.
+extern f32 gPlatPolyNearScale;
 void Plat_GfxSetPolyMark(i32 mark);
 
 #ifdef SPIDEY_STANDALONE

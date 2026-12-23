@@ -1380,6 +1380,9 @@ void DCModel_RenderModel(SModel const *pModel, DCModelData *pData, matrix4x4 con
 		if (*gDCUseFixedScale != 0)
 			vertexScale = *gDCFixedScaleConst;
 	}
+#ifdef SPIDEY_STANDALONE
+	gPlatPolyNearScale = vertexScale;
+#endif
 
 	i32 remainingVerts = numVertsOrig - 1;
 	i32 remainingVertsSaved = numVertsOrig - 1;
@@ -2065,6 +2068,9 @@ void DC_PSXModel_RenderModel(SModel const *pModel, matrix4x4 const *pTransform, 
 	f32 vertexScale = 1.0f;
 	if (pData == 0 && !G_LOWGRAPHICS)
 		vertexScale = gFloatSuperRelated;
+#ifdef SPIDEY_STANDALONE
+	gPlatPolyNearScale = vertexScale;
+#endif
 
 	tagKMVERTEX3 *pScratchBase = gDCVertexPool;
 

@@ -204,6 +204,7 @@ void Plat_GfxContactShadows(f32, f32, f32) {}
 void Plat_GfxHaze(f32, f32, f32, f32, f32, f32) {}
 void Plat_GfxGlow(void) {}
 i32 gPlatPolyMark;
+f32 gPlatPolyNearScale = 1.0f;
 void Plat_GfxSetPolyMark(i32) {}
 
 void Plat_GfxOutputSize(i32* width, i32* height)

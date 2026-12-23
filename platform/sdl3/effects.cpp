@@ -480,7 +480,7 @@ static void setAxis(const char* name, const f32* axis, f32 start)
 }
 
 // Spider-Man stands this far above the ground.
-static const f32 PLAYER_GAP = 12.0f;
+static const f32 PLAYER_GAP = 4.0f;
 
 void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* down)
 {

@@ -63,6 +63,7 @@ static i32 gQuit;
 i32 gPlatWideScene;
 f32 gPlatWideScale = 1.0f;
 i32 gPlatPolyMark;
+f32 gPlatPolyNearScale = 1.0f;
 static i32 gDrawMark;
 // extra game pixels on each side of the 640x480 picture
 static f32 gWideMargin;
@@ -880,15 +881,17 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	if (solid && gPlatWideScene && Plat_GfxHasCastShadows() && glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_BLEND))
 	{
 		bool player = gDrawMark == PLAT_POLY_CASTER_PLAYER;
+		bool caster = player || gDrawMark == PLAT_POLY_CASTER;
+		f32 nearScale = caster && gPlatPolyNearScale > 0.0f ? gPlatPolyNearScale : 1.0f;
 		for (i32 i = 2; i < count; i++)
 		{
 			const SDXPolyField* corner[3] = { &v[0], &v[i - 1], &v[i] };
 			for (i32 k = 0; k < 3; k++)
 			{
-				SShadowPoint point = { corner[k]->field_0, corner[k]->field_4, corner[k]->field_8, corner[k]->field_C,
+				SShadowPoint point = { corner[k]->field_0, corner[k]->field_4, corner[k]->field_8, corner[k]->field_C / nearScale,
 					(corner[k]->field_0 + 0.5f + gWideMargin) / (gWidth + 2.0f * gWideMargin) - 0.5f,
 					0.5f - (corner[k]->field_4 + 0.5f) / gHeight, player };
-				Effects_AddShadowPoint(point, player || gDrawMark == PLAT_POLY_CASTER);
+				Effects_AddShadowPoint(point, caster);
 			}
 		}
 	}
