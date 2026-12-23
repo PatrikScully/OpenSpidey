@@ -1,5 +1,6 @@
 #include "DXsound.h"
 #if defined(SPIDEY_STANDALONE) && !defined(_WIN32)
+#include <cmath>
 #include <execinfo.h>
 #endif
 #ifdef SPIDEY_STANDALONE
@@ -3169,6 +3170,18 @@ void renderScene(void)
 		// 0x56E570 is the projection M3d_RenderSetup builds
 		extern f32 gRenderInitTwo[2];
 		Plat_GfxContactShadows(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570));
+		// Indoor levels use the fog of the game, outdoor levels switch it off
+		// with a far distance.
+		extern f32 gFlFoggingParamOne;
+		if (gFlFoggingParamOne >= 1000000.0f)
+		{
+			// 0x56E778 is the world to camera matrix, y points down
+			const f32* row = reinterpret_cast<const f32*>(0x0056E778) + 4;
+			f32 length = (f32)sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
+			if (length > 0.0f)
+				Plat_GfxHaze(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570),
+						-row[0] / length, row[1] / length, -row[2] / length);
+		}
 	}
 
 	for (i32 i = 4096; i >= 0; i--)

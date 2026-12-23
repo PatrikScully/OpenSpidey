@@ -199,6 +199,7 @@ void Plat_GfxDrawFan(const SDXPolyField*, i32)
 }
 
 void Plat_GfxContactShadows(f32, f32, f32) {}
+void Plat_GfxHaze(f32, f32, f32, f32, f32, f32) {}
 void Plat_GfxGlow(void) {}
 
 void Plat_GfxOutputSize(i32* width, i32* height)

@@ -1,9 +1,11 @@
 // Extra lighting for levels, the original game has none of this:
 //   contact shadows   darker corners and ground under objects, worked out from
 //                     the depth buffer after the solid polys
+//   haze              far buildings take on the color of the sky near the
+//                     horizon, and the sky gets smooth color steps
 //   glow              bright areas shine a little, added before the panel
 //
-// SPIDEY_EFFECTS=0 turns both off.
+// SPIDEY_EFFECTS=0 turns all of them off.
 
 #include "effects.h"
 #include "../plat.h"
@@ -45,7 +47,8 @@ GL_FUNCTIONS(DECLARE)
 static i32 gReady;
 static i32 gX, gY, gW, gH;
 static GLuint gShadowProgram, gShadowBlurProgram, gBrightProgram, gBlurProgram, gCopyProgram;
-static GLuint gDepthTexture, gColorTexture, gShadowTexture, gGlowTexture[2];
+static GLuint gHorizonProgram, gHazeProgram;
+static GLuint gDepthTexture, gColorTexture, gShadowTexture, gGlowTexture[2], gHorizonTexture;
 static GLuint gFramebuffer;
 static i32 gTextureW, gTextureH;
 
@@ -131,11 +134,72 @@ static const char* const BLUR =
 	"	gl_FragColor = vec4(c, 1.0);\n"
 	"}\n";
 
+// The noise hides the color steps of an 8 bit picture.
+#define NOISE \
+	"float noise(vec2 p) { return fract(52.9829 * fract(dot(p, vec2(0.06711, 0.00584)))); }\n"
+
 static const char* const COPY =
 	"#version 120\n"
 	"varying vec2 uv;\n"
 	"uniform sampler2D tex;\n"
-	"void main() { gl_FragColor = vec4(texture2D(tex, uv).rgb * 0.18, 1.0); }\n";
+	NOISE
+	"void main() {\n"
+	"	vec3 c = texture2D(tex, uv).rgb * 0.18;\n"
+	"	gl_FragColor = vec4(c + noise(gl_FragCoord.xy) / 255.0 - 0.5 / 255.0, 1.0);\n"
+	"}\n";
+
+// Nothing in a level is this far away, only the sky.
+#define SKY \
+	"uniform sampler2D depthTex, tex;\n" \
+	"uniform vec4 camera;\n" \
+	"float depth(vec2 p) { return camera.x + texture2D(depthTex, p).r * camera.y; }\n" \
+	"bool sky(vec2 p) { return depth(p) > 400000.0; }\n"
+
+// Average color of the sky close to the horizon, drawn into one pixel and
+// mixed with the last frames. No sky in the picture keeps the old color.
+static const char* const HORIZON =
+	"#version 120\n"
+	SKY
+	"uniform vec4 up;\n"
+	"void main() {\n"
+	"	vec3 sum = vec3(0.0);\n"
+	"	float weight = 0.0;\n"
+	"	for (int y = 0; y < 24; y++) for (int x = 0; x < 16; x++) {\n"
+	"		vec2 p = (vec2(float(x), float(y)) + 0.5) / vec2(16.0, 24.0);\n"
+	"		if (!sky(p)) continue;\n"
+	"		float height = dot(normalize(vec3((p - 0.5) * camera.zw, 1.0)), up.xyz);\n"
+	"		float w = exp(-abs(height) * 14.0);\n"
+	"		sum += texture2D(tex, p).rgb * w;\n"
+	"		weight += w;\n"
+	"	}\n"
+	"	gl_FragColor = weight > 0.02 ? vec4(sum / weight, up.w) : vec4(0.0);\n"
+	"}\n";
+
+static const char* const HAZE =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	SKY
+	NOISE
+	"uniform sampler2D horizonTex;\n"
+	"uniform vec2 texel;\n"
+	"void main() {\n"
+	"	float n = noise(gl_FragCoord.xy);\n"
+	"	float z = depth(uv);\n"
+	"	if (z <= 400000.0) {\n"
+	"		float far = max(z - 2500.0, 0.0) / 11000.0;\n"
+	"		gl_FragColor = vec4(texture2D(horizonTex, vec2(0.5)).rgb, 0.6 * (1.0 - exp(-far)) + (n - 0.5) / 255.0);\n"
+	"		return;\n"
+	"	}\n"
+	"	vec3 c = texture2D(tex, uv).rgb, sum = c;\n"
+	"	float count = 1.0;\n"
+	"	for (int i = 0; i < 12; i++) {\n"
+	"		float a = 6.2832 * n + float(i) * 2.39996;\n"
+	"		vec2 p = uv + vec2(cos(a), sin(a)) * texel * 22.0 * sqrt((float(i) + 0.5) / 12.0);\n"
+	"		vec3 s = texture2D(tex, p).rgb, d = abs(s - c);\n"
+	"		if (max(d.r, max(d.g, d.b)) < 0.014 && sky(p)) { sum += s; count += 1.0; }\n"
+	"	}\n"
+	"	gl_FragColor = vec4(sum / count + (n - 0.5) / 255.0, 1.0);\n"
+	"}\n";
 
 static GLuint buildProgram(const char* fragment)
 {
@@ -184,19 +248,22 @@ void Effects_Init(i32 glMajor)
 	gBrightProgram = buildProgram(BRIGHT);
 	gBlurProgram = buildProgram(BLUR);
 	gCopyProgram = buildProgram(COPY);
-	if (!gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	gHorizonProgram = buildProgram(HORIZON);
+	gHazeProgram = buildProgram(HAZE);
+	if (!gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
-	GLuint textures[5];
-	glGenTextures(5, textures);
+	GLuint textures[6];
+	glGenTextures(6, textures);
 	gDepthTexture = textures[0];
 	gColorTexture = textures[1];
 	gShadowTexture = textures[2];
 	gGlowTexture[0] = textures[3];
 	gGlowTexture[1] = textures[4];
+	gHorizonTexture = textures[5];
 	gTextureW = gTextureH = 0;
 	gReady = 1;
-	printf("Effects: contact shadows and glow\n");
+	printf("Effects: contact shadows, haze and glow\n");
 }
 
 void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height)
@@ -243,7 +310,8 @@ static void begin(void)
 		allocate(gColorTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
 		allocate(gShadowTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(gW), half(gH), GL_LINEAR);
 		for (i32 i = 0; i < 2; i++)
-			allocate(gGlowTexture[i], GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(half(gW)), half(half(gH)), GL_LINEAR);
+			allocate(gGlowTexture[i], GL_RGBA16F, GL_RGBA, GL_FLOAT, half(half(gW)), half(half(gH)), GL_LINEAR);
+		allocate(gHorizonTexture, GL_RGBA16F, GL_RGBA, GL_FLOAT, 1, 1, GL_NEAREST);
 	}
 }
 
@@ -322,6 +390,57 @@ void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal)
 		p_glActiveTexture(GL_TEXTURE0);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+		drawAll();
+	}
+	end();
+}
+
+static void useScene(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
+{
+	p_glUseProgram(program);
+	p_glUniform1i(p_glGetUniformLocation(program, "depthTex"), 0);
+	p_glUniform1i(p_glGetUniformLocation(program, "tex"), 1);
+	p_glUniform1i(p_glGetUniformLocation(program, "horizonTex"), 2);
+	setCamera(program, nearPlane, depthRange, focal);
+}
+
+void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ)
+{
+	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+		return;
+	// A new level starts with its own color, later it changes slowly.
+	static u32 lastTime;
+	static i32 frames;
+	u32 now = (u32)SDL_GetTicks();
+	if (now - lastTime > 500)
+		frames = 0;
+	lastTime = now;
+	if (frames < 100)
+		frames++;
+
+	begin();
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	p_glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, gColorTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	p_glActiveTexture(GL_TEXTURE0);
+
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	if (drawTo(gHorizonTexture, 1, 1))
+	{
+		useScene(gHorizonProgram, nearPlane, depthRange, focal);
+		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), upX, upY, upZ, frames < 5 ? 1.0f : 0.06f);
+		drawAll();
+
+		drawTo(0, 0, 0);
+		useScene(gHazeProgram, nearPlane, depthRange, focal);
+		f32 size = gH / 1080.0f;
+		p_glUniform2f(p_glGetUniformLocation(gHazeProgram, "texel"), size / gW, size / gH);
+		p_glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D, gHorizonTexture);
+		p_glActiveTexture(GL_TEXTURE0);
 		drawAll();
 	}
 	end();

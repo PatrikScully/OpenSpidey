@@ -84,6 +84,9 @@ void Plat_GfxDrawFan(const SDXPolyField* verts, i32 count);
 // Extra lighting for levels. Shadows go after the solid polys, the glow goes
 // before the panel. focal is the focal length in pixels of the 640x480 picture.
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
+// Outdoor levels only. up is the world's up direction seen from the camera
+// (x right, y up, z forward).
+void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ);
 void Plat_GfxGlow(void);
 
 // Size of the picture on the screen, in real pixels.
