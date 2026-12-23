@@ -113,8 +113,8 @@ who want to run the decompiled code inside the original game.
 
 Gamepads work in the menus and in the game. The right stick moves the camera,
 and A, B or Start skips a movie. In Enter Electro, press a stick to lock on an
-enemy. If you prefer the keyboard layout from 2000,
-turn off Modern controls in setup.
+enemy. If you prefer the keyboard layout from 2000, turn off Modern controls in
+setup.
 
 The browser version has touch controls for phones and tablets: a stick on the
 left, buttons on the right, and a finger on the free right side turns the
@@ -139,9 +139,9 @@ the levels run, but nobody has played the whole story from start to finish on
 this version yet, so expect bugs. The Windows app has been tested under Wine
 and in CI. It needs more testing on real Windows computers.
 
-In automated runs, 34 levels of the first game ran for 38 seconds each without a crash, and
-again with a memory checker that found no errors. That shows that the levels
-load and run. It does not show that every mission can be completed.
+In automated runs, 34 levels of the first game ran for 38 seconds each without
+a crash, and again with a memory checker that found no errors. That shows that
+the levels load and run. It does not show that every mission can be completed.
 
 Enter Electro is newer and less proven. Scripts finished each story level once,
 but they warp and hit enemies directly, so this does not show that a person can
@@ -149,11 +149,12 @@ play the whole story. Nobody has done that yet. In the browser, all 24 story
 levels started and ran for a few seconds each. Some small parts are not done, for
 example reverb. [ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md) lists them.
 
-The source of the first game has 2,936 game functions and none of them are empty stubs. 2,439
-are marked as equivalent to the original, and 906 are marked as compiling to
-the same instructions with the original compiler. The other 497 are written
-but still differ from the original in some way. Run `python tools/progress.py` for the current
-numbers.
+The source of the first game has 2,936 game functions and none of them are empty
+stubs. 2,439 are marked as equivalent to the original, and 906 are marked as
+compiling to the same instructions with the original compiler. The other 497 are
+written but still differ from the original in some way. Run
+`python tools/progress.py` for the current numbers. It also counts 10 functions
+of Enter Electro that are in `src/`.
 
 ## Saves and logs
 
@@ -197,5 +198,6 @@ coding agents help with the code and the tests.
 
 Spider-Man (2000) was made by Neversoft and ported to PC by LTI Gray Matter.
 Spider-Man 2: Enter Electro (2001) was made by Vicarious Visions. This is a fan
-project. It is not connected to the owners of Spider-Man or of the original games, and the apps contain no game files. The licenses of the
-bundled libraries are in [THIRD_PARTY.md](packaging/THIRD_PARTY.md).
+project. It is not connected to the owners of Spider-Man or of the original
+games, and the apps contain no game files. The licenses of the bundled libraries
+are in [THIRD_PARTY.md](packaging/THIRD_PARTY.md).
