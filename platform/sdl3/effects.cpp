@@ -376,7 +376,8 @@ static const char* const SMOOTH_LIT =
 	"}\n";
 
 // Shadows of the level. Like CAST, but the surface itself is in the map too,
-// so a point needs some distance to what is above it.
+// so a point needs some distance to what is above it. size.w is 1 for the
+// characters: their flat polys must not get different amounts of shadow.
 static const char* const WORLD_CAST =
 	"#version 120\n"
 	"varying vec3 place;\n"
@@ -387,7 +388,7 @@ static const char* const WORLD_CAST =
 	"	vec3 c = vec3(place.xy, 1.0) / place.z;\n"
 	"	vec3 n = normalize(cross(dFdx(c), dFdy(c)));\n"
 	"	if (dot(n, c) > 0.0) n = -n;\n"
-	"	float slope = -dot(n, lightZ.xyz);\n"
+	"	float slope = mix(-dot(n, lightZ.xyz), 1.0, size.w);\n"
 	"	float facing = smoothstep(0.15, 0.5, slope);\n"
 	"	vec3 p = vec3(dot(c, lightX.xyz) - lightX.w, dot(c, lightY.xyz) - lightY.w, dot(c, lightZ.xyz) - lightZ.w);\n"
 	"	vec2 m = p.xy / size.x;\n"
@@ -475,6 +476,13 @@ static const char* const MIRROR =
 	"	if (dot(n, c) > 0.0) n = -n;\n"
 	"	vec3 v = normalize(c), d = reflect(v, n);\n"
 	"	gl_FragColor = vec4(0.0);\n"
+	// Water is smooth. Floors are a little rough: what touches them is clear, and
+	// further up the picture gets soft and fades away.
+	"	float shine = place.w / place.z, rough = 1.0 - smoothstep(0.40, 0.50, shine);\n"
+	"	float edge = 1.0 - max(-dot(v, n), 0.0);\n"
+	"	float amount = shine * mix(0.25, 1.0, smoothstep(0.6, 0.95, abs(dot(n, down.xyz)))) * mix(0.3 + 0.7 * edge * edge, 0.15 + 0.65 * edge * edge, rough);\n"
+	"	if (amount < 0.004) return;\n"
+	"	float reach = mix(3000.0, 700.0, rough);\n"
 	"	float rnd = noise(gl_FragCoord.xy), step = 12.0, t = 10.0 + 10.0 * rnd, last = 0.0;\n"
 	"	bool hit = false;\n"
 	"	for (int i = 0; i < 44; i++) {\n"
@@ -485,6 +493,7 @@ static const char* const MIRROR =
 	"		if (behind > 0.0 && behind < step * 2.0 + 30.0) { hit = true; break; }\n"
 	"		last = t;\n"
 	"		t += step;\n"
+	"		if (last > reach) break;\n"
 	"		step *= 1.09;\n"
 	"	}\n"
 	"	if (!hit) return;\n"
@@ -495,17 +504,19 @@ static const char* const MIRROR =
 	"		if (p.z > depth(seen(p))) high = mid; else low = mid;\n"
 	"	}\n"
 	"	vec2 q = seen(c + d * high);\n"
-	// what is further away from the surface gets softer
-	"	vec2 soft = texel * min(1.0 + high * 1200.0 / c.z / 60.0, 9.0);\n"
-	"	vec3 sum = vec3(0.0);\n"
-	"	for (int i = 0; i < 10; i++) {\n"
-	"		float a = 6.2832 * rnd + float(i) * 2.39996;\n"
-	"		sum += texture2D(tex, q + vec2(cos(a), sin(a)) * soft * sqrt((float(i) + 0.5) / 10.0)).rgb;\n"
-	"	}\n"
 	"	vec2 side = smoothstep(0.0, 0.12, q) * smoothstep(0.0, 0.12, 1.0 - q);\n"
-	"	float edge = 1.0 - max(-dot(v, n), 0.0);\n"
-	"	float amount = place.w / place.z * mix(0.25, 1.0, smoothstep(0.6, 0.95, abs(dot(n, down.xyz)))) * (0.3 + 0.7 * edge * edge) * side.x * side.y * (1.0 - smoothstep(900.0, 3000.0, high));\n"
-	"	gl_FragColor = vec4(sum / 10.0, amount);\n"
+	"	amount *= side.x * side.y * (1.0 - smoothstep(mix(900.0, 40.0, rough), reach, high));\n"
+	"	if (amount < 0.004) return;\n"
+	"	vec2 soft = min(mix(0.02, 0.16, rough) * high / (camera.zw * (c.z + d.z * high)), vec2(0.07)) + texel;\n"
+	"	vec3 sum = vec3(0.0);\n"
+	"	float all = 0.0;\n"
+	"	for (int i = 0; i < 10; i++) {\n"
+	"		float a = 6.2832 * rnd + float(i) * 2.39996, r = (float(i) + 0.5) / 10.0;\n"
+	"		float w = exp(-2.0 * r);\n"
+	"		sum += w * min(texture2D(tex, q + vec2(cos(a), sin(a)) * soft * sqrt(r)).rgb, vec3(mix(1.0, 0.7, rough)));\n"
+	"		all += w;\n"
+	"	}\n"
+	"	gl_FragColor = vec4(sum / all, amount);\n"
 	"}\n";
 
 static bool gWorldShadows, gLights, gReflections;
@@ -1404,8 +1415,6 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 	i32 count = 0;
 	for (i32 i = 0; i < receivers; i++)
 		count = addDrawPoint(count, gReceivers[i], scaleX, scaleY, rhwScale);
-	for (i32 i = 0; i < casters; i++)
-		count = addDrawPoint(count, gCasters[i], scaleX, scaleY, rhwScale);
 
 	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
@@ -1419,6 +1428,11 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 	glBindTexture(GL_TEXTURE_2D, gWorldTexture);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+	drawPoints(count);
+	count = 0;
+	for (i32 i = 0; i < casters; i++)
+		count = addDrawPoint(count, gCasters[i], scaleX, scaleY, rhwScale);
+	p_glUniform4f(p_glGetUniformLocation(gWorldProgram, "size"), SIDE, depth, 0.4f, 1.0f);
 	drawPoints(count);
 	p_glUseProgram(0);
 	glPopAttrib();
