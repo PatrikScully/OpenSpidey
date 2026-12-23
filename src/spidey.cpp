@@ -4724,6 +4724,13 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 			}
 		}
 
+#ifdef SPIDEY_STANDALONE
+		// PS1 0x8005B8A4: the web still flies at such a switch, but it
+		// does not flick it
+		if (PLAT_IS_SM2 && pSwitchTarget && (pSwitchTarget->mMode & 0x14))
+			pSwitchTarget = 0;
+#endif
+
 		if (pSwitchTarget != 0)
 		{
 			result = 4;
@@ -4734,6 +4741,11 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 		}
 
 		CBody *pHit = this->field_DCC;
+
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && pHit && pHit->mType == 407)
+			pHit = 0;
+#endif
 
 		if (pHit != 0)
 		{
@@ -8009,7 +8021,7 @@ void CPlayer::SynthesizeAnalogueInput(void)
 	static i32 sm2WalkTime = -1;
 	static CVector sm2KeptPos;
 
-	if (PLAT_IS_SM2 && this->field_1AC && sm2WalkTime > 0)
+	if (PLAT_IS_SM2 && this->field_1AC && !this->field_1B4 && sm2WalkTime > 0)
 	{
 		sm2WalkTime -= this->field_80;
 		if (sm2WalkTime < 1)
@@ -8550,6 +8562,22 @@ void CPlayer::SynthesizeAnalogueInput(void)
 				target.vy = block[3];
 				target.vz = block[4];
 
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro stops before it flies past the target and
+				// puts the player on it.
+				if (PLAT_IS_SM2)
+				{
+					i32 dist = Utils_Dist(target, this->mPos);
+					if (dist < 64 || dist < block[5] * this->field_80)
+					{
+						block = this->KillCommandBlock(block);
+						this->mPos = target;
+						this->field_1B4 = 1;
+						break;
+					}
+				}
+				else
+#endif
 				if (Utils_Dist(target, this->mPos) < 64)
 				{
 					block = this->KillCommandBlock(block);

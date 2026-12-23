@@ -17,6 +17,7 @@ static const u32 kMaxHedSize = 0x40000;
 static SSm2WadEntry gWadEntries[kMaxEntries];
 static i32 gWadCount;
 static i32 gWadReady;
+static i32 gWadWhole;
 static FILE* gWadFile;
 
 // @Bogus
@@ -71,6 +72,7 @@ static void wadOpen(void)
 	u32 wadSize = static_cast<u32>(ftell(gWadFile));
 
 	u32 p = 0;
+	i32 broken = 0;
 	while (p < length && data[p] != 0xFF && gWadCount < kMaxEntries)
 	{
 		u32 end = p;
@@ -80,6 +82,7 @@ static void wadOpen(void)
 		if (end - p >= sizeof(gWadEntries[0].name) || next + 8 > length)
 		{
 			printf("SM2: CD.HED is damaged at %u\n", p);
+			broken = 1;
 			break;
 		}
 		SSm2WadEntry* entry = &gWadEntries[gWadCount];
@@ -87,12 +90,23 @@ static void wadOpen(void)
 		entry->offset = wadU32(data + next);
 		entry->size = wadU32(data + next + 4);
 		if (entry->offset > wadSize || entry->size > wadSize - entry->offset)
+		{
 			printf("SM2: %s lies outside CD.WAD, ignored\n", entry->name);
+			broken = 1;
+		}
 		else
 			gWadCount++;
 		p = next + 8;
 	}
 	printf("SM2: CD.WAD has %d files\n", gWadCount);
+	gWadWhole = !broken && gWadCount && p < length && data[p] == 0xFF;
+}
+
+// @Bogus
+i32 Sm2_WadIsWhole(void)
+{
+	wadOpen();
+	return gWadWhole;
 }
 
 // @Bogus

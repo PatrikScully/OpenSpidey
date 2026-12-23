@@ -1,4 +1,5 @@
 #include "sm2_game.h"
+#include "sm2_training.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -6,6 +7,7 @@
 
 #include "../src/front.h"
 #include "../src/shell.h"
+#include "../src/trig.h"
 #include "../src/utils.h"
 
 struct SSm2Level
@@ -159,6 +161,9 @@ void Sm2_MaybeUnlockStuff(void)
 	}
 	if (G_SAVE_GAME.field_8C == -1)
 		costumes |= 0x8;
+	// 75 thugs in the wr01 course
+	if (Trig_GetLevelId() == 0x8808 && G_KILL_COUNT >= 75)
+		costumes |= 0x4;
 	if (sm2IsDone("e5m6_t") && difficulty == 3)
 		costumes |= 0x20;
 	if (sm2IsDone("e6m3_t"))

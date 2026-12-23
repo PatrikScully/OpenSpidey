@@ -92,3 +92,39 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
   The PC menu has no slider for it, so it uses the music slider.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
+
+## Levels, saves and tests
+
+The level table, the course table and the new object types, trigger commands
+and script commands are in `platform/sm2_*.cpp`. Addresses in the comments are
+from the PS1 program. Each level names the next one in its `.trg` file. After
+`e6m4` the game shows the credits level `cred` and goes back to the menu.
+
+Saves are in `save/SPIDRMN2.DAT`, the first game uses `SPIDRMAN.DAT`.
+
+| Variable | Meaning |
+| --- | --- |
+| `SPIDEY_LEVEL=e1m0_t` | start this level without the menus |
+| `SPIDEY_TRACE_TRIG=1` | print the trigger commands to stderr |
+
+The game stops with a message when `CD.HED`, `CD.WAD` or the first game's
+`data.pkr` is missing, or when the index does not fit the archive.
+
+The log has one `SM2:` line for each code module, object type or command that
+is not implemented. These are still missing:
+
+- bosses: Shocker, Sandman (e3m3, e5m6), Hammerhead, Lizard, Electro and Hyper
+  Electro, and the samurai of e6m1
+- the bomb of e2m1, the plane of e2m3, the chase bar of e3m0, the searchlights
+  of e3m1
+- sentries, terminals, smoke, the thermostat and the water pumps of the e5 and
+  e6 levels
+- the taser and ice webs
+- object 421 of e5m5, the laser that follows the player
+- trigger commands 225, 226, 237, 240, 241, 242 and 306, they are only stepped
+  over
+- the costume names of the second game, the costume list still shows the ones
+  of the first game
+- the list of records for the challenges
+
+The story cannot be played past `e1m4` until the Shocker is done.

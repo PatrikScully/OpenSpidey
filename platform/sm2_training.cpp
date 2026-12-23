@@ -14,7 +14,6 @@
 #include "../src/utils.h"
 
 #define G_LEVEL_STATUS (*reinterpret_cast<i32*>(0x0060CFA4))
-#define G_KILL_COUNT (*reinterpret_cast<i32*>(0x0060CFBC))
 
 // Trig_GetLevelId: 0x8801 to 0x8807 are tr01 to tr07, 0x8808 to 0x880E are
 // wr01 to wr07, 0x8800 is xt01.
@@ -125,6 +124,9 @@ void Sm2_TrainingMonitor(void)
 	i32 dead = gPlayerDied || (player && player->mHealth <= 0);
 	if (player && gFullWebbing)
 		player->mWebbing = 0x1000;
+	if (player && (gLevel == LESSON_FIRST || gLevel == COUNT_THUGS)
+			&& player->field_5D8 > 1)
+		player->field_5D8 = 1;
 
 	if (gLevel == LARGE_CITY)
 	{
