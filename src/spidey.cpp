@@ -11147,6 +11147,14 @@ char CPlayer::DecreaseWebbing(i32 a2)
 			this->mWebbing = v5 - v4 + 4096;
 			this->field_5D8 = v7 - 1;
 			SFX_PlayPos(0x1E, &this->mPos, 0);
+#ifdef SPIDEY_STANDALONE
+			// the last shot of a special web fails, only the endless web saves it
+			if (PLAT_IS_SM2 && this->field_5E8)
+			{
+				this->field_5E8 = 0;
+				return static_cast<char>(this->field_E10 != 0);
+			}
+#endif
 			this->field_5E8 = 0;
 			return 1;
 		}

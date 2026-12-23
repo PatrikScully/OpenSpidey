@@ -11,6 +11,9 @@
 #include "my_assert.h"
 #include "web.h"
 #include "exp.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // @Ok
 #ifndef SPIDEY_STANDALONE
@@ -720,6 +723,11 @@ void CSuper::UpdateFrame(void){
 
 	if ( !this->field_80 )
 	  this->field_80 = 2;
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro (0x800641A4): the ice web stops a looping animation
+	if (PLAT_IS_SM2 && this->mAnimMode == 1 && (this->mExtraFlags & 0x10))
+		return;
+#endif
 	v1 = this->mAnimDir;
 	v2 = this->field_80 * this->mAnimSpeed / 2;
 	v3 = (u16)this->mFrameFrac | (this->mFrame << 16);

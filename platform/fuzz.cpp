@@ -13,6 +13,7 @@
 //                        touch:node        fire a command point as if touched
 //                        warp:node         move the player to a node
 //                        near:node         move the player next to a baddy
+//                        place:x:y:z       move the player to a point
 //                        on:node           drop the player onto an object
 //                        tread:node        tell a platform it is stood on
 //                        diff:n            set the difficulty, 0 is kid mode
@@ -142,9 +143,15 @@ static CBody* scriptFindNode(i32 node)
 static void scriptPrint(const char* list, CBody* p)
 {
 	for (; p; p = reinterpret_cast<CBody*>(p->mNextItem))
-		printf("SCRIPT %s type=%d node=%d hp=%d flags=%x pos=%d,%d,%d\n", list,
+	{
+		printf("SCRIPT %s type=%d node=%d hp=%d flags=%x pos=%d,%d,%d", list,
 			p->mType, p->mNode, p->mHealth, p->mCBodyFlags, p->mPos.vx >> 12,
 			p->mPos.vy >> 12, p->mPos.vz >> 12);
+		if (p->mType == 304 || p->mType == 312)
+			printf(" state=%d:%d", static_cast<CBaddy*>(p)->field_31C.bothFlags,
+				static_cast<CBaddy*>(p)->dumbAssPad);
+		printf("\n");
+	}
 }
 
 // @Bogus
@@ -233,9 +240,16 @@ static void scriptRun(CPlayer* player, const char* command)
 		player->mWebbing = 0x1000;
 		gSm2Player.mDartShots = b > 0 ? b : 0;
 	}
+	else if (!strcmp(name, "place"))
+	{
+		player->mPos.vx = a << 12;
+		player->mPos.vy = b << 12;
+		player->mPos.vz = c << 12;
+		player->mVel.vx = player->mVel.vy = player->mVel.vz = 0;
+	}
 	else if (!strcmp(name, "state"))
-		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d\n", player->field_E1C, player->mAnim, player->mFrame,
-			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth);
+		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d type %d darts %d\n", player->field_E1C, player->mAnim, player->mFrame,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth, player->field_5E8, gSm2Player.mDartShots);
 	else if (!strncmp(command, "goto:", 5))
 	{
 		// restart into another level, the same way a level restart does

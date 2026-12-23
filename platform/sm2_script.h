@@ -30,6 +30,3 @@ char* Sm2_KeyNamesInText(const char* text);
 i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command);
 i32 Sm2_RunPlatformCommand(CPlatform* platform, u16 command);
 
-// The web type of CPlayer +0x618: 0 or 1 normal and fire, 2 taser, 3 ice.
-void Sm2_SetSpecialWeb(i32 type);
-i32 Sm2_GetSpecialWeb(void);
