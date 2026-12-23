@@ -15,6 +15,8 @@
 #include "baddy.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
+#include "../platform/sm2_sandman.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE
@@ -2091,6 +2093,12 @@ void CCamera::AI(void)
 		case CAMERAMODE_LOOKAROUND:
 			this->CM_Boss3();
 			break;
+#ifdef SPIDEY_STANDALONE
+		case CAMERAMODE_UPSIDETEST:
+			if (PLAT_IS_SM2)
+				Sm2_CameraSandman(this);
+			break;
+#endif
 		default:
 			print_if_false(0, "Unknown camera mode in switch!");
 			break;

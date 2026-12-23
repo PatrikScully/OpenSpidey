@@ -2,7 +2,12 @@
 #include "sm2_e2m1bomb.h"
 #include "sm2_shocker.h"
 
+#include "sm2_panel.h"
+
+#include "../src/PCGfx.h"
+#include "../src/SpideyDX.h"
 #include "../src/bit2.h"
+#include "../src/m3dinit.h"
 #include "../src/m3dutils.h"
 #include "../src/mem.h"
 #include "../src/front.h"
@@ -13,6 +18,7 @@
 #include "../src/texture.h"
 #include "../src/spidey.h"
 #include "../src/spool.h"
+#include "../src/thug.h"
 #include "../src/utils.h"
 #include "../src/web.h"
 
@@ -105,13 +111,6 @@ i32 Sm2_ThrownObjectHits(i32 type)
 }
 
 // @Ok
-void Sm2_SpiderSense(i32 ticks)
-{
-	if (G_MECHLIST_PLAYER)
-		G_MECHLIST_PLAYER->field_ECC = ticks;
-}
-
-// @Ok
 void Sm2_ShakePad(i32 time)
 {
 	if (!G_SAVE_GAME.field_7B)
@@ -120,6 +119,29 @@ void Sm2_ShakePad(i32 time)
 		Pad_ActuatorOn(0, static_cast<u16>(time), 0, 1);
 	if (Pad_GetActuatorTime(0, 1) < 3)
 		Pad_ActuatorOn(0, static_cast<u16>(time), 1, 200);
+}
+
+// @Ok
+// 0x8004ED38 with 0 for the kind of the buzz
+void Sm2_SpiderSense(i32 ticks)
+{
+	if (!G_MECHLIST_PLAYER)
+		return;
+	i32 isSeen = 0;
+	for (CBaddy* baddy = G_BADDY_LIST; baddy && !isSeen;
+			baddy = reinterpret_cast<CBaddy*>(baddy->mNextItem))
+	{
+		if (baddy->mType != 304)
+			continue;
+		CThug* thug = static_cast<CThug*>(baddy);
+		isSeen = thug->CheckSightCone(thug->field_378, thug->field_374, thug->field_370,
+				thug->field_37C, G_MECHLIST_PLAYER) != 0;
+	}
+	// the first of the two has no name in CPlayer, script command 196 also
+	// writes both
+	u8* player = reinterpret_cast<u8*>(G_MECHLIST_PLAYER);
+	*reinterpret_cast<i32*>(player + 0xEC8) = isSeen;
+	G_MECHLIST_PLAYER->field_ECC = ticks;
 }
 
 // @Ok
@@ -161,9 +183,19 @@ void Sm2_BurstWeb(SHandle* handle)
 	handle->pWhatever = 0;
 }
 
+// @Bogus
+// PCTex puts a picture into the upper left corner of a power of two texture.
+// Half a pixel less, or the filter mixes the edge with the empty part.
+static f32 usedPart(i32 size)
+{
+	i32 full = 8;
+	while (full < size)
+		full *= 2;
+	return (size - 0.5f) / full;
+}
+
 // @Ok
-// The place is for a 512 by 240 screen. The PS1 code takes the size from the
-// texture, 1.6 screen pixels for each of its columns (0x80071E58).
+// The place is for a 512 by 240 screen, the size is that of the texture.
 void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
 {
 	Texture* texture = Spool_FindTextureEntry(name);
@@ -172,13 +204,22 @@ void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
 	POLY_FT4* poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(texture, 0));
 	if (!poly)
 		return;
-	i32 width = ((texture->u1 - texture->u0) * 0x199A + 0x800) >> 12;
-	i32 height = texture->v2 - texture->v0;
 	poly->r0 = static_cast<u8>(bgr);
 	poly->g0 = static_cast<u8>(bgr >> 8);
 	poly->b0 = static_cast<u8>(bgr >> 16);
-	Panel_SetStretchedScreenCoords(x, y, poly, texture, width, height);
-	Panel_DrawIcon(poly, texture, depth);
+	Panel_SetStretchedScreenCoords(x, y, poly, texture, 0, 0);
+
+	f32 sx = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
+	f32 sy = G_GAME_RESOLUTION_Y / static_cast<f32>(G_YRES);
+	f32 u = usedPart(texture->u1 - texture->u0 + 1);
+	f32 v = usedPart(texture->v2 - texture->v0 + 1);
+	u32 colour = 0xFF000000 | (poly->r0 << 16) | (poly->g0 << 8) | poly->b0;
+	PCGfx_UseTexture(texture->clut, DCGfx_BlendingMode_1);
+	PCGfx_DrawQPoly2D(
+			poly->x0 * sx, poly->y0 * sy, 0.0f, 0.0f, colour,
+			poly->x1 * sx, poly->y1 * sy, u, 0.0f, colour,
+			poly->x2 * sx, poly->y2 * sy, 0.0f, v, colour,
+			poly->x3 * sx, poly->y3 * sy, u, v, colour, depth);
 }
 
 // @Ok
@@ -186,6 +227,7 @@ void Sm2_DrawBossPanel(void)
 {
 	Sm2_DrawShockerGauge();
 	Sm2_DrawKeys();
+	Sm2_PanelDisplay();
 }
 
 // @Bogus

@@ -23,6 +23,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/interp.h"
+#include "../platform/game_id.h"
 #endif
 
 // The six spark globals. Only CSpark::CSpark reads them and only the five
@@ -4819,6 +4820,18 @@ i32 Bit_MakeSpriteRing(CVector *pCenter, i32 count, i32 velScale, i32 animIndex,
 		i32 angle = ((i * 0x1000) / count) & 0xFFF;
 		CVector vel(G_RCOSSIN_TBL[angle].cos * velScale, 0, G_RCOSSIN_TBL[angle].sin * velScale);
 
+#ifdef SPIDEY_STANDALONE
+		// The exe stores the vtable of CMotionBlur here (0x53B3CC at 0x410951),
+		// SM2 does the same (0x8003A6FC). A plain CFlatBit never moves or dies.
+		// @FIXME the first game still makes plain ones.
+		if (PLAT_IS_SM2)
+		{
+			CMotionBlur *blur = new CMotionBlur(pCenter, &vel, animIndex, scale,
+					field3E, transDecay);
+			blur->mFrigDeltaZ = static_cast<u16>(frigDeltaZ);
+			continue;
+		}
+#endif
 		CFlatBit *p = new CFlatBit();
 
 		if (p)

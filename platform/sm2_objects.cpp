@@ -1,8 +1,12 @@
 #include "sm2_objects.h"
+#include "sm2_chopper.h"
+#include "sm2_e3m0hud.h"
 #include "sm2_game.h"
 #include "sm2_e2m1bomb.h"
 #include "sm2_plane.h"
 #include "sm2_shocker.h"
+#include "sm2_hammerhead.h"
+#include "sm2_sandman.h"
 #include "sm2_turret.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
@@ -674,6 +678,22 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			createGlow(pData);
 			return 1;
 
+		case 318:
+			*result = Sm2_CreateChopper(pData, node);
+			return 1;
+		case 335:
+			*result = Sm2_CreateSandman(pData, node);
+			return 1;
+		case 337:
+			*result = Sm2_CreateHammerhead(pData, node);
+			return 1;
+		case 352:
+			*result = Sm2_CreateE3M0Hud(pData, node);
+			return 1;
+		case 429:
+		case 430:
+			*result = Sm2_CreateSandWall(type, node);
+			return 1;
 		case 331:
 			*result = Sm2_CreateShocker(pData, node);
 			return 1;
@@ -688,7 +708,7 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			return 1;
 
 		// types that mean the same in both games
-		case 203: case 303: case 305: case 315: case 318: case 322: case 323:
+		case 203: case 303: case 305: case 315: case 322: case 323:
 		case 401: case 402: case 404: case 408: case 409:
 			return 0;
 

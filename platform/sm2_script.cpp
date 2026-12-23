@@ -1,8 +1,10 @@
+#include "sm2_searchlight.h"
 #include "sm2_script.h"
 #include "sm2_thug.h"
 #include "sm2_credits.h"
 #include "sm2_game.h"
 #include "sm2_objects.h"
+#include "sm2_ring.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -228,6 +230,10 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 			Flash_Reset();
 			break;
 
+		case 237:
+			Sm2_ShootFromNode(firstLink(node));
+			break;
+
 		// 0x8001C614: keeps the camera where it is
 		case 243:
 			if (G_CAMERA_LIST)
@@ -388,11 +394,16 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			Sm2_LogMissingCommand(command);
 			return 1;
 
-		// a coloured flash effect
+		// a coloured ring that grows and fades, the two words are r and gb
 		case 0x4721:
+		{
+			u8 r = static_cast<u8>(baddy->field_24C[0]);
+			u16 gb = baddy->field_24C[1];
 			baddy->field_24C += 2;
-			Sm2_LogMissingCommand(command);
+			new CSm2Ring(&baddy->mPos, 0x40, r, static_cast<u8>(gb >> 8),
+					static_cast<u8>(gb), 10, 4);
 			return 1;
+		}
 
 		// thugs: the body stays on the ground (0x806E9058)
 		case 0x4720:
