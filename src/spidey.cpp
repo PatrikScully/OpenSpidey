@@ -8003,6 +8003,20 @@ static u8 * const gSynthInputScriptFlag = (u8*)0x60F770;
 // same as CSpClone/CBlackCat's own SynthesizeAnalogueInput.
 void CPlayer::SynthesizeAnalogueInput(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro (0x800518F4): ticks the player may take for a walk
+	// before the scene is skipped, and the position kept by command 21.
+	static i32 sm2WalkTime = -1;
+	static CVector sm2KeptPos;
+
+	if (PLAT_IS_SM2 && this->field_1AC && sm2WalkTime > 0)
+	{
+		sm2WalkTime -= this->field_80;
+		if (sm2WalkTime < 1)
+			*gSubmarinerDieRelated = 1;
+	}
+#endif
+
 	*gPlayerSynthTickScratch = 0;
 	this->field_1B0 += this->field_80;
 
@@ -8025,6 +8039,9 @@ void CPlayer::SynthesizeAnalogueInput(void)
 	{
 		do
 		{
+#ifdef SPIDEY_STANDALONE
+			sm2WalkTime = -1;
+#endif
 			i16* stream = reinterpret_cast<i16*>(this->field_1B8);
 			i16 dueTime = stream[0];
 			if (dueTime != -1 && dueTime > this->field_1B0)
@@ -8035,6 +8052,11 @@ void CPlayer::SynthesizeAnalogueInput(void)
 			i16 opcode = stream[0];
 			stream++;
 			this->field_1B8 = reinterpret_cast<i32>(stream);
+
+#ifdef SPIDEY_STANDALONE
+			if (!PLAT_IS_SM2 && opcode >= 19 && opcode <= 24)
+				continue;
+#endif
 
 			switch (opcode)
 			{
@@ -8127,6 +8149,9 @@ void CPlayer::SynthesizeAnalogueInput(void)
 					block[1] = 5;
 					block[2] = target.vx;
 					block[3] = target.vz;
+#ifdef SPIDEY_STANDALONE
+					sm2WalkTime = (Utils_CrapXZDist(target, this->mPos) << 4) / 40;
+#endif
 
 					this->field_1B4 = 0;
 					continue;
@@ -8176,6 +8201,10 @@ void CPlayer::SynthesizeAnalogueInput(void)
 					block[3] = target.vy;
 					block[4] = target.vz;
 					block[5] = duration;
+#ifdef SPIDEY_STANDALONE
+					if (duration > 0)
+						sm2WalkTime = (Utils_CrapDist(target, this->mPos) << 2) / duration;
+#endif
 
 					this->field_1B4 = 0;
 					continue;
@@ -8284,11 +8313,95 @@ void CPlayer::SynthesizeAnalogueInput(void)
 					continue;
 				}
 
+#ifdef SPIDEY_STANDALONE
+				// commands of Enter Electro
+				case 19:
+				{
+					if (this->field_54C)
+					{
+						i32* block = this->GetNewCommandBlock(5);
+						block[0] = 3;
+						block[1] = 5;
+						block[2] = 16;
+						block[3] = this->field_80;
+					}
+					continue;
+				}
+
+				case 20:
+				{
+					if (stream[0] == 0)
+						this->mFlags |= 0x1000;
+					else
+						this->mFlags &= ~0x1000;
+					stream++;
+					this->field_1B8 = reinterpret_cast<i32>(stream);
+					continue;
+				}
+
+				case 21:
+					sm2KeptPos = this->mPos;
+					continue;
+
+				case 22:
+					this->mPos = sm2KeptPos;
+					this->PriorToVenomDistanceAttack(this->field_C6C);
+					continue;
+
+				// walk to the nearest of these nodes, then pulse it
+				case 23:
+				{
+					i32 count = stream[0];
+					stream++;
+
+					i32* block = this->GetNewCommandBlock(6);
+					block[0] = 23;
+					block[1] = 6;
+
+					i32 best = 100000000;
+					while (count-- > 0)
+					{
+						i32 node = stream[0];
+						stream++;
+
+						CVector target;
+						target.vx = 0; target.vy = 0; target.vz = 0;
+						Trig_GetPosition(&target, node);
+
+						i32 dist = Utils_CrapDist(target, this->mPos);
+						if (dist < best)
+						{
+							best = dist;
+							block[2] = target.vx;
+							block[3] = target.vz;
+							block[4] = node;
+							sm2WalkTime = (dist << 4) / 40;
+						}
+					}
+					this->field_1B8 = reinterpret_cast<i32>(stream);
+					this->field_1B4 = 0;
+					continue;
+				}
+
+				case 24:
+				{
+					i32 node = stream[0];
+					stream++;
+					this->field_1B8 = reinterpret_cast<i32>(stream);
+					Trig_SendPulseToNode(node);
+					continue;
+				}
+#endif
+
 				case 255:
 					this->field_1B4 = 0;
 					continue;
 
 				default:
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2)
+						fprintf(stderr, "sm2: unknown player script command %d\n", opcode);
+#endif
 					continue;
 			}
 		}
@@ -8302,6 +8415,9 @@ void CPlayer::SynthesizeAnalogueInput(void)
 		switch (block[0])
 		{
 			case 2:
+#ifdef SPIDEY_STANDALONE
+			case 23:
+#endif
 			{
 				CVector target;
 				target.vx = block[2];
@@ -8310,6 +8426,10 @@ void CPlayer::SynthesizeAnalogueInput(void)
 
 				if (Utils_XZDist(&target, &this->mPos) < 64)
 				{
+#ifdef SPIDEY_STANDALONE
+					if (block[0] == 23)
+						Trig_SendPulseToNode(block[4]);
+#endif
 					block = this->KillCommandBlock(block);
 					this->field_1B4 = 1;
 					break;
@@ -8318,6 +8438,8 @@ void CPlayer::SynthesizeAnalogueInput(void)
 #ifdef SPIDEY_STANDALONE
 				// A wall in the way kept the scene (and the player) stuck here
 				// for ever. Go on when the player gets no closer for 5 seconds.
+				// Enter Electro has its own timer for this.
+				if (!PLAT_IS_SM2)
 				{
 					static CVector stuckTarget;
 					static i32 stuckBest, stuckTime;
@@ -8596,6 +8718,15 @@ void CPlayer::SynthesizeAnalogueInput(void)
 		{
 			this->field_1AC = 0;
 		}
+
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			this->field_1AC = 0;
+			this->SwitchToStandMode();
+			this->mFlags &= ~0x1000;
+		}
+#endif
 
 		if (*gPshellForceLevelExit)
 			gLevelStatus = 7;
