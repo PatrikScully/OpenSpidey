@@ -1,6 +1,7 @@
 #include "PCMovie.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
 #endif
 #include "pkr.h"
 #include "non_win32.h"
@@ -431,11 +432,12 @@ u8 PCMOVIE_Play(char *a1, i32 a2)
 	PCMOVIE_Stop();
 	if (!G_MEDIA_PKR)
 	{
-		const char* mediaPath = "media.pkr";
+		char mediaPath[512];
+		snprintf(mediaPath, sizeof(mediaPath), "%smedia.pkr", Plat_BaseDir());
 		FILE* test = fopen(mediaPath, "rb");
 		if (!test)
 		{
-			mediaPath = "Media.pkr";
+			snprintf(mediaPath, sizeof(mediaPath), "%sMedia.pkr", Plat_BaseDir());
 			test = fopen(mediaPath, "rb");
 		}
 		if (test)

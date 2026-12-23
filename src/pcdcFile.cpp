@@ -5,7 +5,13 @@
 #include "validate.h"
 #include "my_debug.h"
 
+#include <cstdio>
 #include <cstring>
+
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_wad.h"
+#endif
 
 #ifdef _WIN32
 #ifndef SPIDEY_STANDALONE
@@ -111,6 +117,28 @@ HANDLE gdFsOpen(
 		const char* pFileName,
 		i32)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro: its own archive first, then the first game's data.pkr
+	if (PLAT_IS_SM2)
+	{
+		u32 size;
+		u8* pData = Sm2_LoadGameFile(pFileName, &size);
+		if (pData)
+		{
+			i32 nFile = nextFile();
+			if (nFile == -1)
+			{
+				delete[] pData;
+				return 0;
+			}
+			G_OPEN_FILES[nFile].mBuf = pData;
+			G_OPEN_FILES[nFile].mOffset = 0;
+			G_OPEN_FILES[nFile].mEnd = size;
+			return reinterpret_cast<HANDLE>((nFile + 1) ^ 0xFF);
+		}
+	}
+#endif
+
 	char buf[512];
 	strcpy(buf, G_FS_BASE);
 	strcat(buf, pFileName);
@@ -297,7 +325,13 @@ INLINE void openPKR(void)
 
 	if (!G_DATA_PKR)
 	{
+#ifdef SPIDEY_STANDALONE
+		char dataPkr[512];
+		snprintf(dataPkr, sizeof(dataPkr), "%sdata.pkr", Plat_BaseDir());
+		if (!PKR_Open(&G_DATA_PKR, dataPkr, 1))
+#else
 		if (!PKR_Open(&G_DATA_PKR, "data.pkr", 1))
+#endif
 		{
 			if (PKR_GetLastError(error))
 			{

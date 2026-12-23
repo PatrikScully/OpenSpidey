@@ -1,5 +1,6 @@
 #include "exemem.h"
 #include "launcher.h"
+#include "game_id.h"
 #include "../src/FontTools.h"
 #include "../src/dcmodel.h"
 #include "../src/dcmemcard.h"
@@ -62,7 +63,9 @@ static void exeMemEarlyInit(int argc, char** argv)
 		perror(gameDir);
 
 	const char* exe = getenv("SPIDEY_EXE");
-	if (!ExeMem_Init(exe ? exe : "SpideyPC.exe"))
+	char basePath[1100];
+	snprintf(basePath, sizeof(basePath), "%sSpideyPC.exe", Plat_BaseDir());
+	if (!ExeMem_Init(exe ? exe : basePath))
 		exit(1);
 }
 
