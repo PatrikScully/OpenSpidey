@@ -74,6 +74,7 @@
 #include "../src/switch.h"
 #include "../src/manipob.h"
 #include "../src/web.h"
+#include "../src/powerup.h"
 #include "../src/camera.h"
 
 #include <cstdio>
@@ -476,6 +477,7 @@ static void scriptRun(CPlayer* player, const char* command)
 		scriptPrint("control", G_CONTROL_BADDY_LIST);
 		scriptPrint("env", G_ENVIRONMENTAL_OBJECT_LIST);
 		scriptPrint("suspended", G_SUSPENEDED_LIST);
+		scriptPrint("powerup", reinterpret_cast<CBody*>(G_POWER_UP_LIST));
 	}
 }
 
