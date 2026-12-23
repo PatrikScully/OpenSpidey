@@ -26,6 +26,9 @@
 #include "mysterio.h"
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 
 // The HUD state block at 0x0060F654..0x0060F78F. Every address below is the
 // operand of the store or load named in its comment. All of these stay file
@@ -603,6 +606,9 @@ void Panel_Display(void)
 
 	Panel_DisplayTimer();
 
+#ifdef SPIDEY_STANDALONE
+	PlatMarkPolys mark(PLAT_POLY_PANEL_LEFT);
+#endif
 	if (G_SCREEN_MODE_FLAG == 0 || inMech != 0)
 	{
 		if (*gSynthInputScriptFlag != 0)
@@ -842,6 +848,9 @@ static void PanelCompass_DrawNeedleHalf(POLY_FT4 *p, Texture *tex)
 // 622 mnemonic diffs against 0x463860.
 void Panel_DisplayCompass(void)
 {
+#ifdef SPIDEY_STANDALONE
+	PlatMarkPolys mark(PLAT_POLY_PANEL_RIGHT);
+#endif
 	if (!G_COMPASS_STATUS)
 		return;
 
@@ -1071,6 +1080,9 @@ static void PanelHB_DrawIconOverlay(POLY_FT4 *p, Texture *tex, DCGfx_BlendingMod
 // @Ok
 void Panel_DisplayHealthBar(void)
 {
+#ifdef SPIDEY_STANDALONE
+	PlatMarkPolys mark(PLAT_POLY_PANEL_RIGHT);
+#endif
 	if (G_HEALTH_BAR_ONE == 0)
 		return;
 

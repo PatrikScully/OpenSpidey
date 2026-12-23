@@ -44,13 +44,17 @@ class LauncherGuiTests(unittest.TestCase):
         self.window.vars["invert_mouse_y"].set(True)
         self.window.vars["widescreen"].set(False)
         self.window.vars["effects"].set(False)
+        self.window.vars["wide_panel"].set(False)
+        self.window.vars["haze"].set(False)
+        self.window.vars["soft_smoke"].set(False)
         values = self.window.read_values()
         self.assertEqual(values["window_mode"], "borderless")
         self.assertEqual((values["msaa"], values["anisotropy"]), (0, 16))
         self.assertEqual(values["master_volume"], 43)
         self.assertEqual(values["mouse_sensitivity"], 5)
         self.assertTrue(values["invert_mouse_y"])
-        self.assertEqual((values["widescreen"], values["effects"]), (False, False))
+        self.assertEqual((values["widescreen"], values["wide_panel"], values["effects"]), (False, False, False))
+        self.assertEqual((values["haze"], values["soft_smoke"]), (False, False))
         self.assertLess(self.window.start_button.winfo_rooty() + self.window.start_button.winfo_height(), self.root.winfo_rooty() + self.root.winfo_height())
 
     def test_missing_source_does_not_save_or_start(self):

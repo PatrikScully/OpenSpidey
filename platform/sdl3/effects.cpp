@@ -5,7 +5,8 @@
 //                     horizon, and the sky gets smooth color steps
 //   glow              bright areas shine a little, added before the panel
 //
-// SPIDEY_EFFECTS=0 turns all of them off.
+// SPIDEY_EFFECTS=0 turns off the contact shadows and the glow, SPIDEY_HAZE=0
+// the haze and SPIDEY_SOFT_SMOKE=0 the soft smoke.
 
 #include "effects.h"
 #include "../plat.h"
@@ -47,7 +48,9 @@ GL_FUNCTIONS(DECLARE)
 static i32 gReady;
 static i32 gX, gY, gW, gH;
 static GLuint gShadowProgram, gShadowBlurProgram, gBrightProgram, gBlurProgram, gCopyProgram;
-static GLuint gHorizonProgram, gHazeProgram;
+static GLuint gHorizonProgram, gHazeProgram, gSmokeProgram;
+// distance per depth step of the copy in gDepthTexture, 0 when there is none
+static f32 gSmokeRange;
 static GLuint gDepthTexture, gColorTexture, gShadowTexture, gGlowTexture[2], gHorizonTexture;
 static GLuint gFramebuffer;
 static i32 gTextureW, gTextureH;
@@ -168,7 +171,7 @@ static const char* const HORIZON =
 	"		vec2 p = (vec2(float(x), float(y)) + 0.5) / vec2(16.0, 24.0);\n"
 	"		if (!sky(p)) continue;\n"
 	"		float height = dot(normalize(vec3((p - 0.5) * camera.zw, 1.0)), up.xyz);\n"
-	"		float w = exp(-abs(height) * 14.0);\n"
+	"		float w = exp(-abs(height + 0.08) * 14.0);\n"
 	"		sum += texture2D(tex, p).rgb * w;\n"
 	"		weight += w;\n"
 	"	}\n"
@@ -201,9 +204,41 @@ static const char* const HAZE =
 	"	gl_FragColor = vec4(sum / count + (n - 0.5) / 255.0, 1.0);\n"
 	"}\n";
 
-static GLuint buildProgram(const char* fragment)
+static const char* const SMOKE_VERTEX =
+	"#version 120\n"
+	"void main() {\n"
+	"	gl_FrontColor = gl_BackColor = gl_Color;\n"
+	"	gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+	"	gl_Position = ftransform();\n"
+	"}\n";
+
+// options.x textured, .y vertex alpha counts, .z distance per depth step
+static const char* const SMOKE =
+	"#version 120\n"
+	"uniform sampler2D tex, depthTex;\n"
+	"uniform vec4 options, view;\n"
+	"void main() {\n"
+	"	vec4 c = gl_Color;\n"
+	"	if (options.x > 0.5) {\n"
+	"		vec4 t = texture2DProj(tex, gl_TexCoord[0]);\n"
+	"		c = vec4(c.rgb * t.rgb, options.y > 0.5 ? c.a * t.a : t.a);\n"
+	"	}\n"
+	"	float scene = texture2D(depthTex, (gl_FragCoord.xy - view.xy) / view.zw).r;\n"
+	"	c.a *= smoothstep(-25.0, 35.0, (scene - gl_FragCoord.z) * options.z);\n"
+	"	gl_FragColor = c;\n"
+	"}\n";
+
+static bool gLighting, gHaze, gSoftSmoke;
+
+static bool enabled(const char* name)
 {
-	const char* sources[2] = { VERTEX, fragment };
+	const char* setting = getenv(name);
+	return !setting || atoi(setting);
+}
+
+static GLuint buildProgram(const char* fragment, const char* vertex = VERTEX)
+{
+	const char* sources[2] = { vertex, fragment };
 	GLenum types[2] = { GL_VERTEX_SHADER, GL_FRAGMENT_SHADER };
 	GLuint program = p_glCreateProgram();
 	GLint ok = 0;
@@ -231,8 +266,10 @@ static GLuint buildProgram(const char* fragment)
 void Effects_Init(i32 glMajor)
 {
 	gReady = 0;
-	const char* setting = getenv("SPIDEY_EFFECTS");
-	if ((setting && !atoi(setting)) || glMajor < 3)
+	gLighting = enabled("SPIDEY_EFFECTS");
+	gHaze = enabled("SPIDEY_HAZE");
+	gSoftSmoke = enabled("SPIDEY_SOFT_SMOKE");
+	if ((!gLighting && !gHaze && !gSoftSmoke) || glMajor < 3)
 	{
 		printf("Effects: off\n");
 		return;
@@ -250,7 +287,8 @@ void Effects_Init(i32 glMajor)
 	gCopyProgram = buildProgram(COPY);
 	gHorizonProgram = buildProgram(HORIZON);
 	gHazeProgram = buildProgram(HAZE);
-	if (!gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	gSmokeProgram = buildProgram(SMOKE, SMOKE_VERTEX);
+	if (!gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
 	GLuint textures[6];
@@ -263,7 +301,7 @@ void Effects_Init(i32 glMajor)
 	gHorizonTexture = textures[5];
 	gTextureW = gTextureH = 0;
 	gReady = 1;
-	printf("Effects: contact shadows, haze and glow\n");
+	printf("Effects: lighting %d, haze %d, soft smoke %d\n", gLighting, gHaze, gSoftSmoke);
 }
 
 void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height)
@@ -365,14 +403,16 @@ static void setCamera(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
 
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal)
 {
-	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+	gSmokeRange = 0.0f;
+	if (!gReady || (!gLighting && !gSoftSmoke) || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	begin();
 	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
 
+	gSmokeRange = depthRange;
 	i32 width = half(gW), height = half(gH);
-	if (drawTo(gShadowTexture, width, height))
+	if (gLighting && drawTo(gShadowTexture, width, height))
 	{
 		p_glUseProgram(gShadowProgram);
 		p_glUniform1i(p_glGetUniformLocation(gShadowProgram, "depthTex"), 0);
@@ -406,7 +446,7 @@ static void useScene(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
 
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ)
 {
-	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+	if (!gReady || !gHaze || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	// A new level starts with its own color, later it changes slowly.
 	static u32 lastTime;
@@ -446,9 +486,29 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f3
 	end();
 }
 
+bool Effects_BeginSmoke(bool textured, bool modulate)
+{
+	if (!gReady || !gSoftSmoke || !gPlatWideScene || !(gSmokeRange > 0.0f))
+		return false;
+	p_glUseProgram(gSmokeProgram);
+	p_glUniform1i(p_glGetUniformLocation(gSmokeProgram, "tex"), 0);
+	p_glUniform1i(p_glGetUniformLocation(gSmokeProgram, "depthTex"), 1);
+	p_glUniform4f(p_glGetUniformLocation(gSmokeProgram, "options"), textured, modulate, gSmokeRange, 0.0f);
+	p_glUniform4f(p_glGetUniformLocation(gSmokeProgram, "view"), (f32)gX, (f32)gY, (f32)gW, (f32)gH);
+	p_glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	p_glActiveTexture(GL_TEXTURE0);
+	return true;
+}
+
+void Effects_EndSmoke(void)
+{
+	p_glUseProgram(0);
+}
+
 void Plat_GfxGlow(void)
 {
-	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0)
+	if (!gReady || !gLighting || !gPlatWideScene || gW <= 0 || gH <= 0)
 		return;
 	begin();
 	glBindTexture(GL_TEXTURE_2D, gColorTexture);

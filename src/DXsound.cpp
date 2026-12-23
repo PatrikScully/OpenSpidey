@@ -1257,6 +1257,9 @@ void DXPOLY_DrawPoly(
 			return;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	pPoly->field_A = static_cast<u16>((pPoly->field_A & 0xFFF) | (gPlatPolyMark << 12));
+#endif
 	if (a2 >= 0)
 	{
 		print_if_false(a2 <= 4096, "Invalid forced slot number!");
@@ -1291,6 +1294,7 @@ void DXPOLY_DrawPoly(
 				(pPoly->field_A & 4) ? 1 : 3);
 		DXPOLY_EnableTexAlpha((pPoly->field_A & 8) != 0);
 		gDbgFanBlend = pPoly->mBlendMode; gDbgFanTex = (i32)(size_t)pPoly->field_4; gDbgFanBucket = -1;
+		Plat_GfxSetPolyMark(pPoly->field_A >> 12);
 		Plat_GfxDrawFan(pPoly->field_10, pPoly->field_C);
 #endif
 	}
@@ -3205,6 +3209,7 @@ void renderScene(void)
 			DXPOLY_EnableTexAlpha((pPoly->field_A & 8) != 0);
 			DXPOLY_SetFilterMode((pPoly->field_A & 0x10) == 0);
 			gDbgFanBlend = pPoly->mBlendMode; gDbgFanTex = (i32)(size_t)pPoly->field_4; gDbgFanBucket = i;
+			Plat_GfxSetPolyMark(pPoly->field_A >> 12);
 			Plat_GfxDrawFan(pPoly->field_10, pPoly->field_C);
 			pPoly = pPoly->pNext;
 		}

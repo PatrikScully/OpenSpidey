@@ -81,6 +81,27 @@ void Plat_GfxSetFog(i32 enable, u32 colorRGB, f32 start, f32 end);
 // One pre-transformed triangle fan (x, y in pixels, z in 0..1, rhw, ARGB, u, v).
 void Plat_GfxDrawFan(const SDXPolyField* verts, i32 count);
 
+// Marks what the game draws now. DXPOLY_DrawPoly keeps the mark with every poly
+// and Plat_GfxSetPolyMark gets it back when the poly is drawn.
+enum EPlatPolyMark
+{
+	PLAT_POLY_NORMAL = 0,
+	PLAT_POLY_PANEL_LEFT = 1,	// moves to the left edge of a wide picture
+	PLAT_POLY_PANEL_RIGHT = 2,	// moves to the right edge
+	PLAT_POLY_SMOKE = 3			// fades where it touches a surface
+};
+extern i32 gPlatPolyMark;
+void Plat_GfxSetPolyMark(i32 mark);
+
+#ifdef SPIDEY_STANDALONE
+struct PlatMarkPolys
+{
+	i32 mOld;
+	PlatMarkPolys(i32 mark) : mOld(gPlatPolyMark) { gPlatPolyMark = mark; }
+	~PlatMarkPolys() { gPlatPolyMark = mOld; }
+};
+#endif
+
 // Extra lighting for levels. Shadows go after the solid polys, the glow goes
 // before the panel. focal is the focal length in pixels of the 640x480 picture.
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);

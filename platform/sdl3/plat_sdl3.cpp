@@ -62,6 +62,8 @@ static i32 gQuit;
 // text, menus) stays in the middle 640x480.
 i32 gPlatWideScene;
 f32 gPlatWideScale = 1.0f;
+i32 gPlatPolyMark;
+static i32 gDrawMark;
 // extra game pixels on each side of the 640x480 picture
 static f32 gWideMargin;
 
@@ -733,6 +735,11 @@ void Plat_GfxSetDepthFunc(u32 d3dCmp)
 	glDepthFunc(table[d3dCmp < 9 ? d3dCmp : 0]);
 }
 
+void Plat_GfxSetPolyMark(i32 mark)
+{
+	gDrawMark = mark;
+}
+
 void Plat_GfxSetFilter(i32 bilinear)
 {
 	gFilter = bilinear ? 1 : 0;
@@ -814,7 +821,7 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		flatShape = v[i].field_8 == v[0].field_8;
 	bool tiled = false;
 	if (count > 0 && gBoundTex && gGenerateMipmap && gFilter && gAddrU == 1 && gAddrV == 1
-		&& glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_BLEND) && !glIsEnabled(GL_ALPHA_TEST))
+		&& glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_ALPHA_TEST))
 	{
 		// Atlas UVs can carry whole-period offsets. Only a span larger than a
 		// complete texture proves repetition, with tolerance for texel offsets.
@@ -862,6 +869,22 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 			v[0].field_0, v[0].field_4, v[0].field_8, v[0].field_10, v[1].field_0, v[1].field_4, v[1].field_8, v[2].field_0, v[2].field_4, v[2].field_8);
 	}
 
+	// SPIDEY_WIDE_PANEL=0 keeps the panel in the middle 4:3 part
+	static i32 widePanel = VideoSetting("SPIDEY_WIDE_PANEL", 1, 0, 1);
+	f32 panelShift = 0.0f;
+	bool panel = widePanel && (gDrawMark == PLAT_POLY_PANEL_LEFT || gDrawMark == PLAT_POLY_PANEL_RIGHT);
+	if (panel)
+		panelShift = gDrawMark == PLAT_POLY_PANEL_LEFT ? -gWideMargin : gWideMargin;
+	GLboolean depthTest = GL_FALSE;
+	bool smoke = gDrawMark == PLAT_POLY_SMOKE && glIsEnabled(GL_BLEND)
+		&& Effects_BeginSmoke(gBoundTex != 0, gTexAlphaModulate != 0);
+	if (smoke)
+	{
+		// the shader compares the depth itself
+		depthTest = glIsEnabled(GL_DEPTH_TEST);
+		glDisable(GL_DEPTH_TEST);
+	}
+
 	glBegin(GL_TRIANGLE_FAN);
 	for (i32 i = 0; i < count; i++)
 	{
@@ -877,13 +900,21 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		if (flatShape)
 			y -= 0.5f;
 		// fades, bars and the wipe reach the edges of the wide picture too
-		if (flatShape && v[i].field_0 <= 0.0f)
+		if (panel)
+			x += panelShift;
+		else if (flatShape && v[i].field_0 <= 0.0f)
 			x -= gWideMargin;
 		else if (flatShape && v[i].field_0 >= gWidth)
 			x += gWideMargin;
 		glVertex3f(x, y, v[i].field_8);
 	}
 	glEnd();
+	if (smoke)
+	{
+		Effects_EndSmoke();
+		if (depthTest)
+			glEnable(GL_DEPTH_TEST);
+	}
 }
 
 // @Bogus

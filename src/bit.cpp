@@ -20,6 +20,9 @@
 #include "shatter.h"
 #include "screen.h"
 #include "ps2m3d.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 
 // The six spark globals. Only CSpark::CSpark reads them and only the five
 // Bit_SetSpark* setters write them, all in this file, but the exe keeps its
@@ -2328,6 +2331,10 @@ void DisplayTextBoxList(void** a1)
 //   `mpPSXFrame->pTexture->clut != 0 && corners-all-in-range`.
 EXPORT void DisplayFlatBitList(void** a1)
 {
+#ifdef SPIDEY_STANDALONE
+	// smoke, fire and impact clouds
+	PlatMarkPolys mark(PLAT_POLY_SMOKE);
+#endif
 	RefreshGfxMatrix();
 	u8* clip = G_VIEW_CLIP_INFO;
 	i32 farLimit = *(u16*)(clip + 0xA);

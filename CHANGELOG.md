@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Far buildings outdoors fade into the color of the sky, and the sky has
+  smoother colors. You can turn this off in setup.
+- On a wide display the health panel, the compass and the boss bar are in the
+  corners of the screen. You can turn this off in setup.
+- Smoke and fire fade where they touch a wall or the ground. You can turn this
+  off in setup.
+- Distant fences and railings shimmer less.
+
 ## v0.0.4, OpenSpidey
 
 - Add widescreen. Levels show more at the sides on displays up to 21:9. Menus

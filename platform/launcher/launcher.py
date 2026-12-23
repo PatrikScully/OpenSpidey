@@ -369,7 +369,10 @@ class SetupWindow:
         self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Health panel in the corners of a wide display", variable=self.vars["wide_panel"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Distance haze and smoother sky", variable=self.vars["haze"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Soft smoke and fire", variable=self.vars["soft_smoke"]).grid(row=15, column=0, columnspan=2, sticky="w", pady=p(3))
 
     def build_sound(self):
         p = self.pixels
