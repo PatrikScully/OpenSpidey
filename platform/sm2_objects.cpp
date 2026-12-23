@@ -1,5 +1,6 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
+#include "sm2_e2m1bomb.h"
 #include "sm2_shocker.h"
 #include "sm2_turret.h"
 #include "sm2_xmen.h"
@@ -660,6 +661,12 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 
 		case 331:
 			*result = Sm2_CreateShocker(pData, node);
+			return 1;
+		case 426:
+			*result = Sm2_CreateBomb(pData, node);
+			return 1;
+		case 427:
+			*result = Sm2_CreateKey(pData, node);
 			return 1;
 
 		// types that mean the same in both games

@@ -1,4 +1,5 @@
 #include "sm2_boss.h"
+#include "sm2_e2m1bomb.h"
 #include "sm2_shocker.h"
 
 #include "../src/bit2.h"
@@ -184,6 +185,7 @@ void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
 void Sm2_DrawBossPanel(void)
 {
 	Sm2_DrawShockerGauge();
+	Sm2_DrawKeys();
 }
 
 // @Bogus
