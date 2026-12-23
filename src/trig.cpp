@@ -248,6 +248,19 @@ void trigLog(const char* fmt, ...)
 	va_end(lst);
 	printf("trigLog! %s\n", buffer);
 
+#elif defined(SPIDEY_STANDALONE)
+	static i32 trace = -1;
+	if (trace < 0)
+		trace = getenv("SPIDEY_TRACE_TRIG") ? 1 : 0;
+	if (trace)
+	{
+		va_list lst;
+		va_start(lst, fmt);
+		fprintf(stderr, "TRIG ");
+		vfprintf(stderr, fmt, lst);
+		fprintf(stderr, "\n");
+		va_end(lst);
+	}
 #endif
 }
 
