@@ -144,7 +144,9 @@ static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
 {
 	SHitInfo hit;
 	memset(&hit, 0, sizeof(hit));
+	// low byte: the flags, above it the kind of the hit
 	hit.field_0 = static_cast<u8>(kind);
+	hit.field_4 = kind >> 8;
 	hit.field_8 = static_cast<u16>(damage);
 	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
 	hit.field_C.vz = p->mPos.vz - player->mPos.vz;
