@@ -535,7 +535,7 @@ CSm2Electro::CSm2Electro(i16* pData, i32 node)
 	this->field_216 = 0x20;
 	this->field_2A8 |= 0x10201;
 	this->mHealth = static_cast<i16>(Utils_GetValueFromDifficultyLevel(550, 650, 850, 950));
-	gBossRelated = this;
+	gBossRelated = reinterpret_cast<i32>(this);
 	gElectro = this;
 	Panel_CreateHealthBar(this, ELECTRO);
 	this->SetState(STATE_INIT);

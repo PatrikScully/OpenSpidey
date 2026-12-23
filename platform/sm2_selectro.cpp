@@ -864,7 +864,7 @@ CSm2SuperElectro::CSm2SuperElectro(i16* pData, i32 node)
 	this->mFric.vz = 12;
 	this->mMaxHealth = Utils_GetValueFromDifficultyLevel(600, 700, 850, 1000);
 	this->mHealth = static_cast<i16>(this->mMaxHealth);
-	gBossRelated = this;
+	gBossRelated = reinterpret_cast<i32>(this);
 	gSuperElectro = this;
 
 	i32 i;

@@ -354,7 +354,7 @@ CSm2Lizard::CSm2Lizard(i16* pData, i32 node)
 	this->mPushVal = 0x40;
 	this->field_310 = 100;
 	this->mHealth = static_cast<i16>(Utils_GetValueFromDifficultyLevel(300, 500, 650, 700));
-	gBossRelated = this;
+	gBossRelated = reinterpret_cast<i32>(this);
 	Panel_CreateHealthBar(this, TYPE_LIZARD);
 
 	this->mShielded = 1;

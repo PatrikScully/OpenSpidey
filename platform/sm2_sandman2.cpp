@@ -168,7 +168,7 @@ static void pushPlayer(const CVector* from)
 {
 	CSVector aim;
 	CVector push;
-	Utils_CalcAim(&aim, from, &G_MECHLIST_PLAYER->mPos);
+	Utils_CalcAim(&aim, const_cast<CVector*>(from), &G_MECHLIST_PLAYER->mPos);
 	aim.vx = 0;
 	Utils_GetVecFromMagDir(&push, 0x1000, &aim);
 	push >>= 12;
@@ -509,7 +509,7 @@ CSm2SandBlast::CSm2SandBlast(CSm2Sandman2* owner, const CVector* from, const CVe
 	this->mOwner = owner;
 	this->mStart = *from;
 	this->mPos = *from;
-	Utils_CalcAim(&this->mAim, from, to);
+	Utils_CalcAim(&this->mAim, const_cast<CVector*>(from), const_cast<CVector*>(to));
 	CVector way = (*to - *from) >> 12;
 	VectorNormal(reinterpret_cast<VECTOR*>(&way), reinterpret_cast<VECTOR*>(&way));
 	this->mVel = way * 50;
