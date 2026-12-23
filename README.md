@@ -33,7 +33,24 @@ To change something later, open `OpenSpidey-Settings` on Linux or
 `OpenSpidey Settings.exe` on Windows.
 
 Only the original PC executable is supported for now. Setup tells you if yours
-is a different version. BIN/CUE disc images have to be converted to ISO first.
+is a different version. For this game, BIN/CUE disc images have to be converted
+to ISO first.
+
+### Enter Electro (experimental)
+
+OpenSpidey is learning to run the second game, Spider-Man 2: Enter Electro for
+PlayStation. This is an early experiment. Expect crashes and missing parts.
+
+1. You need the first game too, because Enter Electro uses files from it. Setup
+   can prepare both in one go.
+2. Choose **Enter Electro** on the Game files page.
+3. Choose the `.cue` or `.bin` file of your disc image. Only the European disc
+   (SLES-03623) works for now. It has to be a raw BIN/CUE image, because an ISO
+   file leaves out parts of the voices and movies.
+4. Press **Start game**. The import needs about 650 MB of free space.
+
+Setup remembers which game you chose and starts it the next time. Open the
+settings app to switch.
 
 ### What you need
 
@@ -101,9 +118,10 @@ numbers.
 
 If you imported an ISO, your saves are in the `game/save` folder of the data
 folder below. If you chose an installed game folder, they are in its own `save`
-folder. Updating OpenSpidey or importing another ISO keeps them.
+folder. Enter Electro has its own `games/sm2/save` folder in the data folder.
+Updating OpenSpidey or importing a disc image again keeps your saves.
 
-| System | Settings | Imported game and logs |
+| System | Settings | Imported games and logs |
 | --- | --- | --- |
 | Linux | `~/.config/openspidey/settings.json` | `~/.local/share/openspidey/` |
 | Windows | `%APPDATA%\OpenSpidey\settings.json` | `%LOCALAPPDATA%\OpenSpidey\` |

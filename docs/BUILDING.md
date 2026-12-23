@@ -60,6 +60,9 @@ pass an existing game directory to run directly:
 ./out-sa/spider /path/to/game-dir
 ```
 
+Setup also imports a BIN/CUE image of Enter Electro. To start that game
+without setup, set the variables from [ENTER_ELECTRO.md](ENTER_ELECTRO.md).
+
 ## Native Windows source build
 
 Use the **MINGW32** environment from MSYS2. Install the 32 bit GCC, CMake,
@@ -128,7 +131,8 @@ python3 tools/dunno.py
 ```
 
 `tools/dunno.py` needs `tree-sitter` and `tree-sitter-cpp`. GUI tests need a
-display server; the CI uses Xvfb on Linux. Platform tests and game scenario
+display server; the CI uses Xvfb on Linux. The import tests build their own
+small disc images and need no game files. Platform tests and game scenario
 coverage are described in [tests/platform](../tests/platform/README.md) and
 [tests/gameplay/scenarios.json](../tests/gameplay/scenarios.json).
 
