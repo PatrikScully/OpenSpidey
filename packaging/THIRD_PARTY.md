@@ -5,7 +5,7 @@ Spider-Man game assets. Choose the data from your own PC copy during setup.
 
 - SDL 3.4.16, zlib license: https://github.com/libsdl-org/SDL/tree/release-3.4.16
 - FFmpeg 8.0.1, LGPL 2.1 or later: https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz
-  This build only enables Bink decoding and raw video / PCM output. Its
+  This build only enables Bink and PlayStation STR decoding and raw video / PCM output. Its
   complete source archive, license, configuration and build script are in
   `licenses/ffmpeg` inside the app folder.
 - CPython, Python license: https://docs.python.org/3/license.html

@@ -62,6 +62,6 @@ else:
 if not any((root / 'licenses' / name).is_file() for name in ['Python.txt', 'python3.10.txt']):
     raise SystemExit('The Python license is missing.')
 for path in root.rglob('*'):
-    if path.name.lower() in {'data.pkr', 'media.pkr', 'texture.dat', 'spideypc.exe'} or path.suffix.lower() in {'.iso', '.pkr', '.bik'}:
+    if path.name.lower() in {'data.pkr', 'media.pkr', 'texture.dat', 'spideypc.exe'} or path.suffix.lower() in {'.iso', '.pkr', '.bik', '.str', '.xa', '.wad', '.hed', '.cue', '.23'}:
         raise SystemExit('Game assets must not be bundled: ' + str(path))
 print('The app, settings shortcut and runtime are present. No game assets are bundled.')
