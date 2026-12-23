@@ -147,7 +147,7 @@ class SetupWindow:
         tk.Frame(self.sidebar, background=PALETTE["red"], height=p(6)).pack(fill="x")
         tk.Label(self.sidebar, text="OPEN", background=PALETTE["ink"], foreground=PALETTE["paper"], font=self.fonts["brand"], anchor="w").pack(anchor="w", padx=p(24), pady=(p(34), 0))
         tk.Label(self.sidebar, text="SPIDEY", background=PALETTE["ink"], foreground=PALETTE["red"], font=self.fonts["brand"], anchor="w").pack(anchor="w", padx=p(24))
-        tk.Label(self.sidebar, text="SPIDER-MAN / 2000\nNATIVE PC EDITION", background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], font=self.fonts["small"], justify="left", anchor="w").pack(anchor="w", padx=p(24), pady=(p(12), p(36)))
+        tk.Label(self.sidebar, text="SPIDER-MAN\n+ ENTER ELECTRO", background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], font=self.fonts["small"], justify="left", anchor="w").pack(anchor="w", padx=p(24), pady=(p(12), p(36)))
         self.pages, self.navigation, self.compact_navigation = {}, {}, {}
         self.topbar = tk.Frame(self.shell, background=PALETTE["ink"])
         tk.Label(self.topbar, text="OPENSPIDEY", background=PALETTE["ink"], foreground=PALETTE["paper"], font=self.fonts["nav"], anchor="w").pack(side="left", padx=p(16), pady=p(12))
@@ -378,7 +378,7 @@ class SetupWindow:
         self.notice_button = self.ttk.Button(body, text="Choose Spider-Man files", command=lambda: self.pick_game("sm1"))
         self.location(second, 1, "sm2_source_path")
         self.hint(second, 3, "Choose the .cue or .bin file of your European disc (SLES-03623). An ISO file does not work for this game, because it leaves out parts of the voices and movies.")
-        self.hint(second, 4, "This game is experimental. Expect crashes and missing parts.")
+        self.hint(second, 4, "This game is experimental. All levels are in, but expect bugs.")
         self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
         for key in ("game", "source_path"):
             self.vars[key].trace_add("write", lambda *unused: self.update_picker())
@@ -511,7 +511,7 @@ class SetupWindow:
         keys = self.ttk.Frame(page)
         keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
         keys.columnconfigure(1, weight=1)
-        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F3", "Show or hide the FPS counter"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
+        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("T / middle mouse", "Lock on an enemy (Enter Electro)"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F3", "Show or hide the FPS counter"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
             self.ttk.Label(keys, text=key, font=self.fonts["eyebrow"]).grid(row=row, column=0, sticky="nw", padx=(0, p(24)), pady=p(4))
             label = self.ttk.Label(keys, text=action, style="Hint.TLabel", wraplength=p(380))
             label.grid(row=row, column=1, sticky="w", pady=p(4))
