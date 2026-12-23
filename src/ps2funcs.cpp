@@ -17,6 +17,9 @@
 #include <cstdlib>
 
 #include "my_assert.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 i32 gClutRelated;
@@ -1520,6 +1523,17 @@ INLINE void DCInitSinCosTable(void)
 	for (i32 i = 0; i < FLATBIT_VELOCITIES_SIZE; i++)
 	{
 		f64 v9 = (f64)i * 0.001536096911877394;
+#ifdef SPIDEY_STANDALONE
+		// The step of the PC port is 0.14 percent too big, so a full turn does
+		// not close. The table of the second game (0x800BA8F8) is exact.
+		if (PLAT_IS_SM2)
+		{
+			v9 = (f64)i * 0.0015339807878856412;
+			G_RCOSSIN_TBL[i].sin = (i16)floor(sin(v9) * 4096.0 + 0.5);
+			G_RCOSSIN_TBL[i].cos = (i16)floor(cos(v9) * 4096.0 + 0.5);
+			continue;
+		}
+#endif
 		G_RCOSSIN_TBL[i].sin = sin(v9) * 4096.0;
 		G_RCOSSIN_TBL[i].cos = cos(v9) * 4096.0;
 	}

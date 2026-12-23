@@ -2856,6 +2856,37 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 		}
 		else if (lineInfo.pItem != 0 && this->CheckSwingWebAvailability(&lineInfo) != 0)
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && angle < 0)
+			{
+				// 0x80056544: halve the angle between the last hook and the
+				// last miss, so the web hangs as far ahead as it can
+				i32 hook = angle;
+				i32 miss = 0;
+				while (abs(miss - hook) > 8)
+				{
+					i32 middle = static_cast<i16>((miss + hook) / 2);
+					s = G_RCOSSIN_TBL[middle & 0xFFF].sin;
+					c = G_RCOSSIN_TBL[middle & 0xFFF].cos;
+					lineInfo.EndCoords.vx = this->mPos.vx
+						+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * SWING_REACH);
+					lineInfo.EndCoords.vy = this->mPos.vy
+						+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) * SWING_REACH) - 0x40000);
+					lineInfo.EndCoords.vz = this->mPos.vz
+						+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * SWING_REACH);
+					M3dColij_InitLineInfo(&lineInfo);
+					M3dZone_LineToItem(&lineInfo, 1);
+					if (lineInfo.pItem != 0
+						&& ((lineInfo.pFace[3] & 0x40000) == 0 || lineInfo.Normal.vy < -2600)
+						&& this->CheckSwingWebAvailability(&lineInfo) != 0)
+						hook = middle;
+					else
+						miss = middle;
+				}
+				angle = 0;
+			}
+#endif
+
 			// keep straightening the probe while it still finds a hook
 			while (angle <= -57)
 			{
@@ -9028,6 +9059,25 @@ void CPlayer::SynthesizeAnalogueInput(void)
 		if (PLAT_IS_SM2)
 		{
 			this->field_1AC = 0;
+
+			// Not in the original: the web swing at the start of e3m0 ends a
+			// few units before the roof here, and he fell to his death. When
+			// a scene leaves him over a deep drop, use the place where a
+			// skipped scene puts him.
+			if (this->field_1A8 && !*gSubmarinerDieRelated && this->field_E1C == 4
+				&& Utils_GetGroundHeight(&this->mPos, 0, 0x800, 0) == -1)
+			{
+				Trig_GetPosition(&this->mPos, this->field_1A8);
+				i32 ground = Utils_GetGroundHeight(&this->mPos, 0, 0x100, 0);
+				if (ground != -1)
+					this->mPos.vy = ground - (this->field_EA8 << 12);
+				this->field_E8 = this->mPos;
+				this->mVel.vx = 0;
+				this->mVel.vy = 0;
+				this->mVel.vz = 0;
+				G_CAMERA_LIST->SetStartPosition();
+			}
+
 			this->SwitchToStandMode();
 			this->mFlags &= ~0x1000;
 		}
