@@ -65,7 +65,7 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual(env["SPIDEY_MASTER_VOLUME"], "0")
         self.assertEqual(env["SPIDEY_INVERT_MOUSE_Y"], "1")
         self.assertEqual((env["SPIDEY_WIDESCREEN"], env["SPIDEY_WIDE_PANEL"], env["SPIDEY_EFFECTS"]), ("0", "1", "1"))
-        self.assertEqual((env["SPIDEY_HAZE"], env["SPIDEY_SOFT_SMOKE"], env["SPIDEY_SHADOWS"]), ("1", "1", "0"))
+        self.assertEqual((env["SPIDEY_HAZE"], env["SPIDEY_SOFT_SMOKE"], env["SPIDEY_SHADOWS"]), ("1", "1", "1"))
         if os.name != "nt":
             self.assertEqual(env["LD_LIBRARY_PATH"], "/app/game:/driver")
         self.assertNotIn("SPIDEY_EXE", env)

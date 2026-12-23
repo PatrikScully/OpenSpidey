@@ -7,8 +7,8 @@
 //   glow              bright areas shine a little, added before the panel
 //
 // SPIDEY_EFFECTS=0 turns off the contact shadows and the glow,
-// SPIDEY_HAZE=0 the haze and SPIDEY_SOFT_SMOKE=0 the soft smoke.
-// SPIDEY_SHADOWS=1 turns on the cast shadows.
+// SPIDEY_SHADOWS=0 the cast shadows, SPIDEY_HAZE=0 the haze and
+// SPIDEY_SOFT_SMOKE=0 the soft smoke.
 
 #include "effects.h"
 #include "../plat.h"
@@ -311,8 +311,7 @@ void Effects_Init(i32 glMajor)
 	gLighting = enabled("SPIDEY_EFFECTS");
 	gHaze = enabled("SPIDEY_HAZE");
 	gSoftSmoke = enabled("SPIDEY_SOFT_SMOKE");
-	const char* shadows = getenv("SPIDEY_SHADOWS");
-	gCastShadows = shadows && atoi(shadows) != 0;
+	gCastShadows = enabled("SPIDEY_SHADOWS");
 	if ((!gLighting && !gHaze && !gSoftSmoke && !gCastShadows) || glMajor < 3)
 	{
 		printf("Effects: off\n");
