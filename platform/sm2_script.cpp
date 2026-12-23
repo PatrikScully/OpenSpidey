@@ -1,3 +1,4 @@
+#include "sm2_searchlight.h"
 #include "sm2_script.h"
 #include "sm2_credits.h"
 #include "sm2_game.h"
@@ -212,6 +213,10 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 		}
 		case 235:
 			Flash_Reset();
+			break;
+
+		case 237:
+			Sm2_ShootFromNode(firstLink(node));
 			break;
 
 		// 0x8001C614: keeps the camera where it is
