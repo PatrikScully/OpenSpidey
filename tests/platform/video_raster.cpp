@@ -46,6 +46,7 @@ int main(int argc, char** argv)
 	DrawRect(580, 0, 640, 480);
 	std::vector<u8> pixels(gViewportWidth * gViewportHeight * 3);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	Plat_GfxFlushPolys();
 	glReadPixels(gViewportX, gViewportY, gViewportWidth, gViewportHeight,
 		GL_RGB, GL_UNSIGNED_BYTE, &pixels[0]);
 	i32 failures = 0;

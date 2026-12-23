@@ -31,15 +31,17 @@ void Effects_AddWorldFace(u32 texture, const SPlatWorldPoint* corners);
 void Effects_TexturesChanged(void);
 void Effects_AddShadowPoint(const SShadowPoint& point, bool caster);
 
-// Soft smoke: the fan drawn between these two fades close to surfaces.
+// Draws the polys that wait in the batch of plat_sdl3.cpp. Call it before any
+// change of the OpenGL state.
+void Plat_GfxFlushPolys(void);
+
+// Soft smoke: the fans drawn after this fade close to surfaces.
 // modulate: the texture alpha is multiplied with the vertex alpha.
 bool Effects_BeginSmoke(bool textured, bool modulate);
-void Effects_EndSmoke(void);
 
-// Smoother light from gPlatSmooth. Begin returns false when there is none, and
-// puts the normal drawing back after a fan that had it.
+// Smoother light from gPlatSmooth. Begin returns false when there is none. End
+// puts the normal drawing back after smoke or smooth light.
 bool Effects_BeginSmooth(bool textured, bool modulate);
-void Effects_SmoothVertex(i32 index, f32 rhw);
 void Effects_EndSmooth(void);
 
 #endif

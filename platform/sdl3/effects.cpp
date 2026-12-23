@@ -30,9 +30,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// not in every version of the SDL header
-typedef void (APIENTRY *FMultiTexCoord4f)(GLenum, GLfloat, GLfloat, GLfloat, GLfloat);
-
 #define GL_FUNCTIONS(X) \
 	X(PFNGLCREATESHADERPROC, glCreateShader) \
 	X(PFNGLSHADERSOURCEPROC, glShaderSource) \
@@ -51,7 +48,6 @@ typedef void (APIENTRY *FMultiTexCoord4f)(GLenum, GLfloat, GLfloat, GLfloat, GLf
 	X(PFNGLUNIFORM4FPROC, glUniform4f) \
 	X(PFNGLUNIFORM3FVPROC, glUniform3fv) \
 	X(PFNGLUNIFORM4FVPROC, glUniform4fv) \
-	X(FMultiTexCoord4f, glMultiTexCoord4f) \
 	X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
 	X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
 	X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
@@ -64,11 +60,11 @@ GL_FUNCTIONS(DECLARE)
 
 static i32 gReady;
 static i32 gX, gY, gW, gH;
-static GLuint gShadowProgram, gShadowBlurProgram, gBrightProgram, gBlurProgram, gCopyProgram;
+static GLuint gShadowProgram, gShadowBlurProgram, gShadowEnlargeProgram, gBrightProgram, gBlurProgram, gCopyProgram;
 static GLuint gHorizonProgram, gHazeProgram, gSmokeProgram, gCastProgram;
 // distance per depth step of the copy in gDepthTexture, 0 when there is none
 static f32 gSmokeRange;
-static GLuint gDepthTexture, gColorTexture, gSolidTexture, gShadowTexture, gGlowTexture[2], gHorizonTexture;
+static GLuint gDepthTexture, gColorTexture, gSolidTexture, gShadowTexture[2], gGlowTexture[2], gHorizonTexture;
 static GLuint gFramebuffer, gCastFramebuffer, gCastTexture;
 static i32 gTextureW, gTextureH;
 
@@ -140,6 +136,28 @@ static const char* const SHADOW_BLUR =
 	"	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {\n"
 	"		vec2 p = uv + vec2(float(x), float(y)) * texel;\n"
 	"		float w = max(0.001, 1.0 - abs(depth(p) - z) / (0.03 * z + 8.0));\n"
+	"		sum += texture2D(tex, p).r * w;\n"
+	"		weight += w;\n"
+	"	}\n"
+	"	gl_FragColor = vec4(vec3(sum / weight), 1.0);\n"
+	"}\n";
+
+// Enlarges the smoothed shadow to the size of the picture. Of the four nearest
+// points only those on the same surface count, so edges stay sharp.
+static const char* const SHADOW_ENLARGE =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D depthTex, tex;\n"
+	"uniform vec4 camera;\n"
+	"uniform vec2 texel;\n"
+	"float depth(vec2 p) { return camera.x + texture2D(depthTex, p).r * camera.y; }\n"
+	"void main() {\n"
+	"	float z = depth(uv), sum = 0.0, weight = 0.0;\n"
+	"	vec2 at = uv / texel - 0.5, part = fract(at);\n"
+	"	for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {\n"
+	"		vec2 side = vec2(float(x), float(y)), p = (floor(at) + side + 0.5) * texel;\n"
+	"		vec2 share = mix(1.0 - part, part, side);\n"
+	"		float w = (share.x * share.y + 0.01) * max(0.001, 1.0 - abs(depth(p) - z) / (0.03 * z + 8.0));\n"
 	"		sum += texture2D(tex, p).r * w;\n"
 	"		weight += w;\n"
 	"	}\n"
@@ -502,6 +520,24 @@ static SShadowPoint gCasters[60000], gReceivers[180000];
 static i32 gCasterCount, gReceiverCount;
 static const i32 CAST_SIZE = 2048, WORLD_SIZE = 4096;
 
+struct SDrawPoint
+{
+	f32 at[4];		// view x, view y, 1 / distance, shine / distance
+	f32 x, y, depth;
+};
+static SDrawPoint gDrawPoints[sizeof(gReceivers) / sizeof(gReceivers[0]) + sizeof(gCasters) / sizeof(gCasters[0])];
+
+static void drawArrays(i32 count)
+{
+	glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+	glEnableClientState(GL_VERTEX_ARRAY);
+	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+	glTexCoordPointer(4, GL_FLOAT, sizeof(SDrawPoint), gDrawPoints[0].at);
+	glVertexPointer(3, GL_FLOAT, sizeof(SDrawPoint), &gDrawPoints[0].x);
+	glDrawArrays(GL_TRIANGLES, 0, count);
+	glPopClientAttrib();
+}
+
 static bool enabled(const char* name)
 {
 	const char* setting = getenv(name);
@@ -573,6 +609,7 @@ void Effects_Init(i32 glMajor)
 #undef LOAD
 	gShadowProgram = buildProgram(SHADOW);
 	gShadowBlurProgram = buildProgram(SHADOW_BLUR);
+	gShadowEnlargeProgram = buildProgram(SHADOW_ENLARGE);
 	gBrightProgram = buildProgram(BRIGHT);
 	gBlurProgram = buildProgram(BLUR);
 	gCopyProgram = buildProgram(COPY);
@@ -587,14 +624,15 @@ void Effects_Init(i32 glMajor)
 	gMirrorProgram = buildProgram(MIRROR, MIRROR_VERTEX);
 	gDistanceProgram = buildProgram(DISTANCE, MIRROR_VERTEX);
 	glGenTextures(1, &gDistanceTexture);
-	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gShadowEnlargeProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
-	GLuint textures[7];
-	glGenTextures(7, textures);
+	GLuint textures[8];
+	glGenTextures(8, textures);
 	gDepthTexture = textures[0];
 	gColorTexture = textures[1];
-	gShadowTexture = textures[2];
+	gShadowTexture[0] = textures[2];
+	gShadowTexture[1] = textures[7];
 	gGlowTexture[0] = textures[3];
 	gGlowTexture[1] = textures[4];
 	gHorizonTexture = textures[5];
@@ -631,8 +669,18 @@ static void allocate(GLuint texture, GLint format, GLenum layout, GLenum type, i
 
 static i32 half(i32 size) { return size > 1 ? size / 2 : 1; }
 
+// The contact shadows are soft, more than about 1080 lines only cost time.
+static i32 shadowSize(i32 size)
+{
+	i32 part = (gH + 1079) / 1080;
+	if (part < 2)
+		part = 2;
+	return size > part ? size / part : 1;
+}
+
 static void begin(void)
 {
+	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
 	glMatrixMode(GL_PROJECTION);
@@ -655,7 +703,8 @@ static void begin(void)
 		allocate(gDepthTexture, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, gW, gH, GL_NEAREST);
 		allocate(gColorTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
 		allocate(gSolidTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
-		allocate(gShadowTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(gW), half(gH), GL_LINEAR);
+		for (i32 i = 0; i < 2; i++)
+			allocate(gShadowTexture[i], GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, shadowSize(gW), shadowSize(gH), GL_LINEAR);
 		for (i32 i = 0; i < 2; i++)
 			allocate(gGlowTexture[i], GL_RGBA16F, GL_RGBA, GL_FLOAT, half(half(gW)), half(half(gH)), GL_LINEAR);
 		if (gReflections)
@@ -730,6 +779,7 @@ bool Effects_BeginSmooth(bool textured, bool modulate)
 	static i32 lastOptions[2] = { -1, -1 };
 	if (gSmoothBound != program)
 	{
+		Plat_GfxFlushPolys();
 		p_glUseProgram(program);
 		gSmoothBound = program;
 		if (lastOptions[lit] < 0)
@@ -749,6 +799,7 @@ bool Effects_BeginSmooth(bool textured, bool modulate)
 	i32 wanted = textured + 2 * modulate;
 	if (lastOptions[lit] != wanted)
 	{
+		Plat_GfxFlushPolys();
 		p_glUniform4f(options[lit], textured, modulate, 0.0f, 0.0f);
 		lastOptions[lit] = wanted;
 	}
@@ -758,6 +809,7 @@ bool Effects_BeginSmooth(bool textured, bool modulate)
 		static SPlatSmooth last;
 		if (memcmp(last.light, gPlatSmooth.light, sizeof(SPlatSmooth) - offsetof(SPlatSmooth, light)))
 		{
+			Plat_GfxFlushPolys();
 			last = gPlatSmooth;
 			p_glUniform3fv(lights, 3, &last.light[0][0]);
 			p_glUniform3fv(colors, 3, &last.color[0][0]);
@@ -765,25 +817,16 @@ bool Effects_BeginSmooth(bool textured, bool modulate)
 			p_glUniform3fv(fogColor, 1, last.fogColor);
 			p_glUniform4f(power, last.power, 0.0f, 0.0f, 0.0f);
 		}
-		return true;
 	}
-	const f32 (*c)[3] = gPlatSmooth.corner;
-	p_glMultiTexCoord4f(GL_TEXTURE2, c[0][0], c[0][1], c[0][2], c[1][0]);
-	p_glMultiTexCoord4f(GL_TEXTURE3, c[1][1], c[1][2], c[2][0], c[2][1]);
-	p_glMultiTexCoord4f(GL_TEXTURE4, c[2][2], c[3][0], c[3][1], c[3][2]);
 	return true;
-}
-
-void Effects_SmoothVertex(i32 index, f32 rhw)
-{
-	const f32* at = gPlatSmooth.at[index];
-	p_glMultiTexCoord4f(GL_TEXTURE1, at[0] * rhw, at[1] * rhw, at[2] * rhw, at[3] * rhw);
 }
 
 void Effects_EndSmooth(void)
 {
-	if (gSmoothBound)
-		p_glUseProgram(0);
+	if (!gSmoothBound)
+		return;
+	Plat_GfxFlushPolys();
+	p_glUseProgram(0);
 	gSmoothBound = 0;
 }
 
@@ -885,11 +928,13 @@ void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* d
 	glDepthMask(GL_TRUE);
 	glClearDepth(1.0);
 	glClear(GL_DEPTH_BUFFER_BIT);
-	glBegin(GL_TRIANGLES);
 	for (i32 i = 0; i < used; i++)
-		glVertex3f((map[i][0] - low[0]) / size * 2.0f - 1.0f, (map[i][1] - low[1]) / size * 2.0f - 1.0f,
-			(map[i][2] - low[2]) / depth * 2.0f - 1.0f);
-	glEnd();
+	{
+		gDrawPoints[i].x = (map[i][0] - low[0]) / size * 2.0f - 1.0f;
+		gDrawPoints[i].y = (map[i][1] - low[1]) / size * 2.0f - 1.0f;
+		gDrawPoints[i].depth = (map[i][2] - low[2]) / depth * 2.0f - 1.0f;
+	}
+	drawArrays(used);
 	p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	end();
 
@@ -909,7 +954,7 @@ void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* d
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_ZERO, GL_SRC_COLOR);
 	const f32 reach[3][2] = { { low[0], low[0] + size }, { low[1], low[1] + size }, { low[2], high[2] + 1700.0f } };
-	glBegin(GL_TRIANGLES);
+	i32 drawn = 0;
 	for (i32 i = 0; i < receivers; i += 3)
 	{
 		i32 before[3] = { 0, 0, 0 }, after[3] = { 0, 0, 0 };
@@ -930,46 +975,72 @@ void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* d
 			outside = outside || before[n] == 3 || after[n] == 3;
 		for (i32 k = 0; !outside && k < 3; k++)
 		{
+			SDrawPoint& out = gDrawPoints[drawn++];
 			const SShadowPoint& in = gReceivers[i + k];
-			glTexCoord3f(in.viewX * scaleX, in.viewY * scaleY, in.rhw / rhwScale);
-			glVertex3f(in.x, in.y, in.depth);
+			out.at[0] = in.viewX * scaleX;
+			out.at[1] = in.viewY * scaleY;
+			out.at[2] = in.rhw / rhwScale;
+			out.at[3] = 1.0f;
+			out.x = in.x;
+			out.y = in.y;
+			out.depth = in.depth;
 		}
 	}
-	glEnd();
+	drawArrays(drawn);
 	p_glUseProgram(0);
 	glPopAttrib();
 }
 
+// The passes over the finished solid picture do not change the depth, so the
+// first of them copies it for all.
+static bool gDepthCopied;
+
+static void copyDepth(void)
+{
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	if (!gDepthCopied)
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	gDepthCopied = true;
+}
+
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal)
 {
+	gDepthCopied = false;
 	gSmokeRange = 0.0f;
 	if (!gReady || (!gLighting && !gSoftSmoke) || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	begin();
-	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	copyDepth();
 
 	gSmokeRange = depthRange;
-	i32 width = half(gW), height = half(gH);
-	if (gLighting && drawTo(gShadowTexture, width, height))
+	i32 width = shadowSize(gW), height = shadowSize(gH);
+	if (gLighting && drawTo(gShadowTexture[0], width, height))
 	{
 		p_glUseProgram(gShadowProgram);
 		p_glUniform1i(p_glGetUniformLocation(gShadowProgram, "depthTex"), 0);
 		setCamera(gShadowProgram, nearPlane, depthRange, focal);
 		drawAll();
 
-		drawTo(0, 0, 0);
-		p_glUseProgram(gShadowBlurProgram);
-		p_glUniform1i(p_glGetUniformLocation(gShadowBlurProgram, "depthTex"), 0);
-		p_glUniform1i(p_glGetUniformLocation(gShadowBlurProgram, "tex"), 1);
-		p_glUniform2f(p_glGetUniformLocation(gShadowBlurProgram, "texel"), 1.0f / width, 1.0f / height);
-		setCamera(gShadowBlurProgram, nearPlane, depthRange, focal);
-		p_glActiveTexture(GL_TEXTURE1);
-		glBindTexture(GL_TEXTURE_2D, gShadowTexture);
-		p_glActiveTexture(GL_TEXTURE0);
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_ZERO, GL_SRC_COLOR);
-		drawAll();
+		// smooth at the small size, then enlarge
+		for (i32 pass = 0; pass < 2; pass++)
+		{
+			GLuint program = pass ? gShadowEnlargeProgram : gShadowBlurProgram;
+			drawTo(pass ? 0 : gShadowTexture[1], width, height);
+			p_glUseProgram(program);
+			p_glUniform1i(p_glGetUniformLocation(program, "depthTex"), 0);
+			p_glUniform1i(p_glGetUniformLocation(program, "tex"), 1);
+			p_glUniform2f(p_glGetUniformLocation(program, "texel"), 1.0f / width, 1.0f / height);
+			setCamera(program, nearPlane, depthRange, focal);
+			p_glActiveTexture(GL_TEXTURE1);
+			glBindTexture(GL_TEXTURE_2D, gShadowTexture[pass]);
+			p_glActiveTexture(GL_TEXTURE0);
+			if (pass)
+			{
+				glEnable(GL_BLEND);
+				glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+			}
+			drawAll();
+		}
 	}
 	end();
 }
@@ -998,8 +1069,7 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f3
 		frames++;
 
 	begin();
-	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	copyDepth();
 	p_glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, gColorTexture);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
@@ -1029,6 +1099,13 @@ bool Effects_BeginSmoke(bool textured, bool modulate)
 {
 	if (!gReady || !gSoftSmoke || !gPlatWideScene || !(gSmokeRange > 0.0f))
 		return false;
+	static i32 last;
+	i32 wanted = textured + 2 * modulate;
+	if (gSmoothBound == gSmokeProgram && last == wanted)
+		return true;
+	Plat_GfxFlushPolys();
+	gSmoothBound = gSmokeProgram;
+	last = wanted;
 	p_glUseProgram(gSmokeProgram);
 	p_glUniform1i(p_glGetUniformLocation(gSmokeProgram, "tex"), 0);
 	p_glUniform1i(p_glGetUniformLocation(gSmokeProgram, "depthTex"), 1);
@@ -1038,11 +1115,6 @@ bool Effects_BeginSmoke(bool textured, bool modulate)
 	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
 	p_glActiveTexture(GL_TEXTURE0);
 	return true;
-}
-
-void Effects_EndSmoke(void)
-{
-	p_glUseProgram(0);
 }
 
 static bool gGlowStarted;
@@ -1124,13 +1196,6 @@ void Plat_GfxSolidDone(void)
 	gCasterCount = gReceiverCount = 0;
 }
 
-struct SDrawPoint
-{
-	f32 at[4];		// view x, view y, 1 / distance, shine / distance
-	f32 x, y, depth;
-};
-static SDrawPoint gDrawPoints[sizeof(gReceivers) / sizeof(gReceivers[0]) + sizeof(gCasters) / sizeof(gCasters[0])];
-
 static i32 addDrawPoint(i32 count, const SShadowPoint& in, f32 scaleX, f32 scaleY, f32 rhwScale)
 {
 	f32 near1 = in.rhw / rhwScale;
@@ -1146,13 +1211,7 @@ static void drawPoints(i32 count, GLenum depthFunc = GL_EQUAL)
 	glDepthFunc(depthFunc);
 	glDepthMask(GL_FALSE);
 	glDisable(GL_CULL_FACE);
-	glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
-	glEnableClientState(GL_VERTEX_ARRAY);
-	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-	glTexCoordPointer(4, GL_FLOAT, sizeof(SDrawPoint), gDrawPoints[0].at);
-	glVertexPointer(3, GL_FLOAT, sizeof(SDrawPoint), &gDrawPoints[0].x);
-	glDrawArrays(GL_TRIANGLES, 0, count);
-	glPopClientAttrib();
+	drawArrays(count);
 }
 
 // ---------------------------------------------------------- level shadows
@@ -1323,6 +1382,7 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 	for (i32 i = 0; i < casters; i++)
 		count = addDrawPoint(count, gCasters[i], scaleX, scaleY, rhwScale);
 
+	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
 	p_glUseProgram(gWorldProgram);
@@ -1344,8 +1404,7 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 // depth in texture unit 0, colors in unit 1
 static void copyPicture(void)
 {
-	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	copyDepth();
 	p_glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, gColorTexture);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
