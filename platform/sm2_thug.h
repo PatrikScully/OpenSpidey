@@ -18,6 +18,9 @@ struct SSm2Thug
 	i32 mAlertStill;	// +0x320, he notices the player this close
 	i32 mAlertMoving;	// +0x31C, the same while he walks
 	i32 mLauncher;		// +0x37C, shoots rockets from far away
+	i32 mQuietTrap;		// +0x324, he warns nobody from a trap web
+	i32 mWarnDelay;		// +0x328, ticks until he warns the others
+	i32 mWarnTimer;		// +0x32C, -1 is off
 	SHandle mTurret;	// +0x398, the machine gun he goes to
 };
 
@@ -32,6 +35,11 @@ void* Sm2_ThugHooks(CThug* thug);
 i16* Sm2_ThugJoints(CThug* thug);
 
 void Sm2_UpdateThugAwareness(CThug* thug);
+// Warns the next thug a while after he was hit, trapped, pulled or alarmed.
+void Sm2_ThugStartWarning(CThug* thug);
+void Sm2_ThugWarnOthers(CThug* thug);
+// In src/thug.cpp: he is calm enough to listen.
+i32 Sm2_ThugCanBeWarned(CThug* thug);
 // A hostage is being freed next to him.
 void Sm2_ThugWatchOut(CBaddy* thug);
 // A part of a distance from the script, as far as he is awake.

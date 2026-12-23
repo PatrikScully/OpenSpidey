@@ -125,19 +125,19 @@ void Sm2_InitThug(CThug* thug)
 	data->mGuardTicks = 50;
 	data->mAlertStill = 300;
 	data->mAlertMoving = 300;
+	data->mWarnTimer = -1;
 }
 
 // @Ok
-// The new numbers of 0x806E20E8. 15 and 16 tell how long he warns the others,
-// see 0x806E55B4; that is not done.
+// The new numbers of 0x806E20E8
 i32 Sm2_SetThugParam(CThug* thug, i32 index, i32 value)
 {
 	switch (index)
 	{
 		case 13: thug->mSm2.mAlertStill = value; return 1;
 		case 14: thug->mSm2.mAlertMoving = value; return 1;
-		case 15: return 1;
-		case 16: return 1;
+		case 15: thug->mSm2.mQuietTrap = value; return 1;
+		case 16: thug->mSm2.mWarnDelay = value; return 1;
 		case 17: thug->mSm2.mKeyColour = value; return 1;
 		case 18: thug->mSm2.mGuardTicks = value; return 1;
 		default: return 0;

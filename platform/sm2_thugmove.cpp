@@ -11,6 +11,7 @@
 #include "../src/m3dcolij.h"
 #include "../src/m3dutils.h"
 #include "../src/m3dzone.h"
+#include "../src/message.h"
 #include "../src/ps2lowsfx.h"
 #include "../src/ps2redbook.h"
 #include "../src/spidey.h"
@@ -175,6 +176,46 @@ void Sm2_ThugGuardTalk(CThug* thug)
 		Redbook_XAPlayPos(0x2A, 10 + Rnd(3), &thug->mPos, 5);
 	else
 		Sm2_ThugSay(thug, 14);
+}
+
+// @Ok
+// 0x806E55B4
+void Sm2_ThugStartWarning(CThug* thug)
+{
+	if (thug->mSm2.mWarnTimer < 1)
+		thug->mSm2.mWarnTimer = thug->mSm2.mWarnDelay;
+}
+
+// @Ok
+// 0x806E55D8, runs in each frame
+void Sm2_ThugWarnOthers(CThug* thug)
+{
+	static const i32 types[4] = { 304, 312, 334, 330 };
+	SSm2Thug* data = &thug->mSm2;
+	if (data->mWarnTimer > 0)
+	{
+		data->mWarnTimer -= thug->field_80;
+		if (data->mWarnTimer < 0)
+			data->mWarnTimer = 0;
+	}
+	if (data->mWarnTimer)
+		return;
+	data->mWarnTimer = -1;
+
+	CBaddy* other = 0;
+	for (i32 i = 0; i < 4 && !other; i++)
+		other = thug->GetClosest(types[i], 0);
+	if (!other)
+		return;
+	if (!Sm2_ThugCanBeWarned(static_cast<CThug*>(other)))
+		return;
+	if (!voiceIsOn() && thug->mPlayerDist < 0x400 && thug->mHealth > 5)
+	{
+		i32 pick = Rnd(15);
+		if (pick < 2)
+			Redbook_XAPlayPos(0x28, pick ? 11 : 0, &thug->mPos, 5);
+	}
+	new CMessage(thug, other, 7, 0);
 }
 
 // ---------------------------------------------------------------------------

@@ -377,6 +377,14 @@ extern SStateFlags gThugStateFlags;
 //#define G_THUG_STATE_FLAGS (&gThugStateFlags)
 #define G_THUG_STATE_FLAGS (reinterpret_cast<SStateFlags*>(0x00557CA0))
 
+#ifdef SPIDEY_STANDALONE
+// @Ok
+i32 Sm2_ThugCanBeWarned(CThug* thug)
+{
+	return !thug->field_330 && (thug->CheckStateFlags(G_THUG_STATE_FLAGS, 17) & 0x40);
+}
+#endif
+
 // @NotOk
 // Native comparison passed 100000 cases; instruction matching is pending.
 // 0x4DB280
@@ -437,7 +445,18 @@ void CThug::AI(void)
 		this->DetermineFightState();
 	if (this->field_330 && !((G_ATTACK_RELATED + this->field_21D) & 31)
 			&& this->PlayerIsVisible())
+#ifdef SPIDEY_STANDALONE
+	{
+		if (!PLAT_IS_SM2)
+			this->WarnOtherThugs();
+		else if (this->field_31C.bothFlags != 18 || !this->mSm2.mQuietTrap)
+			Sm2_ThugStartWarning(this);
+	}
+	if (PLAT_IS_SM2)
+		Sm2_ThugWarnOthers(this);
+#else
 		this->WarnOtherThugs();
+#endif
 	this->field_2A8 &= ~0x20;
 	switch (this->field_31C.bothFlags)
 	{
@@ -772,6 +791,14 @@ void CThug::FlyAcrossRoom(void)
 // Native comparison passed 60000 cases; instruction matching is pending.
 void CThug::GetYankedBySpidey(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		if (!(G_ATTACK_RELATED & 3))
+			Sm2_ThugStartWarning(this);
+	}
+	else
+#endif
 	if (!(G_ATTACK_RELATED & 3))
 	{
 		CThug* buddy = static_cast<CThug*>(this->GetClosest(304, 0));
@@ -1704,6 +1731,14 @@ void CThug::GetTrapped(void)
 			CThug* buddy = reinterpret_cast<CThug*>(this->GetClosest(304, 0));
 			if (!buddy)
 				buddy = reinterpret_cast<CThug*>(this->GetClosest(312, 0));
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				buddy = 0;
+				if (!this->mSm2.mQuietTrap)
+					Sm2_ThugStartWarning(this);
+			}
+#endif
 			if (buddy && !buddy->field_330)
 				new CMessage(this, buddy, 7, 0);
 			SFX_PlayPos(0x800E, &this->mPos, 0);
@@ -4466,9 +4501,11 @@ i32 CThug::Hit(SHitInfo* hit)
 	if (!buddy)
 		buddy = static_cast<CThug*>(this->GetClosest(312, 0));
 #ifdef SPIDEY_STANDALONE
-	// only the first game warns another thug here
 	if (PLAT_IS_SM2)
+	{
 		buddy = 0;
+		Sm2_ThugStartWarning(this);
+	}
 #endif
 	if (buddy && !buddy->field_330)
 		new CMessage(this, buddy, 7, 0);
