@@ -945,7 +945,7 @@ void INLINE CBaddy::SendDeathPulse(void)
 	{
 		this->field_211 = 1;
 #ifdef SPIDEY_STANDALONE
-		if (this->field_316)
+		if (PLAT_IS_SM2 && this->field_316)
 		{
 			Sm2_PulseOneLink(Trig_GetLinksPointer(this->mNode & 0xFFFF), this->field_316);
 			return;
