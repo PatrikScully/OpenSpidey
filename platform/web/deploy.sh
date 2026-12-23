@@ -9,6 +9,8 @@
 # in SSH_ORIGINAL_COMMAND.
 set -euo pipefail
 home=/opt/openspidey
+# sudo keeps the folder of root, and docker compose cannot read that
+cd "$home"
 version=${SSH_ORIGINAL_COMMAND:-${1:-}}
 
 if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
