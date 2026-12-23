@@ -2559,6 +2559,15 @@ void M3d_PreprocessPulsingColours(i32 Region)
 
 		u32 colour = gConvertedColors[red & 0xFF] | (gConvertedColors[green & 0xFF] << 8) | (gConvertedColors[blue & 0xFF] << 16);
 
+#ifdef SPIDEY_STANDALONE
+		// original defect: the PC lifts every vertex colour a little when it
+		// sends a face, but not pure black. A pulse that passes through black
+		// lost that light for one step, and fire blinked.
+		if (colour == 0)
+			for (i32 i = 0; i < ListLen; i++)
+				if (RGBs[i].r | RGBs[i].g | RGBs[i].b)
+					colour = 0x010101;
+#endif
 		G_COLOUR_TABLE[pColourPulseInfo->VertexColourIndex] = colour;
 
 		pData = reinterpret_cast<u32*>(pColourPulseInfo + 1) + ListLen - 1;
