@@ -8,6 +8,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -208,6 +209,13 @@ class EnterElectroTests(unittest.TestCase):
             with self.subTest(message=message, text=text[:80]):
                 self.write_cue(text or "\n")
                 self.assert_rejected(message)
+        for line in ('FILE "a.bin"', 'FILE "" BINARY', "FILE a.bin", "FILE", "FILE a" + " " * 60000 + 'x y"\x1f'):
+            with self.subTest(line=line[:20]):
+                started = time.monotonic()
+                self.write_cue(line + "\n" + data)
+                with self.assertRaises(assets.AssetError):
+                    enter_electro.inspect_disc(self.cue)
+                self.assertLess(time.monotonic() - started, 2)
         self.bin.write_bytes(self.bin.read_bytes() + b"audio".ljust(RAW * 4, b"\x00"))
         self.write_cue(name + data + "TRACK 02 AUDIO\nINDEX 00 00:00:48\nINDEX 01 00:00:50\n")
         self.assertIn("CD.WAD", enter_electro.inspect_disc(self.cue)["files"])

@@ -146,10 +146,13 @@ def read_cue(path):
         words = line.split()
         command = words[0].upper() if words else ""
         if command == "FILE":
-            match = re.fullmatch(r'\s*FILE\s+(?:"([^"]+)"|(\S.*?))\s+(\S+)\s*', line, re.IGNORECASE)
-            if match is None:
+            # No regular expression here: it gets very slow on a long damaged line.
+            kind = words[-1].upper()
+            name = line.strip()[len("FILE"):-len(words[-1])].strip()
+            if name.startswith('"') and name.endswith('"'):
+                name = name[1:-1]
+            if not name or '"' in name + kind:
                 raise AssetError("The CUE file has a damaged FILE line.")
-            name, kind = match.group(1) or match.group(2), match.group(3).upper()
         elif command == "TRACK":
             if name is None or len(words) != 3:
                 raise AssetError("The CUE file has a damaged TRACK line.")
