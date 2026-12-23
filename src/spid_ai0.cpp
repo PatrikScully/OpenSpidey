@@ -250,6 +250,38 @@ static void SpideyAI0_ApplyCheatScale(CBody *pBody, i32 stickmanHalves)
 	}
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Ok
+// 0x8004CA24 in CPlayer::AI of Enter Electro. Returns the direction to run in
+// and sets the circle the physics keep the player on.
+static i32 Sm2_RunAroundCamera(CPlayer* pPlayer, i32 yaw, i32 wasOnCircle)
+{
+	i32 dist = Utils_XZDist(&pPlayer->mPos, &G_CAMERA_LIST->mPos);
+	if (dist <= 0x300)
+		return yaw;
+
+	CSVector aim;
+	aim.vx = 0;
+	aim.vy = 0;
+	aim.vz = 0;
+	Utils_CalcAim(&aim, &G_CAMERA_LIST->mPos, &pPlayer->mPos);
+	if (pPlayer->field_E32 == 0x400 || pPlayer->field_E32 == static_cast<i16>(0xC00))
+	{
+		// 0x8004EDF4
+		i32 radius = pPlayer->mCollision & 2 ? 0x44C : pPlayer->field_EF8;
+		if (radius < dist)
+		{
+			wasOnCircle = 0;
+			dist -= pPlayer->field_80;
+		}
+		pPlayer->field_EF4 = 1;
+		if (!wasOnCircle)
+			pPlayer->field_EF8 = dist;
+	}
+	return (aim.vy + pPlayer->field_E32) & 0xFFF;
+}
+#endif
+
 // @NotOk
 // 6497 mnemonic diffs against 0x4B13F0.
 // Original at 0x4B13F0, 0x72DA bytes / 7655 instructions / 1482 basic blocks,
@@ -4893,6 +4925,23 @@ void SpideyAI0(CPlayer *pPlayer)
 							heading = pPlayer->GetEffectiveHeading();
 							yaw = (i32)heading;
 
+#ifdef SPIDEY_STANDALONE
+							// the tower of e6m2: the camera stands in the
+							// middle and Spidey runs around it
+							if (PLAT_IS_SM2)
+							{
+								if (G_CAMERA_LIST->mCameraMode == CAMERAMODE_BOSSWAR
+									&& !pPlayer->field_E2D && pPlayer->field_E2E)
+								{
+									yaw = Sm2_RunAroundCamera(pPlayer, yaw, wasPerpendicularising);
+								}
+								else if ((pPlayer->field_E1C & 6) != 0 && pPlayer->field_E8C == 0)
+								{
+									yaw = ((i32)(u16)pPlayer->field_E32 + camYaw) & 0xFFF;
+								}
+							}
+							else
+#endif
 							if (G_CAMERA_LIST->mCameraMode == CAMERAMODE_LOOKAROUND)
 							{
 								CVector *pAnchor = reinterpret_cast<CVector*>(
