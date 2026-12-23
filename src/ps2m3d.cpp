@@ -14,6 +14,24 @@
 
 #include "validate.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+
+// @Ok
+// The blend of a see-through face of Enter Electro. Bits 7 and 8 of the face
+// flags are the blend of the PS1 GPU (0x80088FF4 moves them into the texture
+// page): half and half, add, subtract, add a quarter. The files of the first
+// PC game only use the first two, with the strength in the texture.
+static void Sm2_FaceBlend(u32 faceFlags, i32 &mode, u32 &alpha)
+{
+	static const u8 modes[4] = { DCGfx_BlendingMode_1, DCGfx_BlendingMode_2,
+			PLAT_BLEND_SUBTRACT, DCGfx_BlendingMode_2 };
+	static const u32 alphas[4] = { 0x80000000u, 0xFF000000u, 0xFF000000u, 0x40000000u };
+	mode = modes[(faceFlags >> 7) & 3];
+	alpha = alphas[(faceFlags >> 7) & 3];
+}
+#endif
+
 // Same address as PCTex.cpp/spool.cpp/trig.cpp's own file-local
 // G_LOWGRAPHICS copies (0x6B78F8, gLowGraphics per CLAUDE.md); this file
 // needs its own copy too, following the existing repo pattern of a
@@ -1648,6 +1666,10 @@ fogScanDone:
 			alphaMode = ((packedFaceFlags & 0x80) != 0) ? 2 : 1;
 			alphaMask = ((packedFaceFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 		}
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && (packedFaceFlags & 0x40) != 0)
+			Sm2_FaceBlend(packedFaceFlags, alphaMode, alphaMask);
+#endif
 		if ((overrideMask & 0x40) != 0)
 		{
 			alphaMode = 2;
@@ -1839,6 +1861,10 @@ fogScanDone:
 				alphaMode = ((packedFaceFlags & 0x80) != 0) ? 2 : 1;
 				alphaMask = ((packedFaceFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 			}
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && (packedFaceFlags & 0x40) != 0)
+				Sm2_FaceBlend(packedFaceFlags, alphaMode, alphaMask);
+#endif
 			if ((overrideMask & 0x40) != 0)
 			{
 				alphaMode = 2;
@@ -1931,6 +1957,11 @@ afterFaceLoop:
 			do
 			{
 				i32 noLight = inFogRange ? 1 : gDCFaceNoLightOut[idx];
+#ifdef SPIDEY_STANDALONE
+				// the fog already makes the face weaker through its alpha
+				if (PLAT_IS_SM2 && gDCFaceNoLightOut[idx] >= DCGfx_BlendingMode_2)
+					noLight = gDCFaceNoLightOut[idx];
+#endif
 				i32 lastTex = G_USE_TEXTURE_RELATED;
 				u16 tex = gDCFaceTexIndexOut[idx];
 
@@ -2149,6 +2180,10 @@ void DC_PSXModel_RenderModel(SModel const *pModel, matrix4x4 const *pTransform, 
 					alphaMode = ((packedFlags & 0x80) != 0) ? 2 : 1;
 					alphaMask = ((packedFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 				}
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && (packedFlags & 0x40) != 0)
+					Sm2_FaceBlend(packedFlags, alphaMode, alphaMask);
+#endif
 				if ((overrideMask & 0x40) != 0)
 				{
 					alphaMode = 2;
@@ -2289,6 +2324,10 @@ void DC_PSXModel_RenderModel(SModel const *pModel, matrix4x4 const *pTransform, 
 						PCGfx_UseTexture(texIndex, DCGfx_BlendingMode_0);
 					else if (!touchedFog)
 						PCGfx_UseTexture(texIndex, (DCGfx_BlendingMode)alphaMode);
+#ifdef SPIDEY_STANDALONE
+					else if (PLAT_IS_SM2 && alphaMode >= DCGfx_BlendingMode_2)
+						PCGfx_UseTexture(texIndex, (DCGfx_BlendingMode)alphaMode);
+#endif
 					else
 						PCGfx_UseTexture(texIndex, DCGfx_BlendingMode_1);
 					(*gDCBatchCallCount)++;

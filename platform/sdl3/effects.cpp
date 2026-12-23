@@ -20,6 +20,7 @@
 #include <cstring>
 
 #define GL_FUNCTIONS(X) \
+	X(PFNGLBLENDEQUATIONPROC, glBlendEquation) \
 	X(PFNGLCREATESHADERPROC, glCreateShader) \
 	X(PFNGLSHADERSOURCEPROC, glShaderSource) \
 	X(PFNGLCOMPILESHADERPROC, glCompileShader) \
@@ -327,6 +328,7 @@ static i32 half(i32 size) { return size > 1 ? size / 2 : 1; }
 static void begin(void)
 {
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	p_glBlendEquation(GL_FUNC_ADD);
 	glMatrixMode(GL_PROJECTION);
 	glPushMatrix();
 	glLoadIdentity();

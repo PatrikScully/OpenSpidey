@@ -2041,7 +2041,7 @@ void DXPOLY_SetBlendMode(u32 a1)
 	u32 newBlendMode = a1;
 	if (gCurrentBlendMode != a1)
 	{
-		if (a1 > 5)
+		if (a1 > PLAT_BLEND_SUBTRACT)
 		{
 			DXERR_printf("ERROR: Invalid blend mode passed to DXPOLY_SetBlendMode(): %lu\r\n", a1);
 			newBlendMode = 0;

@@ -10,6 +10,9 @@
 #include "spool.h"
 #include "ps2pad.h"
 #include "PCInput.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 #include "m3dinit.h"
 #include "db.h"
 
@@ -1996,7 +1999,11 @@ void PCGfx_ProcessTexture(
 	i32 curBlendingMode;
 	if (a3 || a2 < 0 || !PCTex_TextureHasAlpha(a2))
 	{
+#ifdef SPIDEY_STANDALONE
+		curBlendingMode = a3 == PLAT_BLEND_SUBTRACT ? PLAT_BLEND_SUBTRACT : gBlendingModes[a3];
+#else
 		curBlendingMode = gBlendingModes[a3];
+#endif
 	}
 	else
 	{
