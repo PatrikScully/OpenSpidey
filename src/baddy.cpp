@@ -1239,7 +1239,38 @@ CScriptOnlyBaddy::~CScriptOnlyBaddy(void)
 // (0x60F768, written by Panel_DisplayCompass and this AI).
 static i32 * const gCompassFlashTimer = (i32*)0x0060F768;
 
-// @Ok
+#ifdef SPIDEY_STANDALONE
+// Original bug: in l5a1 the scene inside the building gives the camera back
+// from node 208, after a chain of 38 timed nodes. The chain runs faster at a
+// higher frame rate, but the player script does not. At 30 fps the camera cut
+// comes while the script still holds "right" to run to the hole. Right is then
+// another direction, and Spidey jumps into the wall. Keep the camera until the
+// player script has read its last command.
+static bool WaitForPlayerScript(CBaddy* pBaddy)
+{
+	if (pBaddy->mNode != 208 || Trig_GetLevelId() != 0x501 || *gSubmarinerDieRelated)
+		return false;
+
+	CPlayer* pPlayer = G_MECHLIST_PLAYER;
+	if (!pPlayer || !pPlayer->field_1AC)
+		return false;
+
+	if (pPlayer->field_1B4)
+		return true;
+
+	// The script also pauses while a "run to" block (type 2) is active.
+	for (i32* p = pPlayer->field_1BC; p; p = reinterpret_cast<i32*>(p[p[1] - 1]))
+	{
+		if (p[0] == 2)
+			return true;
+	}
+
+	return false;
+}
+#endif
+
+// @NotOk
+// 89 mnemonic diffs against 0x407840.
 // 0x407840, 505 bytes (unnamed in the IDB, found through vtable 0x53B2E8
 // slot 2). The cutscene actor's whole behaviour: a trimmed CBaddy script
 // runner. Per frame: latch mInputFlags into field_214 (bit 0 also bumps
@@ -1287,6 +1318,11 @@ void CScriptOnlyBaddy::AI(void)
 		{
 			this->field_238--;
 		}
+#ifdef SPIDEY_STANDALONE
+		else if (WaitForPlayerScript(this))
+		{
+		}
+#endif
 		else
 		{
 			while (*this->field_24C != 0x4100)
