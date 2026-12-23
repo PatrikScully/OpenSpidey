@@ -274,7 +274,7 @@ void CE2M1Bomb::AI(void)
 		case BOMB_DONE:
 			// a costume (0x800C2B14)
 			if (this->mTimeLeft && G_DIFFICULTY_LEVEL == 2)
-				gSm2BombBeaten = 1;
+				gSm2BombBonus = 1;
 			break;
 	}
 	this->WatchPlayer();

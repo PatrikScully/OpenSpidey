@@ -81,7 +81,28 @@ movie of a pair is skipped, the second one does not play.
 
 `GameFMV_PlayMovie` takes the cinema number (0 to 25), or 0x80 plus the
 headline number. Size, length and speed come from the STR sector headers. The
-shown headlines are kept in `gSm2HeadlinesSeen`, which is not saved yet.
+shown headlines are kept in `gSm2HeadlinesSeen` and go into the save when a
+level ends.
+
+## Menus
+
+`platform/sm2_shell.cpp` has the title, the main menu, training and the pause
+menu, `sm2_gallery.cpp` the lists, viewers and cheats. The first game's code
+still does the options, difficulty, level select and the save screens.
+
+- Texts and tables are read from the user's `SLES_036.23` (`sm2_exe.cpp`).
+  Without it the menus of the first game are shown.
+- Pictures (`*.rle`, `*.bmr`) are 512 x 256 with 15 bit colour. They are drawn
+  at twice the size with a filter. On wide screens the sides are filled.
+- A costume is a set of textures put into `spidey.psx` in memory
+  (`sm2_costume.cpp`). Its powers, or the three of create a spider, are in
+  `gSm2Power`.
+- `Sm2_MaybeUnlockStuff` has the unlock rules. `gSm2BombBonus` (e2m1) and
+  `gSm2LizardBonus` (e5m4) have to be set by the bomb and the Lizard.
+- Lessons and the records of the challenges are in the save (`sm2_save.h`,
+  `sm2_records.cpp`).
+- The first headline in the list is not on the disc, so picking it does
+  nothing.
 
 ## Chapter 6
 

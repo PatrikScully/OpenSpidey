@@ -2,6 +2,10 @@
 #include "sm2_training.h"
 #include "sm2_samurai.h"
 #include "game_id.h"
+#include "sm2_exe.h"
+#include "sm2_movie.h"
+#include "sm2_save.h"
+#include "sm2_shell.h"
 
 #include <cstdio>
 #include <cstring>
@@ -136,17 +140,19 @@ static i32 sm2IsDone(const char* name)
 	return index != -1 && G_SAVE_GAME.field_56[index] != 0;
 }
 
-i32 gSm2BombBeaten = 0;
+i32 gSm2BombBonus;
+i32 gSm2LizardBonus;
 
-// @NotOk
-// Not taken over yet: the picture bits at save +0x8C and the costume parts
-// at +0x90 of the PS1 save (no screen shows them), and the costume of
-// the training course that needs a counter we do not have.
+// @Ok
+// 0x8007A1D4. The bits of the costumes, of the powers for create a spider and
+// of the pictures in the portfolio.
 void Sm2_MaybeUnlockStuff(void)
 {
+	SSm2Progress* progress = SM2_PROGRESS;
 	i32 allDone = 1;
 	i32 allTwice = 1;
-	for (i32 i = 0; i < SM2_NUM_LEVELS; i++)
+	i32 i;
+	for (i = 0; i < SM2_NUM_LEVELS; i++)
 	{
 		if (G_SAVE_GAME.field_56[i] == 0)
 			allDone = 0;
@@ -155,30 +161,70 @@ void Sm2_MaybeUnlockStuff(void)
 	}
 
 	i32 difficulty = G_SAVE_GAME.mDifficulty;
-	i32 costumes = 0;
-	if (allDone)
+	i32 oldCostumes = SM2_COSTUME_MASK, costumes = 0, powers = 0;
+	if (allDone && difficulty >= 0 && difficulty < 4)
 	{
-		static const i32 byDifficulty[4] = { 0x40, 0x200, 0x80, 0x2 };
-		if (difficulty >= 0 && difficulty < 4)
-			costumes |= byDifficulty[difficulty];
+		static const i32 byDifficulty[4][2] =
+			{ { 0x40, 0x20 }, { 0x200, 4 }, { 0x80, 0xC }, { 0x2, 0x2A } };
+		costumes |= byDifficulty[difficulty][0];
+		powers |= byDifficulty[difficulty][1];
 	}
-	if (G_SAVE_GAME.field_8C == -1)
-		costumes |= 0x8;
-	// 75 thugs in the wr01 course
-	if (Trig_GetLevelId() == 0x8808 && G_KILL_COUNT >= 75)
-		costumes |= 0x4;
-	if (gSm2BombBeaten && sm2IsDone("e2m1_t"))
+
+	// six boss fights, one picture of each for every difficulty
+	static const char* const bosses[6] = { "e1m4_t", "e4m2_t", "e5m4_t", "e5m6_t", "e6m3_t", "e6m4_t" };
+	u32 oldPictures = Sm2_GetPortfolio();
+	for (i = 0; i < 6; i++)
+		if (sm2IsDone(bosses[i]) && difficulty >= 0 && difficulty < 4)
+			Sm2_AddPortfolio(1 << (6 * difficulty + i));
+
+	if (Trig_GetLevelId() == 0x8808 && *reinterpret_cast<i32*>(0x0060CFBC) > 74)
 	{
-		gSm2BombBeaten = 0;
+		// 75 thugs in the attack challenge
+		costumes |= 0x4;
+		powers |= 0x38;
+	}
+	if (SM2_COMIC_MASK == -1)
+	{
+		costumes |= 0x8;
+		powers |= 1;
+	}
+	if (sm2IsDone("e2m1_t") && gSm2BombBonus)
+	{
+		gSm2BombBonus = 0;
 		costumes |= 0x100;
 	}
+	if (sm2IsDone("e5m4_t") && gSm2LizardBonus)
+	{
+		gSm2LizardBonus = 0;
+		costumes |= 0x10;
+		powers |= 8;
+	}
 	if (sm2IsDone("e5m6_t") && difficulty == 3)
+	{
 		costumes |= 0x20;
+		powers |= 0x10;
+	}
 	if (sm2IsDone("e6m3_t"))
 		costumes |= 0x40000;
 	if (allTwice && (difficulty == 2 || difficulty == 3))
+	{
 		costumes |= 0x3FC00;
-	G_SAVE_GAME.field_80 |= costumes;
+		powers |= 0x4F;
+	}
+	SM2_COSTUME_MASK |= costumes;
+	progress->mPowerMask |= static_cast<u8>(powers);
+
+	// the newspaper pages that were shown since the last time
+	Sm2_AddHeadlines(gSm2HeadlinesSeen);
+	gSm2HeadlinesSeen = 0;
+
+	if (!Sm2_ExeReady())
+		return;
+	if (Sm2_GetPortfolio() != oldPictures)
+		Sm2_ShowMessage(Sm2_ExeTextAt(0x800A3D80));
+	i32 now = SM2_COSTUME_MASK;
+	if (now != oldCostumes && (now & oldCostumes) != 0x40000)
+		Sm2_ShowMessage(Sm2_ExeTextAt(0x800A3D84));
 }
 
 // @Bogus

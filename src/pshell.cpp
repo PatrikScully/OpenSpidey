@@ -22,6 +22,7 @@
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/plat.h"
 #include "../platform/sm2_training.h"
 #include "../platform/sm2_game.h"
 #endif
@@ -494,6 +495,24 @@ void PShell_DrawHighlight(i32 a1, i32 a2, i32 a3, i32 a4)
 	p->r2 = 0x40;
 	p->g2 = 0x40;
 
+#ifdef SPIDEY_STANDALONE
+	// a bar that starts at the edge of the menu goes on to the edge of the
+	// screen
+	if (PLAT_IS_SM2 && gPlatWideScale > 1.0f)
+	{
+		i32 margin = static_cast<i32>((gPlatWideScale - 1.0f) * 256.0f) + 1;
+		if (a1 == 0 && a3 > 0)
+		{
+			a1 -= margin;
+			a3 += margin;
+		}
+		else if (a1 == 512 && a3 < 0)
+		{
+			a1 += margin;
+			a3 -= margin;
+		}
+	}
+#endif
 	i32 y0 = a2;
 	i32 x1 = a3;
 	p->b0 = 0x7B;
@@ -622,7 +641,18 @@ void PShell_EndTrainingDisplay(void)
 
 #ifdef SPIDEY_STANDALONE
 	if (PLAT_IS_SM2)
-		Sm2_TrainingDrawResult();
+	{
+		if (!Sm2_TrainingDrawResult())
+		{
+			// a lesson: no records to show
+			if (gTrainingMenu)
+			{
+				gTrainingMenu->Display();
+				PCSHELL_DrawMouseCursor();
+			}
+			return;
+		}
+	}
 	else
 #endif
 	Mess_DrawText(0x100, 0x1D, gChallenges[gTrainingChallengeIndex].field_0, 0, 0x1000);
@@ -775,11 +805,16 @@ void PShell_EndTrainingInit(void)
 	Pad_ActuatorOff(0, 1);
 
 #ifdef SPIDEY_STANDALONE
-	// Enter Electro: retry or quit, the table of records is not done
+	// Enter Electro: a lesson has only a menu, a challenge has records
+	i32 sm2Row = -1;
 	if (PLAT_IS_SM2)
 	{
-		gTrainingMenuEase = 0x180;
-		return;
+		sm2Row = Sm2_TrainingRecordRow(&gTrainingScore);
+		if (sm2Row < 0)
+		{
+			gTrainingMenuEase = 0x180;
+			return;
+		}
 	}
 #endif
 
@@ -797,6 +832,10 @@ void PShell_EndTrainingInit(void)
 			break;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (sm2Row >= 0)
+		idx = sm2Row;
+#endif
 	gTrainingChallengeIndex = idx;
 
 	print_if_false(idx < NUM_CHALLS, "Training mission index out of range");
@@ -1021,9 +1060,18 @@ void PShell_EndTrainingUpdate(void)
 		gTrainingMenu = new CMenu(0x100, 0xB8, 0, 0x100, 0x100, 0x10);
 		gTrainingMenu->mLineSep = 0xE;
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_TrainingMenu(gTrainingMenu);
+		else
+		{
+#endif
 		gTrainingMenu->AddEntry(gTextRetry);
 		gTrainingMenu->AddEntry(gTextQuitToTraining);
 		gTrainingMenu->AddEntry(gTextQuitToMainMenu);
+#ifdef SPIDEY_STANDALONE
+		}
+#endif
 
 		gTrainingMenu->Zoom(0);
 	}

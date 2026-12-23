@@ -2,6 +2,9 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_picture.h"
+#include "../platform/sm2_exe.h"
+#include "../platform/sm2_shell.h"
 #endif
 #include "ps2m3d.h"
 #include "utils.h"
@@ -3707,6 +3710,14 @@ static i32 DoShell_FindBioDesc(const char *pName)
 // 658 mnemonic diffs against 0x4A1A80.
 void Shell_DoShell(const u32 *a1,u32 *)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has its own title, main menu and gallery
+	if (PLAT_IS_SM2 && Sm2_ExeReady())
+	{
+		Sm2_DoShell(reinterpret_cast<const i32*>(a1));
+		return;
+	}
+#endif
 	// The original takes a single pointer param which points to an array of
 	// two flags: *a1 = fromGame, *(a1+1) = rollCredits. The repo stub uses
 	// (const u32*,u32*) for the function table; we read the two flags from
@@ -7802,6 +7813,11 @@ void CRecordBox::Display(void)
 				Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, gRecordTimeLabel, 0, 0x1000u);
 				break;
 			case 1:
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && Sm2_ExeReady())
+					Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, Sm2_ExeTextAt(0x800A3BB0), 0, 0x1000u);
+				else
+#endif
 				Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, gRecordKillsLabel, 0, 0x1000u);
 				break;
 			case 2:
@@ -7935,6 +7951,29 @@ void CRecordBox::Update(void)
 		if (static_cast<u8>(mLetterIndex) > 2)
 			mLetterIndex = 0;
 	}
+
+#ifdef SPIDEY_STANDALONE
+	// Up and down change the letter, like on a PS1 (0x80079CD8), so a
+	// gamepad can write a name.
+	if (PLAT_IS_SM2 && static_cast<u8>(mLetterIndex) < 3)
+	{
+		static i32 held;
+		i32 step = PCSHELL_CheckTriggers(4097, 0, 0) ? 1 : PCSHELL_CheckTriggers(8194, 0, 0) ? -1 : 0;
+		if (!step)
+			held = 0;
+		else if (held++ && held < 6)
+			step = 0;
+		if (step)
+		{
+			u8* letter = &reinterpret_cast<u8*>(&pScores[field_39])[mLetterIndex];
+			i32 value = (*letter | 0x20) - 'a' + step;
+			if (value < -1 || value > 26)
+				value = 0;
+			*letter = static_cast<u8>('a' + (value + 26) % 26);
+			SFX_Play(0x29, 0x2000, 0);
+		}
+	}
+#endif
 
 	if (PCSHELL_CheckTriggers(0x50010, 1, 1))
 	{
@@ -12023,6 +12062,16 @@ void PShell_Cleanup(void)
 		Spool_ClearPSX("icons");
 		Spool_ClearPSX("vmu");
 		Spool_ClearPSX("shell");
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			Spool_ClearPSX("sm2ctrl");
+			Spool_ClearPSX("sm2icons");
+			Spool_ClearPSX("sm2shell");
+			Sm2_BackgroundFree();
+			gPlatWideMenu = 0;
+		}
+#endif
 		SFX_SpoolOutLevelSFX();
 
 		if (gBiographies)
@@ -12085,6 +12134,17 @@ void PShell_Initialise(void)
 	SFX_SpoolInLevelSFX("menu");
 	PShell_NormalFont();
 	Spool_AnimAccess("menubg", &gBackgroundAnimFrame);
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Spool_PSX("sm2shell", 0);
+		Spool_PSX("sm2icons", 0);
+		Spool_PSX("sm2ctrl", 0);
+		Sm2_BackgroundLoad();
+		gPlatWideMenu = 1;
+	}
+#endif
 
 	OTPushback[0] = 1;
 	OTPushback[1] = -60;

@@ -1,4 +1,5 @@
 #include "sm2_lizard.h"
+#include "sm2_game.h"
 #include "sm2_boss.h"
 #include "sm2_specweb.h"
 #include "plat.h"
@@ -2177,7 +2178,10 @@ void CSm2Lizard::AI(void)
 	if (!this->RunTimer(&this->mStaggerTimer) && this->mHitsTaken > 1)
 		this->mHitsTaken = 0;
 	if (this->mSecretTimer && !this->RunTimer(&this->mSecretTimer) && this->mOnlyAntidote)
+	{
+		gSm2LizardBonus = 1;
 		this->Next(SECRET_END);
+	}
 	if (this->mShielded)
 	{
 		this->mGlow += this->mGlowStep;

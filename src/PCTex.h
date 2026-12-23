@@ -93,6 +93,9 @@ struct SPCTexture
 	i32 field_64;
 };
 
+//#define G_GLOBAL_TEXTURES (gGlobalTextures)
+#define G_GLOBAL_TEXTURES (reinterpret_cast<SPCTexture*>(0x00AC12D8))
+
 EXPORT void PCTex_SetTextureUserData(int, Bitmap256*);
 EXPORT f32 PCTex_GetTextureWScale(int);
 EXPORT f32 PCTex_GetTextureHScale(int);
