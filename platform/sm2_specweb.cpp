@@ -307,6 +307,9 @@ void CSm2TaserShot::Sparks(CVector* normal)
 	G_TOTALBITUSAGE = 1;
 }
 
+// guess, by eye
+const f32 BOX_FORWARD = 64.0f;
+
 // The six sides of a box as additive light (0x806628A0 and 0x806626F4).
 // Corner i has its x, y and z side in bit 2, 1 and 0.
 // @Ok
@@ -331,18 +334,29 @@ static void drawIceBox(const CVector* corners)
 		iz[i] = 1.0f / out[3];
 		x[i] = out[0] * iz[i];
 		y[i] = out[1] * iz[i];
+		// parts of a body are drawn closer than they are, and the PS1 sorts
+		// the whole box at once: bring it in front of what is inside
+		if (out[3] > 2.0f * BOX_FORWARD)
+			iz[i] = 1.0f / (out[3] - BOX_FORWARD);
 	}
 
-	PCGfx_UseTexture(1, DCGfx_BlendingMode_1);
+	PCGfx_UseTexture(1, DCGfx_BlendingMode_2);
 	for (i32 s = 0; s < 6; s++)
 	{
 		const u8* c = sides[s];
-		u32 colour = Rnd(15) ? 0xFF1E1E40 : 0xFFAAAAC0;
-		PCGfx_DrawQPoly3D(
-				x[c[0]], y[c[0]], iz[c[0]], 0.0f, 0.0f, colour,
-				x[c[1]], y[c[1]], iz[c[1]], 0.0f, 0.0f, colour,
-				x[c[3]], y[c[3]], iz[c[3]], 0.0f, 0.0f, colour,
-				x[c[2]], y[c[2]], iz[c[2]], 0.0f, 0.0f, colour);
+		// 1E1E40 or AAAAC0 on the screen, the renderer adds 1E to each
+		u32 colour = Rnd(15) ? 0xFF000022 : 0xFF8C8CA2;
+		// the PS1 shows both sides of every face
+		for (i32 back = 0; back < 2; back++)
+		{
+			const i32 b = c[back ? 2 : 1];
+			const i32 d = c[back ? 1 : 2];
+			PCGfx_DrawQPoly3D(
+					x[c[0]], y[c[0]], iz[c[0]], 0.0f, 0.0f, colour,
+					x[b], y[b], iz[b], 0.0f, 0.0f, colour,
+					x[d], y[d], iz[d], 0.0f, 0.0f, colour,
+					x[c[3]], y[c[3]], iz[c[3]], 0.0f, 0.0f, colour);
+		}
 	}
 }
 
@@ -1087,9 +1101,10 @@ void CSm2IceBoxes::Display(void)
 		for (i32 i = 0; i < 8; i++)
 		{
 			SHook hook;
-			hook.Part.vx = box[i & 4 ? 0 : 1];
-			hook.Part.vy = box[i & 2 ? 2 : 3];
-			hook.Part.vz = box[i & 1 ? 4 : 5];
+			// a hook counts in sixteenths, the box in whole units
+			hook.Part.vx = static_cast<i16>(box[i & 4 ? 0 : 1] * 16);
+			hook.Part.vy = static_cast<i16>(box[i & 2 ? 2 : 3] * 16);
+			hook.Part.vz = static_cast<i16>(box[i & 1 ? 4 : 5] * 16);
 			hook.Offset = static_cast<i16>(part);
 			VECTOR pos;
 			M3dUtils_GetDynamicHookPosition(&pos, body, &hook);
