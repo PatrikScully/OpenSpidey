@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Spider-Man 2: Enter Electro runs on the same engine. This is experimental. You
+  need an image of your own European PlayStation disc and the PC files of the
+  first game. Setup asks which game you want to play. See
+  docs/ENTER_ELECTRO.md.
+- The browser version can have both games. The page asks which one you want to
+  play, and links with `?game=spider-man` or `?game=enter-electro` open one
+  directly. Each game has its own save and settings, and old save files still
+  work. A server without the second game shows no choice.
+- Servers need the game files sent again once for this version, see step 5 of
+  docs/DEPLOYING.md.
+
 ## v0.0.6, OpenSpidey
 
 - The game runs in the browser. One Docker image, built with your own game

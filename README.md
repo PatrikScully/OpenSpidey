@@ -7,10 +7,17 @@
 [![build](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml)
 [![latest release](https://img.shields.io/github/v/release/PatrikScully/OpenSpidey?include_prereleases)](https://github.com/PatrikScully/OpenSpidey/releases)
 
-OpenSpidey is a decompilation of the PC version of Spider-Man (Neversoft, 2000).
-The C++ source is rebuilt from the original program and runs natively on Linux
-and Windows with SDL3 and OpenGL. The downloaded app needs your own copy of the
-PC game.
+OpenSpidey runs two games on Linux, on Windows and in the browser:
+
+| Game | State | What you need for the app |
+| --- | --- | --- |
+| **Spider-Man** (Neversoft, 2000) | The menus and all levels run | Your own copy of the PC game |
+| **Spider-Man 2: Enter Electro** (Vicarious Visions, 2001) | Experimental. All levels are in, mostly tested by scripts | An image of your own European PlayStation disc, and the PC files of the first game |
+
+It is a decompilation. The C++ source of the first game is rebuilt from the
+original PC program and runs natively with SDL3 and OpenGL. Enter Electro never
+came out for PC. It runs on the same engine, and its own parts are rebuilt from
+the PlayStation program. The repository and the downloads contain no game files.
 
 [Download](https://github.com/PatrikScully/OpenSpidey/releases)
 · [Changelog](CHANGELOG.md)
@@ -31,8 +38,12 @@ This is the fastest way to play. Open
 Firefox on a computer and press **Play**. The site does not store your
 progress. Download your save after you play, and upload it the next time.
 
+If the server has both games, the page first asks which one you want to play.
+Each game has its own save and settings, and only the game you choose is
+downloaded.
+
 You can also [run the browser version yourself](docs/WEB_PORT.md) with Docker
-and your own game files.
+and your own game files. Enter Electro is optional there.
 
 ### On your computer
 
@@ -40,8 +51,8 @@ and your own game files.
    [release page](https://github.com/PatrikScully/OpenSpidey/releases) and
    extract the whole archive into one folder.
 2. Open `OpenSpidey` on Linux or `OpenSpidey.exe` on Windows.
-3. Choose the ISO image of your PC disc, or the folder where the game is
-   installed.
+3. Choose **Spider-Man** and the ISO image of your PC disc, or the folder where
+   the game is installed. For the second game, see below.
 4. Press **Start game**.
 
 Setup copies the files it needs out of the ISO, so you do not have to mount
@@ -55,9 +66,7 @@ to ISO first.
 
 ### Enter Electro (experimental)
 
-OpenSpidey is learning to run the second game, Spider-Man 2: Enter Electro for
-PlayStation. All levels are in, but it was mostly tested by scripts. Expect
-bugs.
+All levels are in, but the game was mostly tested by scripts. Expect bugs.
 
 1. You need the first game too, because Enter Electro uses files from it. Setup
    can prepare both in one go.
@@ -93,6 +102,7 @@ who want to run the decompiled code inside the original game.
 | Jump | Space |
 | Punch | Left mouse button |
 | Shoot webs | Right mouse button |
+| Lock on an enemy (Enter Electro only) | T or middle mouse button |
 | Select in menus | Enter |
 | Pause, skip a movie or scene | Escape |
 | Switch between window and fullscreen | Alt+Enter |
@@ -102,8 +112,9 @@ who want to run the decompiled code inside the original game.
 | Quit | F12 |
 
 Gamepads work in the menus and in the game. The right stick moves the camera,
-and A, B or Start skips a movie. If you prefer the keyboard layout from 2000,
-turn off Modern controls in setup.
+and A, B or Start skips a movie. In Enter Electro, press a stick to lock on an
+enemy. If you prefer the keyboard layout from 2000, turn off Modern controls in
+setup.
 
 The browser version has touch controls for phones and tablets: a stick on the
 left, buttons on the right, and a finger on the free right side turns the
@@ -128,22 +139,30 @@ the levels run, but nobody has played the whole story from start to finish on
 this version yet, so expect bugs. The Windows app has been tested under Wine
 and in CI. It needs more testing on real Windows computers.
 
-In automated runs, 34 levels ran for 38 seconds each without a crash, and
-again with a memory checker that found no errors. That shows that the levels
-load and run. It does not show that every mission can be completed.
+In automated runs, 34 levels of the first game ran for 38 seconds each without
+a crash, and again with a memory checker that found no errors. That shows that
+the levels load and run. It does not show that every mission can be completed.
 
-The source has 2,936 game functions and none of them are empty stubs. 2,439
-are marked as equivalent to the original, and 906 are marked as compiling to
-the same instructions with the original compiler. The other 497 are written
-but still differ from the original in some way. Run `python tools/progress.py` for the current
-numbers.
+Enter Electro is newer and less proven. Scripts finished each story level once,
+but they warp and hit enemies directly, so this does not show that a person can
+play the whole story. Nobody has done that yet. In the browser, all 24 story
+levels started and ran for a few seconds each. Some small parts are not done, for
+example reverb. [ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md) lists them.
+
+The source of the first game has 2,936 game functions and none of them are empty
+stubs. 2,439 are marked as equivalent to the original, and 906 are marked as
+compiling to the same instructions with the original compiler. The other 497 are
+written but still differ from the original in some way. Run
+`python tools/progress.py` for the current numbers. It also counts 10 functions
+of Enter Electro that are in `src/`.
 
 ## Saves and logs
 
 If you imported an ISO, your saves are in the `game/save` folder of the data
 folder below. If you chose an installed game folder, they are in its own `save`
 folder. Enter Electro has its own `games/sm2/save` folder in the data folder.
-Updating OpenSpidey or importing a disc image again keeps your saves.
+Updating OpenSpidey or importing a disc image again keeps your saves. The browser
+version stores nothing, you download your save there.
 
 | System | Settings | Imported games and logs |
 | --- | --- | --- |
@@ -158,7 +177,7 @@ If the game crashes, a message shows where the log is. Please add it to your
 | Folder | What is in it |
 | --- | --- |
 | `src/` | The decompiled game, one file per original source file |
-| `platform/` | The new part: window, graphics, sound, input, movies and the setup app |
+| `platform/` | The new part: window, graphics, sound, input, movies and the setup app. `sm2_*` is Enter Electro, `web/` the browser version |
 | `tests/` | Tests for the setup app, the platform code and gameplay scenarios |
 | `tools/` | Scripts that compare our functions with the original, and their data |
 | `packaging/` | Builds the Linux and Windows downloads |
@@ -178,6 +197,7 @@ made the tools. This project continues that work and adds the native app. AI
 coding agents help with the code and the tests.
 
 Spider-Man (2000) was made by Neversoft and ported to PC by LTI Gray Matter.
-This is a fan project. It is not connected to the owners of Spider-Man or of
-the original game, and the apps contain no game files. The licenses of the
-bundled libraries are in [THIRD_PARTY.md](packaging/THIRD_PARTY.md).
+Spider-Man 2: Enter Electro (2001) was made by Vicarious Visions. This is a fan
+project. It is not connected to the owners of Spider-Man or of the original
+games, and the apps contain no game files. The licenses of the bundled libraries
+are in [THIRD_PARTY.md](packaging/THIRD_PARTY.md).

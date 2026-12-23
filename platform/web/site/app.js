@@ -1,6 +1,7 @@
 import * as saves from './save.js';
 import * as settings from './settings.js';
 import * as touch from './touch.js';
+import { games, picker, fromAddress, address } from './games.js';
 
 const { touchOnly } = settings;
 
@@ -10,14 +11,16 @@ const stage = $('stage'), canvas = $('picture'), movie = $('movie');
 // The same numbers as platform/web/web.h.
 const WIDTH = 0, HEIGHT = 1, SHOWN = 2, REFRESH = 3, FULLSCREEN = 4, FOCUS = 5, MOUSE_X = 6, MOUSE_Y = 7,
 	MOUSE_BUTTONS = 8, MOVIE_DONE = 9, VOICE_DONE = 10, PAD = 11, PAD_BUTTONS = 12, PAD_AXES = 13,
-	EVENT_COUNT = 19, AUDIO_READ = 20, AUDIO_WRITTEN = 21, KEYS = 64, EVENTS = 576, AUDIO = 1024,
+	EVENT_COUNT = 19, AUDIO_READ = 20, AUDIO_WRITTEN = 21, MOVIE_FAILED = 22, KEYS = 64, EVENTS = 576, AUDIO = 1024,
 	EVENTS_KEPT = 64, AUDIO_FRAMES = 8192, STATE_SIZE = AUDIO + AUDIO_FRAMES * 2;
 const EVENT_KEY = 1, EVENT_FOCUS = 2, EVENT_PAD = 3;
 
 let state = null;		// Int32Array on the memory of the game
 let module = null;
-let save = { settings: settings.defaults(), files: {} };
-let fresh = false;		// the game saved after the last download
+// Each game has its own save and settings. fresh: it saved after the last download
+const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false }]));
+let game = '';			// sm1 or sm2, nothing while the picker is open
+let save = slots.sm1;
 let sound = null;		// AudioContext
 let running = false;
 
@@ -41,7 +44,13 @@ function say(text) {
 	$('status').textContent = text;
 }
 
-const reminder = () => fresh ? 'You have a new save. Download it before you close this page.' : '';
+// the open game first
+const unsaved = () => [game, ...Object.keys(games)].filter((id) => slots[id]?.fresh);
+const reminder = () => {
+	const [first] = unsaved();
+	if (!first) return '';
+	return `You have a new save${first === game ? '' : ` in ${games[first].name}`}. Download it before you close this page.`;
+};
 
 const menu = [...document.querySelectorAll('#home button')];
 let marked = menu[0];
@@ -64,9 +73,13 @@ function mark(button) {
 function open(name) {
 	const last = screen;
 	screen = name;
-	$('home').hidden = name !== '';
+	$('home').hidden = name !== '' || !game;
+	if (picker) {
+		picker.hidden = name !== '' || game !== '';
+		$('current').hidden = name !== '' || !game;
+	}
 	$('screen').hidden = name === '';
-	$('hint').hidden = name !== '';
+	$('hint').hidden = $('home').hidden;
 	$('start').classList.toggle('sub', name !== '');
 	const has = name in settings.groups;
 	settings.show($('settings'), name, save.settings);
@@ -84,8 +97,63 @@ function open(name) {
 		$('title').textContent = $(name).textContent;
 		$('title').focus();
 		scrollTo(0, 0);
-	} else (last === 'about' ? $('about') : marked).focus({ preventScroll: true });
+	} else (last === 'about' ? $('about') : game ? marked : card).focus({ preventScroll: true });
 	showSave();
+}
+
+// Shows the menu of one game, or the picker.
+let card = picker?.querySelector('a');
+function choose(id) {
+	game = id;
+	document.body.dataset.game = id;
+	if (id) {
+		save = slots[id];
+		// it may have failed before this script ran
+		$('hero').onerror = emblem;
+		$('hero').className = games[id].hero === games[id].emblem ? 'emblem' : '';
+		if ($('hero').getAttribute('src') !== games[id].hero) $('hero').src = games[id].hero;
+		else if ($('hero').complete && !$('hero').naturalWidth) emblem();
+		mark(menu[0]);
+	}
+	if (!picker) return;
+	$('current').hidden = !id;
+	const cards = [...picker.querySelectorAll('a')];
+	card = cards.find((other) => other.dataset.pick === id) ?? card;
+	$('current').querySelector('strong').textContent = games[id]?.name ?? '';
+	document.title = id ? `${games[id].name} | OpenSpidey` : title;
+}
+const title = document.title;
+
+function go(id) {
+	if (id === game) return;
+	history.pushState(null, '', address(id));
+	choose(id);
+	say(why || reminder());
+	open('');
+	scrollTo(0, 0);
+}
+if (picker) {
+	picker.addEventListener('click', (event) => {
+		const link = event.target.closest('a');
+		// a new tab is a normal link
+		if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		go(link.dataset.pick);
+	});
+	$('change').onclick = () => go('');
+	addEventListener('popstate', () => {
+		const id = fromAddress();
+		if (id === game) return;
+		if (running) {
+			// the back button of a phone, it must not end the game at once
+			history.pushState(null, '', address(game));
+			$('bar-leave').click();
+			return;
+		}
+		choose(id);
+		say(why || reminder());
+		open('');
+	});
 }
 
 // the keys are different without modern controls
@@ -95,8 +163,8 @@ function showLayout() {
 $('settings').addEventListener('click', showLayout);
 
 function showSave() {
-	const there = Object.keys(save.files).some(saves.isGame);
-	$('save-info').textContent = there ? 'Your save is ready. In the game, choose Options, then File System, to load it.'
+	const there = games[game]?.save in save.files;
+	$('save-info').textContent = there ? `Your save is ready. In the game, choose ${games[game].loadWith}, to load it.`
 		: 'No save loaded. The game starts from the beginning.';
 }
 
@@ -112,14 +180,12 @@ $('back').onclick = () => {
 	say(why || reminder());
 	open('');
 };
-// Without the picture of the game. It may have failed before this script ran.
-const emblem = () => {
+// Without the picture of the game.
+function emblem() {
 	$('hero').onerror = null;
 	$('hero').className = 'emblem';
-	$('hero').src = 'spider.svg';
-};
-$('hero').onerror = emblem;
-if ($('hero').complete && !$('hero').naturalWidth) emblem();
+	$('hero').src = games[game].emblem;
+}
 
 // The menu also works with the arrow keys and Escape, like the one of the game.
 addEventListener('keydown', (event) => {
@@ -129,6 +195,16 @@ addEventListener('keydown', (event) => {
 		return;
 	}
 	if (document.activeElement.closest('footer, #info')) return;
+	if (!game) {
+		const cards = [...picker.querySelectorAll('a')], step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+		if (!step) return;
+		event.preventDefault();
+		// the first key only shows where you are
+		const now = cards.indexOf(document.activeElement);
+		cards[now < 0 ? 0 : (now + step + cards.length) % cards.length].focus();
+		return;
+	}
+	if (event.key === 'Escape' && picker) return go('');
 	const at = menu.indexOf(marked), side = at & 4, row = at & 3;
 	const to = { ArrowUp: side | (row + 3 & 3), ArrowDown: side | (row + 1 & 3), ArrowLeft: row, ArrowRight: 4 | row }[event.key];
 	if (to === undefined) return;
@@ -138,11 +214,11 @@ addEventListener('keydown', (event) => {
 
 function download() {
 	const link = document.createElement('a');
-	link.href = URL.createObjectURL(saves.pack(save));
-	link.download = `openspidey-${new Date().toISOString().slice(0, 10)}.json`;
+	link.href = URL.createObjectURL(saves.pack(game, save));
+	link.download = `${games[game].download}-${new Date().toISOString().slice(0, 10)}.json`;
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-	fresh = false;
+	save.fresh = false;
 	if (!running) say('Saved to your downloads. Upload it the next time you play.');
 }
 $('download').onclick = $('bar-download').onclick = download;
@@ -153,11 +229,19 @@ $('choose').onclick = () => {
 };
 $('file').onchange = async () => {
 	const file = $('file').files[0];
-	if (!file || (fresh && !confirm('Your new save is not downloaded yet. Replace it?'))) return;
+	if (!file) return;
 	try {
-		save = await saves.unpack(file, save.settings);
-		fresh = false;
-		say(`Loaded ${file.name}.`);
+		const { game: id, ...content } = await saves.unpack(file, slots);
+		if (id !== game && !picker) throw new Error(`This save is from ${games[id].name}. This server does not have that game.`);
+		if (slots[id].fresh && !confirm('Your new save is not downloaded yet. Replace it?')) return;
+		Object.assign(slots[id], content, { fresh: false });
+		const other = id !== game;
+		if (other) {
+			history.pushState(null, '', address(id));
+			choose(id);
+			open('upload');
+		}
+		say(`Loaded ${file.name}.${other ? ` It is from ${games[id].name}, so that game is open now.` : ''}`);
 	} catch (error) {
 		say(error.message);
 	}
@@ -195,9 +279,9 @@ $('play').onclick = () => {
 	say('Starting the game');
 	// these need the click, later they would stay silent
 	movie.load();
-	voice.load();
 	sound = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
 	sound.resume();
+	createVoice();
 	// Android can also turn the picture. An iPad cannot, and there a finger
 	// that moves down would leave fullscreen.
 	if (save.settings.window_mode === 'fullscreen' || touchOnly && screenTurns) fullscreen(true);
@@ -214,7 +298,7 @@ function stop(text) {
 	pressed.clear();
 	useTouch(false);
 	movie.hidden = true;
-	for (const media of [movie, voice]) {
+	for (const media of [movie, voice].filter(Boolean)) {
 		media.removeAttribute('src');
 		media.load();
 	}
@@ -253,20 +337,20 @@ async function load(name) {
 	return new Uint8Array(await response.arrayBuffer());
 }
 
-const small = ['SpideyPC.exe', 'media.pkr', 'texture.dat'];
-let files = null;
+const loaded = {};		// the small files, by name
 
 async function start() {
-	files ??= await Promise.all(small.map(load));
+	const { files, environment: extra } = games[game];
+	await Promise.all(files.map(async (name) => { loaded[name] ??= await load(name); }));
 	running = true;
-	const environment = settings.environment(save.settings);
+	const environment = { ...settings.environment(save.settings), ...extra };
 	// ?SPIDEY_NAME=value in the address, the test aids of the desktop version
 	for (const [name, value] of new URLSearchParams(location.search))
 		if (name.startsWith('SPIDEY_')) environment[name] = value;
 	module = await createOpenSpidey({
 		preRun: [(m) => {
 			Object.assign(m.ENV, environment);
-			small.forEach((name, i) => m.FS.createDataFile('/', name, files[i], true, true));
+			for (const name of files) m.FS.createDataFile('/', name.split('/').pop(), loaded[name], true, true);
 			m.FS.createPath('/', 'save', true, true);
 			for (const [path, data] of Object.entries(save.files)) {
 				const parts = path.split('/'), name = parts.pop();
@@ -294,9 +378,9 @@ addEventListener('error', (event) => {
 
 const handlers = {
 	ended: ({ a }) => stop(a ? `The game stopped with error ${a}.` : 'Thank you for playing.'),
-	progress({ done, total }) {
+	progress({ done, total, part, parts }) {
 		const mb = (bytes) => Math.round(bytes / 1048576);
-		say(total ? `Getting the game, only this once: ${mb(done)} of ${mb(total)} MB` : `Getting the game: ${mb(done)} MB`);
+		say(total && parts > 1 ? `Getting the game, only this once: file ${part} of ${parts}, ${mb(done)} of ${mb(total)} MB` : total ? `Getting the game, only this once: ${mb(done)} of ${mb(total)} MB` : `Getting the game: ${mb(done)} MB`);
 		progress(total ? done / total : 1);
 	},
 	failed: ({ text }) => stop(`Cannot load the game: ${text}`),
@@ -318,8 +402,8 @@ const handlers = {
 	},
 	save({ path, data }) {
 		save.files[path] = data;
-		if (!saves.isGame(path)) return;
-		fresh = true;
+		if (path !== games[game].save) return;
+		save.fresh = true;
 		notice(byTouch ? 'Game saved. To keep it, tap the three dots at the top and choose Download save.'
 			: 'Game saved. To keep it, press Escape and choose Download save at the top.');
 	},
@@ -335,8 +419,8 @@ const handlers = {
 		else motor.reset().catch(() => {});
 	},
 	audio: startSound,
-	movie: ({ a, b, c }) => {
-		movie.src = `assets/media/movie-${b}.webm`;
+	movie: ({ a, file, c }) => {
+		movie.src = `assets/${file}`;
 		movie.dataset.number = a;
 		movie.volume = c;
 		movie.hidden = false;
@@ -349,10 +433,11 @@ const handlers = {
 		movie.load();
 	},
 	'movie volume': ({ c }) => { movie.volume = Math.min(c, 1); },
-	voice: ({ a, b, c }) => {
-		voice.src = `assets/media/voice-${b}.mp3`;
+	voice: ({ a, file, c, left, right }) => {
+		voice.src = `assets/${file}`;
 		voice.dataset.number = a;
-		voice.volume = Math.min(c, 1);
+		sides = [left, right];
+		voiceVolume(c);
 		voice.play().catch((error) => endVoice(a, error));
 	},
 	'voice stop': () => voice.pause(),
@@ -360,7 +445,7 @@ const handlers = {
 		if (b) voice.pause();
 		else voice.play().catch((error) => endVoice(a, error));
 	},
-	'voice volume': ({ c }) => { voice.volume = Math.min(c, 1); },
+	'voice volume': ({ c }) => voiceVolume(c),
 };
 
 function receive(message) {
@@ -429,7 +514,30 @@ addEventListener('resize', resize);
 
 // ----------------------------------------------------------------- sound
 
-const voice = new Audio();
+let voice = null;
+let sides = [1, 1];		// volume left and right
+let gains = null;		// only Enter Electro has voices from the side
+
+// Every start makes a new one, because it stays with its AudioContext.
+function createVoice() {
+	const own = voice = new Audio();
+	own.onended = own.onerror = () => { if (voice === own) endVoice(Number(own.dataset.number), own.error); };
+	voice.load();
+	gains = null;
+	if (game !== 'sm2') return;
+	const source = sound.createMediaElementSource(voice), both = sound.createChannelMerger(2);
+	gains = [0, 1].map((side) => {
+		const gain = sound.createGain();
+		source.connect(gain).connect(both, 0, side);
+		return gain;
+	});
+	both.connect(sound.destination);
+}
+
+function voiceVolume(volume) {
+	if (gains) gains.forEach((gain, side) => { gain.gain.value = volume * sides[side]; });
+	else voice.volume = Math.min(volume, 1);
+}
 
 async function startSound() {
 	if (!sound) return;
@@ -450,7 +558,9 @@ async function startSound() {
 
 function endMovie(number, error) {
 	if (error && error.name !== 'AbortError') console.warn('movie', error);
-	if (Number(movie.dataset.number) === number) set(MOVIE_DONE, number);
+	if (Number(movie.dataset.number) !== number) return;
+	if (error) set(MOVIE_FAILED, number);
+	set(MOVIE_DONE, number);
 }
 
 function endVoice(number, error) {
@@ -460,7 +570,6 @@ function endVoice(number, error) {
 	if (Number(voice.dataset.number) === number) set(VOICE_DONE, number);
 }
 movie.onended = movie.onerror = () => { if (movie.src) endMovie(Number(movie.dataset.number), movie.error); };
-voice.onended = voice.onerror = () => endVoice(Number(voice.dataset.number), voice.error);
 
 // ----------------------------------------------------------------- input
 
@@ -615,7 +724,7 @@ addEventListener('focus', () => focus(1));
 document.addEventListener('visibilitychange', () => { if (document.hidden) focus(0); });
 
 // Ctrl+W is close to the keys of the game.
-addEventListener('beforeunload', (event) => { if (running || fresh) event.preventDefault(); });
+addEventListener('beforeunload', (event) => { if (running || unsaved().length) event.preventDefault(); });
 
 let padIndex = -1;
 // button of the standard gamepad to SDL_GamepadButton, the triggers are axes
@@ -648,6 +757,6 @@ function setPad(bits, axes) {
 
 // ----------------------------------------------------------------- begin
 
-mark(marked);
+choose(fromAddress());
 showSave();
 say(why);

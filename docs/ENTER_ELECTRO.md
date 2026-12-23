@@ -54,6 +54,13 @@ rings, domes): no timers, random numbers or state changes in the draw code
 when `Interp_Half()` is true. `SPIDEY_FIXED_STEP=1` with `SPIDEY_TRACE_STATE`
 must give the same game state with `SPIDEY_FPS=30` and with 60.
 
+## In the browser
+
+The browser version runs it too, see [WEB_PORT.md](WEB_PORT.md). Movies and voices
+are converted when the image is built, so `sm2_movie_str.cpp` is not used
+there and `platform/web/web_media.cpp` plays them. All 24 story levels started and
+ran for a few seconds in Chromium. Nobody has played it to the end there.
+
 ## Sky
 
 The PS1 game clears the picture to black: `SetSkyColor` is 0 in nearly every

@@ -27,6 +27,7 @@ enum EWebState
 	WEB_EVENT_COUNT = WEB_PAD_AXES + 6,
 	WEB_AUDIO_READ,		// stereo frames since the start
 	WEB_AUDIO_WRITTEN,
+	WEB_MOVIE_FAILED,	// number of the last movie that could not play
 
 	WEB_KEYS = 64,		// by SDL_Scancode
 	WEB_EVENTS = WEB_KEYS + 512,
@@ -71,9 +72,13 @@ extern "C"
 	void spidey_present(void);
 	// what: see the switch in site/app.js
 	void spidey_tell(const char* what, i32 a, i32 b, f64 c);
+	// starts a movie or a voice, file is below assets/
+	void spidey_play(const char* what, i32 number, const char* file, f64 volume, f64 left, f64 right);
 	void spidey_save(const char* path, const void* data, i32 size);
-	void spidey_prepare_files(void (*ready)(i32 dataSize));
-	void spidey_register_backend(void* backend);
+	// downloads data.pkr, and CD.WAD for the second game
+	void spidey_prepare_files(i32 second, void (*ready)(void));
+	// which: 0 = data.pkr, 1 = CD.WAD
+	void spidey_register_backend(void* backend, i32 which);
 }
 
 #endif

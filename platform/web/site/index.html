@@ -1,16 +1,20 @@
 <!DOCTYPE html>
+{{- /* Caddy fills this in. The second game is only on the page when the server has its files. */ -}}
+{{$two := fileExists "/assets/sm2/version.txt"}}
+{{- $game := .OriginalReq.URL.Query.Get "game"}}
+{{- $pick := and $two (ne $game "spider-man") (ne $game "enter-electro")}}
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play Spider-Man (2000) in Your Browser | OpenSpidey</title>
-<meta name="description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<title>{{if $two}}Play Spider-Man 1 and 2 (Enter Electro) in Your Browser | OpenSpidey{{else}}Play Spider-Man (2000) in Your Browser | OpenSpidey{{end}}</title>
+<meta name="description" content="{{if $two}}Play Spider-Man (2000) and Spider-Man 2: Enter Electro in your browser, free and with no install. OpenSpidey is an unofficial fan project.{{else}}Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.{{end}}">
 <link rel="canonical" href="https://openspidey.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OpenSpidey">
 <meta property="og:url" content="https://openspidey.com/">
-<meta property="og:title" content="Play Spider-Man (2000) in Your Browser | OpenSpidey">
-<meta property="og:description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<meta property="og:title" content="{{if $two}}Play Spider-Man 1 and 2 (Enter Electro) in Your Browser | OpenSpidey{{else}}Play Spider-Man (2000) in Your Browser | OpenSpidey{{end}}">
+<meta property="og:description" content="{{if $two}}Play Spider-Man (2000) and Spider-Man 2: Enter Electro in your browser, free and with no install. OpenSpidey is an unofficial fan project.{{else}}Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.{{end}}">
 <meta property="og:image" content="https://openspidey.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,7 +27,7 @@
 	"name": "OpenSpidey",
 	"url": "https://openspidey.com/",
 	"image": "https://openspidey.com/share.png",
-	"description": "An unofficial fan rebuild of the PC version of Spider-Man (Neversoft, 2000) that runs in the browser.",
+	"description": "{{if $two}}An unofficial fan rebuild of Spider-Man (Neversoft, 2000) that runs in the browser. It also plays Spider-Man 2: Enter Electro.{{else}}An unofficial fan rebuild of the PC version of Spider-Man (Neversoft, 2000) that runs in the browser.{{end}}",
 	"gamePlatform": ["Web browser", "Windows", "Linux"],
 	"genre": "Action-adventure",
 	"playMode": "SinglePlayer",
@@ -40,7 +44,28 @@
 <body>
 <div id="start">
 	<h1><img src="logo.svg" alt="OpenSpidey" width="1432" height="424"></h1>
-	<main id="home">
+	{{- if $two}}
+	<div id="current" hidden><strong></strong><button id="change"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M14 1 2 9l12 8z"/></svg>Change game</button></div>
+	<main id="pick"{{if not $pick}} hidden{{end}}>
+		<h2>Choose your game</h2>
+		<div>
+			<a href="?game=spider-man" data-pick="sm1">
+				<img src="spider.svg" alt="" width="300" height="390">
+				<strong>Spider-Man</strong>
+				<span>The first game, 2000, PC</span>
+				<small>First start: 160 MB</small>
+			</a>
+			<a href="?game=enter-electro" data-pick="sm2">
+				<img src="electro.svg" alt="" width="300" height="390">
+				<strong>Enter Electro</strong>
+				<span>Spider-Man 2, 2001, PlayStation</span>
+				<small>First start: 225 MB</small>
+				<em>Experimental</em>
+			</a>
+		</div>
+	</main>
+	{{- end}}
+	<main id="home"{{if $pick}} hidden{{end}}>
 		<img class="legs" src="frame.svg" alt="">
 		<img class="legs" id="lit" src="leg-top.svg" alt="">
 		<nav aria-label="Game">
@@ -50,7 +75,7 @@
 			<button id="keys" data-hint="See the keys. Gamepads and touch work too">Keys</button>
 		</nav>
 		<div id="oval">
-			<img id="hero" src="assets/hero.png" alt="" fetchpriority="high">
+			<img id="hero" {{if and $two (eq $game "enter-electro")}}class="emblem" src="electro.svg"{{else}}src="assets/hero.png"{{end}} alt="" fetchpriority="high">
 			<svg id="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>
 		</div>
 		<nav aria-label="Settings">
@@ -75,6 +100,7 @@
 					<tr><th scope="row">Swing, in the air</th><td><span class="modern">Left Shift</span><span class="classic">Numpad 9</span></td><td>RT</td></tr>
 					<tr><th scope="row">Zip line up</th><td><span class="modern">E</span><span class="classic">Numpad 3</span></td><td>RB</td></tr>
 					<tr><th scope="row">Aim, hold</th><td><span class="modern">Q</span><span class="classic">Numpad 7</span></td><td>LT</td></tr>
+					<tr class="second"><th scope="row">Lock on an enemy</th><td>T or middle mouse button</td><td>Press a stick</td></tr>
 					<tr><th scope="row">Select in menus</th><td>Enter</td><td>A</td></tr>
 					<tr><th scope="row">Pause, skip a movie</th><td>Escape</td><td>Start</td></tr>
 					<tr><th scope="row">Fullscreen</th><td>Alt + Enter</td><td>-</td></tr>
@@ -87,6 +113,7 @@
 				<dt>Jump, fight, shoot webs</dt><dd>The buttons on the right</dd>
 				<dt>Swing</dt><dd>Jump, then Swing in the air</dd>
 				<dt>Aim webs</dt><dd>Tap Aim, tap again to stop</dd>
+				<dt class="second">Lock on an enemy</dt><dd class="second">Lock, again for the next one</dd>
 				<dt>Select in menus</dt><dd>Jump</dd>
 				<dt>Go back in menus</dt><dd>Kick</dd>
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
@@ -99,16 +126,20 @@
 				<button id="choose" class="primary">Choose a file</button>
 			</div>
 			<div id="legal">
-				<p><strong>OpenSpidey is a free fan project.</strong> It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft or LTI Gray Matter, and it has no connection to them.</p>
-				<p>The game, its characters, pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original game:</p>
+				<p><strong>OpenSpidey is a free fan project.</strong> It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft{{if $two}}, Vicarious Visions, Sony{{end}} or LTI Gray Matter, and it has no connection to them.</p>
+				{{if $two}}<p>The games, their characters,{{else}}<p>The game, its characters,{{end}} pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original {{if $two}}first {{end}}game:</p>
 				<blockquote>MARVEL and SPIDER-MAN TM &amp; © 2001 Marvel Characters, Inc. © 2001 Activision Inc. and its affiliates. Activision ® is a registered trademark of Activision, Inc. and its affiliates. All rights reserved. All other trademarks and trade names are the properties of their respective owners.</blockquote>
+				{{- if $two}}
+				<p>The notice of Enter Electro:</p>
+				<blockquote>MARVEL and Spider-Man: TM and © 2001 Marvel Characters, Inc. All rights reserved. Published and distributed by Activision, Inc. and its affiliates. Activision is a registered trademark of Activision, Inc. and its affiliates. Developed by Vicarious Visions. All rights reserved. All other trademarks and trade names are the properties of their respective owners.</blockquote>
+				{{- end}}
 				<p>There is nothing to buy here, and there are no ads.</p>
 				<h3>For rights holders</h3>
 				<p>Do you own rights to something on this page and want it removed? Please write to the <a id="contact" href="https://github.com/PatrikScully/OpenSpidey/issues">contact of this site</a>. Say what it is and that you own it or act for the owner.</p>
 				<h3>Privacy</h3>
 				<p>No accounts, no cookies, no tracking. Your save stays on your computer. The browser keeps a copy of the game data, so the next start is faster. You can delete it with the site data in your browser.</p>
 				<h3>Credits</h3>
-				<p>Spider-Man was made by Neversoft and published by Activision. LTI Gray Matter made the PC version. OpenSpidey is built on <a href="https://github.com/krystalgamer/spidey-decomp">spidey-decomp</a> by krystalgamer and contributors. It uses SDL, zlib, Emscripten, Caddy and the Archivo font (<a href="archivo-license.txt">license</a>). See all <a href="https://github.com/PatrikScully/OpenSpidey/blob/main/packaging/THIRD_PARTY.md">licenses</a>.</p>
+				<p>Spider-Man was made by Neversoft and published by Activision. LTI Gray Matter made the PC version. {{if $two}}Spider-Man 2: Enter Electro was made by Vicarious Visions and published by Activision. {{end}}OpenSpidey is built on <a href="https://github.com/krystalgamer/spidey-decomp">spidey-decomp</a> by krystalgamer and contributors. It uses SDL, zlib, Emscripten, Caddy and the Archivo font (<a href="archivo-license.txt">license</a>). See all <a href="https://github.com/PatrikScully/OpenSpidey/blob/main/packaging/THIRD_PARTY.md">licenses</a>.</p>
 			</div>
 			<div id="progress"><div><div></div></div></div>
 		</div>
@@ -128,17 +159,21 @@
 	</footer>
 </div>
 <section id="info" tabindex="-1">
-	<h2>Play Spider-Man (2000) in your browser</h2>
-	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. It runs on this page. There is nothing to install and nothing to pay. Press Play to start.</p>
+	<h2>{{if $two}}Play Spider-Man (2000) and Enter Electro{{else}}Play Spider-Man (2000){{end}} in your browser</h2>
+	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. {{if $two}}It also runs the second game, Spider-Man 2: Enter Electro for PlayStation. Both run{{else}}It runs{{end}} on this page. There is nothing to install and nothing to pay. {{if $two}}Choose a game and press{{else}}Press{{end}} Play to start.</p>
+	{{- if $two}}
+	<h3>How good is Enter Electro?</h3>
+	<p>It is experimental. All levels are in, but they were mostly tested by scripts, so expect bugs. It is the European version for PlayStation. The first game is further along.</p>
+	{{- end}}
 	<p>It is a free fan project. The game code was rebuilt in C++ from the original program, and everybody can read it <a href="https://github.com/PatrikScully/OpenSpidey">on GitHub</a>.</p>
 	<h3>What do I need?</h3>
-	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways. The first start downloads about 160 MB. After that the game starts faster.</p>
+	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways. The first start downloads about 160 MB{{if $two}}, and about 65 MB more for Enter Electro{{end}}. After that the game starts faster.</p>
 	<h3>How do I keep my progress?</h3>
-	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.</p>
+	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} Each game has its own save file and its own settings.{{end}}</p>
 	<h3>What is better than in the original?</h3>
 	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Display and Effects.</p>
 	<h3>Can I play without the browser?</h3>
-	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.</p>
+	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.{{if $two}} For Enter Electro you also need an image of your own European PlayStation disc.{{end}}</p>
 </section>
 <div id="stage" hidden>
 	<canvas id="picture"></canvas>
@@ -153,6 +188,7 @@
 		<button class="swing" data-axis="5">Swing</button>
 		<button class="zip" data-button="10">Zip</button>
 		<button class="aim" data-axis="4" data-toggle>Aim</button>
+		<button class="lock second" data-button="7">Lock</button>
 		<button class="pause" data-call="pause" aria-label="Pause or skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
 		<button class="menu" data-call="menu" aria-label="Save and leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4z"/></svg></button>
 	</div>

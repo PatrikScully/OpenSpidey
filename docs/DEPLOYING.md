@@ -17,7 +17,8 @@ Think about a password (step 6) until you have settled this.
 - a server with Ubuntu 24.04 or Debian 13, 64 bit x86, and nothing else on ports
   80 and 443. 1 CPU, 1 GB of memory and 10 GB of free disk are enough
 - a domain that points to it. The examples use `openspidey.com`
-- Docker on your computer, and your own game files: `SpideyPC.exe`, `data.pkr`, `media.pkr`, `texture.dat`
+- Docker on your computer, and your own game files: `SpideyPC.exe`, `data.pkr`, `media.pkr`, `texture.dat`.
+  For Enter Electro also the BIN/CUE image of your European PlayStation disc
 
 Commands with `pc$` run on your computer, the ones with `server#` run as root on
 the server. Do not copy these two marks. Replace `SERVER` with its address.
@@ -76,13 +77,19 @@ the server:
 
 ## 5. Send the game files
 
-This converts the movies and voices, and sends about 330 MB:
+This converts the movies and voices, and sends about 330 MB. For Enter Electro
+add `--build-context sm2=/path/to/enter-electro` to the first command, then it
+is about 480 MB. [WEB_PORT.md](WEB_PORT.md) says what has to be in that folder:
 
     pc$ docker build -f platform/web/Dockerfile --target server --build-context game=/path/to/game -t openspidey-assets .
     pc$ docker save openspidey-assets | gzip -1 | ssh -i ~/.ssh/your-key.pem root@SERVER docker load
 
 You only do this again when a version converts the files in another way. The
-deploy then stops and says so, and the old version keeps running.
+deploy then stops and says so, and the old version keeps running. The version that
+brings Enter Electro is one of these, with or without the second game.
+
+To add or remove Enter Electro later, do this step again and then step 6 or a
+new deploy. The page shows the choice when the files are there.
 
 ## 6. First start
 
