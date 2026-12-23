@@ -9,6 +9,7 @@ i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN l
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/interp.h"
+#include "../platform/game_id.h"
 #include "ps2m3d.h"
 
 // DirectInput buffered data gives the game edge states: 0xFF = went down
@@ -3229,9 +3230,18 @@ void renderScene(void)
 		// with a far distance. On some rooftops that distance is shorter, but
 		// still behind the end of the level.
 		f32 street[2];
-		const bool rooftops = M3d_OutdoorLevel(street);
+		bool rooftops = M3d_OutdoorLevel(street);
 		if (gFlFoggingParamOne >= (rooftops ? 100000.0f : 1000000.0f))
 		{
+			// The city of Enter Electro is as wide as the rooftops of the first
+			// game and has the same black feet, so it gets the same haze. The
+			// street is far below, for no mist.
+			if (PLAT_IS_SM2)
+			{
+				rooftops = true;
+				street[0] = 1000000.0f;
+				street[1] = 0.0f;
+			}
 			// 0x56E778 is the world to camera matrix, y points down
 			const f32* row = reinterpret_cast<const f32*>(0x0056E778) + 4;
 			f32 length = (f32)sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);

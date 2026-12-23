@@ -21,6 +21,7 @@
 #include "effects.h"
 #include "../plat.h"
 #include "../interp.h"
+#include "../game_id.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -1107,6 +1108,10 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 	if (!gHazeNow.on || !(point.rhw > 0.0f))
 		return 1.0f;
 	f32 z = gHazeNow.rhwScale / point.rhw;
+	// The far city of Enter Electro has cut out edges, so it is drawn after the
+	// haze. It is a part of the sky, and the shader leaves the sky alone too.
+	if (PLAT_IS_SM2 && z > 400000.0f)
+		return 1.0f;
 	f32 start = gHazeNow.misty ? 8000.0f : 2500.0f;
 	f32 clear = 1.0f - 0.6f * (1.0f - expf(-(z > start ? z - start : 0.0f) / 11000.0f));
 	if (gHazeNow.misty)

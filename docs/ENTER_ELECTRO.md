@@ -92,6 +92,11 @@ still does the options, difficulty, level select and the save screens.
 
 - Texts and tables are read from the user's `SLES_036.23` (`sm2_exe.cpp`).
   Without it the menus of the first game are shown.
+- In a palette only magenta is a hole, colour 0 is solid black. The first game
+  on PC makes a hole of colour 0 too, so `sm2_wad.cpp` changes the palettes of
+  each `.psx` file when it is loaded.
+- The haze starts as far away as on the rooftops of the first game
+  (`renderScene`), and it leaves the painted city in the sky alone.
 - Pictures (`*.rle`, `*.bmr`) are 512 x 256 with 15 bit colour. They are drawn
   at twice the size with a filter. On wide screens the sides are filled.
 - A costume is a set of textures put into `spidey.psx` in memory
