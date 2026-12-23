@@ -19,6 +19,7 @@
 
 #include "effects.h"
 #include "../plat.h"
+#include "../interp.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -1080,7 +1081,7 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f3
 	if (drawTo(gHorizonTexture, 1, 1))
 	{
 		useScene(gHorizonProgram, nearPlane, depthRange, focal);
-		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), upX, upY, upZ, frames < 5 ? 1.0f : 0.06f);
+		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), upX, upY, upZ, frames < 5 ? 1.0f : Interp_PerPicture(0.06f));
 		drawAll();
 
 		drawTo(0, 0, 0);

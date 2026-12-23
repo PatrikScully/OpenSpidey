@@ -9,6 +9,7 @@
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 #include "pkr.h"
 #endif
 
@@ -126,7 +127,7 @@ void PCMUSIC_Finish(void)
 i32 PCMUSIC_GetStatus(void)
 {
 #ifdef SPIDEY_STANDALONE
-	return Plat_MusicIsPlaying() == 0;
+	return Interp_FixedStep() || Plat_MusicIsPlaying() == 0;
 #endif
 	if (gMusicBinkHandle)
 	{

@@ -8,6 +8,7 @@ i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN l
 #endif
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 
 // DirectInput buffered data gives the game edge states: 0xFF = went down
 // this poll, 0x7F = still down, 0x80 = went up this poll, 0 = up. The
@@ -1259,6 +1260,7 @@ void DXPOLY_DrawPoly(
 
 #ifdef SPIDEY_STANDALONE
 	pPoly->field_A = static_cast<u16>((pPoly->field_A & 0xFFF) | (gPlatPolyMark << 12));
+	Interp_NotePoly(pPoly, a2, depthBias, depth);
 #endif
 	if (a2 >= 0)
 	{
@@ -1558,6 +1560,8 @@ void DXPOLY_Flip(void)
 			shotNext++;
 			DXPOLY_SaveScreen();
 		}
+		else if (Interp_ShotWanted())
+			DXPOLY_SaveScreen();
 	}
 	Plat_GfxFlip();
 	// the Windows build pumps its message queue from several places the
@@ -2346,7 +2350,7 @@ i32 DXSOUND_IsPlaying(i32 a1)
 		return 0;
 	if (gDxSoundHolder[a1].field_8)
 		return 1;
-	if (Plat_SndIsPlaying(reinterpret_cast<PlatSoundVoice*>(gDxSoundHolder[a1].pDSB)))
+	if (!Interp_FixedStep() && Plat_SndIsPlaying(reinterpret_cast<PlatSoundVoice*>(gDxSoundHolder[a1].pDSB)))
 		v5 = 4;   // DSBSTATUS_PLAYING
 #endif
 

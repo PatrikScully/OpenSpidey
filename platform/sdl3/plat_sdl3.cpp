@@ -13,6 +13,7 @@
 // Needs libsdl3-dev:i386 and libgl-dev:i386 (32 bit build).
 
 #include "../plat.h"
+#include "../interp.h"
 #include "audio_settings.h"
 #include "effects.h"
 #include "shiny.h"
@@ -451,7 +452,7 @@ void Plat_Sleep(u32 ms)
 struct STimer
 {
 	pthread_t thread;
-	u32 periodMs;
+	u32 periodUs;
 	PlatTimerFn fn;
 	void* user;
 	volatile i32 stop;
@@ -462,22 +463,30 @@ static STimer gTimers[4];
 static void* timerThread(void* arg)
 {
 	STimer* t = (STimer*)arg;
+	// Wait for fixed times. Waiting for a fixed length adds the length of the
+	// call every time, and the game clock falls behind the display.
+	Uint64 next = SDL_GetTicksNS();
 	while (!t->stop)
 	{
-		usleep(t->periodMs * 1000);
+		next += SDL_US_TO_NS((Uint64)t->periodUs);
+		Uint64 now = SDL_GetTicksNS();
+		if (now < next)
+			SDL_DelayNS(next - now);
+		else if (now - next > SDL_MS_TO_NS(200))
+			next = now;		// the computer was asleep or stopped
 		if (!t->stop)
 			t->fn(t->user);
 	}
 	return 0;
 }
 
-u32 Plat_TimerStart(u32 periodMs, PlatTimerFn fn, void* user)
+u32 Plat_TimerStart(u32 periodUs, PlatTimerFn fn, void* user)
 {
 	for (i32 i = 0; i < 4; i++)
 	{
 		if (!gTimers[i].fn)
 		{
-			gTimers[i].periodMs = periodMs ? periodMs : 1;
+			gTimers[i].periodUs = periodUs ? periodUs : 1000;
 			gTimers[i].fn = fn;
 			gTimers[i].user = user;
 			gTimers[i].stop = 0;
@@ -692,6 +701,7 @@ void Plat_TexDestroy(PlatTexture* t)
 		return;
 	Plat_GfxFlushPolys();
 	Effects_TexturesChanged();
+	Interp_TexturesChanged();
 	if (gBoundTex == t)
 		gBoundTex = 0;
 	glDeleteTextures(1, &t->id);
@@ -763,6 +773,15 @@ static void limitFrameRate(void)
 	next = now + 1000000000ull / maxFps;
 }
 
+f32 Plat_GfxSyncRate(void)
+{
+	int interval = 0;
+	if (!gWindow || !SDL_GL_GetSwapInterval(&interval) || !interval)
+		return 0.0f;
+	const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(gWindow));
+	return mode ? mode->refresh_rate : 0.0f;
+}
+
 void Plat_GfxFlip(void)
 {
 	Plat_GfxFlushPolys();
@@ -779,11 +798,23 @@ void Plat_GfxFlip(void)
 	{
 		flips++;
 		Uint64 now = SDL_GetTicks();
+		static Uint64 lastNs;
+		static u32 uneven, worst;
+		Uint64 ns = SDL_GetTicksNS();
+		u32 us = (u32)((ns - lastNs) / 1000);
+		lastNs = ns;
+		if (us > worst)
+			worst = us;
+		if (us < 12000 || us > 21000)
+			uneven++;
 		if (now - since >= 1000)
 		{
 			if (since)
-				fprintf(stderr, "FPS t=%u flips=%u vblanks=%u ms=%u\n", (u32)now, flips,
-					G_VBLANKS - vblanks, (u32)(now - since));
+				fprintf(stderr, "FPS t=%u flips=%u vblanks=%u ms=%u not60=%u worst=%.1f half=%u cuts=%u jumps=%u\n",
+					(u32)now, flips, G_VBLANKS - vblanks, (u32)(now - since), uneven, worst / 1000.0f,
+					gInterpCount[0], gInterpCount[1], gInterpCount[2]);
+			uneven = worst = 0;
+			gInterpCount[0] = gInterpCount[1] = gInterpCount[2] = 0;
 			since = now;
 			flips = 0;
 			vblanks = G_VBLANKS;
@@ -1344,7 +1375,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 
 	if (gScriptCount < 0)
 		parseScript();
-	u32 now = (u32)SDL_GetTicks();
+	u32 now = Interp_InputTicks((u32)SDL_GetTicks());
 	if (gScriptKeyDown && now < gKeyDownUntil)
 	{
 		dikState[gScriptKeyDown] = 0x80;

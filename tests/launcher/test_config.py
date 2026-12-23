@@ -62,6 +62,8 @@ class LauncherConfigTests(unittest.TestCase):
                                           "SPIDEY_FULLSCREEN": "1", "LD_LIBRARY_PATH": "/tmp/_MEI123:/app/_internal", "LD_LIBRARY_PATH_ORIG": "/driver"})
         self.assertEqual(env["SPIDEY_WIDTH"], "1920")
         self.assertEqual(env["SPIDEY_MODERN_CONTROLS"], "0")
+        self.assertEqual(env["SPIDEY_FPS"], "60")
+        self.assertEqual(config.game_environment(dict(values, fps60=False), "/app/game/spider", {})["SPIDEY_FPS"], "30")
         self.assertEqual(env["SPIDEY_MASTER_VOLUME"], "0")
         self.assertEqual(env["SPIDEY_INVERT_MOUSE_Y"], "1")
         self.assertEqual((env["SPIDEY_WIDESCREEN"], env["SPIDEY_WIDE_PANEL"], env["SPIDEY_EFFECTS"]), ("0", "1", "1"))

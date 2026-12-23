@@ -22,6 +22,11 @@
 - Levels need less than half of the processor time for each picture, and
   contact shadows cost much less on big displays, so big levels run without
   drops on more computers.
+- Levels run at 60 pictures per second. The game draws one extra picture
+  between two steps, so the speed and the rules of the game stay the same. You
+  can turn this off in setup.
+- The game clock is even now. Before, one picture stayed too long about twice
+  a second, which looked like a small stutter.
 - Building shadows no longer shake when the camera moves.
 - The Windows DLL no longer asks for the game disc.
 - Distant fences and railings shimmer less.

@@ -15,6 +15,7 @@
 #include "camera.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 #endif
 
 extern CBody *ControlBaddyList;
@@ -152,6 +153,9 @@ void Pause(i32 Time)
 {
 	i32 Until = G_VBLANKS + Time;
 #ifdef SPIDEY_STANDALONE
+	if (Interp_FixedStep())
+		while (G_VBLANKS < Until)
+			MyVSync();
 	while (G_VBLANKS < Until)
 	{
 		Plat_Yield();

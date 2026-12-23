@@ -13,7 +13,7 @@ except ImportError:
 DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
-    "anisotropy": 8, "mipmaps": True, "vsync": True,
+    "anisotropy": 8, "mipmaps": True, "vsync": True, "fps60": True,
     "widescreen": True, "wide_panel": True, "smooth_light": True, "effects": True, "shadows": True, "haze": True, "soft_smoke": True,
     "world_shadows": True, "lights": True, "reflections": True,
     "master_volume": 100, "music_volume": 100, "sfx_volume": 100,
@@ -49,7 +49,7 @@ def normalise_settings(values):
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
             result[key] = values[key]
-    for key in ("mipmaps", "vsync", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
+    for key in ("mipmaps", "vsync", "fps60", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
         if type(values.get(key)) is bool:
             result[key] = values[key]
     for key in ("master_volume", "music_volume", "sfx_volume"):
@@ -104,7 +104,8 @@ def game_environment(values, binary, environ=None):
     mapped = {"SPIDEY_WINDOW_MODE": values["window_mode"], "SPIDEY_WIDTH": width,
               "SPIDEY_HEIGHT": height, "SPIDEY_MSAA": values["msaa"],
               "SPIDEY_ANISOTROPY": values["anisotropy"], "SPIDEY_MIPMAPS": int(values["mipmaps"]),
-              "SPIDEY_VSYNC": int(values["vsync"]), "SPIDEY_WIDESCREEN": int(values["widescreen"]),
+              "SPIDEY_VSYNC": int(values["vsync"]),
+              "SPIDEY_FPS": 60 if values["fps60"] else 30, "SPIDEY_WIDESCREEN": int(values["widescreen"]),
               "SPIDEY_WIDE_PANEL": int(values["wide_panel"]), "SPIDEY_EFFECTS": int(values["effects"]),
               "SPIDEY_SMOOTH_LIGHT": int(values["smooth_light"]),
               "SPIDEY_SHADOWS": int(values["shadows"]), "SPIDEY_HAZE": int(values["haze"]),
