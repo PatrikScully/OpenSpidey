@@ -139,4 +139,10 @@ void Sm2_DrawSpecialPanel(void)
 	}
 	PlatMarkPolys mark(PLAT_POLY_PANEL_RIGHT);
 	Sm2_DrawWaterPump();
+	// the armour of the Lizard pulses, from 0x804E1714
+	if (Sm2_LizardIsShielded() && !player->field_1AC)
+	{
+		u8 glow = static_cast<u8>(Sm2_LizardGlow());
+		DCPanel_DrawFlatShadedPoly(3.5f, 288, *gPanelY + 29, 163, 8, glow, glow, glow, 0, 3);
+	}
 }
