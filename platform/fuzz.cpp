@@ -36,6 +36,7 @@
 //                        key:code:ms       press a DirectInput key, for 120 ms
 //                                          if no time is given
 //                        button:mask       press the key of a pad button
+//                        noskip            let scripted scenes run from now on
 //                        terminal          press the buttons that solve the
 //                                          Enter Electro terminal in use
 //                        hold:actions:ms   keep the keys of a mask of actions down,
@@ -427,7 +428,7 @@ static void scriptRun(CPlayer* player, const char* command)
 static void scriptStep(u8 dikState[256], u32 nowMs)
 {
 	static const char* next;
-	static int parsed, waiting, solving;
+	static int parsed, waiting, solving, noSkip;
 	static u32 last, waited, keyUntil, key, nextSkip, holdUntil, holdAction;
 	static char level[16];
 
@@ -499,7 +500,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (player->field_1AC)
 	{
 		// scripted scene: skip it with esc
-		if (nowMs >= nextSkip)
+		if (!noSkip && nowMs >= nextSkip)
 		{
 			nextSkip = nowMs + skipWait;
 			keyUntil = nowMs + 120;
@@ -529,6 +530,11 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
+	if (!strcmp(command, "noskip"))
+	{
+		noSkip = 1;
+		return;
+	}
 	if (!strcmp(command, "terminal"))
 	{
 		solving = 1;
