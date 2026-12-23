@@ -1361,6 +1361,11 @@ outerLoop:
 			(gPendingResolutionY - 32) >> 1);
 
 levelEntry:
+#ifdef SPIDEY_STANDALONE
+	// the gallery starts the credits too
+	if (PLAT_IS_SM2 && Utils_CompareStrings(G_SAVE_GAME.field_4, "cred_t"))
+		rollingCredits = 1;
+#endif
 	gsub_515D80();
 	((void(*)(i32))gsub_430880)(Trig_GetLevelId());
 	Front_LoadGame(&G_SAVE_GAME, 0, false);
@@ -1443,7 +1448,6 @@ innerLoop:
 				PShell_MaybeUnlockStuff();
 				Utils_CopyString("cred_t", G_SAVE_GAME.field_4, 9);
 				G_SAVE_GAME.mRestartPointName[0] = 0;
-				rollingCredits = 1;
 				goto levelEntry;
 			}
 		}
