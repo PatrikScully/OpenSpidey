@@ -117,14 +117,25 @@ static void endScreen(void)
 }
 
 // @NotOk
-// 0x80700278. The PS1 code also marks the finished lesson in the menu, and
-// slot 0x2504 gets the kind of the last attack of the player.
+// 0x80700278. The PS1 code also marks the finished lesson in the menu.
 void Sm2_TrainingMonitor(void)
 {
 	CPlayer* player = G_MECHLIST_PLAYER;
 	i32 dead = gPlayerDied || (player && player->mHealth <= 0);
 	if (player && gFullWebbing)
 		player->mWebbing = 0x1000;
+
+	// which way the player pulls with his web
+	if (player && player->field_E1C == 0x20000)
+	{
+		if (player->field_544 == 1 || player->field_544 == 2)
+			gLastAttack = player->field_544;
+		else if (player->field_544 == 0)
+			gLastAttack = player->mAnim == 0x94 ? 3 : 4;
+	}
+	// one spare cartridge is enough where the thugs are counted
+	if (player && (gLevel == LESSON_FIRST || gLevel == COUNT_THUGS) && player->field_5D8 > 1)
+		player->field_5D8 = 1;
 
 	if (gLevel == LARGE_CITY)
 	{
@@ -179,7 +190,7 @@ void Sm2_TrainingMonitor(void)
 }
 
 // @NotOk
-// The new cases of CBaddy::GetVariable (0x80044F30). 0x2504 is always 0.
+// The new cases of CBaddy::GetVariable (0x80044F30).
 i32 Sm2_GetScriptVariable(u16 variable, i16* value)
 {
 	*value = 0;

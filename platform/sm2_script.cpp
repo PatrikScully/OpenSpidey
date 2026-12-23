@@ -329,6 +329,12 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 				skipToEndif(baddy);
 			return 1;
 
+		// IF NOT the what if mode, the opposite of 0x4117
+		case 0x4122:
+			if (gWhatIf)
+				skipToEndif(baddy);
+			return 1;
+
 		// the disc numbers the animations of some models in another way
 		case 0x4201:
 		{

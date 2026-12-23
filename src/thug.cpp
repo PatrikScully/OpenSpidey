@@ -4300,6 +4300,14 @@ i32 CThug::Hit(SHitInfo* hit)
 		}
 		return 0;
 	}
+#ifdef SPIDEY_STANDALONE
+	// 0x806E2CB0: a hit always breaks the trap web and the yank web
+	if (PLAT_IS_SM2)
+	{
+		new CMessage(this, this, 15, 0);
+		new CMessage(this, this, 14, 0);
+	}
+#endif
 	if (hit->field_0 & 4)
 		this->mHealth -= hit->field_8;
 	if (this->mHealth <= 0)
@@ -4317,6 +4325,14 @@ i32 CThug::Hit(SHitInfo* hit)
 	{
 		if (this->mHealth > 0)
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				this->RunAnim(Sm2_FromDiscAnim(this->mRegion, this->mType == 304 ? 0x24 : 0x1E), 0, -1);
+				SFX_PlayPos(0x801C, &this->mPos, 0);
+				return 0;
+			}
+#endif
 			new CMessage(this, this, 20, 0);
 			this->CycleAnim(this->mType == 304 ? 38 : 33, 1);
 			SFX_PlayPos(0x801C, &this->mPos, 0);
@@ -4330,6 +4346,11 @@ i32 CThug::Hit(SHitInfo* hit)
 	CThug* buddy = static_cast<CThug*>(this->GetClosest(304, 0));
 	if (!buddy)
 		buddy = static_cast<CThug*>(this->GetClosest(312, 0));
+#ifdef SPIDEY_STANDALONE
+	// only the first game warns another thug here
+	if (PLAT_IS_SM2)
+		buddy = 0;
+#endif
 	if (buddy && !buddy->field_330)
 		new CMessage(this, buddy, 7, 0);
 	this->field_218 &= ~0x30000;
