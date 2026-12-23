@@ -133,10 +133,12 @@ static i32 sm2IsDone(const char* name)
 	return index != -1 && G_SAVE_GAME.field_56[index] != 0;
 }
 
+i32 gSm2BombBeaten = 0;
+
 // @NotOk
 // Not taken over yet: the picture bits at save +0x8C and the costume parts
-// at +0x90 of the PS1 save (no screen shows them), and the two "beat the
-// level with ..." costumes that need counters we do not have.
+// at +0x90 of the PS1 save (no screen shows them), and the costume of
+// the training course that needs a counter we do not have.
 void Sm2_MaybeUnlockStuff(void)
 {
 	i32 allDone = 1;
@@ -159,6 +161,11 @@ void Sm2_MaybeUnlockStuff(void)
 	}
 	if (G_SAVE_GAME.field_8C == -1)
 		costumes |= 0x8;
+	if (gSm2BombBeaten && sm2IsDone("e2m1_t"))
+	{
+		gSm2BombBeaten = 0;
+		costumes |= 0x100;
+	}
 	if (sm2IsDone("e5m6_t") && difficulty == 3)
 		costumes |= 0x20;
 	if (sm2IsDone("e6m3_t"))

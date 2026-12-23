@@ -17,6 +17,10 @@ i32 Sm2_LevelIdFromName(const char* name);
 // PShell_MaybeUnlockStuff of the PS1 program (0x8007A1D4).
 void Sm2_MaybeUnlockStuff(void);
 
+// The bomb of E2M1 was stopped in time on normal, which gives a costume once
+// the level is done (0x800C2B14).
+extern i32 gSm2BombBeaten;
+
 struct SSm2Course
 {
 	const char* mTitle;

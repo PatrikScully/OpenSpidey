@@ -271,6 +271,11 @@ void CE2M1Bomb::AI(void)
 			this->Explode();
 			this->field_31C.bothFlags++;
 			break;
+		case BOMB_DONE:
+			// a costume (0x800C2B14)
+			if (this->mTimeLeft && G_DIFFICULTY_LEVEL == 2)
+				gSm2BombBeaten = 1;
+			break;
 	}
 	this->WatchPlayer();
 	M3d_PreprocessPulsingColours(this->mRegion);
@@ -341,7 +346,9 @@ void CBombKey::AI(void)
 	if (!this->mTaken)
 	{
 		this->mAngles.vy = static_cast<i16>((this->mAngles.vy + this->field_80 * 0x20) & 0xFFF);
-		if (Utils_CrapDist(this->mPos, player->mPos) >= 0x7D)
+		// 0x7D in the original. Raised here: the key is solid, and a player who
+		// lands on top of it is exactly 0x7D away and would get nothing
+		if (Utils_CrapDist(this->mPos, player->mPos) >= 0x90)
 			return;
 		if (gNumKeys < NUM_LOCKS)
 			gKeys[gNumKeys++] = this->mColour;
