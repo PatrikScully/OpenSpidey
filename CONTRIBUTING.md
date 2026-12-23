@@ -1,7 +1,7 @@
 # Contribute to OpenSpidey
 
-Please read [CLAUDE.md](CLAUDE.md) before changing game code, and use
-[the build guide](docs/BUILDING.md) to set up the checks.
+To set up a build, follow [the build guide](docs/BUILDING.md). Before you change
+game code, read [how the decompilation works](docs/DECOMPILING.md).
 
 ## Report a game problem
 
@@ -27,7 +27,7 @@ small input script or description is enough to reproduce many problems.
   global family without proving the complete call chain.
 - Make one game-function change per commit. Use signed commits and short,
   plain English messages. Keep build output and game assets out of commits.
-- Run the Linux build/layout check and `tools/dunno.py`. Run the relevant
+- Run the Linux build and layout check and `tools/dunno.py`. Run the relevant
   native, launcher or original-binary checks for your change.
 
 Runtime parity and a matching decompilation are different checks. A

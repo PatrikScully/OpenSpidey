@@ -1,0 +1,38 @@
+name: Game problem
+description: A crash, something that looks or sounds wrong, or a mission you cannot finish
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do last, and what did you expect to happen?
+    validations:
+      required: true
+  - type: input
+    id: level
+    attributes:
+      label: Level and difficulty
+      placeholder: Bank level, Normal
+  - type: input
+    id: version
+    attributes:
+      label: OpenSpidey version
+      description: It is at the bottom left of the setup window.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Linux, Windows]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Log, screenshots, graphics card
+      description: >-
+        Drag the newest file from the logs folder here. On Linux it is
+        ~/.local/share/openspidey/logs, on Windows
+        %LOCALAPPDATA%\OpenSpidey\logs. Do not upload game files or disc images.

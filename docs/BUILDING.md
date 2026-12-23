@@ -123,6 +123,7 @@ Run launcher and tag checks:
 
 ```sh
 python3 -m unittest discover -s tests/launcher -v
+python3 -m unittest discover -s tests/packaging -v
 python3 tools/dunno.py
 ```
 
@@ -137,7 +138,7 @@ game assets. Build it on Linux and run it in a private writable folder:
 ```sh
 g++ -m32 -w -fpermissive -std=c++11 -DSPIDEY_STANDALONE \
   -ffunction-sections -fdata-sections tests/platform/save_paths.cpp \
-  pcdcBkup.cpp non_win32.cpp -Wl,--gc-sections -o /tmp/openspidey-save-test
+  src/pcdcBkup.cpp src/non_win32.cpp -Wl,--gc-sections -o /tmp/openspidey-save-test
 ```
 
 It checks save-directory creation, callback behavior and a file write/read

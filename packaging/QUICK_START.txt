@@ -2,25 +2,37 @@ OpenSpidey
 
 1. Extract the whole archive into a folder you can write to.
 2. Open OpenSpidey (OpenSpidey.exe on Windows).
-3. Choose your Spider-Man (2000) PC disc ISO or an installed game folder.
-4. Pick your video, audio and game settings, then press Start.
+3. Choose the ISO of your Spider-Man (2000) PC disc, or your installed game
+   folder.
+4. Press Start game.
 
-With an ISO, setup copies the needed files into your private OpenSpidey data
-folder. The ISO stays unchanged. An installed game folder is used directly.
+With an ISO, setup copies the files it needs and leaves the ISO unchanged. An
+installed game folder is used directly.
 
-Next time, OpenSpidey starts the game with your saved settings. Open
-OpenSpidey Settings.exe on Windows or OpenSpidey-Settings on Linux to change
-them. ISO imports hold saves in the private data folder. An installed game
-folder holds its saves in its save folder. Keep that folder when updating.
+Next time the game starts right away. To change your settings, open
+OpenSpidey Settings.exe on Windows or OpenSpidey-Settings on Linux.
 
-Move with WASD, look with the mouse, jump with Space, punch with left mouse,
-and fire webs with right mouse. Escape pauses or skips an eligible scene.
-F12 closes the game.
+CONTROLS
 
-This release is a development build. Mission completion and every scene have
-not yet been checked. The README lists what has been tested.
+  WASD or arrows   Move            Escape      Pause, skip a movie or scene
+  Mouse            Look            Alt+Enter   Window or fullscreen
+  Space            Jump            F1          Release or capture the mouse
+  Left mouse       Punch           F9          Save a screenshot
+  Right mouse      Shoot webs      F12         Quit
 
-Linux: this package is for a 64 bit x86 Linux desktop with glibc 2.35 or
-newer. It includes a 32 bit game runtime and a Mesa software graphics
-fallback. It also includes Mesa drivers for supported hardware. Windows:
-64 bit Windows 10 or later.
+A gamepad works too.
+
+SAVES AND LOGS
+
+  Linux:    ~/.local/share/openspidey
+  Windows:  %LOCALAPPDATA%\OpenSpidey
+
+Saves are in game/save there. If you chose an installed game folder, they are
+in its own save folder.
+
+This is a development preview. The whole story has not been played through yet.
+Report problems at https://github.com/PatrikScully/OpenSpidey/issues and add
+the newest file from the logs folder.
+
+Linux needs a 64 bit x86 desktop with glibc 2.35 or newer. Windows needs a
+64 bit Windows 10 or newer.

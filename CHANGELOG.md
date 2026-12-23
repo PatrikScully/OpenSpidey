@@ -2,14 +2,63 @@
 
 ## v0.0.3, OpenSpidey
 
-This development preview includes the work since v0.0.2, released on
-4 September 2026. The full campaign and decompilation remain unfinished.
+This development preview has the work since v0.0.2 from 4 September 2026. The
+full story has not been played through on this version yet.
+
+### Decompilation
+
+- Every game function now has code, there are no stubs left. 2,442 of 2,936
+  functions are marked as equivalent to the original.
+- Check many of the older functions against the original again and fix the
+  differences, for example in enemy behavior, bosses and the player code.
+
+### Menus, saves and training
+
+- Load saved games. Before, a save could be written but not read back.
+- Save the sound levels.
+- Add the training mission menu with speed training and item collection. Fix
+  the crash at the end of a training run and the comparison of new records.
+- Level select, the movie viewer and the storyboard viewer open the item you
+  picked. Before, they opened a wrong one.
+- Show comics in the comic collection, and the missing models in the character
+  viewer.
+- Fix the crash when you type a save name, and menus that Escape or Back could
+  not close.
+- Roll the credits after the last level.
+
+### Stability
+
+- Fix crashes when you leave the Jonah and Scorpion levels, fall into the water
+  in l6a2 and l6a3, meet turrets in l8a2, use target practice, or burn long
+  trap webs.
+- Fix the memory leak that used up the heap after several retries with a comic
+  cover.
+- Draw the pause menu on levels with very many polygons.
+
+### Gamepad and desktop
+
+- Use a gamepad in the menus, skip movies with it, and move the camera with the
+  right stick. Start pauses the game. A gamepad can also confirm a save name.
+- Pause the game when its window loses focus.
+- Switch between window and borderless fullscreen with Alt+Enter.
+- A key that you bind yourself keeps only that meaning.
+
+### Picture and sound
+
+- Fix swapped left and right speakers, too weak stereo, and sounds that became
+  too loud after a pause.
+- Play the intro movie at its full speed.
+- Fix the colors of tinted models, black textures, searchlights and the bottom
+  line of menu boxes.
 
 ### Setup and downloads
 
 - Add an OpenSpidey setup app for the first launch, with saved preferences
   and a separate Settings app. Scale the layout to desktop font settings
   and keep controls reachable on small screens.
+- Name the video options instead of showing numbers. Detect an ISO or a folder
+  from the path you choose, and explain which disc images do not work.
+- Add an app icon.
 - Import the four required PC game files from a disc ISO without mounting
   it or running the original installer. Check the supported executable and
   archive indexes, show progress, allow cancellation and preserve saves.
@@ -27,6 +76,7 @@ This development preview includes the work since v0.0.2, released on
 - Process keyboard and window events during comic-cover waits. Reduce CPU
   use during standalone timer waits while preserving the original tick
   deadlines and game speed.
+- Move the game source into `src/`. The machine code stayed the same.
 - Rename the app and repository to OpenSpidey, and document setup, builds,
   contributions and current test coverage.
 
@@ -64,9 +114,8 @@ This development preview includes the work since v0.0.2, released on
   throws, grabs, web reactions, hits, falling and death.
 - Restore grenade motion, bullet tracers, ricochets and impact flashes.
 - Fix thug recoil movement and animation sound flags.
-- Continue police and SWAT restoration with model setup, guard and search
-  animations, attack spacing, hit reactions, messages and sound cues.
-  Full police behavior is still unfinished.
+- Restore police and SWAT officers: guard and search animations, attacks,
+  hit reactions, messages and sound cues.
 - Keep script-only actors on their control list, away from enemy combat
   collision tests. Fix trigger-node reads and scene cleanup.
 - Fix platform command numbers, helicopter update loops, region-pool
@@ -100,6 +149,9 @@ This development preview includes the work since v0.0.2, released on
 
 ### Verification and remaining work
 
+- On 22 December, 34 levels ran for 38 seconds each without a crash on Linux,
+  and again with AddressSanitizer without a report. This does not prove that
+  every mission can be completed.
 - The 1 October Linux checkpoint passed loading and short idle gameplay
   checks for 68 map entries and 23 training configurations. These are
   smoke tests, not completed missions or objectives.
@@ -111,14 +163,13 @@ This development preview includes the work since v0.0.2, released on
   filtering, character/HUD sampling and build/layout checks.
 - Check native save-file creation, write/read, size and callbacks under
   normal, Unicode and long Linux working folders, and Unicode Windows
-  working folders under Wine. Full in-game save and reload progression
-  still needs testing.
+  working folders under Wine.
 - Test the frozen Windows setup, ISO import, saved settings, movie skip,
   main menu and short level-one movement and attack input under Wine.
   Test the Linux app in a clean Ubuntu 22.04 container without Python,
   Tkinter or a system 32 bit runtime.
-- Full campaign routes, bosses, collectibles, save/reload flows, remaining
-  NPC behavior and compiler matching still need work.
+- Full story routes, boss fights and collectibles still need a complete
+  playthrough. 494 functions still differ from the original in some way.
 - Twelve voice-table references were absent from the available original
   installation. Missing assets are reported rather than replaced.
 - The legacy Windows/Wine proxy still has a known late stack-overflow

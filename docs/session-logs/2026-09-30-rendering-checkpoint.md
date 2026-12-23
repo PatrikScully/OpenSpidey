@@ -41,7 +41,7 @@ Touched original functions did not gain instruction differences. Final checks in
 ## Artifacts
 
 - Latest standalone binary: `~/Documents/spidey-work/sa-run/new/spider_checkpoint_20260930`, SHA256 `10f90db1dd52949fdd6cba2c0f1ec61298a23beb103ca9e283b565006e91e97d`. Run with that directory in `LD_LIBRARY_PATH` and the Wine game directory as its argument. `ffmpeg` is required for movies.
-- [Level coverage](../../out/level-audit-20260930/coverage.md), [CSV](../../out/level-audit-20260930/coverage.csv), [JSON](../../out/level-audit-20260930/coverage.json). The JSON records the exact binary for each run. Training uses audit3, alternate maps use audit4, and eight corrected story cases use the final checkpoint binary.
+- Level coverage, CSV, JSON. The JSON records the exact binary for each run. Training uses audit3, alternate maps use audit4, and eight corrected story cases use the final checkpoint binary.
 - `out/current-audit/`: final builds, tags, instruction comparisons, `control-test-audit4/` and `windows-boot/`.
 - `~/Documents/spidey-work/wt/cop-behavior/out/cop-audit/checkpoint.txt`: remaining AI dependency addresses and native fixtures. `wt/cop-dispatch/out/cop-dispatch/`: exact ProcessMessages source fixture and comparisons. `wt/thug-backpedal/out/backpedal-check/`: original failing and corrected passing recoil fixtures.
 - `~/Documents/spidey-work/wt/msaa-audit/out/msaa-check/`: sample-count, image, unsupported-context and failure-cleanup checks. Cinematic results are in `~/Documents/spidey-work/reports/cinematics-2026-09-30/verification.txt`.

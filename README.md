@@ -1,137 +1,140 @@
+<p align="center"><img src="packaging/icon/openspidey.png" width="112" alt="OpenSpidey icon"></p>
+
 # OpenSpidey
 
-**Your friendly neighborhood PC rebuild.**
+[![build](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml)
+[![latest release](https://img.shields.io/github/v/release/PatrikScully/OpenSpidey?include_prereleases)](https://github.com/PatrikScully/OpenSpidey/releases)
 
-OpenSpidey brings Spider-Man (2000) for PC to a native SDL3 and OpenGL engine.
-Choose your game files, set up the picture, sound and controls, then press
-**Start game**. The app remembers your choices.
+OpenSpidey is a decompilation of the PC version of Spider-Man (Neversoft, 2000).
+The C++ source is rebuilt from the original program and runs natively on Linux
+and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
 
-[Download OpenSpidey](https://github.com/PatrikScully/OpenSpidey/releases)
-· [What changed](CHANGELOG.md)
-· [Build from source](docs/BUILDING.md)
-· [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues)
+[Download](https://github.com/PatrikScully/OpenSpidey/releases)
+· [Changelog](CHANGELOG.md)
+· [Build it yourself](docs/BUILDING.md)
+· [How the decompilation works](docs/DECOMPILING.md)
+· [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues/new/choose)
 
-![OpenSpidey setup window](docs/images/setup.png)
+![The setup window, with pages for game files, video, sound and controls](docs/images/setup.png)
 
-## Start playing
+## Play
 
-1. Download the **Linux** or **Windows** app from the release page.
-2. Extract the whole archive into one folder.
-3. Open **OpenSpidey** on Linux or **OpenSpidey.exe** on Windows.
-4. Choose your Spider-Man (2000) **PC disc ISO**, or its installed game folder.
-5. Pick your video, sound and control settings, then press **Start game**.
+1. Download the Linux or Windows app from the
+   [release page](https://github.com/PatrikScully/OpenSpidey/releases) and
+   extract the whole archive into one folder.
+2. Open `OpenSpidey` on Linux or `OpenSpidey.exe` on Windows.
+3. Choose the ISO image of your PC disc, or the folder where the game is
+   installed.
+4. Press **Start game**.
 
-Setup imports the files it needs from an ISO. You do not need to mount the
-disc, run the original installer or copy files by hand. The app reads your
-original executable's data; it does not run code from that executable.
-Only the supported original PC executable is accepted. Other editions,
-regional builds or modified executables may need further support.
+Setup copies the files it needs out of the ISO, so you do not have to mount
+the disc or run the old installer. The next start goes straight to the game.
+To change something later, open `OpenSpidey-Settings` on Linux or
+`OpenSpidey Settings.exe` on Windows.
 
-The next launch uses your saved settings. To change them, open
-**OpenSpidey-Settings** on Linux or **OpenSpidey Settings.exe** on Windows.
-You can also select **Show setup every time** in the setup window.
+Only the original PC executable is supported for now. Setup tells you if yours
+is a different version. BIN/CUE disc images have to be converted to ISO first.
 
-## Pick your settings
+### What you need
 
-| Page | Options |
+| System | Download |
 | --- | --- |
-| Game files | PC disc ISO or installed folder |
-| Video | Windowed, borderless fullscreen or fullscreen; resolution; antialiasing; texture filtering; smooth distant textures; VSync |
-| Sound | Master volume, music and voices, sound effects |
-| Controls | Modern controls, mouse sensitivity, vertical mouse inversion, opening movie skip |
+| Linux, 64 bit x86, glibc 2.35 or newer (Ubuntu 22.04 or newer) | `openspidey-<version>-linux-x86_64.tar.gz` |
+| Windows 10 or newer, 64 bit | `openspidey-<version>-windows-x86_64.zip` |
 
-The game keeps its original picture proportions, with black bars where
-needed. Distant loaded buildings stay visible by default. Antialiasing and
-world texture filtering reduce jagged edges and texture shimmer. Borderless
-fullscreen uses your desktop resolution automatically.
+Everything else is in the archive. On Linux the game uses your 32 bit graphics
+drivers if you have them. Without them it falls back to software rendering,
+which is slower. There is no macOS version.
+
+The release page also has `windows-binkw32.zip`. That is a DLL for developers
+who want to run the decompiled code inside the original game.
 
 ## Controls
 
-| Action | Default control |
+| Action | Keyboard and mouse |
 | --- | --- |
 | Move | WASD or arrow keys |
-| Look | Mouse, or the right stick of a gamepad |
+| Look around | Mouse |
 | Jump | Space |
 | Punch | Left mouse button |
 | Shoot webs | Right mouse button |
-| Select | Enter |
-| Pause or skip an eligible scene | Escape |
+| Select in menus | Enter |
+| Pause, skip a movie or scene | Escape |
+| Switch between window and fullscreen | Alt+Enter |
 | Release or capture the mouse | F1 |
+| Save a screenshot | F9 |
 | Quit | F12 |
 
-A gamepad works in menus and in the game. A, B and Start skip movies.
+Gamepads work in the menus and in the game. The right stick moves the camera,
+and A, B or Start skips a movie. If you prefer the keyboard layout from 2000,
+turn off Modern controls in setup.
 
-Turn off **Modern controls** in setup to use the original keyboard layout.
+## What is different from the original
 
-## Downloads and requirements
+- Any window size, borderless fullscreen and fullscreen, with the original
+  picture proportions
+- Antialiasing, texture filtering and VSync
+- Distant buildings stay visible
+- Mouse look and WASD, gamepad camera control
+- The game pauses when its window loses focus
+- Fixes for crashes that the original game has too
 
-| Download | Use |
-| --- | --- |
-| `openspidey-<version>-linux-x86_64.tar.gz` | Linux app for a 64 bit x86 desktop with glibc 2.35 or newer, such as Ubuntu 22.04 or newer |
-| `openspidey-<version>-windows-x86_64.zip` | Native app for 64 bit Windows 10 or newer |
-| `openspidey-<version>-windows-binkw32.zip` | Separate developer DLL for the original Windows game |
-| Source archives | Build or study OpenSpidey and its bundled runtime |
+## Current state
 
-The app packages include their setup launcher, SDL3 and the movie/audio
-decoder. You do not need Python or a separate FFmpeg install to use them.
-The game itself is 32 bit; the setup launcher is 64 bit.
+This is a development preview. The menus, saving, training, movies, music and
+the levels run, but nobody has played the whole story from start to finish on
+this version yet, so expect bugs. The Windows app has been tested under Wine
+and in CI. It needs more testing on real Windows computers.
 
-The Linux package includes a 32 bit runtime and a Mesa software rendering
-fallback. It checks your installed 32 bit graphics stack and uses hardware
-acceleration when that works. Otherwise it uses the bundled runtime.
-Software rendering can be slower. There is no native macOS build.
+In automated runs, 34 levels ran for 38 seconds each without a crash, and
+again with a memory checker that found no errors. That shows that the levels
+load and run. It does not show that every mission can be completed.
 
-**You need your own PC game data.** Downloads contain no original game
-assets. An installed folder must contain `SpideyPC.exe`, `data.pkr`,
-`media.pkr` and `texture.dat`, and must be writable so the game can load
-archives and save progress.
+The source has 2,936 game functions and none of them are empty stubs. 2,442
+are marked as equivalent to the original, and 906 are marked as compiling to
+the same instructions with the original compiler. The other 494 are written
+but still differ from the original in some way. Run `python tools/progress.py` for the current
+numbers.
 
-## Saves, settings and logs
+## Saves and logs
 
-ISO imports, saves and game logs are kept in your user data folder. Updating
-the app or choosing another ISO preserves the imported game's `save` folder.
-An installed folder remains the game's working folder and holds its saves.
+If you imported an ISO, your saves are in the `game/save` folder of the data
+folder below. If you chose an installed game folder, they are in its own `save`
+folder. Updating OpenSpidey or importing another ISO keeps them.
 
 | System | Settings | Imported game and logs |
 | --- | --- | --- |
 | Linux | `~/.config/openspidey/settings.json` | `~/.local/share/openspidey/` |
 | Windows | `%APPDATA%\OpenSpidey\settings.json` | `%LOCALAPPDATA%\OpenSpidey\` |
 
-Linux also follows `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Once an ISO has been
-imported, its cached files can be used even if the ISO is moved. A failed
-game run shows the path to its log. Include that log, your map and the last
-action you took when reporting a problem.
+If the game crashes, a message shows where the log is. Please add it to your
+[bug report](https://github.com/PatrikScully/OpenSpidey/issues/new/choose).
 
-## Current progress
+## Find your way in the source
 
-This is a **development preview**. Rendering, player controls, thug behavior,
-web effects, sound, dialogue and cinematics have advanced since v0.0.2.
-The full game restoration and matching decompilation are still unfinished.
+| Folder | What is in it |
+| --- | --- |
+| `src/` | The decompiled game, one file per original source file |
+| `platform/` | The new part: window, graphics, sound, input, movies and the setup app |
+| `tests/` | Tests for the setup app, the platform code and gameplay scenarios |
+| `tools/` | Scripts that compare our functions with the original, and their data |
+| `packaging/` | Builds the Linux and Windows downloads |
+| `docs/` | Build guide, decompilation guide and compiler notes |
+| `directx/`, `lib/` | DirectX headers and zlib for the original compiler |
+| `thps2-stuff/` | Symbols from Tony Hawk's Pro Skater 2, which uses the same engine |
 
-The latest Linux gameplay checkpoint loaded **68 map entries and 23 training
-configurations** and checked short idle gameplay. Separate tests checked
-melee attacks, web balls, tug release, camera turns, audio and texture
-filtering. These checks do not mean every mission, boss, spawn wave or
-training objective has been completed. Police AI and other game functions
-still need work. The native Windows app passed setup, movies, main-menu
-and short level-one checks under Wine. It still needs testing on Windows
-hardware and across complete missions.
+Want to help? Start with the [contribution guide](CONTRIBUTING.md). Playing a
+level and reporting what looks wrong helps as much as code does.
 
-Detailed results are in the [gameplay checkpoint](tests/gameplay/checkpoints/2026-10-01.json)
-and [test scenarios](tests/gameplay/scenarios.json).
+## Credits
 
-## Development and credits
-
-Read [the build guide](docs/BUILDING.md) and [contribution guide](CONTRIBUTING.md)
-to work on the engine or decompilation. CI builds native Linux and Windows
-apps and checks the separate original-game DLL. Runtime libraries and their
-licenses are listed in [the packaging notes](packaging/THIRD_PARTY.md).
-
-OpenSpidey is built on [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).
-Credit for the original decompilation project, its tools and reverse
-engineering work belongs to krystalgamer and its contributors. This project
-continues that work with a native app and uses the original binary as a
-reference. AI coding agents assist with implementation and testing.
+OpenSpidey is built on
+[krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).
+krystalgamer and its contributors did the original reverse engineering and
+made the tools. This project continues that work and adds the native app. AI
+coding agents help with the code and the tests.
 
 Spider-Man (2000) was made by Neversoft and ported to PC by LTI Gray Matter.
-Spider-Man and the original game assets belong to their respective owners.
+This is a fan project. It is not connected to the owners of Spider-Man or of
+the original game, and the apps contain no game files. The licenses of the
+bundled libraries are in [THIRD_PARTY.md](packaging/THIRD_PARTY.md).

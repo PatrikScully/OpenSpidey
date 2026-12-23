@@ -23,5 +23,10 @@ __pycache__/
 !/packaging/*.sh
 !/packaging/*.md
 !/docs/*.md
+!/docs/session-logs/*.md
+!/README.md
+!/tools/README.md
+!/tests/**/*.md
+!/.github/*.md
 !/CHANGELOG.md
 !/CONTRIBUTING.md
