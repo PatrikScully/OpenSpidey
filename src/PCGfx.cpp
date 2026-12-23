@@ -772,7 +772,8 @@ EXPORT void gsub_509400(tagKMVERTEX3 const *corner, _DXVERT *out)
 	}
 }
 
-// @Ok
+// @NotOk
+// 191 mnemonic diffs against 0x509000.
 // Draws a thick line as a quad with square/extended end caps. Reworked this
 // session after tracing the raw disasm instruction by instruction (the
 // pseudocode reuses locals too much to follow directly): dy=y2-y1, dx=x2-x1,
@@ -788,7 +789,7 @@ EXPORT void gsub_509400(tagKMVERTEX3 const *corner, _DXVERT *out)
 // color1, uv (1,0)), base2+perp (z2+bias, color2, uv (1,1)), base2-perp
 // (z2+bias, color2, uv (0,1)), base1-perp (z1+bias, color1, uv (0,0)), in
 // that order (matches submitPoly's expected quad winding). Both z1 and z2
-// get a flat bias of 7.0710678f (=10/sqrt(2), constant at 0x53C844) added
+// get a flat bias of 7.0710726f (constant at 0x53C844) added
 // before being stored; the previous version of this function did not
 // reproduce the end cap extension, the z bias, or the per corner UV
 // coordinates, only a plain perpendicular-offset quad with no cap
@@ -820,8 +821,16 @@ void PCGfx_DrawLine(f32 x1, f32 y1, f32 z1, u32 color1, f32 x2, f32 y2, f32 z2, 
 	f32 base2X = x2 + offX;
 	f32 base2Y = y2 + offY;
 
-	f32 zBias1 = z1 + 7.0710678f;
-	f32 zBias2 = z2 + 7.0710678f;
+#ifdef SPIDEY_STANDALONE
+	// z is 1/depth here, so the original's bias moves the line in front of
+	// everything. Only DisplayGLineList takes it off again first, which is why
+	// web lines showed through buildings.
+	f32 zBias1 = z1;
+	f32 zBias2 = z2;
+#else
+	f32 zBias1 = z1 + 7.0710726f;
+	f32 zBias2 = z2 + 7.0710726f;
+#endif
 
 	tagKMVERTEX3 corners[4];
 	memset(corners, 0, sizeof(corners));

@@ -1112,10 +1112,18 @@ void DisplayGLineList(void** a1)
 						f32 scaleX = G_GAME_RESOLUTION_X / (f32)G_XRES;
 						f32 scaleY = G_GAME_RESOLUTION_Y / (f32)G_YRES;
 
+#ifdef SPIDEY_STANDALONE
+						// PCGfx_DrawLine adds no bias in this build
+						PCGfx_DrawLine(
+								x1 * scaleX, y1 * scaleY, invZ1, color1,
+								x2 * scaleX, y2 * scaleY, invZ2, color2,
+								2.0f);
+#else
 						PCGfx_DrawLine(
 								x1 * scaleX, y1 * scaleY, invZ1 - 7.0710726f, color1,
 								x2 * scaleX, y2 * scaleY, invZ2 - 7.0710726f, color2,
 								2.0f);
+#endif
 					}
 				}
 			}
@@ -2986,6 +2994,11 @@ void DisplayPolyLineList(void** a1)
 
 			if (invZ1 > 0.0f && invZ2 > 0.0f)
 			{
+#ifdef SPIDEY_STANDALONE
+				// slightly closer than the surface it touches, like the quads
+				invZ1 *= 1.03f;
+				invZ2 *= 1.03f;
+#endif
 				PCGfx_DrawLine(
 						screen1X, screen1Y, invZ1, color,
 						screen2X, screen2Y, invZ2, color,
@@ -3108,6 +3121,11 @@ void DisplayGPolyLineList(void** a1)
 
 			if (invZ1 > 0.0f && invZ2 > 0.0f)
 			{
+#ifdef SPIDEY_STANDALONE
+				// slightly closer than the surface it touches, like the quads
+				invZ1 *= 1.03f;
+				invZ2 *= 1.03f;
+#endif
 				PCGfx_DrawLine(
 						screen1X, screen1Y, invZ1, color1,
 						screen2X, screen2Y, invZ2, color2,
