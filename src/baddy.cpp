@@ -3834,6 +3834,13 @@ CBaddy::~CBaddy(void)
 
 	this->CleanUpAIProcList(1);
 	this->CleanUpMessages(1, 0);
+
+#ifdef SPIDEY_STANDALONE
+	// the PS1 camera goes on reading the position of a boss that is gone,
+	// here it stays at the last one
+	if (PLAT_IS_SM2 && G_CAMERA_LIST && G_CAMERA_LIST->field_13C == this)
+		G_CAMERA_LIST->field_13C = 0;
+#endif
 }
 
 void validate_CBaddy(void){
