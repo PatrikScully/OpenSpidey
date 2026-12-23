@@ -46,7 +46,6 @@ class CSwitch : public CBody
 		u8 mMode;
 
 		CSwitch(i16*, i32, i32 mode);
-		void Init(i16*, i32);
 		i32 CanFlick(void);
 		i32 CanSelect(i32 aimed);
 		void SetState(i32);
