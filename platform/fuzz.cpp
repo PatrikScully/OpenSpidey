@@ -28,8 +28,9 @@
 //                        walk:node:ms      walk to a node with the real keys, jump
 //                                          when stuck. Goes on after ms
 //                        fight:type:ms     walk to the nearest baddy of a type
-//                                          (0 is any) and hit it with the real
-//                                          keys until none is left, or for ms
+//                                          (0 is any), shoot web on the way and
+//                                          hit it with the real keys until none
+//                                          is left, or for ms
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
 //                        win:name          finish the level, name is the next
@@ -604,6 +605,8 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 					scriptSteer(dikState, player, &p->mPos, nowMs);
 				if (far < 220 && nowMs % 300 < 120)
 					pressAction(dikState, nowMs % 1800 < 1200 ? 0x40 : 0x20);
+				else if (far >= 220 && far < 1500 && nowMs % 2000 < 150)
+					pressAction(dikState, 0x80);
 				if (nowMs >= goalLog)
 				{
 					goalLog = nowMs + 2000;
