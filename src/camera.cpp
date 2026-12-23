@@ -1368,7 +1368,7 @@ void CCamera::Sm2_BossCamera(CBody* pBoss)
 	gCameraOffset->vx = 0;
 	gCameraOffset->vz = 0;
 	if (mode != CAMERAMODE_USER)
-		gCameraOffset->vy = -0x40;
+		this->SetCamYOffset(-0x40, 0);
 
 	CSVector aim(0, 0, 0);
 	Utils_CalcAim(&aim, &this->field_104, &pBoss->mPos);

@@ -944,6 +944,13 @@ void INLINE CBaddy::SendDeathPulse(void)
 	if (!this->field_211 && this->mNode != 0xFFFF)
 	{
 		this->field_211 = 1;
+#ifdef SPIDEY_STANDALONE
+		if (this->field_316)
+		{
+			Sm2_PulseOneLink(Trig_GetLinksPointer(this->mNode & 0xFFFF), this->field_316);
+			return;
+		}
+#endif
 		Trig_SendPulse(
 				reinterpret_cast<u16*>(Trig_GetLinksPointer(this->mNode & 0xFFFF)));
 	}
@@ -3477,6 +3484,13 @@ void CBaddy::SetVariable(u16 a2)
 
 
 		default:
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && (a2 == SM2_PULSE_FARTHEST || a2 == SM2_PULSE_NEAREST))
+			{
+				this->field_316 = a2;
+				break;
+			}
+#endif
 			DoAssert(0, "Unknown script variable");
 #ifdef SPIDEY_STANDALONE
 			if (getenv("SPIDEY_TRACE_SCRIPT"))

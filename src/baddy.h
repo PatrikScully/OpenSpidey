@@ -181,7 +181,8 @@ public:
 
 	i32 field_310;
 	i16 field_314;
-	PADDING(2);
+	// free in the first game, Enter Electro keeps its pulse kind here
+	i16 field_316;
 
 	i32 field_318;
 	SStateFlags field_31C;

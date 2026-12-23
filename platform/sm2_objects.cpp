@@ -1,6 +1,7 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
 #include "sm2_turret.h"
+#include "sm2_electro.h"
 #include "sm2_electroline.h"
 #include "sm2_samurai.h"
 #include "sm2_xmen.h"
@@ -655,6 +656,12 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 
 		case 409:
 			Sm2_CreateElectroLines(node);
+			return 1;
+		case 342:
+			*result = Sm2_CreateElectro(pData, node);
+			return 1;
+		case 424:
+			Sm2_CreateElectroStrike(node);
 			return 1;
 		case 425:
 			Sm2_CreateBoltToPlayer(node);

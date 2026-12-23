@@ -17,6 +17,7 @@
 #include "../src/spidey.h"
 #include "../src/switch.h"
 #include "../src/trig.h"
+#include "../src/utils.h"
 #include "../src/DXsound.h"
 #include "../src/PCInput.h"
 
@@ -456,4 +457,25 @@ i32 Sm2_RunPlatformCommand(CPlatform* platform, u16 command)
 		default:
 			return -1;
 	}
+}
+
+// @Ok
+// 0x80065E14
+void Sm2_PulseOneLink(const u16* links, i32 kind)
+{
+	i32 best = -1;
+	u32 bestDist = 0;
+	for (i32 i = 1; i <= links[0]; i++)
+	{
+		CVector pos;
+		Trig_GetPosition(&pos, links[i]);
+		u32 dist = Utils_CrapDist(pos, G_MECHLIST_PLAYER->mPos);
+		if (best < 0 || (kind == SM2_PULSE_FARTHEST ? dist > bestDist : dist < bestDist))
+		{
+			best = links[i];
+			bestDist = dist;
+		}
+	}
+	if (best >= 0)
+		Trig_SendPulseToNode(best);
 }

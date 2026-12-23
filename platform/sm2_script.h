@@ -33,3 +33,8 @@ i32 Sm2_RunPlatformCommand(CPlatform* platform, u16 command);
 // The web type of CPlayer +0x618: 0 or 1 normal and fire, 2 taser, 3 ice.
 void Sm2_SetSpecialWeb(i32 type);
 i32 Sm2_GetSpecialWeb(void);
+
+// Script variables of an object: its death pulse goes only to the linked node
+// that is farthest from the player or nearest to him (0x80065E14).
+enum { SM2_PULSE_FARTHEST = 0x2400, SM2_PULSE_NEAREST = 0x2401 };
+void Sm2_PulseOneLink(const u16* links, i32 kind);
