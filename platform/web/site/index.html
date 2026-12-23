@@ -75,7 +75,7 @@
 			<button id="keys" data-hint="See the keys. Gamepads and touch work too">Keys</button>
 		</nav>
 		<div id="oval">
-			<img id="hero" src="assets/hero.png" alt="" fetchpriority="high">
+			<img id="hero" {{if and $two (eq $game "enter-electro")}}class="emblem" src="electro.svg"{{else}}src="assets/hero.png"{{end}} alt="" fetchpriority="high">
 			<svg id="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>
 		</div>
 		<nav aria-label="Settings">
