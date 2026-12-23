@@ -11,6 +11,10 @@
 #include "reloc.h"
 #include "bullet.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_thug.h"
+#endif
+
 class CGrenade : public CBullet
 {
 public:
@@ -181,7 +185,15 @@ public:
 
 	u8 field_3BE;
 	PADDING(1);
+
+#ifdef SPIDEY_STANDALONE
+	SSm2Thug mSm2;
+#endif
 };
+
+// The thug that is allowed to shoot now, see thug.cpp.
+//#define G_THUG_LIST (gThugList)
+#define G_THUG_LIST (*reinterpret_cast<CThug**>(0x00682C54))
 
 class CThugBulletTracer : public CNonRenderedBit
 {

@@ -2434,6 +2434,18 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 				char* pName = reinterpret_cast<char*>(p);
 				trigLog("LoadNewTrg(%s)", pName);
 
+#ifdef SPIDEY_STANDALONE
+				// When the last enemies die in the same tick (a web dome can
+				// do that in E1M3), the last node runs once for each of them.
+				// The second run would find its own level name and turn the
+				// finished level into a lost one.
+				if (PLAT_IS_SM2 && gLevelStatus == 3)
+				{
+					p = SkipString(pName);
+					break;
+				}
+#endif
+
 				u8* pSaveBytes = reinterpret_cast<u8*>(&G_SAVE_GAME);
 
 				if (Utils_CompareStrings(pName, G_SAVE_GAME.field_4))

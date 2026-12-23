@@ -1,5 +1,8 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
+#include "sm2_e2m1bomb.h"
+#include "sm2_plane.h"
+#include "sm2_shocker.h"
 #include "sm2_turret.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
@@ -540,7 +543,13 @@ void Sm2_MakeSmoke(const CVector* pos, u32 colour)
 	vel.vx = Sine(angle) * 2;
 	vel.vy = -0x8000;
 	vel.vz = Cosine(angle) * 2;
-	new CSm2SmokeBit(pos, &vel, colour);
+	Sm2_MakeMovingSmoke(pos, &vel, colour);
+}
+
+// @Ok
+void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour)
+{
+	new CSm2SmokeBit(pos, vel, colour);
 }
 
 class CSm2SmokePlace : public CBody
@@ -663,6 +672,19 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			return 1;
 		case 508:
 			createGlow(pData);
+			return 1;
+
+		case 331:
+			*result = Sm2_CreateShocker(pData, node);
+			return 1;
+		case 333:
+			*result = Sm2_CreatePlane(pData, node);
+			return 1;
+		case 426:
+			*result = Sm2_CreateBomb(pData, node);
+			return 1;
+		case 427:
+			*result = Sm2_CreateKey(pData, node);
 			return 1;
 
 		// types that mean the same in both games

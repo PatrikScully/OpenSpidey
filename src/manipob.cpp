@@ -13,6 +13,10 @@
 #include "effects.h"
 #include "camera.h"
 #include "simby.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_boss.h"
+#endif
 
 static i16 * const word_610C48 = (i16*)0x610C48;
 
@@ -164,6 +168,15 @@ u8 CManipOb::TugImpulse(
 	this->mAngVel.vx = 64 - Rnd(128);
 	this->mAngVel.vy = 64 - Rnd(128);
 	this->field_10C |= 5;
+#ifdef SPIDEY_STANDALONE
+	// 0x800625F0, a pulled object tells its links (the hydrant of E1M1)
+	if (PLAT_IS_SM2 && this->mNode != 0xFFFF)
+	{
+		u16* links = Trig_GetLinksPointer(this->mNode);
+		if (*links)
+			Trig_SendSignalToLinks(links);
+	}
+#endif
 	return 1;
 }
 
@@ -498,6 +511,11 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 		if (mechDy > -300 && mechDy < 300)
 		{
 			i32 mechDist = Utils_CrapDist(this->mPos, G_MECHLIST->mPos);
+#ifdef SPIDEY_STANDALONE
+			// half the range, the same damage at its end (0x80061390)
+			if (PLAT_IS_SM2)
+				mechDist *= 2;
+#endif
 			if (mechDist < 1024)
 			{
 				SHitInfo hitInfo;
@@ -523,6 +541,10 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 				continue;
 
 			i32 dist = Utils_CrapDist(this->mPos, pBaddy->mPos);
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				dist *= 2;
+#endif
 
 			if (pBaddy->mType == 324)
 			{
@@ -542,6 +564,14 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 
 				hitInfo.field_18 = (this->field_10C & 0x20) ? 500 : 300;
 				hitInfo.field_1A = 15;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					hitInfo.field_8 *= 2;
+					hitInfo.field_4 = (this->field_10C & 0x81) == 0x81
+							? SM2_HIT_BIG_EXPLOSION : SM2_HIT_EXPLOSION;
+				}
+#endif
 
 				pBaddy->Hit(&hitInfo);
 			}
@@ -687,7 +717,13 @@ void CManipOb::AI(void)
 		CBody* pHit = M3dColij_LineToSphere(&prevPos, &ahead, &hitPos, G_BADDY_LIST, 0, 6144);
 		if (pHit)
 		{
-			switch (pHit->mType)
+			i32 hitType = pHit->mType;
+#ifdef SPIDEY_STANDALONE
+			// all targets of Enter Electro take the first branch below
+			if (PLAT_IS_SM2)
+				hitType = Sm2_ThrownObjectHits(hitType) ? 304 : 0;
+#endif
+			switch (hitType)
 			{
 				case 304:
 				case 307:
@@ -710,6 +746,10 @@ void CManipOb::AI(void)
 					hitInfo.field_18 = (this->field_10C & 8) ? 500 : 350;
 					hitInfo.field_1A = (this->field_10C & 8) ? 15 : 8;
 					hitInfo.field_8 = (this->field_10C & 8) ? 100 : 50;
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2)
+						hitInfo.field_8 *= 2;
+#endif
 					pHit->Hit(&hitInfo);
 
 					SLineInfo bounce;

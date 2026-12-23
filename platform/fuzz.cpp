@@ -18,12 +18,18 @@
 //                        diff:n            set the difficulty, 0 is kid mode
 //                        flick:node        flick a switch
 //                        put:node:x:z      pick up an object and drop it at x,z
+//                        tug:node          pull an object like a web does
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
-//                        hittype:t:dmg:kind hit every baddy of a type
+//                        hittype:t:dmg:kind hit every baddy of a type.
+//                                          kind is the flags of the hit, plus
+//                                          256 times its number
+//                        web:t:n           spray web on every baddy of a
+//                                          type for n frames, without aiming
 //                        list              print baddies and their state
-//                        key:code          press a DirectInput key
+//                        key:code:ms       press a DirectInput key, for 120 ms
+//                                          if no time is given
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
@@ -39,6 +45,7 @@
 #include "../src/utils.h"
 #include "../src/switch.h"
 #include "../src/manipob.h"
+#include "../src/web.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -146,6 +153,7 @@ static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
 	SHitInfo hit;
 	memset(&hit, 0, sizeof(hit));
 	hit.field_0 = static_cast<u8>(kind);
+	hit.field_4 = kind >> 8;
 	hit.field_8 = static_cast<u16>(damage);
 	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
 	hit.field_C.vz = p->mPos.vz - player->mPos.vz;
@@ -231,6 +239,19 @@ static void scriptRun(CPlayer* player, const char* command)
 		else
 			printf("SCRIPT node %d is not a live object\n", a);
 	}
+	else if (!strcmp(name, "tug"))
+	{
+		// what CWeb::SwitchToSnap does when a web pulls an object
+		CBody* p = scriptFindNode(a);
+		if (p && p->mType == 401)
+		{
+			CVector pull = (player->mPos - p->mPos) >> 5;
+			CVector at = p->mPos;
+			reinterpret_cast<CManipOb*>(p)->TugImpulse(&at, &pull);
+		}
+		else
+			printf("SCRIPT node %d is not a live object\n", a);
+	}
 	else if (!strcmp(name, "flick"))
 	{
 		CBody* p = scriptFindNode(a);
@@ -291,6 +312,26 @@ static void scriptRun(CPlayer* player, const char* command)
 					p->mHealth);
 			}
 			p = next;
+		}
+	}
+	else if (!strcmp(name, "web"))
+	{
+		// what CPlayer does for each frame of the web spray
+		for (CBody* p = reinterpret_cast<CBody*>(G_BADDY_LIST); p;
+			p = reinterpret_cast<CBody*>(p->mNextItem))
+		{
+			if (p->mType != a)
+				continue;
+			i32 stuck = 0;
+			for (i32 i = 0; i < b; i++)
+			{
+				if (!reinterpret_cast<CBaddy*>(p)->TrapWeb())
+					break;
+				Web_Trap(reinterpret_cast<CSuper*>(p), 0);
+				stuck++;
+			}
+			printf("SCRIPT web type %d node %d hp %d, %d frames\n", a, p->mNode,
+				p->mHealth, stuck);
 		}
 	}
 	else if (!strcmp(name, "list"))
@@ -393,8 +434,9 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 
 	if (!strncmp(command, "key:", 4))
 	{
-		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;
-		keyUntil = nowMs + 120;
+		char* rest;
+		key = static_cast<u32>(strtol(command + 4, &rest, 0)) & 0xFF;
+		keyUntil = nowMs + (*rest == ':' ? atoi(rest + 1) : 120);
 		printf("SCRIPT %s\n", command);
 		return;
 	}
