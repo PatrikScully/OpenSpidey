@@ -2036,6 +2036,12 @@ INLINE void PCGfx_EndScene(i32 a1)
 		gEndSceneRelated = -1;
 		G_SCENE_RELATED = 0;
 		gEndSceneRelatedTwo = 0;
+#ifdef SPIDEY_STANDALONE
+		// original defect: PCGfx_UseTexture opens the next scene only when
+		// the texture or the mode changes. The spider-sense arrows come first
+		// and were lost when the last picture ended with the same two.
+		gTextureBlendingMode = static_cast<DCGfx_BlendingMode>(-1);
+#endif
 	}
 }
 

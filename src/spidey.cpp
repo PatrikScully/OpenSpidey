@@ -4573,6 +4573,21 @@ void CPlayer::DrawOffscreenSpideySenseIndicatorList(void)
 			f32 x2 = pRec->x2 * scaleX;
 			f32 y2 = pRec->y2 * scaleY;
 
+#ifdef SPIDEY_STANDALONE
+			// original defect: the PC hides faces that run the other way
+			// round, so the arrows of the top and the right side were never
+			// seen. The PS1 shows all four sides.
+			if ((x1 - x0) * (y2 - y0) < (y1 - y0) * (x2 - x0))
+			{
+				f32 x = x1;
+				f32 y = y1;
+				x1 = x2;
+				y1 = y2;
+				x2 = x;
+				y2 = y;
+			}
+#endif
+
 			PCGfx_DrawQPoly2D(
 					x0, y0, 0.0f, 0.0f, color,
 					x1, y1, 1.0f, 0.0f, color,
