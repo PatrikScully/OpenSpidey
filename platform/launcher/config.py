@@ -9,7 +9,7 @@ import tempfile
 try:
     from _version import VERSION
 except ImportError:
-    VERSION = "0.0.3"
+    VERSION = "0.0.4"
 DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,

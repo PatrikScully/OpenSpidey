@@ -1,7 +1,7 @@
-# OpenSpidey v0.0.3
+# OpenSpidey v0.0.4
 
-This is a big step from v0.0.2. The game has a setup app now, runs natively on
-Windows too, and every game function has been decompiled.
+This version adds widescreen and better lighting, and fixes bugs found while
+playing v0.0.3.
 
 ## Install
 
@@ -12,16 +12,17 @@ PC game.
 
 ## What is new
 
-- A setup app imports your disc image and remembers your video, sound and
-  control settings.
-- Movies, music, voices and sound effects play. In v0.0.2 they were missing.
-- Saved games, training, level select and the comic and character viewers work.
-- WASD, mouse look and gamepads work in the menus and in the game.
-- You can use any window size or fullscreen, with antialiasing and sharper
-  textures.
-- Thugs, police, bosses, webs and combat follow the original much more closely.
-- Many crashes are fixed, including ones on level exit, in water and at the end
-  of training.
+- Levels fill wide displays, up to 21:9. Menus and movies keep their 4:3 shape.
+- Levels have contact shadows and a light glow.
+- You can turn off both on the Video page of setup.
+- Web lines no longer show through buildings. The original game has this bug.
+- Some enemies walked to a point at the wrong height and got stuck. This was a
+  bug in v0.0.3.
+- Fullscreen falls back to borderless when the display does not give the size
+  you picked.
+- Screenshots use the full size of the picture.
+
+Your settings and saved games from v0.0.3 stay.
 
 The [changelog](https://github.com/PatrikScully/OpenSpidey/blob/main/CHANGELOG.md)
 has the full list.
@@ -38,15 +39,15 @@ the level, what you did last and the game log.
 
 ## Files
 
-- `openspidey-v0.0.3-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
+- `openspidey-v0.0.4-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
   glibc 2.35 or newer.
-- `openspidey-v0.0.3-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
+- `openspidey-v0.0.4-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
   or newer.
-- `openspidey-v0.0.3-windows-binkw32.zip`: a DLL for developers that runs inside
+- `openspidey-v0.0.4-windows-binkw32.zip`: a DLL for developers that runs inside
   the original game.
-- `openspidey-v0.0.3-linux-runtime-source.tar.xz`: source of the libraries that
+- `openspidey-v0.0.4-linux-runtime-source.tar.xz`: source of the libraries that
   come with the Linux app.
-- `openspidey-v0.0.3-source.zip` and `.tar.gz`: the source of OpenSpidey.
+- `openspidey-v0.0.4-source.zip` and `.tar.gz`: the source of OpenSpidey.
 
 OpenSpidey is built on
 [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).

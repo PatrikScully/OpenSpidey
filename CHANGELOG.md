@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.4, OpenSpidey
 
 - Add widescreen. Levels show more at the sides on displays up to 21:9. Menus
   and movies keep their 4:3 shape. You can turn it off in setup.
