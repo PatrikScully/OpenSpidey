@@ -523,6 +523,11 @@ void M3dAsm_BoundingSpherePreprocessing(CItem* pList)
 }
 
 // ---------------------------------------------------------------------
+#ifdef SPIDEY_STANDALONE
+// Set while the scenery objects of Enter Electro are drawn: no distance limit.
+bool gM3dFarObjects = false;
+#endif
+
 // M3d_Render (0x004739A0) globals.
 //
 // The PS2 original of this function survives in thps2-stuff/m3d.mik
@@ -695,7 +700,7 @@ void M3d_Render(void* pList)
 	// Items the level hides (0x1001, see 0x46FAD0) stay hidden: showing them
 	// drew closed and open doors at once and a blue floor beside them.
 	const char* fullMapOption = getenv("SPIDEY_FULL_MAP");
-	bool fullMap = pItem == *gM3dEnviroList && (!fullMapOption || atoi(fullMapOption) != 0);
+	bool fullMap = (pItem == *gM3dEnviroList || gM3dFarObjects) && (!fullMapOption || atoi(fullMapOption) != 0);
 	if (fullMap || getenv("SPIDEY_NOSPHERECULL"))
 		for (CItem* p = pItem; p; p = p->mNextItem)
 			if ((p->mFlags & 0x1001) == 0)
@@ -739,6 +744,15 @@ void M3d_Render(void* pList)
 			SCamera* pCam = *(SCamera**)gM3dCameraPtrEarly;
 			fprintf(stderr, "CULL enviro culled=%d kept=%d notUsable=%d cam=(%d,%d,%d)\n", culled, kept, notUsable,
 				pCam->Position.vx, pCam->Position.vy, pCam->Position.vz);
+			static i32 hiddenDumped = 0;
+			if (hiddenDumped != culled)
+			{
+				hiddenDumped = culled;
+				for (CItem* p = pItem; p; p = p->mNextItem)
+					if (p->mFlags & 0x8000)
+						fprintf(stderr, "  HIDDEN model=%d region=%d pos=(%d,%d,%d) flags=%#x\n", p->mModel, p->mRegion,
+							p->mPos.vx >> 12, p->mPos.vy >> 12, p->mPos.vz >> 12, p->mFlags);
+			}
 			static i32 scaleDumped = 0;
 			if (!scaleDumped)
 			{

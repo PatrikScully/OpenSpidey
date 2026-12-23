@@ -413,6 +413,39 @@ static void Ob_MaybeUnSuspendOrCull(void)
 #endif
 }
 
+#ifdef SPIDEY_STANDALONE
+// Enter Electro builds bridges and roofs from objects. An object that is too far
+// away sleeps in the suspended list, and that list is not drawn. Draw it where
+// it stands, so the whole level can be seen. It still sleeps.
+// @Bogus
+static void renderFarScenery(void)
+{
+	const char* fullMap = getenv("SPIDEY_FULL_MAP");
+	if (fullMap && atoi(fullMap) == 0)
+		return;
+
+	const i32 room = 256;
+	CBody* items[room];
+	CItem* next[room];
+	i32 count = 0;
+	for (CBody* pItem = G_SUSPENEDED_LIST; pItem && count < room; pItem = static_cast<CBody*>(pItem->mNextItem))
+		if (pItem->mppOriginalList == &G_ENVIRONMENTAL_OBJECT_LIST)
+			items[count++] = pItem;
+	if (!count)
+		return;
+
+	// M3d_Render follows the list, so link only these for a moment
+	i32 i;
+	for (i = 0; i < count; i++)
+		next[i] = items[i]->mNextItem;
+	for (i = 0; i < count; i++)
+		items[i]->mNextItem = i + 1 < count ? items[i + 1] : 0;
+	M3d_Render(items[0]);
+	for (i = 0; i < count; i++)
+		items[i]->mNextItem = next[i];
+}
+#endif
+
 // The periodic CD recheck, 0x515D80, in SpideyDX.cpp's address range. It runs
 // the disc test at 0x5163E0 behind an anti-tamper junk loop and, if the disc is
 // gone, posts WM_CLOSE and exits the process. Not decompiled, because
@@ -770,8 +803,14 @@ void Display(void)
 	{
 #ifdef SPIDEY_STANDALONE
 		PlatMarkPolys mark(PLAT_POLY_WORLD);
+		gM3dFarObjects = PLAT_IS_SM2;
 #endif
 		M3d_Render(G_ENVIRONMENTAL_OBJECT_LIST);
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			renderFarScenery();
+		gM3dFarObjects = false;
+#endif
 	}
 
 	NOT_IN_HALF

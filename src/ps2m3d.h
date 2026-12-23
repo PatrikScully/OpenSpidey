@@ -78,6 +78,9 @@ EXPORT void M3dAsm_BoundingSpherePreprocessing(CItem* pList);
 static i32 * const gM3dNoDcModelData = (i32*)0x00660F98;
 
 EXPORT void M3d_Render(void*);
+#ifdef SPIDEY_STANDALONE
+extern bool gM3dFarObjects;
+#endif
 EXPORT void DCModel_RenderModel(SModel const *,DCModelData *,matrix4x4 const *);
 EXPORT void DC_PSXModel_RenderModel(SModel const *,matrix4x4 const *,void const *,DCModelData *);
 EXPORT void M3d_PreprocessPulsingColours(i32);
