@@ -59,6 +59,7 @@ program `SLES_036.23`. The movie table there has 13 headlines (0x800A439C) and
 | script command RunCinema 1 | `E1M0` (`HL_E1M0` follows in the table, but is not on the disc) |
 | RunCinema 2, 4, 5, 6 | headline and movie of `E2M1`, `E4M1`, `E5M1`, `E6M1` |
 | RunCinema 3 | `HL_E3M1` |
+| RunCinema 8 | `HELLO` |
 | RunCinema 7, 14, 15, 16, 17 | `E1M1`, `E1M3`, `E1M4`, `E2M2`, `E2M3` |
 | RunCinema 20, 21, 24, 26, 29, 30 | `E3M3`, `E4M2`, `E5M4`, `E5M6`, `E6M4`, `E6M4END` |
 | level finished, next is e2m1, e3m0, e4m1, e5m1, e5m5 | `E1M4END`, `E2M3END`, `E3M3END`, `E4M2END`, `E5M4END` |

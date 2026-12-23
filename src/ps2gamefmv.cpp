@@ -141,12 +141,11 @@ u8 GameFMV_PlayMovie(
 		while (PCMOVIE_NextFrame())
 		{
 #ifdef SPIDEY_STANDALONE
-			// Buttons only count once the front page is up.
+			// Buttons only count once the front page is up, but then at once.
 			if (headline && !Plat_MovieHolding())
 			{
+				gGameFmvPad++;
 				Pad_Update();
-				PCSHELL_CheckTriggers(0x7000000, 1, 1);
-				Pad_ClearTriggers(G_SCONTROL);
 				continue;
 			}
 			Plat_InputPollKeyboard(keys);

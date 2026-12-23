@@ -86,6 +86,7 @@ i32 Str_Probe(FILE* file, u32 bytes, StrInfo* info)
 	// The first and the last sectors are enough, movies are up to 30 MB.
 	if (!scan(file, 0, window, &span) || !scan(file, sectors - window, window, &span) ||
 		!span.found || span.lastFrame <= span.firstFrame ||
+		span.lastFrame - span.firstFrame >= sectors ||
 		!span.width || span.width > 4096 || !span.height || span.height > 4096)
 		return -1;
 	info->width = span.width;

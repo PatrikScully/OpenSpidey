@@ -1,6 +1,7 @@
 // Which Enter Electro movie plays when. Taken from SLES_036.23, the address
 // next to each function is the PS1 code it follows.
 #include "sm2_movie.h"
+#include "../src/init.h"
 #include "../src/ps2gamefmv.h"
 
 i32 gSm2MovieSkipped;
@@ -146,6 +147,7 @@ i32 Sm2Movie_PlayAttract(const char* level)
 	for (i32 i = 0; i < 6; i++)
 		if ((level[i] | 0x20) != (hello[i] | 0x20))
 			return 0;
+	Init_Cleanup(0);
 	play(SM2_HELLO);
 	return 1;
 }

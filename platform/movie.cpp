@@ -1,5 +1,5 @@
-// Stream the original Bink and PlayStation STR files through ffmpeg. Pipes and the audio queue
-// bound decoded memory to one video frame and 250 ms of sound.
+// Stream the original Bink and PlayStation STR files through ffmpeg. Pipes and
+// the audio queue bound decoded memory to one video frame and 250 ms of sound.
 #include "plat.h"
 #include "decoder_process.h"
 #include "sm2_movie.h"
@@ -62,7 +62,7 @@ void Plat_MovieStop(void)
 #endif
 }
 
-// Start the decoders for the file in gMovie.path (a private copy) or path.
+// Start the decoders for path. name is only for the log.
 // @Bogus
 static i32 startMovie(const char* name, const char* path, i32 audio)
 {
