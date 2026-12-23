@@ -418,6 +418,7 @@ extern void * gSpideyHeadModel;
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_boss.h"
 #endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
@@ -5120,6 +5121,20 @@ u8 CPlayer::GrabUpdate(CVector *out, i16 *outAngle)
 					this->mPos += this->field_C6C * 32;
 					break;
 				}
+#ifdef SPIDEY_STANDALONE
+				case 346:
+				{
+					SHook hook;
+					hook.Part.vx = 0;
+					hook.Part.vy = 0;
+					hook.Part.vz = 0;
+					hook.Offset = 0x11;
+					M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPos), reinterpret_cast<CSuper*>(target), &hook);
+					this->mPos -= this->field_C84 * 55;
+					this->mPos += this->field_C6C * 22;
+					break;
+				}
+#endif
 				default:
 					print_if_false(0, "Unknown target");
 					break;
@@ -5130,6 +5145,13 @@ u8 CPlayer::GrabUpdate(CVector *out, i16 *outAngle)
 	{
 		*out = this->mPos - this->field_C6C * 58;
 	}
+#ifdef SPIDEY_STANDALONE
+	// the samurai (0x8005100C)
+	else if (target && PLAT_IS_SM2 && target->mType == 346)
+	{
+		*out = this->mPos - this->field_C6C * 36;
+	}
+#endif
 	else
 	{
 		*out = this->mPos - this->field_C6C * 32;
@@ -5254,7 +5276,14 @@ i32 CPlayer::Hit(SHitInfo *a2)
 	if ((state & 0x20000080) != 0)
 		return 0;
 
-	if ((state & 0x800000) != 0 && this->mAnim != 285)
+#ifdef SPIDEY_STANDALONE
+	// steady damage of Enter Electro, does not wait for the last hit
+	const i32 isSm2Drain = PLAT_IS_SM2 && (a2->field_0 & 2) && a2->field_4 == 0x1B;
+#else
+	const i32 isSm2Drain = 0;
+#endif
+
+	if ((state & 0x800000) != 0 && this->mAnim != 285 && !isSm2Drain)
 		return 0;
 
 	u8 hitFlags = a2->field_0;
@@ -5342,7 +5371,7 @@ i32 CPlayer::Hit(SHitInfo *a2)
 			this->mHealth -= a2->field_8;
 		}
 
-		if (isDirected && a2->field_4 == 16)
+		if (isDirected && (a2->field_4 == 16 || isSm2Drain))
 			return 1;
 
 		if (static_cast<u32>(G_TIMER_RELATED) > static_cast<u32>(this->field_EEC + 30))
@@ -5372,7 +5401,12 @@ i32 CPlayer::Hit(SHitInfo *a2)
 		}
 	}
 
-	if (isDirected && a2->field_4 == 26)
+#ifdef SPIDEY_STANDALONE
+	const i32 isSm2Shock = PLAT_IS_SM2 && a2->field_4 == 0x15;
+#else
+	const i32 isSm2Shock = 0;
+#endif
+	if (isDirected && (a2->field_4 == 26 || isSm2Shock))
 	{
 		this->field_508 = 1;
 		this->field_50C = 120;
@@ -5392,6 +5426,11 @@ i32 CPlayer::Hit(SHitInfo *a2)
 	{
 		this->PlaySingleAnim(0xAA, 0, -1);
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && isDirected && Sm2_PlayerHitReaction(this, a2))
+		isDirected = 0;
+#endif
 
 	if (isDirected)
 	{

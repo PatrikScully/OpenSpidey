@@ -5,6 +5,7 @@
 #include "panel.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_boss.h"
 #endif
 #include "pshell.h"
 #include "spool.h"
@@ -1119,6 +1120,11 @@ void Panel_DisplayHealthBar(void)
 	case 314:
 		break;
 	default:
+#ifdef SPIDEY_STANDALONE
+		// Panel_CreateHealthBar only keeps types it knows
+		if (PLAT_IS_SM2)
+			break;
+#endif
 		return;
 	}
 
@@ -1181,6 +1187,10 @@ void Panel_DisplayHealthBar(void)
 		break;
 	default:
 		pBossTex = G_HEALTH_BAR_TEXTURES[0];
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2_BossHurt())
+			pBossTex = G_HEALTH_BAR_TEXTURES[2];
+#endif
 		break;
 	}
 
@@ -1611,6 +1621,10 @@ void Panel_CreateHealthBar(CBody* pBody, i32 a2)
 			G_HEALTH_BAR_TEXTURES[2] = Spool_FindTextureEntry("carnage_wounded");
 			break;
 		default:
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_BossBarTextures(a2, G_HEALTH_BAR_TEXTURES))
+				break;
+#endif
 			G_HEALTH_BAR_ONE = 0;
 			G_HEALTH_BAR_ITEM_TYPE = 0;
 			break;
