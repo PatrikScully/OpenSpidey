@@ -6,6 +6,9 @@
 // folder. See docs/ENTER_ELECTRO.md. Names are matched without case.
 // Every function is safe to call when the archive is missing (nothing found).
 
+// 1 when both files are there and every entry of the index is inside CD.WAD.
+i32 Sm2_WadIsWhole(void);
+
 // 1 and the place inside CD.WAD, or 0. Either pointer may be null.
 i32 Sm2_WadFind(const char* name, u32* offset, u32* size);
 

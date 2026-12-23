@@ -10,6 +10,7 @@
 #include "plat.h"
 #include "launcher.h"
 #include "game_id.h"
+#include "sm2_wad.h"
 
 #include "../src/SpideyDX.h"
 #include "../src/DXinit.h"
@@ -45,6 +46,38 @@ static void onQuitSignal(int)
 #endif
 }
 
+// The game code does not check for missing files, it would crash later.
+// @Bogus
+static int enterElectroFilesOk(void)
+{
+	char name[1100];
+	snprintf(name, sizeof(name), "%sdata.pkr", Plat_BaseDir());
+	FILE* pkr = fopen(name, "rb");
+	if (!pkr)
+	{
+		fprintf(stderr, "Enter Electro needs the files of the first game, "
+				"%s is missing (see SPIDEY_BASE_DIR)\n", name);
+		return 0;
+	}
+	fclose(pkr);
+	if (!Sm2_WadIsWhole())
+	{
+		fputs("CD.HED or CD.WAD of Enter Electro is missing or damaged\n", stderr);
+		return 0;
+	}
+	const char* level = getenv("SPIDEY_LEVEL");
+	if (level && level[0])
+	{
+		snprintf(name, sizeof(name), "%s.trg", level);
+		if (!Sm2_WadFind(name, 0, 0))
+		{
+			fputs("SPIDEY_LEVEL: no such level\n", stderr);
+			return 0;
+		}
+	}
+	return 1;
+}
+
 // @Bogus
 int main(int argc, char** argv)
 {
@@ -61,6 +94,9 @@ int main(int argc, char** argv)
 		perror(gameDir);
 		return 1;
 	}
+
+	if (PLAT_IS_SM2 && !enterElectroFilesOk())
+		return 1;
 
 	const char* exe = getenv("SPIDEY_EXE");
 	char basePath[1100];
