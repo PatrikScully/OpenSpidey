@@ -13,6 +13,13 @@
 #include "m3dinit.h"
 #include "db.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_picture.h"
+#include "shell.h"
+#include "../platform/plat.h"
+#endif
+
 #include <cmath>
 #include <cstring>
 
@@ -2286,6 +2293,13 @@ INLINE void PCGfx_UseTexture(i32 a1, DCGfx_BlendingMode a2)
 void PCPanel_DrawTexturedPoly(f32 scale, Texture const *tex, i32 a3, i32 a4, i32 a5, i32 a6, u8 tint)
 {
 	print_if_false(tex != 0, "no texture for draw texture poly.");
+
+#ifdef SPIDEY_STANDALONE
+	// every menu draws the first game's background with this call
+	if (PLAT_IS_SM2 && scale == -1.0f && a3 == 0 && a4 == 0 && a5 == 512 && a6 == 240
+		&& gBackgroundAnimFrame && tex == gBackgroundAnimFrame->pTexture && Sm2_BackgroundDraw())
+		return;
+#endif
 
 	u16 kind = tex->clut;
 	i32 width, height;

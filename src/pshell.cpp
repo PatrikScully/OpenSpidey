@@ -22,6 +22,7 @@
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/plat.h"
 #include "../platform/sm2_training.h"
 #include "../platform/sm2_game.h"
 #endif
@@ -494,6 +495,24 @@ void PShell_DrawHighlight(i32 a1, i32 a2, i32 a3, i32 a4)
 	p->r2 = 0x40;
 	p->g2 = 0x40;
 
+#ifdef SPIDEY_STANDALONE
+	// a bar that starts at the edge of the menu goes on to the edge of the
+	// screen
+	if (PLAT_IS_SM2 && gPlatWideScale > 1.0f)
+	{
+		i32 margin = static_cast<i32>((gPlatWideScale - 1.0f) * 256.0f) + 1;
+		if (a1 == 0 && a3 > 0)
+		{
+			a1 -= margin;
+			a3 += margin;
+		}
+		else if (a1 == 512 && a3 < 0)
+		{
+			a1 += margin;
+			a3 -= margin;
+		}
+	}
+#endif
 	i32 y0 = a2;
 	i32 x1 = a3;
 	p->b0 = 0x7B;

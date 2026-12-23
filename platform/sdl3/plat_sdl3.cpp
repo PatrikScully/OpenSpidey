@@ -61,6 +61,7 @@ static i32 gQuit;
 // Levels show more of the world on a wide screen. Everything flat (panel,
 // text, menus) stays in the middle 640x480.
 i32 gPlatWideScene;
+i32 gPlatWideMenu;
 f32 gPlatWideScale = 1.0f;
 i32 gPlatPolyMark;
 static i32 gDrawMark;
@@ -143,7 +144,7 @@ static void UpdateViewport(void)
 	// drawn up to 320 pixels outside of it, so stop at 21:9.
 	static i32 widescreen = VideoSetting("SPIDEY_WIDESCREEN", 1, 0, 1);
 	f64 shownWidth = gWidth;
-	if (widescreen && gPlatWideScene)
+	if (widescreen && (gPlatWideScene || gPlatWideMenu))
 	{
 		shownWidth = (f64)width / height * gHeight;
 		if (shownWidth < gWidth) shownWidth = gWidth;

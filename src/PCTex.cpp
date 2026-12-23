@@ -210,9 +210,6 @@ EXPORT SPCTexture gGlobalTextures[GLOBAL_TEXTURE_COUNT];
 extern SPCTexture gGlobalTextures[GLOBAL_TEXTURE_COUNT];
 #endif
 
-//#define G_GLOBAL_TEXTURES (gGlobalTextures)
-#define G_GLOBAL_TEXTURES (reinterpret_cast<SPCTexture*>(0x00AC12D8))
-
 const i32 PC_ICON_COUNT = 5;
 #ifndef SPIDEY_STANDALONE
 EXPORT i32 gPcIcons[PC_ICON_COUNT];

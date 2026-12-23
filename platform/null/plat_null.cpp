@@ -16,6 +16,7 @@
 
 static u32 gStartMs;
 i32 gPlatWideScene;
+i32 gPlatWideMenu;
 f32 gPlatWideScale = 1.0f;
 
 static u32 nowMs(void)

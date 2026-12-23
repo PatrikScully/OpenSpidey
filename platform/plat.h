@@ -33,6 +33,8 @@ extern i32 gPlatManualCamYaw;
 // Set while a level is drawn. The picture may then be wider than 4:3, and
 // gPlatWideScale says how much (1.0 is the original width).
 extern i32 gPlatWideScene;
+// The same for the Enter Electro menus and pictures.
+extern i32 gPlatWideMenu;
 extern f32 gPlatWideScale;
 
 // ----------------------------------------------------------------- timer
