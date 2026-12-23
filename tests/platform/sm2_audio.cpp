@@ -414,6 +414,10 @@ static void testGame(void)
 	assert(gNear == 0x400 && gFar == 0x2000);
 	assert(voiceOf(p)->pan > 590 && voiceOf(p)->pan < 610);
 	assert(voiceOf(p)->volume < -590 && voiceOf(p)->volume > -610);
+	i32 q = playing(SFX_PlayPos(1, &pos, 4), 0);
+	assert(voiceOf(q)->hz > 52300 && voiceOf(q)->hz < 52600);     // 3 semitones up
+	q = playing(SFX_PlayPos(1, &pos, 500), 0);
+	assert(voiceOf(q)->hz == 44100);                // first game value, ignored
 	gAttenuation = 0;
 	SFX_ModifyPos(at, &pos, 0x1000);
 	assert(gNear == 0x400 && gFar == 0x2000);

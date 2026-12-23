@@ -1281,6 +1281,15 @@ void SFX_Unpause(void)
 }
 
 #ifdef SPIDEY_STANDALONE
+// Enter Electro counts the pitch offset in semitones and passes 0 nearly
+// everywhere. Code of the first game passes 50 to 500, which its PC sound code
+// ignores, so such values must not change the pitch here either.
+// @Bogus
+static i32 sm2Semitones(i32 pitch_offset)
+{
+	return pitch_offset < -24 || pitch_offset > 24 ? 0 : pitch_offset;
+}
+
 // playSFX of Enter Electro (0x8006f598). The lower 16 bits of a sound are a
 // mask of the tones in the program, every bit starts one voice.
 // @Bogus
@@ -1312,7 +1321,7 @@ static u32 playSfxSm2(
 		if (voice < 0)
 			break;
 
-		i32 pitch = Sm2_SfxPitch(level, program, tone, note + pitch_offset);
+		i32 pitch = Sm2_SfxPitch(level, program, tone, note + sm2Semitones(pitch_offset));
 		G_SFX_ENTRIES[voice].field_18 = volMod;
 		G_SFX_ENTRIES[voice].field_24 = sfx;
 		G_SFX_ENTRIES[voice].field_16 = (left + right) >> 1;
@@ -1501,6 +1510,7 @@ u32 SFX_PlayPos(
 	if (PLAT_IS_SM2)
 	{
 		v11 = Utils_CalculateSpatialAttenuation(pos, soundTwo >> 3, soundTwo);
+		pitch_offset = sm2Semitones(pitch_offset);
 		if (pitch_offset)
 			pitch_offset = Rnd(2 * pitch_offset) - pitch_offset;
 	}
