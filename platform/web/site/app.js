@@ -38,12 +38,85 @@ function say(text) {
 	$('status').textContent = text;
 }
 
+const reminder = () => fresh ? 'You have a new save. Download it before you close this page.' : '';
+
+const menu = [...document.querySelectorAll('#home button')];
+let marked = menu[0];
+let screen = '';		// the open menu entry, nothing on the main menu
+
+// The leg of the entry lights up. The pictures are for the right side.
+function mark(button) {
+	marked = button;
+	const at = menu.indexOf(button), row = at % 4;
+	menu.forEach((other) => other.classList.toggle('on', other === button));
+	$('lit').src = row === 0 || row === 3 ? 'leg-top.svg' : 'leg-mid.svg';
+	$('lit').style.scale = `${at < 4 ? -1 : 1} ${row < 2 ? 1 : -1}`;
+	const icon = button.dataset.icon;
+	$('hero').toggleAttribute('hidden', Boolean(icon));
+	$('icon').toggleAttribute('hidden', !icon);
+	$('icon').querySelectorAll('path').forEach((path) => path.setAttribute('d', icon ?? ''));
+	$('hint').textContent = button.dataset.hint;
+}
+
+function open(name) {
+	screen = name;
+	$('home').hidden = name !== '';
+	$('screen').hidden = name === '';
+	$('hint').hidden = name !== '';
+	$('start').classList.toggle('sub', name !== '');
+	const has = name in settings.groups;
+	settings.show($('settings'), name, save.settings);
+	$('settings').hidden = $('reset').hidden = !has;
+	$('keys-list').hidden = name !== 'keys';
+	$('save').hidden = name !== 'upload';
+	$('progress').hidden = name !== 'play';
+	$('buttons').hidden = name === 'play';
+	if (name) {
+		$('title').textContent = $(name).textContent;
+		$('title').focus();
+	} else marked.focus({ preventScroll: true });
+	showSave();
+}
+
 function showSave() {
 	const there = Object.keys(save.files).some(saves.isGame);
-	$('save-info').textContent = fresh ? 'You have a new save. Download it before you close this page.'
-		: there ? 'Your save is ready. In the game, choose Options, then File System, to load it.' : 'No save loaded. The game starts from the beginning.';
-	settings.show($('settings'), save.settings, () => {});
+	$('save-info').textContent = there ? 'Your save is ready. In the game, choose Options, then File System, to load it.'
+		: 'No save loaded. The game starts from the beginning.';
 }
+
+for (const button of menu) {
+	button.onmouseenter = button.onfocus = () => mark(button);
+	if (!['play', 'download'].includes(button.id)) button.onclick = () => {
+		say('');
+		open(button.id);
+	};
+}
+$('back').onclick = () => {
+	say(why || reminder());
+	open('');
+};
+// Without the picture of the game. It may have failed before this script ran.
+const emblem = () => {
+	$('hero').onerror = null;
+	$('hero').className = 'emblem';
+	$('hero').src = 'spider.svg';
+};
+$('hero').onerror = emblem;
+if ($('hero').complete && !$('hero').naturalWidth) emblem();
+
+// The menu also works with the arrow keys and Escape, like the one of the game.
+addEventListener('keydown', (event) => {
+	if (running || $('start').hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+	if (screen) {
+		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
+		return;
+	}
+	const at = menu.indexOf(marked), side = at & 4, row = at & 3;
+	const to = { ArrowUp: side | (row + 3 & 3), ArrowDown: side | (row + 1 & 3), ArrowLeft: row, ArrowRight: 4 | row }[event.key];
+	if (to === undefined) return;
+	event.preventDefault();
+	menu[to].focus();
+});
 
 function download() {
 	const link = document.createElement('a');
@@ -52,11 +125,11 @@ function download() {
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 	fresh = false;
-	if (!running) showSave();
+	if (!running) say('Saved to your downloads. Upload it the next time you play.');
 }
 $('download').onclick = $('bar-download').onclick = download;
 
-$('upload').onclick = () => {
+$('choose').onclick = () => {
 	$('file').value = '';
 	$('file').click();
 };
@@ -72,11 +145,14 @@ $('file').onchange = async () => {
 	}
 	showSave();
 };
-$('settings').onsubmit = (event) => event.preventDefault();
 $('reset').onclick = () => {
-	save.settings = settings.defaults();
-	showSave();
+	for (const { key, value } of settings.groups[screen]) save.settings[key] = value;
+	settings.show($('settings'), screen, save.settings);
 };
+
+function progress(part) {
+	document.querySelector('#progress div div').style.width = `${part * 100}%`;
+}
 
 // What stops the game from running here, or nothing.
 function problem() {
@@ -89,8 +165,12 @@ function problem() {
 	return '';
 }
 
+const why = problem();
+
 $('play').onclick = () => {
-	$('play').disabled = true;
+	if (why || running) return say(why);
+	open('play');
+	progress(0);
 	say('Starting the game');
 	// these need the click, later they would stay silent
 	movie.load();
@@ -122,10 +202,8 @@ function stop(text) {
 	$('loading').hidden = false;
 	$('notice').hidden = true;
 	$('start').hidden = false;
-	$('progress').hidden = true;
-	$('play').disabled = false;
-	say(text);
-	showSave();
+	open('');
+	say(`${text} ${reminder()}`.trim());
 }
 $('bar-leave').onclick = () => {
 	if (confirm('Leave the game? Progress after the last save is lost.')) stop('');
@@ -190,8 +268,7 @@ const handlers = {
 	progress({ done, total }) {
 		const mb = (bytes) => Math.round(bytes / 1048576);
 		say(total ? `Getting the game, only this once: ${mb(done)} of ${mb(total)} MB` : `Getting the game: ${mb(done)} MB`);
-		$('progress').hidden = false;
-		$('progress').firstElementChild.style.width = total ? `${done / total * 100}%` : '100%';
+		progress(total ? done / total : 1);
 	},
 	failed: ({ text }) => stop(`Cannot load the game: ${text}`),
 	started() {
@@ -504,7 +581,6 @@ function pollPad() {
 
 // ----------------------------------------------------------------- begin
 
-const why = problem();
-if (why) say(why);
-else $('play').disabled = false;
+mark(marked);
 showSave();
+say(why);

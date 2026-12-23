@@ -27,12 +27,12 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg brotli \
  && rm -rf /var/lib/apt/lists/*
 COPY platform/launcher/assets.py /tools/launcher/
-COPY platform/web/prepare_assets.py /tools/web/
+COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
 # only read, the original files do not end up in a layer
 RUN --mount=type=bind,from=game,target=/game \
     python3 /tools/web/prepare_assets.py /game /assets
 COPY --from=build /site /site
-RUN cd /site && for f in *.js *.css *.html *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
+RUN cd /site && for f in *.js *.css *.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
 
 FROM caddy:2.11-alpine
 COPY platform/web/Caddyfile /etc/caddy/Caddyfile

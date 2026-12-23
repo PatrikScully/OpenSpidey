@@ -4,7 +4,8 @@
 
 - The game runs in the browser. One Docker image, built with your own game
   files, serves it. Players keep their save and settings in one file that they
-  download and upload. See docs/WEB_PORT.md.
+  download and upload. The page has a menu in the style of the game. See
+  docs/WEB_PORT.md.
 - Far buildings outdoors fade into the color of the sky, and the sky has
   smoother colors. You can turn this off in setup.
 - On a wide display the health panel, the compass and the boss bar are in the

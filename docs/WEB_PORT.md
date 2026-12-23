@@ -48,6 +48,10 @@ uploads it the next time. It has:
 An uploaded save is loaded in the game with Options, File System. The page also
 takes `SPIDRMAN.DAT` from the `save` folder of the desktop version.
 
+The menu shows Spider-Man from the title screen. `prepare_assets.py` cuts him out
+of your own `Title.bmp`, with the outline in `platform/web/hero-mask.png`. The
+repository does not have the picture. Without it the menu shows a spider.
+
 The browser does keep a copy of `data.pkr` (159 MB), so the second start is
 fast. That is only game data.
 

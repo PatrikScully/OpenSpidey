@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "launcher"))
@@ -26,6 +27,7 @@ FOOTER = struct.Struct("<iII")
 DIRECTORY = struct.Struct("<32sII")
 FILE = struct.Struct("<32sIiIII")
 STORED = -2
+ZLIB = 2
 
 
 def text(raw):
@@ -102,6 +104,40 @@ def convert(archive, offset, size, target, arguments, limit):
     return None
 
 
+def cut_out_hero(archive, files, target):
+    """Spider-Man from the title screen, for the menu of the page.
+
+    hero-mask.png has only his outline: gray is the figure, alpha the figure
+    with a black line around it. The page also works without the picture.
+    """
+    found = [f for f in files if f[:2] == ("data\\", "Title.bmp") and f[4] == ZLIB]
+    if not found:
+        return "no Title.bmp in data.pkr"
+    with open(archive, "rb") as f:
+        f.seek(found[0][2])
+        picture = zlib.decompress(f.read(found[0][3]))
+    if struct.unpack_from("<ii", picture, 18) != (512, 240):
+        return "Title.bmp has another size"
+    # The picture is small and has few colors: smooth it, make it four times
+    # as wide in 4:3, then smooth and sharpen the edges.
+    steps = ("[0]format=gbrp,nlmeans=s=7:p=3:r=9,scale=2132:1600:flags=bicubic,crop=947:1180:568:254,"
+             "bilateral=sigmaS=4:sigmaR=0.1:planes=7,unsharp=9:9:1.0:9:9:0,scale=757:944:flags=area,format=gbrp[picture];"
+             "[1]split[m1][m2];[m1]format=gray,format=gbrp[figure];[m2]alphaextract[edge];"
+             "color=0x0c061c:s=757x944,format=gbrp[dark];"
+             "[dark][picture][figure]maskedmerge=planes=7[drawn];[drawn][edge]alphamerge")
+    with tempfile.NamedTemporaryFile(suffix=".bmp") as bmp:
+        bmp.write(picture)
+        bmp.flush()
+        result = subprocess.run(
+            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", bmp.name,
+             "-i", str(HERE / "hero-mask.png"), "-filter_complex", steps, "-frames:v", "1", str(target)],
+            capture_output=True, text=True)
+    if result.returncode:
+        target.unlink(missing_ok=True)
+        return result.stderr.strip() or "ffmpeg failed"
+    return None
+
+
 def main():
     source, output = Path(sys.argv[1]), Path(sys.argv[2])
     output.mkdir(parents=True, exist_ok=True)
@@ -116,7 +152,11 @@ def main():
         movies, listing = read_archive(game / "media.pkr")
         # The game reads the offsets from the list and never the data.
         (output / "media.pkr").write_bytes(HEADER.pack(0x33524B50, HEADER.size) + listing)
-        voices = [f for f in read_archive(game / "data.pkr")[0] if f[1].lower().endswith(".bik")]
+        data = read_archive(game / "data.pkr")[0]
+        voices = [f for f in data if f[1].lower().endswith(".bik")]
+        problem = cut_out_hero(game / "data.pkr", data, output / "hero.png")
+        if problem:
+            print(f"No picture for the menu: {problem}", flush=True)
 
         jobs = []
         # 29.97 fps, 4:3. Realtime VP8 is quick and plays everywhere.

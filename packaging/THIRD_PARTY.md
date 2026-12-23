@@ -18,6 +18,11 @@ Spider-Man game assets. Choose the data from your own PC copy during setup.
   licenses are in `runtime-packages.json` and `licenses/runtime`. The release
   also has a separate runtime source archive with their source packages.
 
+The browser version also has:
+
+- Archivo font, SIL Open Font License 1.1: https://github.com/Omnibus-Type/Archivo
+  The license is in `platform/web/site/archivo-license.txt`.
+
 The Python and Tcl/Tk libraries are included by PyInstaller. Linux packages
 include matching Mesa graphics drivers and a software rendering fallback.
 The Windows Tcl license is copied from the official Tcl 8.6.13 source:
