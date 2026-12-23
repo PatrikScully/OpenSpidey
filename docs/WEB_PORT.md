@@ -70,6 +70,7 @@ fast. That is only game data.
 | Compiler | Emscripten, wasm32. The game needs 32 bit pointers and data at fixed low addresses. |
 | Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). |
 | Graphics | The desktop renderer (`platform/sdl3/`) unchanged, on `gl_compat.cpp`, a small OpenGL 1 layer for WebGL 2. Each picture goes to the page as an ImageBitmap. |
+| Drawing | `gl_compat.cpp` keeps the calls of one picture in a list and sends all vertices together. A phone gets very slow with one buffer write for each draw. |
 | Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
 | Touch | `site/touch.js` acts as a gamepad, so the game does not know about touch. Moving the camera uses the mouse input. |
 | Game files | `data.pkr` in the private storage of the browser (OPFS), the small files in memory. |

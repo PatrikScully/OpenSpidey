@@ -2,6 +2,8 @@ import * as saves from './save.js';
 import * as settings from './settings.js';
 import * as touch from './touch.js';
 
+const { touchOnly } = settings;
+
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), canvas = $('picture'), movie = $('movie');
 
@@ -154,7 +156,8 @@ $('file').onchange = async () => {
 	showSave();
 };
 $('reset').onclick = () => {
-	for (const { key, value } of settings.groups[screen]) save.settings[key] = value;
+	const values = settings.defaults();
+	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
 	settings.show($('settings'), screen, save.settings);
 };
 
@@ -175,8 +178,6 @@ function problem() {
 
 const why = problem();
 const screenTurns = typeof window.screen.orientation?.lock === 'function';
-// a phone or tablet without a mouse
-const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 
 $('play').onclick = () => {
 	if (why || running) return say(why);
@@ -408,8 +409,10 @@ function resize() {
 		set(HEIGHT, height);
 		return;
 	}
-	// more than 1440 lines only cost time
-	const ratio = Math.min(devicePixelRatio, 1440 / stage.clientHeight);
+	// More than 1440 lines only cost time. A phone has as many on a small
+	// screen, there 720 look the same.
+	const lines = touchOnly ? 720 / Math.min(stage.clientWidth, stage.clientHeight) : 1440 / stage.clientHeight;
+	const ratio = Math.min(devicePixelRatio, lines);
 	set(WIDTH, Math.max(320, Math.round(stage.clientWidth * ratio)));
 	set(HEIGHT, Math.max(240, Math.round(stage.clientHeight * ratio)));
 }

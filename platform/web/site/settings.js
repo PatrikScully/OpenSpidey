@@ -46,8 +46,13 @@ export const groups = {
 	],
 };
 
+// a phone or tablet without a mouse
+export const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+// These cost a phone the most, and are hard to see on a small screen.
+const light = { msaa: 0, anisotropy: 2, effects: false, world_shadows: false, reflections: false };
+
 const all = Object.values(groups).flat();
-export const defaults = () => Object.fromEntries(all.map((s) => [s.key, s.value]));
+export const defaults = () => ({ ...Object.fromEntries(all.map((s) => [s.key, s.value])), ...touchOnly ? light : {} });
 
 // Takes only what fits, a file can come from anywhere.
 export function clean(values) {

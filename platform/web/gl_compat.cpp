@@ -3,6 +3,11 @@
 //
 // The scene is drawn into our own framebuffer, because WebGL cannot copy the
 // depth of the window, and the effects need it.
+//
+// Nothing goes to WebGL at once. A picture has more than a thousand small
+// draws, and a phone gets very slow when each of them changes a buffer that the
+// GPU still reads. So the calls are kept in a list, and flush() sends all
+// vertices together and then the calls.
 
 #include "web.h"
 
@@ -10,6 +15,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <string>
@@ -37,8 +43,9 @@
 #define GL_1555_REV 0x8366
 #define GL_4444_REV 0x8365
 #define GL_8888_REV 0x8367
+#define GL_ANISOTROPY 0x84FE
 
-enum { ATTRIB_POSITION, ATTRIB_COLOR, ATTRIB_TEX, UNITS = 5, STREAM_SIZE = 8 * 1024 * 1024 };
+enum { ATTRIB_POSITION, ATTRIB_COLOR, ATTRIB_TEX, UNITS = 5, STREAMS = 4 };
 
 struct SMatrix
 {
@@ -73,6 +80,13 @@ struct SArrays
 	i32 unit;
 };
 
+// how a texture is read
+struct SFilter
+{
+	GLint small, big, wrapS, wrapT;
+	f32 anisotropy;
+};
+
 struct SProgram
 {
 	GLint matrix;
@@ -88,13 +102,12 @@ static u32 gMatrixVersion = 1;
 
 static std::map<GLuint, SProgram> gPrograms;
 static std::map<GLuint, bool> gIsDepth;		// textures with a depth format
+static std::map<GLuint, SFilter> gFilters;	// by texture
 static GLuint gProgram;						// the one of the effects, 0 = fixed function
 static GLuint gUsed;						// the one WebGL has
 static GLuint gFixed;
 static GLint gFixedOptions, gFixedAlpha;
 
-static GLuint gStream, gVertexArray;
-static i32 gStreamAt;
 static i32 gRowLength;
 
 static i32 gWidth, gHeight, gSamples;
@@ -102,8 +115,95 @@ static GLuint gScene, gSceneColor, gSceneDepth;
 static GLuint gFlat, gFlatColor;		// one sample per pixel
 static GLuint gFlatDepth;
 static GLuint gCopy;
+static std::map<GLuint, bool> gComplete;	// textures that work as a target
+static GLuint gAttached;
 static GLuint gBound;					// what the effects bound, 0 = the scene
 static bool gHasClamp;
+
+// --------------------------------------------------------------- the list
+
+struct SBytes
+{
+	u8* data;
+	i32 used, room;
+};
+
+static u8* grow(SBytes& bytes, i32 more)
+{
+	if (bytes.used + more > bytes.room)
+	{
+		bytes.room = (bytes.used + more) * 2;
+		bytes.data = (u8*)realloc(bytes.data, bytes.room);
+	}
+	u8* at = bytes.data + bytes.used;
+	bytes.used += more;
+	return at;
+}
+
+// where one part of the vertices is in the buffer
+struct SLayout
+{
+	bool on[2 + UNITS];
+	i32 size[2 + UNITS], offset[2 + UNITS];
+	GLenum type[2 + UNITS];
+	i32 stride;
+};
+
+struct SDraw
+{
+	GLenum mode;
+	i32 first, count;
+};
+
+static SBytes gCalls, gVertices;
+static GLuint gStreams[STREAMS];		// in turn, the GPU may still read the last ones
+static i32 gStreamRoom[STREAMS], gStreamNow;
+static SLayout gLayout;
+static bool gLayoutKnown;				// false: WebGL needs it again for a new buffer
+static i32 gLastDraw = -1;				// the draw at the end of the list
+
+template <typename F> static void runCall(const void* call) { (*(const F*)call)(); }
+
+// Keeps a call for flush(). What it uses is copied.
+template <typename F> static void later(const F& call)
+{
+	i32 size = (sizeof(F) + 7) & ~7;
+	u8* at = grow(gCalls, 8 + size);
+	void (*run)(const void*) = runCall<F>;
+	memcpy(at, &run, 4);
+	memcpy(at + 4, &size, 4);
+	memcpy(at + 8, &call, sizeof(F));
+	gLastDraw = -1;
+}
+
+// Needed before every call that does not go through later() and needs the
+// state of WebGL.
+static void flush(void)
+{
+	if (gVertices.used)
+	{
+		gStreamNow = (gStreamNow + 1) % STREAMS;
+		glBindBuffer(GL_ARRAY_BUFFER, gStreams[gStreamNow]);
+		if (gStreamRoom[gStreamNow] < gVertices.used)
+		{
+			gStreamRoom[gStreamNow] = gVertices.used + gVertices.used / 2;
+			glBufferData(GL_ARRAY_BUFFER, gStreamRoom[gStreamNow], 0, GL_DYNAMIC_DRAW);
+		}
+		glBufferSubData(GL_ARRAY_BUFFER, 0, gVertices.used, gVertices.data);
+	}
+	for (i32 at = 0; at < gCalls.used;)
+	{
+		void (*run)(const void*);
+		i32 size;
+		memcpy(&run, gCalls.data + at, 4);
+		memcpy(&size, gCalls.data + at + 4, 4);
+		run(gCalls.data + at + 8);
+		at += 8 + size;
+	}
+	gCalls.used = gVertices.used = 0;
+	gLayoutKnown = false;
+	gLastDraw = -1;
+}
 
 // --------------------------------------------------------------- matrices
 
@@ -266,7 +366,7 @@ static void useProgram(GLuint program)
 	gProgram = program;
 	if (program && gUsed != program)
 	{
-		glUseProgram(program);
+		later([=] { glUseProgram(program); });
 		gUsed = program;
 	}
 }
@@ -277,7 +377,7 @@ static void prepareProgram(void)
 	GLuint program = gProgram ? gProgram : gFixed;
 	if (gUsed != program)
 	{
-		glUseProgram(program);
+		later([=] { glUseProgram(program); });
 		gUsed = program;
 	}
 	SProgram& p = gPrograms[program];
@@ -287,7 +387,11 @@ static void prepareProgram(void)
 	{
 		p.matrixVersion = gMatrixVersion;
 		if (p.matrix >= 0)
-			glUniformMatrix4fv(p.matrix, 1, GL_FALSE, multiply(gProjection.back(), gModelView.back()).m);
+		{
+			GLint place = p.matrix;
+			SMatrix m = multiply(gProjection.back(), gModelView.back());
+			later([=] { glUniformMatrix4fv(place, 1, GL_FALSE, m.m); });
+		}
 	}
 	if (program != gFixed)
 		return;
@@ -299,7 +403,8 @@ static void prepareProgram(void)
 	if (last != wanted)
 	{
 		last = wanted;
-		glUniform4f(gFixedOptions, gState.texture2d, (f32)replace, (f32)replaceAlpha, 0.0f);
+		f32 textured = gState.texture2d;
+		later([=] { glUniform4f(gFixedOptions, textured, (f32)replace, (f32)replaceAlpha, 0.0f); });
 	}
 	// x the limit, y 1 for GREATER, 0 for GEQUAL
 	static f32 lastAlpha[2] = { -5.0f, -5.0f };
@@ -309,7 +414,7 @@ static void prepareProgram(void)
 	{
 		lastAlpha[0] = limit;
 		lastAlpha[1] = greater;
-		glUniform4f(gFixedAlpha, limit, greater, 0.0f, 0.0f);
+		later([=] { glUniform4f(gFixedAlpha, limit, greater, 0.0f, 0.0f); });
 	}
 }
 
@@ -360,14 +465,43 @@ static void buildFixed(void)
 	gFixedAlpha = glGetUniformLocation(gFixed, "alpha");
 }
 
+static void uniform1i(GLint place, GLint x) { later([=] { glUniform1i(place, x); }); }
+static void uniform2f(GLint place, f32 x, f32 y) { later([=] { glUniform2f(place, x, y); }); }
+static void uniform4f(GLint place, f32 x, f32 y, f32 z, f32 w) { later([=] { glUniform4f(place, x, y, z, w); }); }
+
+struct SVectors
+{
+	f32 v[64];
+};
+
+static void uniform3fv(GLint place, GLsizei count, const GLfloat* v)
+{
+	SVectors all;
+	if (count * 3 > 64)
+		return;
+	memcpy(all.v, v, count * 12);
+	later([=] { glUniform3fv(place, count, all.v); });
+}
+
+static void uniform4fv(GLint place, GLsizei count, const GLfloat* v)
+{
+	SVectors all;
+	if (count * 4 > 64)
+		return;
+	memcpy(all.v, v, count * 16);
+	later([=] { glUniform4fv(place, count, all.v); });
+}
+
 // ------------------------------------------------------------------ state
 
 static void toggle(GLenum what, bool on)
 {
-	if (on)
-		glEnable(what);
-	else
-		glDisable(what);
+	later([=] {
+		if (on)
+			glEnable(what);
+		else
+			glDisable(what);
+	});
 }
 
 static bool* flagOf(GLenum what)
@@ -418,7 +552,7 @@ extern "C" void compat_glBlendFunc(GLenum source, GLenum target)
 		return;
 	gState.blendSource = source;
 	gState.blendTarget = target;
-	glBlendFunc(source, target);
+	later([=] { glBlendFunc(source, target); });
 }
 
 extern "C" void compat_glDepthFunc(GLenum func)
@@ -426,7 +560,7 @@ extern "C" void compat_glDepthFunc(GLenum func)
 	if (gState.depthFunc == func)
 		return;
 	gState.depthFunc = func;
-	glDepthFunc(func);
+	later([=] { glDepthFunc(func); });
 }
 
 extern "C" void compat_glDepthMask(GLboolean on)
@@ -435,46 +569,48 @@ extern "C" void compat_glDepthMask(GLboolean on)
 	if (gState.depthMask == on)
 		return;
 	gState.depthMask = on;
-	glDepthMask(on);
+	later([=] { glDepthMask(on); });
 }
 
 extern "C" void compat_glDepthRange(double zNear, double zFar)
 {
 	gState.depthNear = (f32)zNear;
 	gState.depthFar = (f32)zFar;
-	glDepthRangef(gState.depthNear, gState.depthFar);
+	f32 from = (f32)zNear, to = (f32)zFar;
+	later([=] { glDepthRangef(from, to); });
 }
 
 extern "C" void compat_glClearDepth(double depth)
 {
 	gState.clearDepth = (f32)depth;
-	glClearDepthf(gState.clearDepth);
+	f32 value = (f32)depth;
+	later([=] { glClearDepthf(value); });
 }
 
 extern "C" void compat_glClearColor(GLfloat r, GLfloat g, GLfloat b, GLfloat a)
 {
 	f32 color[4] = { r, g, b, a };
 	memcpy(gState.clearColor, color, sizeof(color));
-	glClearColor(r, g, b, a);
+	later([=] { glClearColor(r, g, b, a); });
 }
 
 extern "C" void compat_glColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a)
 {
 	GLboolean mask[4] = { r, g, b, a };
 	memcpy(gState.colorMask, mask, sizeof(mask));
-	glColorMask(r, g, b, a);
+	later([=] { glColorMask(r, g, b, a); });
 }
 
-extern "C" void compat_glCullFace(GLenum face) { gState.cullFace = face; glCullFace(face); }
-extern "C" void compat_glFrontFace(GLenum face) { gState.frontFace = face; glFrontFace(face); }
-extern "C" void compat_glClear(GLbitfield mask) { glClear(mask); }
+extern "C" void compat_glCullFace(GLenum face) { gState.cullFace = face; later([=] { glCullFace(face); }); }
+extern "C" void compat_glFrontFace(GLenum face) { gState.frontFace = face; later([=] { glFrontFace(face); }); }
+extern "C" void compat_glClear(GLbitfield mask) { later([=] { glClear(mask); }); }
 extern "C" void compat_glShadeModel(GLenum) {}
 
 extern "C" void compat_glPolygonOffset(GLfloat factor, GLfloat units)
 {
 	gState.offsetFactor = factor;
 	gState.offsetUnits = units;
-	glPolygonOffset(factor, units);
+	later([=] { glPolygonOffset(factor, units); });
 }
 
 extern "C" void compat_glViewport(GLint x, GLint y, GLsizei width, GLsizei height)
@@ -483,14 +619,14 @@ extern "C" void compat_glViewport(GLint x, GLint y, GLsizei width, GLsizei heigh
 	if (!memcmp(box, gState.viewport, sizeof(box)))
 		return;
 	memcpy(gState.viewport, box, sizeof(box));
-	glViewport(x, y, width, height);
+	later([=] { glViewport(x, y, width, height); });
 }
 
 extern "C" void compat_glScissor(GLint x, GLint y, GLsizei width, GLsizei height)
 {
 	GLint box[4] = { x, y, width, height };
 	memcpy(gState.scissor, box, sizeof(box));
-	glScissor(x, y, width, height);
+	later([=] { glScissor(x, y, width, height); });
 }
 
 extern "C" void compat_glTexEnvi(GLenum, GLenum name, GLint value)
@@ -531,10 +667,14 @@ extern "C" void compat_glPopAttrib(void)
 	for (i32 i = 0; i < 8; i++)
 		if (gState.textures[i] != old.textures[i])
 		{
-			glActiveTexture(GL_TEXTURE0 + i);
-			glBindTexture(GL_TEXTURE_2D, old.textures[i]);
+			GLuint texture = old.textures[i];
+			later([=] {
+				glActiveTexture(GL_TEXTURE0 + i);
+				glBindTexture(GL_TEXTURE_2D, texture);
+			});
 		}
-	glActiveTexture(old.activeTexture);
+	GLenum unit = old.activeTexture;
+	later([=] { glActiveTexture(unit); });
 	gState = old;
 }
 
@@ -577,7 +717,7 @@ static void activeTexture(GLenum unit)
 	if (gState.activeTexture == unit)
 		return;
 	gState.activeTexture = unit;
-	glActiveTexture(unit);
+	later([=] { glActiveTexture(unit); });
 }
 
 extern "C" void compat_glBindTexture(GLenum target, GLuint texture)
@@ -586,16 +726,18 @@ extern "C" void compat_glBindTexture(GLenum target, GLuint texture)
 	if (bound == texture)
 		return;
 	bound = texture;
-	glBindTexture(target, texture);
+	later([=] { glBindTexture(target, texture); });
 }
 
 extern "C" void compat_glGenTextures(GLsizei count, GLuint* out) { glGenTextures(count, out); }
 
 extern "C" void compat_glDeleteTextures(GLsizei count, const GLuint* textures)
 {
+	flush();
 	for (i32 i = 0; i < count; i++)
 	{
 		gIsDepth.erase(textures[i]);
+		gFilters.erase(textures[i]);
 		for (i32 unit = 0; unit < 8; unit++)
 			if (gState.textures[unit] == textures[i])
 				gState.textures[unit] = 0;
@@ -607,8 +749,67 @@ extern "C" void compat_glDeleteTextures(GLsizei count, const GLuint* textures)
 	glDeleteTextures(count, textures);
 }
 
-extern "C" void compat_glTexParameteri(GLenum target, GLenum name, GLint value) { glTexParameteri(target, name, value); }
-extern "C" void compat_glTexParameterf(GLenum target, GLenum name, GLfloat value) { glTexParameterf(target, name, value); }
+// The game uses the same texture with other filters many times in one picture.
+// To change a sampler is much cheaper than to change the texture.
+static SFilter& boundFilter(void)
+{
+	static const SFilter fresh = { GL_NEAREST_MIPMAP_LINEAR, GL_LINEAR, GL_REPEAT, GL_REPEAT, 1.0f };
+	return gFilters.insert(std::make_pair(gState.textures[gState.activeTexture - GL_TEXTURE0], fresh)).first->second;
+}
+
+extern "C" void compat_glTexParameteri(GLenum, GLenum name, GLint value)
+{
+	SFilter& f = boundFilter();
+	switch (name)
+	{
+		case GL_TEXTURE_MIN_FILTER: f.small = value; break;
+		case GL_TEXTURE_MAG_FILTER: f.big = value; break;
+		case GL_TEXTURE_WRAP_S: f.wrapS = value; break;
+		case GL_TEXTURE_WRAP_T: f.wrapT = value; break;
+	}
+}
+
+extern "C" void compat_glTexParameterf(GLenum, GLenum name, GLfloat value)
+{
+	if (name == GL_ANISOTROPY)
+		boundFilter().anisotropy = value;
+}
+
+static GLuint samplerFor(const SFilter& f)
+{
+	static std::vector<std::pair<SFilter, GLuint> > samplers;	// only a few
+	for (size_t i = 0; i < samplers.size(); i++)
+		if (!memcmp(&samplers[i].first, &f, sizeof(f)))
+			return samplers[i].second;
+	GLuint sampler;
+	glGenSamplers(1, &sampler);
+	glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, f.small);
+	glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, f.big);
+	glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, f.wrapS);
+	glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, f.wrapT);
+	if (f.anisotropy > 1.0f)
+		glSamplerParameterf(sampler, GL_ANISOTROPY, f.anisotropy);
+	samplers.push_back(std::make_pair(f, sampler));
+	return sampler;
+}
+
+static void prepareSamplers(void)
+{
+	static GLuint used[8];
+	for (i32 unit = 0; unit < 8; unit++)
+	{
+		std::map<GLuint, SFilter>::iterator it = gFilters.find(gState.textures[unit]);
+		if (!gState.textures[unit] || it == gFilters.end())
+			continue;
+		GLuint sampler = samplerFor(it->second);
+		if (used[unit] == sampler)
+			continue;
+		used[unit] = sampler;
+		later([=] { glBindSampler(unit, sampler); });
+	}
+}
+
+static void generateMipmap(GLenum target) { later([=] { glGenerateMipmap(target); }); }
 
 extern "C" void compat_glPixelStorei(GLenum name, GLint value)
 {
@@ -622,7 +823,9 @@ static u32 rgba(u32 r, u32 g, u32 b, u32 a) { return r | g << 8 | b << 16 | a <<
 extern "C" void compat_glTexImage2D(GLenum target, GLint level, GLint internal, GLsizei width, GLsizei height,
 	GLint border, GLenum format, GLenum type, const void* pixels)
 {
+	flush();
 	gIsDepth[gState.textures[gState.activeTexture - GL_TEXTURE0]] = format == GL_DEPTH_COMPONENT;
+	gComplete.erase(gState.textures[gState.activeTexture - GL_TEXTURE0]);
 	if (!pixels)
 	{
 		glTexImage2D(target, level, internal, width, height, border, format, type, 0);
@@ -664,19 +867,42 @@ extern "C" void compat_glTexImage2D(GLenum target, GLint level, GLint internal, 
 static void bindFramebuffer(GLenum target, GLuint framebuffer)
 {
 	gBound = framebuffer;
-	glBindFramebuffer(target, framebuffer ? framebuffer : gScene);
+	GLuint real = framebuffer ? framebuffer : gScene;
+	later([=] { glBindFramebuffer(target, real); });
+}
+
+static void framebufferTexture(GLenum target, GLenum place, GLenum kind, GLuint texture, GLint level)
+{
+	if (place == GL_COLOR_ATTACHMENT0)
+		gAttached = texture;
+	later([=] { glFramebufferTexture2D(target, place, kind, texture, level); });
+}
+
+// The answer needs a flush, so only once for each target.
+static GLenum checkFramebuffer(GLenum target)
+{
+	if (gAttached && gComplete.count(gAttached))
+		return GL_FRAMEBUFFER_COMPLETE;
+	flush();
+	GLenum status = glCheckFramebufferStatus(target);
+	if (gAttached && status == GL_FRAMEBUFFER_COMPLETE)
+		gComplete[gAttached] = true;
+	return status;
 }
 
 // glBlitFramebuffer looks at the scissor box
 static void blit(GLuint from, GLuint to, GLint x, GLint y, GLint toX, GLint toY, GLsizei width, GLsizei height, GLbitfield what)
 {
-	if (gState.scissorTest)
-		glDisable(GL_SCISSOR_TEST);
-	glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
-	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
-	glBlitFramebuffer(x, y, x + width, y + height, toX, toY, toX + width, toY + height, what, GL_NEAREST);
-	if (gState.scissorTest)
-		glEnable(GL_SCISSOR_TEST);
+	bool scissor = gState.scissorTest;
+	later([=] {
+		if (scissor)
+			glDisable(GL_SCISSOR_TEST);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
+		glBlitFramebuffer(x, y, x + width, y + height, toX, toY, toX + width, toY + height, what, GL_NEAREST);
+		if (scissor)
+			glEnable(GL_SCISSOR_TEST);
+	});
 	bindFramebuffer(GL_FRAMEBUFFER, gBound);
 }
 
@@ -693,20 +919,23 @@ extern "C" void compat_glCopyTexSubImage2D(GLenum, GLint, GLint toX, GLint toY, 
 		blit(gScene, gFlat, x, y, x, y, width, height, what);
 		from = gFlat;
 	}
-	glBindFramebuffer(GL_FRAMEBUFFER, gCopy);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, depth ? 0 : texture, 0);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth ? texture : 0, 0);
+	later([=] {
+		glBindFramebuffer(GL_FRAMEBUFFER, gCopy);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, depth ? 0 : texture, 0);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth ? texture : 0, 0);
+	});
 	blit(from, gCopy, x, y, toX, toY, width, height, what);
 }
 
-extern "C" void compat_glDrawBuffer(GLenum buffer) { glDrawBuffers(1, &buffer); }
-extern "C" void compat_glReadBuffer(GLenum buffer) { glReadBuffer(buffer); }
+extern "C" void compat_glDrawBuffer(GLenum buffer) { later([=] { glDrawBuffers(1, &buffer); }); }
+extern "C" void compat_glReadBuffer(GLenum buffer) { later([=] { glReadBuffer(buffer); }); }
 
 extern "C" void compat_glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum, GLenum, void* out)
 {
 	// always BGR bytes
 	std::vector<u8> buffer(width * height * 4);
 	blit(gScene, gFlat, 0, 0, 0, 0, gWidth, gHeight, GL_COLOR_BUFFER_BIT);
+	flush();
 	glBindFramebuffer(GL_FRAMEBUFFER, gFlat);
 	glReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, &buffer[0]);
 	bindFramebuffer(GL_FRAMEBUFFER, gBound);
@@ -782,6 +1011,28 @@ extern "C" void compat_glPopClientAttrib(void)
 	gArrayStack.pop_back();
 }
 
+static void applyLayout(const SLayout& layout)
+{
+	static bool on[2 + UNITS];
+	for (i32 i = 0; i < 2 + UNITS; i++)
+	{
+		if (layout.on[i] != on[i])
+		{
+			on[i] = layout.on[i];
+			if (on[i])
+				glEnableVertexAttribArray(i);
+			else
+			{
+				glDisableVertexAttribArray(i);
+				glVertexAttrib4f(i, 1.0f, 1.0f, 1.0f, 1.0f);
+			}
+		}
+		if (on[i])
+			glVertexAttribPointer(i, layout.size[i], layout.type[i], layout.type[i] == GL_UNSIGNED_BYTE, layout.stride,
+				(const void*)(size_t)layout.offset[i]);
+	}
+}
+
 // All arrays of one draw are parts of the same struct.
 extern "C" void compat_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
@@ -796,52 +1047,56 @@ extern "C" void compat_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 		if (arrays[i]->on && arrays[i]->data < start)
 			start = arrays[i]->data;
 
-	// Big draws go in parts, whole triangles each.
-	i32 most = STREAM_SIZE / stride / 3 * 3;
-	while (count > 0)
+	SLayout layout;
+	memset(&layout, 0, sizeof(layout));
+	i32 used = 0;		// bytes of the struct this draw needs
+	for (i32 i = 0; i < 2 + UNITS; i++)
 	{
-		i32 now = count > most ? most : count;
-		// the last vertex may end before the struct does
-		i32 last = 0;
-		for (i32 i = 0; i < 2 + UNITS; i++)
-			if (arrays[i]->on)
-			{
-				i32 end = (i32)(arrays[i]->data - start) + arrays[i]->size * (arrays[i]->type == GL_FLOAT ? 4 : 1);
-				if (end > last)
-					last = end;
-			}
-		i32 bytes = (now - 1) * stride + last;
-		if (gStreamAt + bytes > STREAM_SIZE)
-		{
-			glBufferData(GL_ARRAY_BUFFER, STREAM_SIZE, 0, GL_STREAM_DRAW);
-			gStreamAt = 0;
-		}
-		glBufferSubData(GL_ARRAY_BUFFER, gStreamAt, bytes, start + (size_t)first * stride);
-		static bool on[2 + UNITS];
-		for (i32 i = 0; i < 2 + UNITS; i++)
-		{
-			const SArray& a = *arrays[i];
-			if (a.on != on[i])
-			{
-				on[i] = a.on;
-				if (a.on)
-					glEnableVertexAttribArray(i);
-				else
-				{
-					glDisableVertexAttribArray(i);
-					glVertexAttrib4f(i, 1.0f, 1.0f, 1.0f, 1.0f);
-				}
-			}
-			if (a.on)
-				glVertexAttribPointer(i, a.size, a.type, a.type == GL_UNSIGNED_BYTE, stride,
-					(const void*)(size_t)(gStreamAt + (a.data - start)));
-		}
-		prepareProgram();
-		glDrawArrays(mode, 0, now);
-		gStreamAt = (gStreamAt + bytes + 15) & ~15;
-		first += now;
-		count -= now;
+		const SArray& a = *arrays[i];
+		if (!a.on)
+			continue;
+		layout.on[i] = true;
+		layout.size[i] = a.size;
+		layout.type[i] = a.type;
+		layout.offset[i] = (i32)(a.data - start);
+		i32 end = layout.offset[i] + a.size * (a.type == GL_FLOAT ? 4 : 1);
+		if (end > used)
+			used = end;
 	}
+	used = (used + 3) & ~3;
+	layout.stride = used;
+
+	prepareProgram();
+	prepareSamplers();
+	if (!gLayoutKnown || memcmp(&layout, &gLayout, sizeof(layout)))
+	{
+		gLayout = layout;
+		gLayoutKnown = true;
+		later([=] { applyLayout(layout); });
+	}
+
+	// Every part starts at a multiple of its stride, then the layout can stay.
+	i32 at = (gVertices.used + used - 1) / used;
+	grow(gVertices, (at + count) * used - gVertices.used);
+	u8* to = gVertices.data + at * used;
+	const u8* from = start + (size_t)first * stride;
+	for (i32 i = 0; i < count; i++, to += used, from += stride)
+		memcpy(to, from, used);
+
+	if (mode == GL_TRIANGLES && gLastDraw >= 0)
+	{
+		// nothing changed since the last draw, make that one longer
+		SDraw* before = (SDraw*)(gCalls.data + gLastDraw);
+		if (before->mode == mode && before->first + before->count == at)
+		{
+			before->count += count;
+			return;
+		}
+	}
+	SDraw draw = { mode, at, count };
+	i32 place = gCalls.used + 8;
+	later([=] { glDrawArrays(draw.mode, draw.first, draw.count); });
+	gLastDraw = place;
 }
 
 struct SCorner
@@ -913,11 +1168,10 @@ i32 WebGl_Start(i32 width, i32 height, i32 samples)
 	gProjection.assign(1, identity());
 	gModelView.assign(1, identity());
 
-	glGenVertexArrays(1, &gVertexArray);
-	glBindVertexArray(gVertexArray);
-	glGenBuffers(1, &gStream);
-	glBindBuffer(GL_ARRAY_BUFFER, gStream);
-	glBufferData(GL_ARRAY_BUFFER, STREAM_SIZE, 0, GL_STREAM_DRAW);
+	GLuint vertexArray;
+	glGenVertexArrays(1, &vertexArray);
+	glBindVertexArray(vertexArray);
+	glGenBuffers(STREAMS, gStreams);
 	for (i32 i = 0; i < 2 + UNITS; i++)
 		glVertexAttrib4f(i, 1.0f, 1.0f, 1.0f, 1.0f);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -944,6 +1198,7 @@ void WebGl_Resize(i32 width, i32 height)
 {
 	if (width == gWidth && height == gHeight)
 		return;
+	flush();
 	gWidth = width;
 	gHeight = height;
 	spidey_gl_resize(width, height);
@@ -960,6 +1215,7 @@ void WebGl_Present(void)
 		from = gFlat;
 	}
 	blit(from, 0, 0, 0, 0, 0, gWidth, gHeight, GL_COLOR_BUFFER_BIT);
+	flush();
 	static i32 errors;
 	GLenum error;
 	while (errors < 20 && !(gWebState[WEB_SHOWN] % 60) && (error = glGetError()))
@@ -982,9 +1238,11 @@ void* WebGl_Find(const char* name)
 		{ "glClientActiveTexture", (void*)clientActiveTexture },
 		SAME(glCompileShader), SAME(glGetShaderiv), SAME(glGetShaderInfoLog), SAME(glDeleteShader),
 		SAME(glCreateProgram), SAME(glAttachShader), SAME(glLinkProgram), SAME(glGetProgramiv),
-		SAME(glGetUniformLocation), SAME(glUniform1i), SAME(glUniform2f), SAME(glUniform4f),
-		SAME(glUniform3fv), SAME(glUniform4fv), SAME(glGenFramebuffers), SAME(glFramebufferTexture2D),
-		SAME(glCheckFramebufferStatus), SAME(glGenerateMipmap),
+		SAME(glGetUniformLocation), SAME(glGenFramebuffers),
+		{ "glUniform1i", (void*)uniform1i }, { "glUniform2f", (void*)uniform2f }, { "glUniform4f", (void*)uniform4f },
+		{ "glUniform3fv", (void*)uniform3fv }, { "glUniform4fv", (void*)uniform4fv },
+		{ "glFramebufferTexture2D", (void*)framebufferTexture },
+		{ "glCheckFramebufferStatus", (void*)checkFramebuffer }, { "glGenerateMipmap", (void*)generateMipmap },
 	};
 #undef SAME
 	for (u32 i = 0; i < sizeof(table) / sizeof(table[0]); i++)
