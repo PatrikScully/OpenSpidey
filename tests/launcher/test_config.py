@@ -71,6 +71,46 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertNotIn("SPIDEY_EXE", env)
         self.assertNotIn("SPIDEY_FULLSCREEN", env)
 
+    def test_old_settings_stay_valid_and_new_keys_are_checked(self):
+        old = {key: value for key, value in config.DEFAULTS.items() if key not in ("game", "sm2_source_path", "sm2_dir")}
+        values = config.normalise_settings(dict(old, game_dir="/my/game"))
+        self.assertEqual((values["schema"], values["game"], values["sm2_dir"], values["game_dir"]), (1, "sm1", "", "/my/game"))
+        values = config.normalise_settings(dict(old, game="sm3", sm2_dir=7, sm2_source_path=None))
+        self.assertEqual(values, config.normalise_settings(old))
+
+    def test_game_choice_sets_and_clears_the_environment(self):
+        stale = {"PATH": "/bin", "SPIDEY_GAME": "sm2", "SPIDEY_BASE_DIR": "/old", "SPIDEY_EXE": "/old/SpideyPC.exe"}
+        base = Path("/my/game").resolve()
+        values = dict(config.DEFAULTS, game_dir=str(base), sm2_dir="/data/games/sm2")
+        env = config.game_environment(values, "/app/spider", stale)
+        for key in ("SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE"):
+            self.assertNotIn(key, env)
+        env = config.game_environment(dict(values, game="sm2"), "/app/spider", stale)
+        self.assertEqual((env["SPIDEY_GAME"], env["SPIDEY_BASE_DIR"], env["SPIDEY_EXE"]),
+                         ("sm2", str(base), str(base / "SpideyPC.exe")))
+
+    def test_enter_electro_runs_in_its_folder_and_needs_both_games(self):
+        values = dict(config.DEFAULTS, game="sm2", game_dir="/first", sm2_dir="/second")
+        with mock.patch("launcher.validate_game_dir", return_value=Path("/first")), \
+             mock.patch("launcher.validate_sm2_dir", return_value=Path("/second")):
+            self.assertEqual(launcher.game_folder(values), Path("/second"))
+            self.assertEqual(launcher.game_folder(dict(values, game="sm1")), Path("/first"))
+        with mock.patch("launcher.validate_game_dir", side_effect=launcher.AssetError("Missing data.pkr.")), \
+             self.assertRaisesRegex(launcher.AssetError, "(?s)first game.*Missing data.pkr"):
+            launcher.game_folder(values)
+
+    def test_autostart_uses_the_last_chosen_game(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "settings.json"
+            values = dict(config.DEFAULTS, game="sm2", game_dir="/first", sm2_dir="/second")
+            config.save_settings(path, values)
+            with mock.patch("launcher.user_paths", return_value=(path, Path(temp))), \
+                 mock.patch("launcher.find_binary", return_value=Path("/app/spider")), \
+                 mock.patch("launcher.game_folder", return_value=Path("/second")), \
+                 mock.patch("launcher.run_game", return_value=0) as run:
+                self.assertEqual(launcher.main([]), 0)
+                run.assert_called_once_with(Path("/app/spider"), values, Path(temp))
+
     def test_saved_setup_autostarts_without_gui(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "settings.json"
