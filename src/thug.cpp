@@ -22,6 +22,44 @@
 #include "../platform/sm2_objects.h"
 #endif
 
+#ifdef SPIDEY_STANDALONE
+// Enter Electro has other sound numbers. The numbers in this file are the ones
+// of the first game.
+// @Bogus
+static u32 ThugPlayPos(u32 sound, CVector* pos, i32 pitch)
+{
+	if (PLAT_IS_SM2)
+	{
+		sound = Sm2_ThugSound(sound);
+		if (!sound)
+			return 0;
+	}
+	return SFX_PlayPos(sound, pos, pitch);
+}
+#define SFX_PlayPos ThugPlayPos
+// CThug::TooCloseToSpidey (0x806E48A4): the distance to step back, the one he
+// wants and the factor of the step
+// @Bogus
+static i32 ThugCloseNumber(CThug* thug, i32 number)
+{
+	static const i16 numbers[2][2][3] =
+	{
+		{ { 105, 120, 17 }, { 162, 185, 11 } },
+		{ { 87, 100, 20 }, { 131, 150, 13 } },
+	};
+	return numbers[PLAT_IS_SM2 ? 1 : 0][thug->mType != 304][number];
+}
+#define THUG_CLOSE(t, n) ThugCloseNumber(t, n)
+#define THUG_REACH(t) ((t)->mType != 304 ? (PLAT_IS_SM2 ? 170 : 190) : 140)
+#define THUG_RUN(t) (PLAT_IS_SM2 ? Sm2_ThugSpeed(t, 1) : ((t)->mType != 304 ? 144 : 192))
+#define THUG_WALK(t) (PLAT_IS_SM2 ? Sm2_ThugSpeed(t, 0) : ((t)->mType != 304 ? 48 : 120))
+#else
+#define THUG_CLOSE(t, n) ((t)->mType != 304 ? ((n) == 0 ? 162 : (n) == 1 ? 185 : 11) : ((n) == 0 ? 105 : (n) == 1 ? 120 : 17))
+#define THUG_REACH(t) ((t)->mType != 304 ? 190 : 140)
+#define THUG_RUN(t) ((t)->mType != 304 ? 144 : 192)
+#define THUG_WALK(t) ((t)->mType != 304 ? 48 : 120)
+#endif
+
 // @Ok
 // @Matching
 // 0x4D5B80
@@ -64,6 +102,11 @@ void CThug::TossGrenade(void)
 		case 3:
 			if (this->mAnimFinished)
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					this->field_31C.bothFlags = Sm2_ThugAfterShot(this);
+				else
+#endif
 				this->field_31C.bothFlags = 28;
 				this->dumbAssPad = 0;
 			}
@@ -423,12 +466,20 @@ void CThug::AI(void)
 			switch (this->dumbAssPad)
 			{
 				case 0:
+#ifdef SPIDEY_STANDALONE
+					Sm2_ThugStopGunSound(this);
+#endif
 					this->RunAnim(9, 0, -1);
 					this->dumbAssPad++;
 					break;
 				case 1:
 					if (this->mAnimFinished)
 					{
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2)
+							this->field_31C.bothFlags = Sm2_ThugAfterShot(this);
+						else
+#endif
 						this->field_31C.bothFlags = 28;
 						this->dumbAssPad = 0;
 					}
@@ -457,6 +508,11 @@ void CThug::AI(void)
 		case 9:
 			this->field_330 = 600;
 			this->field_2A8 |= 0x20;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && this->field_3B8 == 0x401)
+				Sm2_ThugMachineGun(this);
+			else
+#endif
 			this->ShootPlayer();
 			break;
 		case 12:
@@ -517,6 +573,14 @@ void CThug::AI(void)
 		case 21: this->Acknowledge(); break;
 		case 26: this->DieThug(0); break;
 		case 27: this->DieThug(1); break;
+#ifdef SPIDEY_STANDALONE
+		case SM2_THUG_COVER:
+			this->field_330 = 600;
+			this->field_2A8 |= 0x20;
+			Sm2_ThugInCover(this);
+			this->SetHeight(0, 100, 600);
+			break;
+#endif
 		default: print_if_false(0, "Unknown state!"); break;
 	}
 }
@@ -1213,10 +1277,23 @@ void CThug::ShootPlayer(void)
 				SHitInfo hit;
 				hit.field_0 = 4;
 				hit.field_8 = this->field_38C;
+#ifdef SPIDEY_STANDALONE
+				// one shot that hurts twice as much (0x806E675C)
+				if (PLAT_IS_SM2 && this->mType == 304)
+					hit.field_8 *= 2;
+#endif
 				G_MECHLIST_PLAYER->Hit(&hit);
 				if (G_MECHLIST_PLAYER->mHealth <= 0)
 					this->Victorious();
 			}
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				if (this->mType == 304 && (this->field_218 & 0x7000))
+					this->dumbAssPad++;
+				break;
+			}
+#endif
 			if (this->mType == 304 && !(G_ATTACK_RELATED & 3)
 					&& this->DistanceToPlayer(2) < 650
 					&& my_abs(G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000) < 409600)
@@ -2058,6 +2135,10 @@ void CThug::ChasePlayer(i32 depth)
 			this->Neutralize();
 			this->mCBodyFlags |= 0x10;
 			this->field_364 = 0;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Rnd(5) == 0)
+				Sm2_ThugSay(this, 8 + Rnd(3));
+#endif
 			if (this->mType != 304 && this->field_3B4 > 600)
 			{
 				this->field_31C.bothFlags = 11;
@@ -2074,7 +2155,7 @@ void CThug::ChasePlayer(i32 depth)
 			}
 			this->SetAttackFlags();
 			this->GetAttackPosition(&target);
-			if (this->DistanceToPlayer(2) < (this->mType != 304 ? 190 : 140))
+			if (this->DistanceToPlayer(2) < THUG_REACH(this))
 			{
 				height = this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy;
 				if (my_abs(height) < 204800)
@@ -2089,7 +2170,7 @@ void CThug::ChasePlayer(i32 depth)
 			if (result == 2)
 			{
 				if (Utils_CrapDist(hit, G_MECHLIST_PLAYER->mPos)
-					< (this->mType != 304 ? 190 : 140))
+					< THUG_REACH(this))
 				{
 					target = hit;
 					goto addTarget;
@@ -2123,7 +2204,7 @@ addTarget:
 		case 2:
 			print_if_false(this->field_1F0 != 0, "What, no waypoint in cache?");
 			move.field_0 = this->field_1A8[this->field_1F0];
-			move.field_C = this->mType != 304 ? 144 : 192;
+			move.field_C = THUG_RUN(this);
 			move.field_10 = 70;
 			move.field_14 = 193;
 			new CAIProc_MoveTo(this, &move, 1);
@@ -2134,7 +2215,7 @@ advance:
 			break;
 		case 3:
 			if ((this->field_3BC & 1)
-				&& this->DistanceToPlayer(0) < (this->mType != 304 ? 190 : 140))
+				&& this->DistanceToPlayer(0) < THUG_REACH(this))
 			{
 				this->MarkAIProcList(1, 0, 0);
 				this->mAcc.vz = 0;
@@ -2153,7 +2234,7 @@ advance:
 			if (this->field_1F8++ <= 6)
 			{
 				timed = 0;
-				if (this->DistanceToPlayer(2) >= (this->mType != 304 ? 285 : 210))
+				if (this->DistanceToPlayer(2) >= (this->mType != 304 ? THUG_REACH(this) * 3 / 2 : 210))
 					break;
 			}
 			else
@@ -2172,7 +2253,7 @@ advance:
 			}
 			if (!(this->field_3BC & 1))
 				break;
-			if (this->DistanceToPlayer(2) < (this->mType != 304 ? 190 : 140))
+			if (this->DistanceToPlayer(2) < THUG_REACH(this))
 			{
 				height = this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy;
 				if (my_abs(height) < 204800)
@@ -2202,7 +2283,7 @@ attackOrGuard:
 			break;
 		case 4:
 			if ((this->field_3BC & 1)
-				&& this->DistanceToPlayer(2) < (this->mType != 304 ? 190 : 140))
+				&& this->DistanceToPlayer(2) < THUG_REACH(this))
 			{
 				height = this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy;
 				if (my_abs(height) < 204800)
@@ -2393,7 +2474,7 @@ void CThug::FollowWaypoints(void)
 				this->SetAnimMode(1, 0);
 				move.field_10 = 70;
 				move.field_14 = 193;
-				move.field_C = this->mType != 304 ? 144 : 192;
+				move.field_C = THUG_RUN(this);
 				this->field_2F0 &= ~1;
 			}
 			else
@@ -2401,7 +2482,7 @@ void CThug::FollowWaypoints(void)
 				this->SetAnimMode(0, 1);
 				move.field_10 = 70;
 				move.field_14 = 500;
-				move.field_C = this->mType != 304 ? 48 : 120;
+				move.field_C = THUG_WALK(this);
 			}
 			new CAIProc_MoveTo(this, &move, 1);
 			++this->dumbAssPad;
@@ -2535,22 +2616,42 @@ void CThug::AttackPlayer(void)
 					if (this->DistanceToPlayer(0) < 120)
 					{
 						this->RunAnim(5, 0, -1);
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2)
+							new CAIProc_MonitorAttack(this, 0, Sm2_ThugAttackParts(this, 0), 5, 4);
+						else
+#endif
 						new CAIProc_MonitorAttack(this, 0, 136, 5, 0);
 					}
 					else if (Rnd(2))
 					{
 						this->RunAnim(22, 0, -1);
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2)
+							new CAIProc_MonitorAttack(this, 4, Sm2_ThugAttackParts(this, 4), 10, 4);
+						else
+#endif
 						new CAIProc_MonitorAttack(this, 4, 10, 10, 0);
 					}
 					else
 					{
 						this->RunAnim(23, 0, -1);
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2)
+							new CAIProc_MonitorAttack(this, 3, Sm2_ThugAttackParts(this, 3), 7, 4);
+						else
+#endif
 						new CAIProc_MonitorAttack(this, 3, 4096, 7, 0);
 					}
 				}
 				else
 				{
 					this->RunAnim(13, 0, -1);
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2)
+						new CAIProc_MonitorAttack(this, 11, Sm2_ThugAttackParts(this, 11), 10, 4);
+					else
+#endif
 					new CAIProc_MonitorAttack(this, 11, 23552, 10, 0);
 				}
 				SFX_PlayPos(0x8014, &this->mPos, 0);
@@ -2560,6 +2661,22 @@ void CThug::AttackPlayer(void)
 		case 3:
 			if (!this->mAnimFinished)
 				return;
+#ifdef SPIDEY_STANDALONE
+			// a missed hit: he shoots from close by
+			if (PLAT_IS_SM2)
+			{
+				if (this->field_288 & 4)
+					this->field_288 &= ~4;
+				else if (this->DistanceToPlayer(2) < THUG_REACH(this))
+				{
+					this->Neutralize();
+					G_THUG_LIST = this;
+					this->field_31C.bothFlags = 9;
+					this->dumbAssPad = 0;
+					return;
+				}
+			}
+#endif
 			this->CycleAnim(this->field_298.Bytes[0], 1);
 			++this->dumbAssPad;
 			if (this->TooCloseToSpidey())
@@ -2567,7 +2684,7 @@ void CThug::AttackPlayer(void)
 			// fall through
 		case 4:
 		{
-			if (this->DistanceToPlayer(2) < (this->mType != 304 ? 190 : 140))
+			if (this->DistanceToPlayer(2) < THUG_REACH(this))
 			{
 				i32 height = this->mPos.vy - G_MECHLIST_PLAYER->mPos.vy;
 				if (my_abs(height) < 204800)
@@ -2611,11 +2728,11 @@ i32 CThug::TooCloseToSpidey(void)
 {
 	if (this->mType == 304)
 	{
-		if (this->DistanceToPlayer(2) >= 105)
+		if (this->DistanceToPlayer(2) >= THUG_CLOSE(this, 0))
 			return 0;
 		CVector target = this->mPos;
-		target.vx += (((target.vx - G_MECHLIST_PLAYER->mPos.vx) * (120 - this->DistanceToPlayer(2))) * 17) >> 12;
-		target.vz += (((target.vz - G_MECHLIST_PLAYER->mPos.vz) * (120 - this->DistanceToPlayer(2))) * 17) >> 12;
+		target.vx += (((target.vx - G_MECHLIST_PLAYER->mPos.vx) * (THUG_CLOSE(this, 1) - this->DistanceToPlayer(2))) * THUG_CLOSE(this, 2)) >> 12;
+		target.vz += (((target.vz - G_MECHLIST_PLAYER->mPos.vz) * (THUG_CLOSE(this, 1) - this->DistanceToPlayer(2))) * THUG_CLOSE(this, 2)) >> 12;
 		if (this->PathCheck(&this->mPos, &target, 0, 55))
 			return 0;
 		if (this->AddPointToPath(&target, 0))
@@ -2627,11 +2744,11 @@ i32 CThug::TooCloseToSpidey(void)
 	}
 	else
 	{
-		if (this->DistanceToPlayer(2) >= 162)
+		if (this->DistanceToPlayer(2) >= THUG_CLOSE(this, 0))
 			return 0;
 		CVector target = this->mPos;
-		target.vx += (((target.vx - G_MECHLIST_PLAYER->mPos.vx) * (185 - this->DistanceToPlayer(2))) * 11) >> 12;
-		target.vz += (((target.vz - G_MECHLIST_PLAYER->mPos.vz) * (185 - this->DistanceToPlayer(2))) * 11) >> 12;
+		target.vx += (((target.vx - G_MECHLIST_PLAYER->mPos.vx) * (THUG_CLOSE(this, 1) - this->DistanceToPlayer(2))) * THUG_CLOSE(this, 2)) >> 12;
+		target.vz += (((target.vz - G_MECHLIST_PLAYER->mPos.vz) * (THUG_CLOSE(this, 1) - this->DistanceToPlayer(2))) * THUG_CLOSE(this, 2)) >> 12;
 		if (this->PathCheck(&this->mPos, &target, 0, 55))
 			return 0;
 		if (this->AddPointToPath(&target, 0))
@@ -2657,7 +2774,7 @@ void CThug::GetAttackPosition(CVector* target)
 		direction >>= this->DistanceToPlayer(2) > 100 ? 12 : 8;
 		direction.vy = 0;
 		VectorNormal(reinterpret_cast<VECTOR*>(&direction), reinterpret_cast<VECTOR*>(&direction));
-		direction *= (3200 * (this->mType != 304 ? 190 : 140)) >> 12;
+		direction *= (3200 * THUG_REACH(this)) >> 12;
 		*target -= direction;
 	}
 	else if (this->field_3BC & 2)
@@ -2679,7 +2796,7 @@ void CThug::GetAttackPosition(CVector* target)
 void CThug::DoAISwitchLogic(void)
 {
 	if ((this->field_3AC & 4) && (this->field_3BC & 1)
-		&& this->DistanceToPlayer(0) < (this->mType != 304 ? 190 : 140))
+		&& this->DistanceToPlayer(0) < THUG_REACH(this))
 	{
 		this->Neutralize();
 		this->field_31C.bothFlags = 5;
@@ -3141,6 +3258,14 @@ void CThug::Caution(void)
 
 			SFX_PlayPos( (Rnd(3) + 14) | 0x8000, &this->mPos, 0);
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_ThugFindCover(this))
+			{
+				this->field_31C.bothFlags = SM2_THUG_COVER;
+				this->dumbAssPad = 0;
+				break;
+			}
+#endif
 			if ((abs(G_MECHLIST_PLAYER->mPos.vy - this->field_29C - 0x4000) < 409600)
 				&& this->PlayerIsVisible())
 			{
@@ -3564,6 +3689,10 @@ void CThug::Guard(void)
 		case 1:
 			if ( this->mAnimFinished )
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					Sm2_ThugGuardTalk(this);
+#endif
 				this->CycleOrContinueAnim(11, -1, -1, -1);
 				this->field_230 = Rnd(30) + 20;
 				this->dumbAssPad++;
@@ -3641,6 +3770,10 @@ INLINE i32 CThug::CanAck(
 // @Ok
 void CThug::StrikeUpConversation(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->DistanceToPlayer(2) > 1024)
+		return;
+#endif
 	if (this->DistanceToPlayer(2) <= 1792)
 	{
 		CThug *pThug = reinterpret_cast<CThug*>(this->GetClosest(304, 1));
@@ -3705,6 +3838,10 @@ void CThug::StrikeUpConversation(void)
 			}
 
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				v5 = Sm2_ThugTalk(this, &this->field_398, &this->field_39C, &v4, &v6);
+#endif
 			if (pThug->CanAck(v5, v4, v6, this))
 			{
 				this->field_33C = v5;
@@ -4150,6 +4287,10 @@ void CThug::SetHitDirectionFlag(CVector* pVector)
 // 0x4D3F50
 i32 CThug::Hit(SHitInfo* hit)
 {
+#ifdef SPIDEY_STANDALONE
+	Sm2_ThugStopGunSound(this);
+	this->mMove.mInCover = 0;
+#endif
 	if (this->field_31C.bothFlags == 26)
 	{
 		if (this->dumbAssPad == 8)
@@ -4261,6 +4402,9 @@ CThug::CThug(i16 *a2, i32 a3)
 
 	this->field_1FC = 10;
 	this->field_394 = 2000;
+#ifdef SPIDEY_STANDALONE
+	Sm2_InitThugMove(this);
+#endif
 	this->ParseScript(reinterpret_cast<u16*>(v5));
 	this->field_212 = 60;
 }

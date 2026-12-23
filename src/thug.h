@@ -11,6 +11,10 @@
 #include "reloc.h"
 #include "bullet.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_thugmove.h"
+#endif
+
 class CGrenade : public CBullet
 {
 public:
@@ -181,6 +185,10 @@ public:
 
 	u8 field_3BE;
 	PADDING(1);
+
+#ifdef SPIDEY_STANDALONE
+	SSm2ThugMove mMove;
+#endif
 };
 
 class CThugBulletTracer : public CNonRenderedBit
