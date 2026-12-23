@@ -1283,6 +1283,28 @@ void Plat_GfxWorldEnd(u32 key)
 	gWorldDrawn = false;
 }
 
+// Camera to world, rows are the axes of the camera. The game keeps rotations in
+// steps of 1/4096, so the turned around matrix is not the exact inverse. Far
+// from the middle of the level the difference is some units, and other ones in
+// every picture, which makes the shadows shake.
+static bool invertAxes(f32 (*out)[3], const f32* axes)
+{
+	f64 m[3][3];
+	for (i32 i = 0; i < 3; i++)
+		for (i32 k = 0; k < 3; k++)
+			m[i][k] = axes[i * 4 + k];
+	f64 size = 0.0;
+	for (i32 i = 0; i < 3; i++)
+		size += m[0][i] * (m[1][(i + 1) % 3] * m[2][(i + 2) % 3] - m[1][(i + 2) % 3] * m[2][(i + 1) % 3]);
+	if (size < 0.0001 && size > -0.0001)
+		return false;
+	for (i32 k = 0; k < 3; k++)
+		for (i32 i = 0; i < 3; i++)
+			out[k][i] = (f32)((m[(i + 1) % 3][(k + 1) % 3] * m[(i + 2) % 3][(k + 2) % 3]
+				- m[(i + 1) % 3][(k + 2) % 3] * m[(i + 2) % 3][(k + 1) % 3]) / size);
+	return true;
+}
+
 void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* axes)
 {
 	i32 receivers = gReceiverCount / 3 * 3, casters = gCasterCount / 3 * 3;
@@ -1290,15 +1312,17 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 		|| gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	f32 axis[3][3];
-	if (!lightAxes(axis, light))
+	f32 back[3][3];
+	if (!lightAxes(axis, light) || !invertAxes(back, axes))
 		return;
 
 	// The map covers a square around a point in front of the camera. It moves
-	// in big steps, so it is drawn again only now and then.
-	const f32 SIDE = 9000.0f, GRID = 700.0f;
+	// in big steps of whole points, so it is drawn again only now and then and
+	// the shadows stay the same.
+	const f32 SIDE = 9000.0f, GRID = SIDE / WORLD_SIZE * 320.0f;
 	f32 middle[3];
 	for (i32 i = 0; i < 3; i++)
-		middle[i] = -(axes[12] * axes[i * 4] + axes[13] * axes[i * 4 + 1] + axes[14] * axes[i * 4 + 2]) + axes[i * 4 + 2] * 2200.0f;
+		middle[i] = -(axes[12] * back[0][i] + axes[13] * back[1][i] + axes[14] * back[2][i]) + back[2][i] * 2200.0f;
 	static f32 low[3], depth;
 	f32 wanted[2];
 	for (i32 n = 0; n < 2; n++)
@@ -1371,7 +1395,7 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 	for (i32 n = 0; n < 3; n++)
 	{
 		for (i32 k = 0; k < 3; k++)
-			seen[n][k] = axis[n][0] * axes[k] + axis[n][1] * axes[4 + k] + axis[n][2] * axes[8 + k];
+			seen[n][k] = dot(axis[n], back[k]);
 		start[n] = low[n] + axes[12] * seen[n][0] + axes[13] * seen[n][1] + axes[14] * seen[n][2];
 		seen[n][1] = -seen[n][1];
 	}
