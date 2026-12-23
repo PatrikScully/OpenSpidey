@@ -101,12 +101,15 @@ static const char* const SHADOW =
 	"	vec2 reach = min(radius / (camera.zw * c.z), vec2(0.12));\n"
 	"	float turn = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));\n"
 	"	float sum = 0.0;\n"
+	// Roofs and streets have flat folds between their polys, up to about 20
+	// degrees. What is not steeper than that does not count, or each fold is a
+	// dark stripe.
 	"	for (int i = 0; i < 14; i++) {\n"
 	"		float f = (float(i) + 0.5) / 14.0;\n"
 	"		float a = turn + float(i) * 2.39996;\n"
 	"		vec3 v = at(uv + vec2(cos(a), sin(a)) * reach * sqrt(f)) - c;\n"
 	"		float len = length(v) + 0.001;\n"
-	"		sum += max(dot(v / len, n) - 0.12, 0.0) * max(1.0 - len / (radius * 1.5), 0.0);\n"
+	"		sum += max(dot(v / len, n) - 0.35, 0.0) * max(1.0 - len / (radius * 1.5), 0.0);\n"
 	"	}\n"
 	// The same again, wider and weaker, for rooms, ledges and big objects. The
 	// game moves the depth of some floor polys, so close steps do not count.
@@ -117,9 +120,9 @@ static const char* const SHADOW =
 	"		float a = turn + 1.2 + float(i) * 2.39996;\n"
 	"		vec3 v = at(uv + vec2(cos(a), sin(a)) * reach * sqrt((float(i) + 0.5) / 14.0)) - c;\n"
 	"		float len = length(v) + 0.001;\n"
-	"		wide += max(dot(v / len, n) - 0.16, 0.0) * smoothstep(40.0, 130.0, len) * max(1.0 - len / (radius * 1.5), 0.0);\n"
+	"		wide += max(dot(v / len, n) - 0.4, 0.0) * smoothstep(40.0, 130.0, len) * max(1.0 - len / (radius * 1.5), 0.0);\n"
 	"	}\n"
-	"	float light = (1.0 - min(sum / 14.0 * 2.4, 0.6)) * (1.0 - min(wide / 14.0 * 2.0, 0.4));\n"
+	"	float light = (1.0 - min(sum / 14.0 * 3.2, 0.6)) * (1.0 - min(wide / 14.0 * 3.0, 0.4));\n"
 	"	float dark = (1.0 - light) * (1.0 - smoothstep(9000.0, 16000.0, c.z));\n"
 	"	gl_FragColor = vec4(vec3(1.0 - dark), 1.0);\n"
 	"}\n";
