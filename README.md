@@ -71,9 +71,9 @@ turn off Modern controls in setup.
 
 ## What is different from the original
 
-- Any window size, borderless fullscreen and fullscreen, with the original
-  picture proportions
-- Antialiasing, texture filtering and VSync
+- Any window size, borderless fullscreen and fullscreen
+- Widescreen levels, up to 21:9
+- Antialiasing, texture filtering, contact shadows, glow and VSync
 - Distant buildings stay visible
 - Mouse look and WASD, gamepad camera control
 - The game pauses when its window loses focus

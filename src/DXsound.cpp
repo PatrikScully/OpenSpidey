@@ -1729,7 +1729,7 @@ void DXPOLY_SaveScreen(void)
 		char name[32];
 		sprintf(name, "scrn%4.4i.bmp", ++gScreenshotNumber);
 		i32 width, height;
-		DXINIT_GetCurrentResolution(&width, &height);
+		Plat_GfxOutputSize(&width, &height);
 		i32 rowBytes = (width * 3 + 3) & ~3;
 		u8* pixels = static_cast<u8*>(malloc(rowBytes * height));
 		memset(pixels, 0, rowBytes * height);
@@ -3163,11 +3163,22 @@ void renderScene(void)
 	if (dumping)
 		gDumpFrames--;
 
+	// the solid polys are on the screen already, see DXPOLY_DrawPoly
+	if (gDxPolyRelated)
+	{
+		// 0x56E570 is the projection M3d_RenderSetup builds
+		extern f32 gRenderInitTwo[2];
+		Plat_GfxContactShadows(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570));
+	}
+
 	for (i32 i = 4096; i >= 0; i--)
 	{
 		DXPOLY* pPoly = gSceneBuffer[i];
 		if (gDxPolyRelated && gHudOffset > 0 && i == gHudOffset)
+		{
+			Plat_GfxGlow();
 			Plat_GfxSetDepthTest(0);
+		}
 
 		while (pPoly)
 		{

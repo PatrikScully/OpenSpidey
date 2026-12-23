@@ -7,7 +7,7 @@ PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
   -ffunction-sections -fdata-sections tests/platform/setup_sdl.cpp \
   platform/sdl3/audio_settings.cpp platform/sdl3/music_audio.cpp \
-  platform/sdl3/movie_audio.cpp -Wl,--gc-sections \
+  platform/sdl3/movie_audio.cpp platform/sdl3/effects.cpp -Wl,--gc-sections \
   -Wl,--wrap=SDL_SetAudioStreamGain -Wl,--wrap=_Z12Plat_GfxFlipv \
   -o setup_sdl $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread
@@ -41,7 +41,7 @@ The rectangle raster test needs no game assets. Build it with the same
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
-  -ffunction-sections -fdata-sections tests/platform/video_raster.cpp \
+  -ffunction-sections -fdata-sections tests/platform/video_raster.cpp platform/sdl3/effects.cpp \
   -Wl,--gc-sections -o video_raster \
   $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread
@@ -71,7 +71,7 @@ Build the keyboard fixture with the same libraries:
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
-  -ffunction-sections -fdata-sections tests/platform/input_sdl.cpp \
+  -ffunction-sections -fdata-sections tests/platform/input_sdl.cpp platform/sdl3/effects.cpp \
   -Wl,--gc-sections -o input_sdl \
   $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread
@@ -104,7 +104,7 @@ there.
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
-  -ffunction-sections -fdata-sections tests/platform/gamepad_sdl.cpp \
+  -ffunction-sections -fdata-sections tests/platform/gamepad_sdl.cpp platform/sdl3/effects.cpp \
   -Wl,--gc-sections -o gamepad_sdl \
   $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread
@@ -125,7 +125,7 @@ no audio device or game assets and exits with 1 on a mismatch.
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
-  -ffunction-sections -fdata-sections tests/platform/mixer_sdl.cpp \
+  -ffunction-sections -fdata-sections tests/platform/mixer_sdl.cpp platform/sdl3/effects.cpp \
   -Wl,--gc-sections -o mixer_sdl \
   $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread

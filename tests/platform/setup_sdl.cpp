@@ -72,6 +72,16 @@ int main(int argc, char** argv)
 		glGetIntegerv(GL_VIEWPORT, viewport);
 		assert(viewport[0] == 80 && viewport[1] == 0 && viewport[2] == 480 && viewport[3] == 360);
 		printf("CHECK resize viewport=%d,%d,%d,%d\n", viewport[0], viewport[1], viewport[2], viewport[3]);
+		// a level fills the wide window, a menu goes back to 4:3
+		gPlatWideScene = 1;
+		Plat_GfxBeginScene(0xFF112233, 1);
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		assert(viewport[0] == 0 && viewport[1] == 0 && viewport[2] == 640 && viewport[3] == 360);
+		assert(fabs(gPlatWideScale - 4.0f / 3.0f) < 0.01f);
+		gPlatWideScene = 0;
+		Plat_GfxBeginScene(0xFF112233, 1);
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		assert(viewport[0] == 80 && viewport[2] == 480 && gPlatWideScale == 1.0f);
 	}
 	if (argc > 1 && !strcmp(argv[1], "borderless"))
 		assert((flags & SDL_WINDOW_FULLSCREEN) && !exclusive);

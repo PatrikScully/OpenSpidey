@@ -14,6 +14,7 @@ DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
     "anisotropy": 8, "mipmaps": True, "vsync": True,
+    "widescreen": True, "effects": True,
     "master_volume": 100, "music_volume": 100, "sfx_volume": 100,
     "modern_controls": True, "mouse_sensitivity": 3.0, "invert_mouse_y": False,
     "skip_movies": False, "show_setup": False,
@@ -47,7 +48,7 @@ def normalise_settings(values):
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
             result[key] = values[key]
-    for key in ("mipmaps", "vsync", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
+    for key in ("mipmaps", "vsync", "widescreen", "effects", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
         if type(values.get(key)) is bool:
             result[key] = values[key]
     for key in ("master_volume", "music_volume", "sfx_volume"):
@@ -102,7 +103,8 @@ def game_environment(values, binary, environ=None):
     mapped = {"SPIDEY_WINDOW_MODE": values["window_mode"], "SPIDEY_WIDTH": width,
               "SPIDEY_HEIGHT": height, "SPIDEY_MSAA": values["msaa"],
               "SPIDEY_ANISOTROPY": values["anisotropy"], "SPIDEY_MIPMAPS": int(values["mipmaps"]),
-              "SPIDEY_VSYNC": int(values["vsync"]), "SPIDEY_MASTER_VOLUME": values["master_volume"],
+              "SPIDEY_VSYNC": int(values["vsync"]), "SPIDEY_WIDESCREEN": int(values["widescreen"]),
+              "SPIDEY_EFFECTS": int(values["effects"]), "SPIDEY_MASTER_VOLUME": values["master_volume"],
               "SPIDEY_MUSIC_VOLUME": values["music_volume"], "SPIDEY_SFX_VOLUME": values["sfx_volume"],
               "SPIDEY_MODERN_CONTROLS": int(values["modern_controls"]),
               "SPIDEY_MOUSE_SENSITIVITY": values["mouse_sensitivity"],

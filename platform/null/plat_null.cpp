@@ -15,6 +15,8 @@
 // ---------------------------------------------------------------- window
 
 static u32 gStartMs;
+i32 gPlatWideScene;
+f32 gPlatWideScale = 1.0f;
 
 static u32 nowMs(void)
 {
@@ -194,6 +196,15 @@ void Plat_GfxSetFog(i32, u32, f32, f32) {}
 void Plat_GfxDrawFan(const SDXPolyField*, i32)
 {
 	gFanCount++;
+}
+
+void Plat_GfxContactShadows(f32, f32, f32) {}
+void Plat_GfxGlow(void) {}
+
+void Plat_GfxOutputSize(i32* width, i32* height)
+{
+	*width = 640;
+	*height = 480;
 }
 
 i32 Plat_GfxReadPixels(u8*, i32, i32)

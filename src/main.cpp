@@ -1118,8 +1118,14 @@ levelEntry:
 	Front_LoadGame(&G_SAVE_GAME, 0, false);
 
 innerLoop:
+#ifdef SPIDEY_STANDALONE
+	gPlatWideScene = 1;
+#endif
 	PlayAway();
 	PCGfx_EndScene(1);
+#ifdef SPIDEY_STANDALONE
+	gPlatWideScene = 0;
+#endif
 
 	endCode = gLevelStatus;
 	*gLevelIdleTime = 0;

@@ -56,7 +56,7 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual(settings, Path("/roaming/OpenSpidey/settings.json"))
         self.assertEqual(data, Path("/local/OpenSpidey"))
         values = dict(config.DEFAULTS, window_mode="fullscreen", resolution="1920x1080", master_volume=0,
-                      modern_controls=False, invert_mouse_y=True, skip_movies=True)
+                      modern_controls=False, invert_mouse_y=True, skip_movies=True, widescreen=False)
         with mock.patch.object(config.sys, "frozen", True, create=True):
             env = config.game_environment(values, "/app/game/spider", {"PATH": "/bin", "SPIDEY_EXE": "/wrong.exe",
                                           "SPIDEY_FULLSCREEN": "1", "LD_LIBRARY_PATH": "/tmp/_MEI123:/app/_internal", "LD_LIBRARY_PATH_ORIG": "/driver"})
@@ -64,6 +64,7 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual(env["SPIDEY_MODERN_CONTROLS"], "0")
         self.assertEqual(env["SPIDEY_MASTER_VOLUME"], "0")
         self.assertEqual(env["SPIDEY_INVERT_MOUSE_Y"], "1")
+        self.assertEqual((env["SPIDEY_WIDESCREEN"], env["SPIDEY_EFFECTS"]), ("0", "1"))
         if os.name != "nt":
             self.assertEqual(env["LD_LIBRARY_PATH"], "/app/game:/driver")
         self.assertNotIn("SPIDEY_EXE", env)

@@ -14,6 +14,7 @@
 
 #include "../plat.h"
 #include "audio_settings.h"
+#include "effects.h"
 #include "../../src/DXsound.h"   // SDXPolyField
 #include "../../src/PCInput.h"
 #include "../../src/spidey.h"
@@ -56,6 +57,13 @@ static GenerateMipmapProc gGenerateMipmap;
 static i32 gWidth = 640, gHeight = 480;
 static i32 gViewportX, gViewportY, gViewportWidth = 640, gViewportHeight = 480;
 static i32 gQuit;
+
+// Levels show more of the world on a wide screen. Everything flat (panel,
+// text, menus) stays in the middle 640x480.
+i32 gPlatWideScene;
+f32 gPlatWideScale = 1.0f;
+// extra game pixels on each side of the 640x480 picture
+static f32 gWideMargin;
 
 // @Bogus
 static i32 VideoSetting(const char* name, i32 fallback, i32 minimum, i32 maximum)
@@ -129,15 +137,34 @@ static void UpdateViewport(void)
 		return;
 	gViewportWidth = width;
 	gViewportHeight = height;
-	if ((f64)width / height > (f64)gWidth / gHeight)
-		gViewportWidth = (i32)((f64)height * gWidth / gHeight);
+	// SPIDEY_WIDESCREEN=0 keeps the original 4:3 picture. Effects are only
+	// drawn up to 320 pixels outside of it, so stop at 21:9.
+	static i32 widescreen = VideoSetting("SPIDEY_WIDESCREEN", 1, 0, 1);
+	f64 shownWidth = gWidth;
+	if (widescreen && gPlatWideScene)
+	{
+		shownWidth = (f64)width / height * gHeight;
+		if (shownWidth < gWidth) shownWidth = gWidth;
+		if (shownWidth > gHeight * 64.0 / 27.0) shownWidth = gHeight * 64.0 / 27.0;
+	}
+	gWideMargin = (f32)((shownWidth - gWidth) * 0.5);
+	gPlatWideScale = (f32)(shownWidth / gWidth);
+	if ((f64)width / height > shownWidth / gHeight)
+		gViewportWidth = (i32)(height * shownWidth / gHeight + 0.5);
 	else
-		gViewportHeight = (i32)((f64)width * gHeight / gWidth);
+		gViewportHeight = (i32)(width * gHeight / shownWidth + 0.5);
 	if (gViewportWidth < 1) gViewportWidth = 1;
 	if (gViewportHeight < 1) gViewportHeight = 1;
 	gViewportX = (width - gViewportWidth) / 2;
 	gViewportY = (height - gViewportHeight) / 2;
 	glViewport(gViewportX, gViewportY, gViewportWidth, gViewportHeight);
+	Effects_SetViewport(gViewportX, gViewportY, gViewportWidth, gViewportHeight);
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	// D3D7 TL vertices address pixel centres, GL addresses pixel corners:
+	// the half pixel shift keeps textured 2D quads crisp.
+	glOrtho(-0.5 - gWideMargin, gWidth - 0.5 + gWideMargin, gHeight - 0.5, -0.5, 0.0, 1.0);
+	glMatrixMode(GL_MODELVIEW);
 }
 
 static void attachScriptedPad(void);
@@ -232,6 +259,16 @@ i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 		if (!SDL_SetWindowFullscreen(gWindow, true))
 			printf("Plat(sdl3): fullscreen failed, using windowed: %s\n", SDL_GetError());
 		SDL_SyncWindow(gWindow);
+		// Some desktops only pretend to change the mode and return an odd size.
+		i32 realWidth = 0, realHeight = 0;
+		if (requestedMode == 2 && SDL_GetWindowSizeInPixels(gWindow, &realWidth, &realHeight)
+			&& (realWidth != outputWidth || realHeight != outputHeight))
+		{
+			printf("Plat(sdl3): fullscreen gave %dx%d instead of %dx%d, using borderless\n",
+				realWidth, realHeight, outputWidth, outputHeight);
+			SDL_SetWindowFullscreenMode(gWindow, 0);
+			SDL_SyncWindow(gWindow);
+		}
 	}
 	gHadWindow = !requestedMode;
 	SDL_GL_MakeCurrent(gWindow, gGL);
@@ -293,13 +330,9 @@ i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 	}
 	printf("Plat(sdl3): repeating world mipmaps %s\n", gGenerateMipmap ? "enabled" : "off");
 
+	Effects_Init(major);
+
 	UpdateViewport();
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	// D3D7 TL vertices address pixel centres, GL addresses pixel corners:
-	// the half pixel shift keeps textured 2D quads crisp.
-	glOrtho(-0.5, width - 0.5, height - 0.5, -0.5, 0.0, 1.0);
-	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();
 	// glOrtho's near..far is along -z in eye space; the game's z (0 near ..
 	// 1 far) is positive, so mirror it. Screen winding is unaffected.
@@ -843,15 +876,27 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 			x -= 0.5f;
 		if (flatShape)
 			y -= 0.5f;
+		// fades, bars and the wipe reach the edges of the wide picture too
+		if (flatShape && v[i].field_0 <= 0.0f)
+			x -= gWideMargin;
+		else if (flatShape && v[i].field_0 >= gWidth)
+			x += gWideMargin;
 		glVertex3f(x, y, v[i].field_8);
 	}
 	glEnd();
 }
 
 // @Bogus
+void Plat_GfxOutputSize(i32* width, i32* height)
+{
+	*width = gViewportWidth;
+	*height = gViewportHeight;
+}
+
+// @Bogus
 i32 Plat_GfxReadPixels(u8* dst, i32 width, i32 height)
 {
-	if (!dst || width != gWidth || height != gHeight)
+	if (!dst || width <= 0 || height <= 0)
 		return 0;
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	if (gViewportWidth == width && gViewportHeight == height)

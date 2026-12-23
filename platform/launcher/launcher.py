@@ -356,7 +356,7 @@ class SetupWindow:
     def build_video(self):
         p = self.pixels
         page = self.pages["Video"]
-        self.heading(page, "The city. Your screen.", "Choose your display and fine-tune the picture. The original proportions are preserved.")
+        self.heading(page, "The city. Your screen.", "Choose your display and fine-tune the picture.")
         self.choice(page, 3, "Display mode", self.mode_label, tuple(MODES))
         self.resolution_choice = self.choice(page, 4, "Resolution", self.vars["resolution"], RESOLUTIONS)
         self.resolution_hint = self.ttk.Label(page, style="Hint.TLabel", wraplength=p(600))
@@ -366,8 +366,10 @@ class SetupWindow:
         self.choice(page, 6, "Antialiasing", self.antialiasing_label, tuple(ANTIALIASING))
         self.choice(page, 7, "Texture filtering", self.filtering_label, tuple(TEXTURE_FILTERING))
         self.ttk.Label(page, text="Antialiasing smooths jagged edges. Texture filtering sharpens distant streets and walls. Lower both if the game runs slowly.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
-        self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(8))
+        self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
 
     def build_sound(self):
         p = self.pixels

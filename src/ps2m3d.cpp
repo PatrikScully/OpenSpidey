@@ -7,6 +7,7 @@
 #include "spool.h"
 #include "algebra.h"
 #include "screen.h"
+#include "../platform/plat.h"
 #include "decomp.h"
 #include <math.h>
 #include <string.h>
@@ -3063,6 +3064,10 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 
 	u32 v14 = *gM3dPixelAspectY * fieldE;
 	u32 v15 = ((u32)xL + 0x1FFFFF * xR) << 11;
+#ifdef SPIDEY_STANDALONE
+	// keep items that are only visible in the wide part of the picture
+	v15 = static_cast<u32>(v15 * gPlatWideScale);
+#endif
 	u32 v16 = M3dMaths_SquareRoot0((v14 >> 12) * (v14 >> 12) + (v15 >> 12) * (v15 >> 12));
 	pm[17] = 0;
 	pm[19] = 0;

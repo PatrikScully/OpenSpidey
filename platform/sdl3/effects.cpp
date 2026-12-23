@@ -1,0 +1,369 @@
+// Extra lighting for levels, the original game has none of this:
+//   contact shadows   darker corners and ground under objects, worked out from
+//                     the depth buffer after the solid polys
+//   glow              bright areas shine a little, added before the panel
+//
+// SPIDEY_EFFECTS=0 turns both off.
+
+#include "effects.h"
+#include "../plat.h"
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
+#include <SDL3/SDL_opengl_glext.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#define GL_FUNCTIONS(X) \
+	X(PFNGLCREATESHADERPROC, glCreateShader) \
+	X(PFNGLSHADERSOURCEPROC, glShaderSource) \
+	X(PFNGLCOMPILESHADERPROC, glCompileShader) \
+	X(PFNGLGETSHADERIVPROC, glGetShaderiv) \
+	X(PFNGLGETSHADERINFOLOGPROC, glGetShaderInfoLog) \
+	X(PFNGLDELETESHADERPROC, glDeleteShader) \
+	X(PFNGLCREATEPROGRAMPROC, glCreateProgram) \
+	X(PFNGLATTACHSHADERPROC, glAttachShader) \
+	X(PFNGLLINKPROGRAMPROC, glLinkProgram) \
+	X(PFNGLGETPROGRAMIVPROC, glGetProgramiv) \
+	X(PFNGLUSEPROGRAMPROC, glUseProgram) \
+	X(PFNGLGETUNIFORMLOCATIONPROC, glGetUniformLocation) \
+	X(PFNGLUNIFORM1IPROC, glUniform1i) \
+	X(PFNGLUNIFORM2FPROC, glUniform2f) \
+	X(PFNGLUNIFORM4FPROC, glUniform4f) \
+	X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
+	X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
+	X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
+	X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) \
+	X(PFNGLACTIVETEXTUREPROC, glActiveTexture)
+
+#define DECLARE(type, name) static type p_##name;
+GL_FUNCTIONS(DECLARE)
+#undef DECLARE
+
+static i32 gReady;
+static i32 gX, gY, gW, gH;
+static GLuint gShadowProgram, gShadowBlurProgram, gBrightProgram, gBlurProgram, gCopyProgram;
+static GLuint gDepthTexture, gColorTexture, gShadowTexture, gGlowTexture[2];
+static GLuint gFramebuffer;
+static i32 gTextureW, gTextureH;
+
+static const char* const VERTEX =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"void main() { uv = gl_MultiTexCoord0.xy; gl_Position = gl_Vertex; }\n";
+
+// camera.x near plane, .y depth range, .z width / focal length, .w height / focal length
+static const char* const SHADOW =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D depthTex;\n"
+	"uniform vec4 camera;\n"
+	"vec3 at(vec2 p) {\n"
+	"	float z = camera.x + texture2D(depthTex, p).r * camera.y;\n"
+	"	return vec3((p - 0.5) * camera.zw * z, z);\n"
+	"}\n"
+	"void main() {\n"
+	"	vec3 c = at(uv);\n"
+	"	gl_FragColor = vec4(1.0);\n"
+	"	if (c.z < camera.x * 1.5 || c.z > 16000.0) return;\n"
+	"	vec2 px = vec2(dFdx(uv.x), dFdy(uv.y));\n"
+	"	vec3 l = c - at(uv - vec2(px.x, 0.0)), r = at(uv + vec2(px.x, 0.0)) - c;\n"
+	"	vec3 d = c - at(uv - vec2(0.0, px.y)), u = at(uv + vec2(0.0, px.y)) - c;\n"
+	"	vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));\n"
+	"	if (n.z > 0.0) n = -n;\n"
+	"	float radius = 70.0;\n"
+	"	vec2 reach = min(radius / (camera.zw * c.z), vec2(0.12));\n"
+	"	float turn = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));\n"
+	"	float sum = 0.0;\n"
+	"	for (int i = 0; i < 14; i++) {\n"
+	"		float f = (float(i) + 0.5) / 14.0;\n"
+	"		float a = turn + float(i) * 2.39996;\n"
+	"		vec3 v = at(uv + vec2(cos(a), sin(a)) * reach * sqrt(f)) - c;\n"
+	"		float len = length(v) + 0.001;\n"
+	"		sum += max(dot(v / len, n) - 0.12, 0.0) * max(1.0 - len / (radius * 1.5), 0.0);\n"
+	"	}\n"
+	"	float dark = min(sum / 14.0 * 2.4, 0.6) * (1.0 - smoothstep(9000.0, 16000.0, c.z));\n"
+	"	gl_FragColor = vec4(vec3(1.0 - dark), 1.0);\n"
+	"}\n";
+
+// Smooths the noise, but not across the edge of an object.
+static const char* const SHADOW_BLUR =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D depthTex, tex;\n"
+	"uniform vec4 camera;\n"
+	"uniform vec2 texel;\n"
+	"float depth(vec2 p) { return camera.x + texture2D(depthTex, p).r * camera.y; }\n"
+	"void main() {\n"
+	"	float z = depth(uv), sum = 0.0, weight = 0.0;\n"
+	"	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {\n"
+	"		vec2 p = uv + vec2(float(x), float(y)) * texel;\n"
+	"		float w = max(0.001, 1.0 - abs(depth(p) - z) / (0.03 * z + 8.0));\n"
+	"		sum += texture2D(tex, p).r * w;\n"
+	"		weight += w;\n"
+	"	}\n"
+	"	gl_FragColor = vec4(vec3(sum / weight), 1.0);\n"
+	"}\n";
+
+static const char* const BRIGHT =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D tex;\n"
+	"uniform vec2 texel;\n"
+	"void main() {\n"
+	"	vec3 c = 0.25 * (texture2D(tex, uv + texel).rgb + texture2D(tex, uv - texel).rgb\n"
+	"		+ texture2D(tex, uv + vec2(texel.x, -texel.y)).rgb + texture2D(tex, uv + vec2(-texel.x, texel.y)).rgb);\n"
+	"	float light = max(c.r, max(c.g, c.b));\n"
+	"	gl_FragColor = vec4(c * smoothstep(0.6, 1.0, light), 1.0);\n"
+	"}\n";
+
+static const char* const BLUR =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D tex;\n"
+	"uniform vec2 texel;\n"
+	"void main() {\n"
+	"	vec3 c = texture2D(tex, uv).rgb * 0.227;\n"
+	"	c += (texture2D(tex, uv + texel * 1.385).rgb + texture2D(tex, uv - texel * 1.385).rgb) * 0.316;\n"
+	"	c += (texture2D(tex, uv + texel * 3.231).rgb + texture2D(tex, uv - texel * 3.231).rgb) * 0.0703;\n"
+	"	gl_FragColor = vec4(c, 1.0);\n"
+	"}\n";
+
+static const char* const COPY =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D tex;\n"
+	"void main() { gl_FragColor = vec4(texture2D(tex, uv).rgb * 0.18, 1.0); }\n";
+
+static GLuint buildProgram(const char* fragment)
+{
+	const char* sources[2] = { VERTEX, fragment };
+	GLenum types[2] = { GL_VERTEX_SHADER, GL_FRAGMENT_SHADER };
+	GLuint program = p_glCreateProgram();
+	GLint ok = 0;
+	for (i32 i = 0; i < 2; i++)
+	{
+		GLuint shader = p_glCreateShader(types[i]);
+		p_glShaderSource(shader, 1, &sources[i], 0);
+		p_glCompileShader(shader);
+		p_glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+		if (!ok)
+		{
+			char log[512] = "";
+			p_glGetShaderInfoLog(shader, sizeof(log), 0, log);
+			printf("Effects: shader failed: %s\n", log);
+			return 0;
+		}
+		p_glAttachShader(program, shader);
+		p_glDeleteShader(shader);
+	}
+	p_glLinkProgram(program);
+	p_glGetProgramiv(program, GL_LINK_STATUS, &ok);
+	return ok ? program : 0;
+}
+
+void Effects_Init(i32 glMajor)
+{
+	gReady = 0;
+	const char* setting = getenv("SPIDEY_EFFECTS");
+	if ((setting && !atoi(setting)) || glMajor < 3)
+	{
+		printf("Effects: off\n");
+		return;
+	}
+#define LOAD(type, name) \
+	p_##name = reinterpret_cast<type>(SDL_GL_GetProcAddress(#name)); \
+	if (!p_##name) \
+		return;
+	GL_FUNCTIONS(LOAD)
+#undef LOAD
+	gShadowProgram = buildProgram(SHADOW);
+	gShadowBlurProgram = buildProgram(SHADOW_BLUR);
+	gBrightProgram = buildProgram(BRIGHT);
+	gBlurProgram = buildProgram(BLUR);
+	gCopyProgram = buildProgram(COPY);
+	if (!gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+		return;
+	p_glGenFramebuffers(1, &gFramebuffer);
+	GLuint textures[5];
+	glGenTextures(5, textures);
+	gDepthTexture = textures[0];
+	gColorTexture = textures[1];
+	gShadowTexture = textures[2];
+	gGlowTexture[0] = textures[3];
+	gGlowTexture[1] = textures[4];
+	gTextureW = gTextureH = 0;
+	gReady = 1;
+	printf("Effects: contact shadows and glow\n");
+}
+
+void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height)
+{
+	gX = x;
+	gY = y;
+	gW = width;
+	gH = height;
+}
+
+static void allocate(GLuint texture, GLint format, GLenum layout, GLenum type, i32 width, i32 height, GLint filter)
+{
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, layout, type, 0);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+}
+
+static i32 half(i32 size) { return size > 1 ? size / 2 : 1; }
+
+static void begin(void)
+{
+	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	glMatrixMode(GL_PROJECTION);
+	glPushMatrix();
+	glLoadIdentity();
+	glMatrixMode(GL_MODELVIEW);
+	glPushMatrix();
+	glLoadIdentity();
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_ALPHA_TEST);
+	glDisable(GL_BLEND);
+	glDisable(GL_SCISSOR_TEST);
+	glDepthMask(GL_FALSE);
+	if (gTextureW != gW || gTextureH != gH)
+	{
+		gTextureW = gW;
+		gTextureH = gH;
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+		allocate(gDepthTexture, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, gW, gH, GL_NEAREST);
+		allocate(gColorTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
+		allocate(gShadowTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(gW), half(gH), GL_LINEAR);
+		for (i32 i = 0; i < 2; i++)
+			allocate(gGlowTexture[i], GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(half(gW)), half(half(gH)), GL_LINEAR);
+	}
+}
+
+static void end(void)
+{
+	p_glUseProgram(0);
+	p_glActiveTexture(GL_TEXTURE0);
+	glMatrixMode(GL_PROJECTION);
+	glPopMatrix();
+	glMatrixMode(GL_MODELVIEW);
+	glPopMatrix();
+	glPopAttrib();
+}
+
+// target 0 is the window
+static bool drawTo(GLuint target, i32 width, i32 height)
+{
+	if (!target)
+	{
+		p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glViewport(gX, gY, gW, gH);
+		return true;
+	}
+	p_glBindFramebuffer(GL_FRAMEBUFFER, gFramebuffer);
+	p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
+	if (p_glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+	{
+		p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		gReady = 0;
+		return false;
+	}
+	glViewport(0, 0, width, height);
+	return true;
+}
+
+static void drawAll(void)
+{
+	glBegin(GL_QUADS);
+	glTexCoord2f(0, 0); glVertex2f(-1, -1);
+	glTexCoord2f(1, 0); glVertex2f(1, -1);
+	glTexCoord2f(1, 1); glVertex2f(1, 1);
+	glTexCoord2f(0, 1); glVertex2f(-1, 1);
+	glEnd();
+}
+
+static void setCamera(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
+{
+	p_glUniform4f(p_glGetUniformLocation(program, "camera"), nearPlane, depthRange,
+		640.0f * gPlatWideScale / focal, 480.0f / focal);
+}
+
+void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal)
+{
+	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+		return;
+	begin();
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+
+	i32 width = half(gW), height = half(gH);
+	if (drawTo(gShadowTexture, width, height))
+	{
+		p_glUseProgram(gShadowProgram);
+		p_glUniform1i(p_glGetUniformLocation(gShadowProgram, "depthTex"), 0);
+		setCamera(gShadowProgram, nearPlane, depthRange, focal);
+		drawAll();
+
+		drawTo(0, 0, 0);
+		p_glUseProgram(gShadowBlurProgram);
+		p_glUniform1i(p_glGetUniformLocation(gShadowBlurProgram, "depthTex"), 0);
+		p_glUniform1i(p_glGetUniformLocation(gShadowBlurProgram, "tex"), 1);
+		p_glUniform2f(p_glGetUniformLocation(gShadowBlurProgram, "texel"), 1.0f / width, 1.0f / height);
+		setCamera(gShadowBlurProgram, nearPlane, depthRange, focal);
+		p_glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, gShadowTexture);
+		p_glActiveTexture(GL_TEXTURE0);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+		drawAll();
+	}
+	end();
+}
+
+void Plat_GfxGlow(void)
+{
+	if (!gReady || !gPlatWideScene || gW <= 0 || gH <= 0)
+		return;
+	begin();
+	glBindTexture(GL_TEXTURE_2D, gColorTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+
+	i32 width = half(half(gW)), height = half(half(gH));
+	if (drawTo(gGlowTexture[0], width, height))
+	{
+		p_glUseProgram(gBrightProgram);
+		p_glUniform1i(p_glGetUniformLocation(gBrightProgram, "tex"), 0);
+		p_glUniform2f(p_glGetUniformLocation(gBrightProgram, "texel"), 1.0f / gW, 1.0f / gH);
+		drawAll();
+
+		p_glUseProgram(gBlurProgram);
+		p_glUniform1i(p_glGetUniformLocation(gBlurProgram, "tex"), 0);
+		GLint texel = p_glGetUniformLocation(gBlurProgram, "texel");
+		// keep the size of the glow the same at every resolution
+		f32 spread = height / 180.0f;
+		for (i32 pass = 0; pass < 4; pass++)
+		{
+			f32 step = spread * (pass < 2 ? 1.0f : 2.2f);
+			drawTo(gGlowTexture[1 - (pass & 1)], width, height);
+			glBindTexture(GL_TEXTURE_2D, gGlowTexture[pass & 1]);
+			p_glUniform2f(texel, pass & 1 ? 0.0f : step / width, pass & 1 ? step / height : 0.0f);
+			drawAll();
+		}
+
+		drawTo(0, 0, 0);
+		p_glUseProgram(gCopyProgram);
+		p_glUniform1i(p_glGetUniformLocation(gCopyProgram, "tex"), 0);
+		glBindTexture(GL_TEXTURE_2D, gGlowTexture[0]);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+		drawAll();
+	}
+	end();
+}

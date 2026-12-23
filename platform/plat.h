@@ -30,6 +30,11 @@ void Plat_Sleep(u32 ms);
 // While the camera still has it, camera.cpp keeps Spidey's legs in view.
 extern i32 gPlatManualCamYaw;
 
+// Set while a level is drawn. The picture may then be wider than 4:3, and
+// gPlatWideScale says how much (1.0 is the original width).
+extern i32 gPlatWideScene;
+extern f32 gPlatWideScale;
+
 // ----------------------------------------------------------------- timer
 
 // Calls fn(user) every periodMs milliseconds from a separate thread, like
@@ -76,6 +81,13 @@ void Plat_GfxSetFog(i32 enable, u32 colorRGB, f32 start, f32 end);
 // One pre-transformed triangle fan (x, y in pixels, z in 0..1, rhw, ARGB, u, v).
 void Plat_GfxDrawFan(const SDXPolyField* verts, i32 count);
 
+// Extra lighting for levels. Shadows go after the solid polys, the glow goes
+// before the panel. focal is the focal length in pixels of the 640x480 picture.
+void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
+void Plat_GfxGlow(void);
+
+// Size of the picture on the screen, in real pixels.
+void Plat_GfxOutputSize(i32* width, i32* height);
 // Reads back the frame as 24 bit BGR rows, top down. Returns 0 if unsupported.
 i32 Plat_GfxReadPixels(u8* dstBGR, i32 width, i32 height);
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Add widescreen. Levels show more at the sides on displays up to 21:9. Menus
+  and movies keep their 4:3 shape. You can turn it off in setup.
+- Add contact shadows and a light glow in levels. You can turn them off in
+  setup.
+- Web lines no longer show through buildings. The original game has this bug.
+- Some enemies walked to a point at the wrong height and got stuck. Fixed.
+- Fullscreen falls back to borderless when the display does not give the size
+  you picked.
+- Screenshots use the full size of the picture.
+
 ## v0.0.3, OpenSpidey
 
 This development preview has the work since v0.0.2 from 4 September 2026. The
