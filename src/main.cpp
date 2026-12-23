@@ -1073,6 +1073,7 @@ outerLoop:
 	M3dInit_SetFoggingParams(0, 6000, 2048);
 
 #ifdef SPIDEY_STANDALONE
+	rollingCredits = 0;     // also when the player quits the credits
 	// SPIDEY_LEVEL=<name>_t starts one level without the menus, for tests
 	startLevel = getenv("SPIDEY_LEVEL");
 	if (startLevel && startLevel[0] && !startLevelUsed)
@@ -1194,10 +1195,7 @@ innerLoop:
 			// 0x80031F30 of the PS1 program: e6m4 continues with e6m5, which
 			// has no files. The credits are a level of their own instead.
 			if (rollingCredits)
-			{
-				rollingCredits = 0;
 				goto outerLoop;
-			}
 			if (Trig_GetLevelId() == 0x605)
 			{
 				levelIndex = Front_GetLevelIndex("e6m4_t");
