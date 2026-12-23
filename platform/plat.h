@@ -167,9 +167,11 @@ void Plat_GfxLights(f32 nearPlane, f32 depthRange, f32 focal);
 // All effects that need the solid polys of this frame are done.
 void Plat_GfxSolidDone(void);
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
-// Outdoor levels only. up is the world's up direction seen from the camera
-// (x right, y up, z forward).
-void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ);
+// Levels without fog of the game. up is the world's up direction seen from the
+// camera (x right, y up, z forward). ground is for the mist at the foot of the
+// buildings, 0 for none: the way up from the street, which may be a slope, and
+// the height of the camera above it.
+void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground);
 // The glow is the light that the see-through polys add between these two calls,
 // and a little of everything that is bright.
 void Plat_GfxGlowStart(void);

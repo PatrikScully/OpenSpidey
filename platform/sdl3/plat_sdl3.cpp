@@ -733,6 +733,8 @@ void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth)
 	glClearColor(((clearColorARGB >> 16) & 0xFF) / 255.0f,
 			((clearColorARGB >> 8) & 0xFF) / 255.0f,
 			(clearColorARGB & 0xFF) / 255.0f, 1.0f);
+	for (i32 i = 0; i < 3; i++)
+		gEffectsSkyColor[i] = ((clearColorARGB >> (16 - 8 * i)) & 0xFF) / 255.0f;
 	glClearDepth(1.0);
 	// D3D's Clear ignores ZWRITEENABLE, GL's glClear honours glDepthMask. The
 	// game often ends a frame with depth writes off (alpha polys), which left
@@ -885,9 +887,12 @@ void Plat_GfxFlip(void)
 }
 
 // DXPOLY_SetBlendMode's cases, D3DBLEND numbers in the comments
+static u32 gBlendMode;
+
 void Plat_GfxSetBlendMode(u32 mode)
 {
 	Plat_GfxFlushPolys();
+	gBlendMode = mode;
 	gBlend = mode >= 1 && mode <= 5;
 	switch (mode)
 	{
@@ -1098,6 +1103,20 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		}
 		tiled = maxU - minU > 1.0f + paddingU || maxV - minV > 1.0f + paddingV;
 	}
+	// See-through polys come after the haze. What is far away fades out here.
+	f32 clear[16];
+	bool hazy = false;
+	bool canFade = gBlend && gDepthTest && gPlatWideScene && !flatShape && count <= 16
+		&& gDrawMark != PLAT_POLY_PANEL_LEFT && gDrawMark != PLAT_POLY_PANEL_RIGHT && gDrawMark != PLAT_POLY_SIGN;
+	for (i32 i = 0; canFade && i < count; i++)
+	{
+		clear[i] = Effects_HazeClear(pointOf(v[i], 1.0f));
+		hazy = hazy || clear[i] < 0.999f;
+	}
+	// the vertex alpha has to count for that
+	const i32 texAlpha = gTexAlphaModulate;
+	if (hazy)
+		gTexAlphaModulate = 1;
 	applyTextureState(tiled);
 	gDbgSinceClear++;
 	if (gDbgLogFrom >= 0 && gDbgClears > 0 && gDbgClears <= 4 && (i32)SDL_GetTicks() >= gDbgLogFrom && gDbgSinceClear <= (getenv("SPIDEY_GLDEBUG_N") ? atoi(getenv("SPIDEY_GLDEBUG_N")) : 60))
@@ -1147,6 +1166,7 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		&& Effects_BeginSmooth(gBoundTex != 0, gTexAlphaModulate != 0);
 	if (!smoke && !smooth)
 		Effects_EndSmooth();
+	gTexAlphaModulate = texAlpha;
 
 	const i32 room = sizeof(gBatch) / sizeof(gBatch[0]);
 	i32 needed = (count - 2) * 3;
@@ -1168,6 +1188,14 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		at.color[1] = (c >> 8) & 0xFF;
 		at.color[2] = c & 0xFF;
 		at.color[3] = (c >> 24) & 0xFF;
+		if (hazy)
+		{
+			if (gBoundTex && !texAlpha)
+				at.color[3] = 255;
+			// blend mode 3 darkens by the color and has no alpha
+			for (i32 n = gBlendMode == 3 ? 0 : 3; n < (gBlendMode == 3 ? 3 : 4); n++)
+				at.color[n] = (u8)(at.color[n] * clear[i] + 0.5f);
+		}
 		// D3D XYZRHW vertices carry reciprocal depth at offset 0xC.
 		// Projective texture coordinates preserve it with our screen-space vertices.
 		f32 rhw = v[i].field_C;

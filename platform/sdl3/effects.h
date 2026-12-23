@@ -12,6 +12,9 @@ void Effects_Init(i32 glMajor);
 // The picture inside the window, in real pixels.
 void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height);
 
+// The color behind everything, r g b from 0 to 1.
+extern f32 gEffectsSkyColor[3];
+
 // Solid polys, three points for every triangle. The characters throw shadows
 // on all the others. The game moves the depth of many world polys to sort
 // them, so the shadows work with the real distance from rhw.
@@ -30,6 +33,7 @@ void Effects_AddLight(const SShadowPoint* points, i32 count, const f32* color, f
 void Effects_AddWorldFace(u32 texture, const SPlatWorldPoint* corners);
 void Effects_TexturesChanged(void);
 void Effects_AddShadowPoint(const SShadowPoint& point, bool caster);
+f32 Effects_HazeClear(const SShadowPoint& point);
 
 // Draws the polys that wait in the batch of plat_sdl3.cpp. Call it before any
 // change of the OpenGL state.

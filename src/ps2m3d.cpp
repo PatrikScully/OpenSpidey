@@ -3962,13 +3962,26 @@ static bool worldItem(CItem* pItem)
 }
 
 // @Bogus
-// The roof of an indoor level would shade the whole room.
-static bool outdoorLevel(void)
+// The levels on the rooftops. The roof of an indoor level would shade the
+// whole room.
+bool M3d_OutdoorLevel(f32* ground)
 {
-	static const char* const names[] = { "l1a1", "l1a2", "l2a1", "l3a1", "l3a2", "l3a3", "l3a4", "l3a5", "l5a1" };
-	for (u32 i = 0; i < sizeof(names) / sizeof(names[0]); i++)
-		if (strncmp(G_SAVE_GAME.field_4, names[i], 4) == 0)
+	// Measured in the level files. The streets of l1a1 and l1a2 go uphill.
+	static const struct { const char* name; f32 ground[2]; } levels[] = {
+		{ "l1a1", { 3973.0f, -0.0738f } }, { "l1a2", { 2100.0f, -0.08f } }, { "l2a1", { 2659.0f, 0.0f } },
+		{ "l3a1a", { 4033.0f, 0.0f } }, { "l3a1", { 6164.0f, 0.0f } }, { "l3a2", { 3744.0f, 0.0f } },
+		{ "l3a3", { 5670.0f, 0.0f } }, { "l3a4", { 6034.0f, 0.0f } }, { "l3a5", { 6300.0f, 0.0f } },
+		{ "l5a1", { 5176.0f, 0.0f } } };
+	for (u32 i = 0; i < sizeof(levels) / sizeof(levels[0]); i++)
+		if (strncmp(G_SAVE_GAME.field_4, levels[i].name, strlen(levels[i].name)) == 0)
+		{
+			if (ground)
+			{
+				ground[0] = levels[i].ground[0];
+				ground[1] = levels[i].ground[1];
+			}
 			return true;
+		}
 	return false;
 }
 
@@ -3979,7 +3992,7 @@ void M3d_SendWorld(CItem* pList)
 	SPCTexture* textures = reinterpret_cast<SPCTexture*>(0x00AC12D8);
 	if (!Plat_GfxHasWorldShadows() || *gM3dNoDcModelData != 0)
 		return;
-	if (!outdoorLevel())
+	if (!M3d_OutdoorLevel())
 	{
 		// no faces, no level shadows
 		Plat_GfxWorldBegin();

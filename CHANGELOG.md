@@ -8,6 +8,9 @@
   docs/WEB_PORT.md.
 - Far buildings outdoors fade into the color of the sky, and the sky has
   smoother colors. You can turn this off in setup.
+- On the rooftop levels the foot of the buildings fades into the sky color again,
+  like in the original game. The haze gave it another color, so the ends of the
+  buildings showed.
 - On a wide display the health panel, the compass and the boss bar are in the
   corners of the screen. You can turn this off in setup.
 - Smoke and fire fade where they touch a wall or the ground. You can turn this

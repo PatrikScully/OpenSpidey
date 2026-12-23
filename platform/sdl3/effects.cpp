@@ -5,7 +5,8 @@
 //                     the depth buffer after the solid polys
 //   cast shadows      the shape of the characters on the ground and walls
 //   haze              far buildings take on the color of the sky near the
-//                     horizon, and the sky gets smooth color steps
+//                     horizon, and the sky gets smooth color steps. On the
+//                     rooftops a mist at a fixed height hides the foot of the buildings
 //   glow              bright areas shine a little, added before the panel
 //   level shadows     towers, ledges and tanks throw a shadow outdoors
 //   lights            fire, explosions and energy light up what is near them
@@ -68,6 +69,7 @@ static f32 gSmokeRange;
 static GLuint gDepthTexture, gColorTexture, gSolidTexture, gShadowTexture[2], gGlowTexture[2], gHorizonTexture;
 static GLuint gFramebuffer, gCastFramebuffer, gCastTexture;
 static i32 gTextureW, gTextureH;
+f32 gEffectsSkyColor[3];
 
 static const char* const VERTEX =
 	"#version 120\n"
@@ -246,12 +248,27 @@ static const char* const HAZE =
 	NOISE
 	"uniform sampler2D extraTex;\n"
 	"uniform vec2 texel;\n"
+	// up: the world's up direction, .w is 1 in the levels with mist
+	// ground: up from the street, which may be a slope, .w is the camera's
+	// height above it
+	"uniform vec4 up, ground, skyColor;\n"
 	"void main() {\n"
 	"	float n = noise(gl_FragCoord.xy);\n"
 	"	float z = depth(uv);\n"
+	"	vec3 ray = vec3((uv - 0.5) * camera.zw, 1.0), haze = texture2D(extraTex, vec2(0.5)).rgb;\n"
+	// The game paints the foot of the buildings in the sky color of the level, in
+	// front of a background of the same color. The mist must not change that.
+	"	float down = -dot(normalize(ray), up.xyz);\n"
+	"	vec3 mist = mix(haze, skyColor.rgb, up.w * smoothstep(0.0, 0.15, down));\n"
 	"	if (z <= 400000.0) {\n"
-	"		float far = max(z - 2500.0, 0.0) / 11000.0;\n"
-	"		gl_FragColor = vec4(texture2D(extraTex, vec2(0.5)).rgb, 0.6 * (1.0 - exp(-far)) + (n - 0.5) / 255.0);\n"
+	// the game draws the rooftops clear up to about 8000
+	"		float far = max(z - mix(2500.0, 8000.0, up.w), 0.0) / 11000.0;\n"
+	"		float a = 0.6 * (1.0 - exp(-far));\n"
+	// the same as in Effects_HazeClear
+	"		float height = ground.w + dot(ray, ground.xyz) * z;\n"
+	"		float m = up.w * (1.0 - smoothstep(-200.0, 1200.0, height)) * smoothstep(300.0, 2000.0, z);\n"
+	"		float all = 1.0 - (1.0 - a) * (1.0 - m);\n"
+	"		gl_FragColor = vec4(mist, all + (n - 0.5) / 255.0);\n"
 	"		return;\n"
 	"	}\n"
 	"	vec3 c = texture2D(tex, uv).rgb, sum = c;\n"
@@ -1069,8 +1086,40 @@ static void useScene(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
 	setCamera(program, nearPlane, depthRange, focal);
 }
 
-void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ)
+static struct
 {
+	bool on, misty;
+	f32 scaleX, scaleY, rhwScale, ground[4];
+} gHazeNow;
+
+static f32 smoothStep(f32 from, f32 to, f32 x)
+{
+	x = (x - from) / (to - from);
+	x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x;
+	return x * x * (3.0f - 2.0f * x);
+}
+
+// How much of a see-through poly is left behind the haze, 1 for all of it.
+f32 Effects_HazeClear(const SShadowPoint& point)
+{
+	if (!gHazeNow.on || !(point.rhw > 0.0f))
+		return 1.0f;
+	f32 z = gHazeNow.rhwScale / point.rhw;
+	f32 start = gHazeNow.misty ? 8000.0f : 2500.0f;
+	f32 clear = 1.0f - 0.6f * (1.0f - expf(-(z > start ? z - start : 0.0f) / 11000.0f));
+	if (gHazeNow.misty)
+	{
+		const f32* ground = gHazeNow.ground;
+		f32 height = ground[3] + z * (point.viewX * gHazeNow.scaleX * ground[0]
+			+ point.viewY * gHazeNow.scaleY * ground[1] + ground[2]);
+		clear *= 1.0f - (1.0f - smoothStep(-200.0f, 1200.0f, height)) * smoothStep(300.0f, 2000.0f, z);
+	}
+	return clear;
+}
+
+void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground)
+{
+	gHazeNow.on = false;
 	if (!gReady || !gHaze || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	// A new level starts with its own color, later it changes slowly.
@@ -1094,18 +1143,36 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f3
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	if (drawTo(gHorizonTexture, 1, 1))
 	{
+		if (frames == 1)
+		{
+			// the level may start with no sky in the picture
+			glClearColor(gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);
+			glClear(GL_COLOR_BUFFER_BIT);
+		}
 		useScene(gHorizonProgram, nearPlane, depthRange, focal);
-		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), upX, upY, upZ, frames < 5 ? 1.0f : Interp_PerPicture(0.06f));
+		p_glUniform4f(p_glGetUniformLocation(gHorizonProgram, "up"), up[0], up[1], up[2], frames < 5 ? 1.0f : Interp_PerPicture(0.06f));
 		drawAll();
 
 		drawTo(0, 0, 0);
 		useScene(gHazeProgram, nearPlane, depthRange, focal);
 		f32 size = gH / 1080.0f;
 		p_glUniform2f(p_glGetUniformLocation(gHazeProgram, "texel"), size / gW, size / gH);
+		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "up"), up[0], up[1], up[2], ground ? 1.0f : 0.0f);
+		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "skyColor"), gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);
+		if (ground)
+			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "ground"), ground[0], ground[1], ground[2], ground[3]);
 		p_glActiveTexture(GL_TEXTURE2);
 		glBindTexture(GL_TEXTURE_2D, gHorizonTexture);
 		p_glActiveTexture(GL_TEXTURE0);
 		drawAll();
+
+		gHazeNow.on = true;
+		gHazeNow.misty = ground != 0;
+		gHazeNow.scaleX = 640.0f * gPlatWideScale / focal;
+		gHazeNow.scaleY = 480.0f / focal;
+		gHazeNow.rhwScale = rhwScale;
+		for (i32 i = 0; ground && i < 4; i++)
+			gHazeNow.ground[i] = ground[i];
 	}
 	end();
 }
@@ -1148,6 +1215,8 @@ void Plat_GfxGlowStart(void)
 
 void Plat_GfxGlow(void)
 {
+	// the panel comes next
+	gHazeNow.on = false;
 	if (!gReady || !gGlowStarted || !gLighting || !gPlatWideScene || gW <= 0 || gH <= 0)
 		return;
 	begin();
@@ -1209,6 +1278,7 @@ bool Plat_GfxHasLights(void)
 void Plat_GfxSolidDone(void)
 {
 	gCasterCount = gReceiverCount = 0;
+	gHazeNow.on = false;
 }
 
 static i32 addDrawPoint(i32 count, const SShadowPoint& in, f32 scaleX, f32 scaleY, f32 rhwScale)
