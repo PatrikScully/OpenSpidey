@@ -73,6 +73,29 @@ struct SComboPart
 	u8 *mInput;
 };
 
+// The first game ties the powers to the costume number, Enter Electro to a
+// table (platform/sm2_player.cpp).
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_player.h"
+#include "../platform/sm2_costume.h"
+#define SUIT_RULE(rule, power) (PLAT_IS_SM2 ? gSm2Power[power] != 0 : (rule))
+#define DOME_COST (PLAT_IS_SM2 ? 4000 : 0xC00)
+#define DOME_TICKS (PLAT_IS_SM2 ? 0x10Eu : 0x96u)
+#define CAMERA_DIVISOR (PLAT_IS_SM2 ? gSm2Player.mCameraDivisor : 1)
+#define CAMERA_TICKS (PLAT_IS_SM2 ? gSm2Player.mCameraTicks : 0x14)
+#define HOLD_DISTANCE(object) (PLAT_IS_SM2 ? (object)->mHoldDistance : 0x20)
+// any other move ends the wait for the turn on the spot
+#define TURN_WAIT_RESET if (PLAT_IS_SM2) gSm2Player.mTurnWait = 0;
+#else
+#define DOME_COST 0xC00
+#define DOME_TICKS 0x96
+#define CAMERA_DIVISOR 1
+#define CAMERA_TICKS 0x14
+#define HOLD_DISTANCE(object) 0x20
+#define SUIT_RULE(rule, power) (rule)
+#endif
+
 class CPlayer : public CSuper 
 {
 	public:

@@ -7,6 +7,8 @@
 #include "sm2_objects.h"
 #include "sm2_ring.h"
 #include "sm2_terminal.h"
+#include "sm2_player.h"
+#include "sm2_specweb.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -240,6 +242,26 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 			Sm2_ShootFromNode(firstLink(node));
 			break;
 
+		// a web pull with the object in front of the player (0x8005729C)
+		case 236:
+			if (G_MECHLIST_PLAYER && !Sm2_PlayerForcedSwing(G_MECHLIST_PLAYER))
+				Trig_SendPulse(Trig_GetLinksPointer(node));
+			break;
+
+		// the electric suit: on or off, the footprint and the colour of the
+		// sparks
+		case 240:
+			gSm2Player.mChargeOn = args[0] != 0;
+			break;
+		case 241:
+			gSm2Player.mFootprint = *reinterpret_cast<u32*>(align4(args));
+			break;
+		case 242:
+			gSm2Player.mChargeColour[0] = args[0] & 0xFF;
+			gSm2Player.mChargeColour[1] = args[1] >> 8;
+			gSm2Player.mChargeColour[2] = args[1] & 0xFF;
+			break;
+
 		// 0x8001C614: keeps the camera where it is
 		case 243:
 			if (G_CAMERA_LIST)
@@ -272,6 +294,11 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 			Sm2_StartCredits();
 			break;
 
+		case 307:
+			if (G_MECHLIST_PLAYER)
+				Sm2_AlertBaddies(&G_MECHLIST_PLAYER->mPos, args[0]);
+			break;
+
 		case 248:
 		{
 			// the English text, then two translations
@@ -286,19 +313,6 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 			break;
 	}
 	return next;
-}
-
-// @Ok
-void Sm2_SetSpecialWeb(i32 type)
-{
-	if (G_MECHLIST_PLAYER)
-		G_MECHLIST_PLAYER->field_5E8 = static_cast<char>(type);
-}
-
-// @Ok
-i32 Sm2_GetSpecialWeb(void)
-{
-	return G_MECHLIST_PLAYER ? G_MECHLIST_PLAYER->field_5E8 : 0;
 }
 
 // @Bogus
@@ -337,11 +351,11 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 	{
 		// IF the player has the taser web
 		case 0x4121:
-			if (Sm2_GetSpecialWeb() != 2)
+			if (!G_MECHLIST_PLAYER || G_MECHLIST_PLAYER->field_5E8 != 2)
 				skipToEndif(baddy);
 			return 1;
 
-		// IF this is not the "what if" game
+		// IF NOT the what if mode, the opposite of 0x4117
 		case 0x4122:
 			if (gWhatIf)
 				skipToEndif(baddy);

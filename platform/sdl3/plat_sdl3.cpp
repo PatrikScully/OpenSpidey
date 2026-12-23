@@ -885,6 +885,20 @@ void Plat_GfxFlip(void)
 	}
 }
 
+// glBlendEquation is newer than the OpenGL 1.1 of the system library. Without
+// it the subtracting faces of Enter Electro darken like blend 3.
+static void setSubtract(bool on)
+{
+	static bool active = false;
+	static PFNGLBLENDEQUATIONPROC equation =
+			reinterpret_cast<PFNGLBLENDEQUATIONPROC>(SDL_GL_GetProcAddress("glBlendEquation"));
+	if (active != on && equation)
+		equation(on ? GL_FUNC_REVERSE_SUBTRACT : GL_FUNC_ADD);
+	active = on;
+	if (on && !equation)
+		glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
+}
+
 // DXPOLY_SetBlendMode's cases, D3DBLEND numbers in the comments
 void Plat_GfxSetBlendMode(u32 mode)
 {
@@ -903,6 +917,7 @@ void Plat_GfxSetBlendMode(u32 mode)
 			break;
 		case 2:
 		case 4:   // SRCALPHA(5), ONE(2): additive
+		case PLAT_BLEND_SUBTRACT:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 			break;
@@ -910,6 +925,7 @@ void Plat_GfxSetBlendMode(u32 mode)
 			glDisable(GL_BLEND);
 			break;
 	}
+	setSubtract(mode == PLAT_BLEND_SUBTRACT);
 }
 
 static void applyDepthTest(bool enable)

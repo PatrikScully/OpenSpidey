@@ -605,8 +605,11 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 
 #ifdef SPIDEY_STANDALONE
 	// Enter Electro (0x800218F8). Its voice lines are in file 0x26.
+	if (PLAT_IS_SM2 && pPlayer->mHealth <= 0)
+		this->mLastXATime = G_TIMER_RELATED;
 	if (PLAT_IS_SM2 && this->mType >= 18)
 	{
+		u32 sound = 0x1E;
 		switch (this->mType)
 		{
 			case 18:
@@ -617,6 +620,8 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			case 20:
 			case 21:
 				taken = Sm2_TakeSpecWeb(pPlayer, this->mType, this->mHealth) != 0;
+				if (this->mType == 21)
+					sound = 0x8281;
 				break;
 			case 22:
 				G_SAVE_GAME.field_80 |= 0x100;
@@ -628,7 +633,7 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 		if (taken)
 		{
 			this->Die();
-			SFX_Play(0x1E, 0x2000, 0);
+			SFX_Play(sound, 0x2000, 0);
 		}
 		return taken;
 	}
@@ -662,9 +667,6 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 
 		case 12:
 			taken = pPlayer->SetFireWebbing();
-#ifdef SPIDEY_STANDALONE
-			Sm2_SetSpecialWeb(1);
-#endif
 			sfx = 0x1E;
 			break;
 
@@ -700,6 +702,11 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			if (!G_REDBOOK_BUSY
 					&& static_cast<u32>(G_TIMER_RELATED - this->mLastXATime) > 300)
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && Rnd(2) == 0)
+					Redbook_XAPlay(5, 6, 0);
+				else
+#endif
 				Redbook_XAPlay(XA_LINE(6, 0xE), 0);
 			}
 			break;
@@ -710,6 +717,12 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 				Trig_SendPulse(Trig_GetLinksPointer(this->mNodeIndex));
 				this->Die();
 				this->mHasNode = 0;
+#ifdef SPIDEY_STANDALONE
+				// the first levels have a sound of their own
+				if (PLAT_IS_SM2 && gSm2Player.mLevel >= 0x100 && gSm2Player.mLevel <= 0x102)
+					SFX_Play(0x8281, 0x2000, 0);
+				else
+#endif
 				SFX_Play(0x1F, 0x2000, 0);
 			}
 			Exp_GlowFlash(&this->mPos, 0xC0, 0x40, 0x40, 0xA0, 4, 1, 100);

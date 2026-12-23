@@ -23,6 +23,7 @@
 #include "../src/reloc.h"
 #include "../src/shatter.h"
 #include "../src/shell.h"
+#include "../src/simby.h"
 #include "../src/spidey.h"
 #include "../src/spool.h"
 #include "../src/switch.h"
@@ -75,7 +76,7 @@ static void breakIce(i32 pieces, const CVector* pos, const CVector* normal)
 
 // @Ok
 // The guards hear it (0x80040990)
-static void makeNoise(const CVector* pos, i32 range)
+void Sm2_AlertBaddies(const CVector* pos, u32 range)
 {
 	CVector where = *pos;
 	CBody* next;
@@ -84,7 +85,7 @@ static void makeNoise(const CVector* pos, i32 range)
 		next = static_cast<CBody*>(body->mNextItem);
 		i32 dy = body->mPos.vy - pos->vy;
 		if (!(body->mCBodyFlags & 0x200)
-				|| Utils_CrapXZDist(*pos, body->mPos) >= static_cast<u32>(range)
+				|| Utils_CrapXZDist(*pos, body->mPos) >= range
 				|| abs(dy) >= 0x190000)
 			continue;
 		SMessageData data;
@@ -273,7 +274,7 @@ void CSm2TaserShot::Move(void)
 	if (result == 2)
 		SFX_PlayPos(SFX_TASER_HIT, &this->mPos, 0);
 	this->Sparks(&normal);
-	makeNoise(&this->mPos, SHOT_NOISE);
+	Sm2_AlertBaddies(&this->mPos, SHOT_NOISE);
 	this->Die();
 }
 
@@ -465,24 +466,61 @@ void CSm2IceShot::Move(void)
 
 	breakIce(10, &this->mPos, &normal);
 	SFX_PlayPos(SFX_ICE_BREAK, &this->mPos, 0);
-	makeNoise(&this->mPos, SHOT_NOISE);
+	Sm2_AlertBaddies(&this->mPos, SHOT_NOISE);
 	this->Die();
 }
 
+// The fire ball of the first game, the guards hear it here.
+class CSm2FireShot : public CFlamingImpactWeb
+{
+	public:
+		CSm2FireShot(CVector* from, CSVector* aim, i32 damage);
+		virtual void Move(void);
+};
+
 // @Ok
-// 0x806601D4 and 0x80660374
+// 0x80660B24
+CSm2FireShot::CSm2FireShot(CVector* from, CSVector* aim, i32 damage)
+	: CFlamingImpactWeb(from, aim, damage)
+{
+}
+
+// @Ok
+// 0x80660B94
+void CSm2FireShot::Move(void)
+{
+	CFlamingImpactWeb::Move();
+	if (this->mDead)
+		Sm2_AlertBaddies(&this->mPos, SHOT_NOISE);
+}
+
+// @Ok
+// 0x8066009C, 0x806601D4 and 0x80660374
 void Sm2_ShootSpecWeb(i32 type, const CVector* from, const CSVector* aim, i32 damage)
 {
-	if (type == SM2_WEB_TASER)
+	if (type == SM2_WEB_FIRE)
+	{
+		CVector pos = *from;
+		CSVector angles = *aim;
+		if (G_MECHLIST_PLAYER)
+			damage = G_MECHLIST_PLAYER->GetDamageInflictedFromDifficulty(damage);
+		new CSm2FireShot(&pos, &angles, damage);
+	}
+	else if (type == SM2_WEB_TASER)
 		new CSm2TaserShot(from, aim, damage);
 	else if (type == SM2_WEB_ICE)
 		new CSm2IceShot(from, aim, damage);
 }
 
 // @Ok
-// 0x80660254 and 0x806603F4
+// 0x8066011C, 0x80660254 and 0x806603F4
 void Sm2_SpecWebSparkle(i32 type, const CVector* pos)
 {
+	if (type == SM2_WEB_FIRE)
+	{
+		(new CEmber(pos, 0x100))->SetTexture(0x28001F00);
+		return;
+	}
 	if (type == SM2_WEB_ICE)
 	{
 		CVector zero;
@@ -1135,7 +1173,7 @@ class CSm2IceTrap : public CSm2SpecTrap
 CSm2IceTrap::CSm2IceTrap(CSuper* body, i32 slot)
 	: CSm2SpecTrap(body, slot, SM2_WEB_ICE)
 {
-	this->mNumParts = reinterpret_cast<i32*>(G_PSXREGION[body->mRegion].ppModels)[-1];
+	this->mNumParts = G_PSXREGION[body->mRegion].NumParts;
 	this->mBoxes = new CSm2IceBoxes(body);
 }
 
@@ -1202,6 +1240,13 @@ CTrapWebEffect* Sm2_MakeSpecTrap(CSuper* body, i32 slot, i32 type)
 }
 
 // @Ok
+i32 Sm2_TrapKind(CSuper* body)
+{
+	CTrapWebEffect* trap = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&body->field_104));
+	return trap ? trap->field_418 : -1;
+}
+
+// @Ok
 void Sm2_SpecTrapStrand(CTrapWebEffect* trap)
 {
 	static_cast<CSm2SpecTrap*>(trap)->AddStrand();
@@ -1211,54 +1256,6 @@ void Sm2_SpecTrapStrand(CTrapWebEffect* trap)
 void Sm2_SpecTrapBurst(CTrapWebEffect* trap)
 {
 	static_cast<CSm2SpecTrap*>(trap)->Break();
-}
-
-// @Bogus
-static i32 isPunch(u16 anim, u16 a, u16 b, u16 c, u16 d)
-{
-	return anim == a || anim == b || anim == c || anim == d;
-}
-
-// @Ok
-// From the end of CPlayer::AI (0x80045C0C)
-void Sm2_SpecWebHands(CPlayer* player, const CVector* left, const CVector* right)
-{
-	i32 type = player->field_5E8;
-	if (!Sm2_IsSpecWeb(type) || !player->field_5AC)
-		return;
-	u16 anim = player->mAnim;
-	if (isPunch(anim, 0x66, 0x68, 0x6A, 0xD5) || Rnd(60) == 0)
-		Sm2_SpecWebSparkle(type, left);
-	if (isPunch(anim, 0x64, 0x64, 0x6A, 0xD5) || Rnd(60) == 0)
-		Sm2_SpecWebSparkle(type, right);
-}
-
-// @Ok
-u32 Sm2_SpecWebFistColour(i32 type, u32 colour)
-{
-	i32 light = Rnd(static_cast<i32>(colour & 0xFF));
-	if (type == SM2_WEB_TASER)
-		return (colour & 0xFF0000) | (light * 2 & 0xFF) << 8 | (light * 2 & 0xFF);
-	light /= 2;
-	return (colour & 0xFF0000) | light << 8 | light;
-}
-
-// @Ok
-i32 Sm2_SpecWebImpact(i32 type, i32 strength, u8* inner, u8* outer)
-{
-	if (!Sm2_IsSpecWeb(type))
-		return 0;
-	u8 low = strength == 2 ? 0x19 : 0x12;
-	u8 bright = strength == 2 ? 0xA2 : 0x90;
-	u8 mid = strength == 2 ? 0x65 : 0x48;
-	i32 taser = type == SM2_WEB_TASER;
-	inner[0] = taser ? 0x6C : low;
-	inner[1] = taser ? 0x6C : low;
-	inner[2] = taser ? low : 0x6C;
-	outer[0] = taser ? bright : mid;
-	outer[1] = taser ? bright : mid;
-	outer[2] = taser ? mid : bright;
-	return 1;
 }
 
 static i32 gAntidotes;
@@ -1292,7 +1289,6 @@ i32 Sm2_TakeSpecWeb(CPlayer* player, i32 type, i32 amount)
 	gAntidotes += amount;
 	if (gAntidotes > MAX_ANTIDOTES)
 		gAntidotes = MAX_ANTIDOTES;
-	SFX_Play(0x8281, 0x2000, 0);
 	return 1;
 }
 

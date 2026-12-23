@@ -148,6 +148,15 @@ void Sm2_TrainingMonitor(void)
 			&& player->field_5D8 > 1)
 		player->field_5D8 = 1;
 
+	// which way the player pulls with his web
+	if (player && player->field_E1C == 0x20000)
+	{
+		if (player->field_544 == 1 || player->field_544 == 2)
+			gLastAttack = player->field_544;
+		else if (player->field_544 == 0)
+			gLastAttack = player->mAnim == 0x94 ? 3 : 4;
+	}
+
 	if (gLevel == LARGE_CITY)
 	{
 		if (dead || gFinish == VAR_LOST)
@@ -204,7 +213,7 @@ void Sm2_TrainingMonitor(void)
 }
 
 // @NotOk
-// The new cases of CBaddy::GetVariable (0x80044F30). 0x2504 is always 0.
+// The new cases of CBaddy::GetVariable (0x80044F30).
 i32 Sm2_GetScriptVariable(u16 variable, i16* value)
 {
 	*value = 0;

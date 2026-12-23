@@ -11,6 +11,10 @@
 #include "SpideyDX.h"
 #include "m3dinit.h"
 #include "PCGfx.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_player.h"
+#endif
 
 // stru_56F224: a fixed MATRIX the original loads into the GTE rotation
 // register before projecting the target position (0x56F224).
@@ -239,6 +243,11 @@ void Screen_DrawTarget(void)
 	{
 		u8 *v = pQuad + i * 20;
 		*(u32*)v = 41120;  // r = g = 0xA0, b = 0
+#ifdef SPIDEY_STANDALONE
+		// 0x8005901C: a switch gets another colour
+		if (PLAT_IS_SM2 && gSm2Player.mTargetSwitch)
+			*(u32*)v = 0x802020;
+#endif
 
 		i16 c0x = screenX + (((G_TARGET_ONE - 12) * G_RCOSSIN_TBL[angleA & 0xFFF].sin) >> 12);
 		i16 c0y = screenY + 320 * (((G_TARGET_ONE - 12) * G_RCOSSIN_TBL[angleA & 0xFFF].cos) >> 12) / 512;

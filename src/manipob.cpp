@@ -16,6 +16,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
 #include "../platform/sm2_boss.h"
+#include "../platform/sm2_object.h"
 #endif
 
 static i16 * const word_610C48 = (i16*)0x610C48;
@@ -169,13 +170,8 @@ u8 CManipOb::TugImpulse(
 	this->mAngVel.vy = 64 - Rnd(128);
 	this->field_10C |= 5;
 #ifdef SPIDEY_STANDALONE
-	// 0x800625F0, a pulled object tells its links (the hydrant of E1M1)
-	if (PLAT_IS_SM2 && this->mNode != 0xFFFF)
-	{
-		u16* links = Trig_GetLinksPointer(this->mNode);
-		if (*links)
-			Trig_SendSignalToLinks(links);
-	}
+	if (PLAT_IS_SM2)
+		Sm2_ObjectTugged(this);
 #endif
 	return 1;
 }
@@ -262,6 +258,10 @@ CManipOb::CManipOb(
 	this->field_108 = *(reinterpret_cast<u16*>(v10) + 1);
 	this->field_104 = *(reinterpret_cast<u16*>(v10) + 2);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_ObjectInit(this, reinterpret_cast<u16*>(v10));
+#endif
 }
 
 // @Ok
@@ -672,6 +672,13 @@ void CManipOb::AI(void)
 	if (!(this->field_10C & 1))
 		return;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && !this->pVectors && (this->field_10C & SM2_OBJECT_WEB_PULL))
+	{
+		Sm2_ObjectSlide(this);
+		return;
+	}
+#endif
 	CVector prevPos = this->mPos;
 
 	if (this->pVectors)
@@ -701,6 +708,11 @@ void CManipOb::AI(void)
 			this->mVel %= this->mFric;
 			this->mPos += this->mVel;
 		}
+#ifdef SPIDEY_STANDALONE
+		// it fell out of the level
+		if (PLAT_IS_SM2 && this->mVel.Length() > 500)
+			this->Die();
+#endif
 	}
 
 	for (i32 j = 0; j < this->field_80; j++)
@@ -768,12 +780,40 @@ void CManipOb::AI(void)
 	line.StartCoords = prevPos;
 	line.EndCoords = ahead;
 	M3dColij_InitLineInfo(&line);
+#ifdef SPIDEY_STANDALONE
+	i32 wallGap = 128;
+	if (PLAT_IS_SM2)
+	{
+		wallGap = this->mRMinor;
+		line.EndCoords = this->mPos + wallGap * dir;
+		M3dColij_InitLineInfo(&line);
+		line.RecordTriggerZoneHits = this->field_10C & SM2_OBJECT_TRIGGER_ZONES ? 1 : 0;
+		M3dZone_LineToItem(&line, 0);
+		if (this->mPassWalls)
+			return;
+	}
+	else
+		M3dZone_LineToItem(&line, 1);
+#else
+	const i32 wallGap = 128;
 	M3dZone_LineToItem(&line, 1);
+#endif
 
 	if (line.pItem)
 	{
 		this->mPos = line.Position;
-		this->mPos -= 128 * dir;
+		this->mPos -= wallGap * dir;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			if (!Sm2_ObjectBounce(this, &line))
+			{
+				this->Chunk(&line, &this->mVel);
+				this->Die();
+			}
+			return;
+		}
+#endif
 
 		if (this->field_10C & 8)
 			this->field_106++;
@@ -819,6 +859,10 @@ void CManipOb::Pickup(void)
 
 	this->TurnOffShadow();
 	this->SendPulse();
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_ObjectPickedUp(this);
+#endif
 }
 
 void validate_CManipOb(void)

@@ -32,6 +32,7 @@
 #include <cstring>
 
 #define GL_FUNCTIONS(X) \
+	X(PFNGLBLENDEQUATIONPROC, glBlendEquation) \
 	X(PFNGLCREATESHADERPROC, glCreateShader) \
 	X(PFNGLSHADERSOURCEPROC, glShaderSource) \
 	X(PFNGLCOMPILESHADERPROC, glCompileShader) \
@@ -684,6 +685,7 @@ static void begin(void)
 	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	p_glBlendEquation(GL_FUNC_ADD);
 	glMatrixMode(GL_PROJECTION);
 	glPushMatrix();
 	glLoadIdentity();

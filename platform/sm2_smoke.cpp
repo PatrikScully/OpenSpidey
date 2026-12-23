@@ -292,7 +292,7 @@ void Sm2_Drip(CSuper* body)
 	hook.Part.vx = 0;
 	hook.Part.vy = 0;
 	hook.Part.vz = 0;
-	hook.Offset = static_cast<i16>(Rnd(reinterpret_cast<i32*>(G_PSXREGION[body->mRegion].ppModels)[-1]));
+	hook.Offset = static_cast<i16>(Rnd(G_PSXREGION[body->mRegion].NumParts));
 	VECTOR where;
 	M3dUtils_GetDynamicHookPosition(&where, body, &hook);
 	CVector pos(where.vx, where.vy, where.vz);

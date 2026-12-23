@@ -37,10 +37,10 @@ enum ESm2WebHit
 // 1 for a web only this module knows, never in the first game
 i32 Sm2_IsSpecWeb(i32 type);
 
-// A single shot from the hand (user functions 3 and 6).
+// A single shot from the hand (user functions 0, 3 and 6).
 void Sm2_ShootSpecWeb(i32 type, const CVector* from, const CSVector* aim, i32 damage);
 
-// Sparks or ice for one point of a web, hand or dome (4 and 7).
+// Fire, sparks or ice for one point of a web, hand or dome (1, 4 and 7).
 void Sm2_SpecWebSparkle(i32 type, const CVector* pos);
 
 // The look of a line of web: call it once when the line is made.
@@ -48,14 +48,10 @@ void Sm2_SpecWebLine(CKnottedWeb* web, i32 type);
 
 // The web around an enemy (5 and 8). Slot 0 is a trap, 1 a yank.
 CTrapWebEffect* Sm2_MakeSpecTrap(CSuper* body, i32 slot, i32 type);
+// The kind of the trap web on a body, -1 for none.
+i32 Sm2_TrapKind(CSuper* body);
 void Sm2_SpecTrapStrand(CTrapWebEffect* trap);
 void Sm2_SpecTrapBurst(CTrapWebEffect* trap);
-
-// Hands of the player while his punches are doubled (end of 0x80045C0C).
-void Sm2_SpecWebHands(CPlayer* player, const CVector* left, const CVector* right);
-u32 Sm2_SpecWebFistColour(i32 type, u32 colour);
-// Colours of the two rings of a punch (0x8005CDC0), 0 for the old colours
-i32 Sm2_SpecWebImpact(i32 type, i32 strength, u8* inner, u8* outer);
 
 // Power ups 19 to 21. Returns 0 if the player cannot take it now.
 i32 Sm2_TakeSpecWeb(CPlayer* player, i32 type, i32 amount);
@@ -65,6 +61,9 @@ i32 Sm2_AntidoteCount(void);
 void Sm2_ResetAntidote(void);
 // One frame of the shot animation while there are any
 void Sm2_AntidoteShot(CPlayer* player);
+
+// 0x80040990: message 10 to every enemy that can hear it.
+void Sm2_AlertBaddies(const CVector* pos, u32 range);
 
 // Flicks the switch a shot flew into.
 void Sm2_FlickFromWeb(void* item, const u32* face);

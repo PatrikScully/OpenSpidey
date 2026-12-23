@@ -6,6 +6,10 @@
 #include "ps2funcs.h"
 #include "reloc.h"
 #include "spidey.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_specweb.h"
+#endif
 
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
@@ -262,6 +266,11 @@ void CKnottedWeb::Move(void)
 			CVector pos = this->mStart + ((delta * Rnd(256)) >> 8);
 			u32 args[2] = { reinterpret_cast<u32>(&pos), 256 };
 			u32 result;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_SpecWebSparkle(SM2_WEB_FIRE, &pos);
+			else
+#endif
 			Reloc_CallUserFunction("simby", 5, args, &result);
 		}
 		for (i32 j = 0; j < this->mNumSegs; j++)

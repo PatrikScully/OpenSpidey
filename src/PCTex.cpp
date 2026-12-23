@@ -272,6 +272,28 @@ u8 ConvertPSXPaletteToPC(const u16* a1,
 		u32 a3,
 		u32 a4)
 {
+#ifdef SPIDEY_STANDALONE
+	// On the PS1 only the colour 0 is a hole. The code below also makes a hole
+	// for 0x8000 (black) and for colours without red like 0x7C00.
+	if (PLAT_IS_SM2)
+	{
+		u8 holes = 0;
+		for (u32 h = 0; h < a3; h++)
+		{
+			if (!a1[h])
+				holes = 1;
+		}
+		for (u32 c = 0; c < a3; c++)
+		{
+			u32 red = a1[c] & 0x1F, green = (a1[c] >> 5) & 0x1F, blue = (a1[c] >> 10) & 0x1F;
+			if (holes)
+				a2[c] = static_cast<u16>((a1[c] ? 0x8000 : 0) | red << 10 | green << 5 | blue);
+			else
+				a2[c] = static_cast<u16>(red << 11 | green << 6 | (green & 0x10) << 1 | blue);
+		}
+		return holes;
+	}
+#endif
 	if (a4 & 0x10)
 	{
 		u8 v4 = 0;
@@ -685,6 +707,16 @@ i32 PCTex_CreateTexture16(
 		rounded_height = 1024;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// The PS1 files have sizes like 96 x 96. Their models and sprites divide
+	// by that size, so the texture must not get a border here.
+	if (PLAT_IS_SM2)
+	{
+		rounded_width = a1;
+		rounded_height = a2;
+	}
+#endif
+
 	u16* pBmpBuf = static_cast<u16*>(DCMem_New(
 			2 * rounded_width * rounded_height,
 			0,
@@ -964,6 +996,16 @@ i32 PCTex_CreateTexture256(
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// The PS1 files have sizes like 96 x 96. Their models and sprites divide
+	// by that size, so the texture must not get a border here.
+	if (PLAT_IS_SM2)
+	{
+		rounded_width = a1;
+		rounded_height = a2;
+	}
+#endif
+
 	u16* pBmpBuf = static_cast<u16*>(DCMem_New(
 			2 * rounded_width * rounded_height,
 			0,
@@ -1167,6 +1209,9 @@ i32 PCTex_CreateTexturePVRInId(
 		u32 a8)
 {
 	void *v83 = a5;
+#ifdef SPIDEY_STANDALONE
+	if (!PLAT_IS_SM2)
+#endif
 	print_if_false( (a2 & (a2 - 1)) == 0 && a2 &&
 			(a3 & (a3 - 1)) == 0 && a3, "texture size must be powers of 2");
 

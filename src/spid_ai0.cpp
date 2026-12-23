@@ -1,4 +1,5 @@
 #ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_object.h"
 #include <new>
 #endif
 #include "spid_ai0.h"
@@ -1343,6 +1344,14 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 			if (pPlayer->CheckJumpingR2ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				Sm2_PlayerAirShot(pPlayer, 2);
+				if (pPlayer->mAnimFinished != 0 && pPlayer->mAnim == 0xF2)
+					pPlayer->PlaySingleAnim(0xF3, 0, -1);
+			}
+#endif
 			if (pPlayer->mAnimFinished != 0)
 			{
 				if (pPlayer->mAnim == 0xE7)
@@ -1409,6 +1418,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 			if (pPlayer->CheckJumpingR2ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_PlayerAirShot(pPlayer, 4);
+
+#endif
 			// fallen out of the world for long enough
 			if (PLR_U16(pPlayer, 0xE8E) > 0x1E0)
 			{
@@ -1448,6 +1462,15 @@ void SpideyAI0(CPlayer *pPlayer)
 			{
 				retarget = (pPlayer->field_54D != 0 && velY > 0);
 			}
+#ifdef SPIDEY_STANDALONE
+			// the web shots in the air
+			if (PLAT_IS_SM2 && anim >= 0xF2 && anim <= 0xF4)
+			{
+				retarget = false;
+				if (anim == 0xF2 && pPlayer->mAnimFinished != 0)
+					pPlayer->PlaySingleAnim(0xF3, 0, -1);
+			}
+#endif
 
 			if (retarget)
 			{
@@ -1561,6 +1584,10 @@ void SpideyAI0(CPlayer *pPlayer)
 			pPlayer->PlaySingleAnim(0xDF, 0, -1);
 
 			e84 = pPlayer->field_E84;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				pPlayer->field_E84 = e84 += 0x10000;
+#endif
 			pPlayer->field_E8D = 0;
 			pPlayer->field_E1C = 0x40;
 			pPlayer->field_E88 = (e84 >> 1) + e84;
@@ -1590,6 +1617,11 @@ void SpideyAI0(CPlayer *pPlayer)
 				pPlayer->PlaySingleAnim(0x15, 0, -1);
 				pHeld = pPlayer->mHeldObject;
 				pPlayer->mHeldObject = 0;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && (pHeld->field_10C & SM2_OBJECT_BOUNCES))
+					pHeld->Drop(&pPlayer->mVel);
+				else
+#endif
 				pHeld->Smash();
 			}
 
@@ -1707,7 +1739,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			else if (anim == 0xDF)
 			{
 				if (pPlayer->mAnimFinished == 0) break;
+#ifdef SPIDEY_STANDALONE
+				pPlayer->PlaySingleAnim(!PLAT_IS_SM2 && Rnd(2) != 0 ? 0xE7 : 0xE0, 0, -1);
+#else
 				pPlayer->PlaySingleAnim(Rnd(2) != 0 ? 0xE7 : 0xE0, 0, -1);
+#endif
 			}
 			else
 			{
@@ -1722,6 +1758,13 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 			pPlayer->field_E1C = 2;
 			pPlayer->field_E88 = 0xA8000;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				pPlayer->field_E84 = 0x80000;
+				pPlayer->field_E88 = 0xC0000;
+			}
+#endif
 			break;
 		}
 
@@ -1768,6 +1811,13 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pPlayer->field_E84 = 0x70000;
 			pPlayer->field_E88 = 0xA8000;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				pPlayer->field_E84 = 0x80000;
+				pPlayer->field_E88 = 0xC0000;
+			}
+#endif
 			pPlayer->field_A8.vx = 0;
 			pPlayer->field_A8.vy = (i16)0xF000;
 			pPlayer->field_A8.vz = 0;
@@ -1964,6 +2014,9 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 
 			if (lastAnim == 0xAA || lastAnim == 0xBB || lastAnim == 0xB5
+#ifdef SPIDEY_STANDALONE
+				|| (PLAT_IS_SM2 && lastAnim == 0xA5)
+#endif
 				|| lastAnim == 0x11D)
 			{
 				// 0x4B6597
@@ -1999,7 +2052,7 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->mAnim == 0x11C) break;
 
 			pPad = reinterpret_cast<u8*>(pPlayer->field_E0C);
-			if ((u32)(G_TIMER_RELATED - pPlayer->field_374) <= 0x96
+			if ((u32)(G_TIMER_RELATED - pPlayer->field_374) <= DOME_TICKS
 				&& pPad[0x120] == 0 && pPad[0x130] == 0 && pPad[0x100] == 0)
 			{
 				break;
@@ -2144,6 +2197,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingSmashKick() != 0) break;
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_PlayerAirShot(pPlayer, 0x400);
+
+#endif
 			pSwinger = reinterpret_cast<CBody*>(pPlayer->field_E64);
 
 			if (pSwinger != 0)
@@ -2202,6 +2260,14 @@ void SpideyAI0(CPlayer *pPlayer)
 							->SetSpideyAnimFrame(frames - 1);
 
 						pPlayer->field_D60 = 0;
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2 && gSm2Player.mHasThirdSwing)
+						{
+							gSm2Player.mHasThirdSwing = 0;
+							pPlayer->field_D70 = gSm2Player.mThirdSwing;
+							pPlayer->field_D60 = 1;
+						}
+#endif
 						SFX_PlayPos(0x19, &pPlayer->mPos, 0);
 					}
 					else
@@ -2257,6 +2323,11 @@ void SpideyAI0(CPlayer *pPlayer)
 					hookLine.StartCoords.vy - (pPlayer->field_C6C.vy << 8);
 				hookLine.EndCoords.vz =
 					hookLine.StartCoords.vz - (pPlayer->field_C6C.vz << 8);
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro looks 64 units ahead, not 256
+				if (PLAT_IS_SM2)
+					hookLine.EndCoords = hookLine.StartCoords - (pPlayer->field_C6C * 64);
+#endif
 
 				M3dColij_InitLineInfo(&hookLine);
 				M3dZone_LineToItem(&hookLine, 1);
@@ -2793,6 +2864,12 @@ void SpideyAI0(CPlayer *pPlayer)
 					{
 						// vtable slot 10 (offset 0x28) on the target
 						CVector dest = pPlayer->mPos - (pPlayer->field_C6C * 0x20);
+#ifdef SPIDEY_STANDALONE
+						// 0x80047DE4: the big thug of Enter Electro stands further away
+						if (PLAT_IS_SM2)
+							dest = pPlayer->mPos - (pPlayer->field_C6C
+								* (pTarget->mType == 0x138 ? 0x38 : 0x24));
+#endif
 
 						if (static_cast<CBaddy*>(pTarget)->Grab(&dest) != 0)
 						{
@@ -2810,6 +2887,16 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pTarget = reinterpret_cast<CBody*>(Mem_RecoverPointer(&pPlayer->field_DD8));
 
+#ifdef SPIDEY_STANDALONE
+			// a target that is gone was harmless on the PS1, but not here
+			if (PLAT_IS_SM2 && pTarget == 0)
+			{
+				pPlayer->PlaySingleAnim(0x7A, 0, -1);
+				pPlayer->field_DD8.pWhatever = 0;
+				break;
+			}
+#endif
+
 			if (pPlayer->CheckJump() != 0)
 			{
 				PLR_I32(pTarget, 0x2A8) &= ~0x40;
@@ -2826,6 +2913,11 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			{
 				u16 targetType = pTarget->mType;
+#ifdef SPIDEY_STANDALONE
+				// type 0x13A is no special case in Enter Electro
+				if (PLAT_IS_SM2)
+					targetType = 0;
+#endif
 				i32 holdTime = (targetType == 0x13A)
 					? Utils_GetValueFromDifficultyLevel(0x1A4, 0x78, 0x78, 0x3C)
 					: 0x12C;
@@ -2991,11 +3083,6 @@ void SpideyAI0(CPlayer *pPlayer)
 				else
 				{
 					char leanY = pPlayer->field_E2E;
-					i32 domeCost = 0xC00;
-#ifdef SPIDEY_STANDALONE
-					if (PLAT_IS_SM2)
-						domeCost = 4000;
-#endif
 
 					if (leanY < 0)
 					{
@@ -3018,7 +3105,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						{
 							plainWeb = 1;
 						}
-						else if (pPlayer->DecreaseWebbing(domeCost) == 0)
+						else if (pPlayer->DecreaseWebbing(DOME_COST) == 0)
 						{
 							plainWeb = 1;
 						}
@@ -3336,6 +3423,14 @@ void SpideyAI0(CPlayer *pPlayer)
 				// 0x4B4282
 				if (pPlayer->mAnimFinished == 0) break;
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && anim == 0xFC)
+				{
+					CBody *pObject = reinterpret_cast<CBody*>(Mem_RecoverPointer(&pPlayer->field_E4C));
+					if (pObject != 0)
+						pPlayer->field_DCC = pObject;
+				}
+#endif
 				if (pPlayer->field_DCC != 0 && pPlayer->field_DCC->mType == 0x197)
 				{
 					pPlayer->field_DCC = 0;
@@ -3545,6 +3640,10 @@ void SpideyAI0(CPlayer *pPlayer)
 
 				// 0x4B52D9
 				if ((pPlayer->field_504 & 0x40000) != 0
+#ifdef SPIDEY_STANDALONE
+					// a hit does not end the zip line in Enter Electro
+					&& !PLAT_IS_SM2
+#endif
 					&& (u32)(G_TIMER_RELATED - (i32)pPlayer->field_500) < 6)
 				{
 					pPlayer->PlaySingleAnim(0xAF, 0, -1);
@@ -4025,6 +4124,11 @@ void SpideyAI0(CPlayer *pPlayer)
 				dir.vy = 0;
 				dir.vz = 0;
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					Sm2_ThrowObject(pPlayer, isHardThrow);
+				else
+#endif
 				if (pPlayer->field_DCC != 0)
 				{
 					i32 dist = (i32)Utils_CrapXZDist(pPlayer->mPos,
@@ -4220,7 +4324,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			// Original defect, kept: mHealth is read straight after the
 			// print_if_false above without acting on a null target, so a lost
 			// target faults here.
-			if (pTarget->mHealth > 0
+			if (
+#ifdef SPIDEY_STANDALONE
+				pTarget != 0 &&
+#endif
+				pTarget->mHealth > 0
 				&& (u32)(G_TIMER_RELATED - pPlayer->field_DE0) <= 0x12C
 				&& reinterpret_cast<u8*>(pPlayer->field_E0C)[0x101] == 0)
 			{
@@ -4264,9 +4372,19 @@ void SpideyAI0(CPlayer *pPlayer)
 				pPlayer->field_E1C = 4;
 				pPlayer->PlaySingleAnim(0x7F, 0, -1);
 
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro does not throw him back into a wall
+				if (PLAT_IS_SM2 && Sm2_WallBehind(pPlayer, 0x80))
+				{
+					pPlayer->mVel.vy += -0x40000;
+				}
+				else
+#endif
+				{
 				pPlayer->mVel.vx += pPlayer->field_C6C.vx * 24;
 				pPlayer->mVel.vy += -0x40000;
 				pPlayer->mVel.vz += pPlayer->field_C6C.vz * 24;
+				}
 				pPlayer->field_DD8.pWhatever = 0;
 			}
 
@@ -4572,7 +4690,7 @@ void SpideyAI0(CPlayer *pPlayer)
 
 					if (delta < 0x4B0 || delta > 0xB50)
 					{
-						G_CAMERA_LIST->SetCamAngle(want, 0x3C);
+						G_CAMERA_LIST->SetCamAngle(want, 0x3C / CAMERA_DIVISOR);
 					}
 					else if (delta > 0x7F0 && delta < 0x810)
 					{
@@ -4584,7 +4702,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						i32 t = ((delta - 0x4B0) << 11) / 0x6A0;
 						i32 pitch = ((i32)Sine(t & 0xFFF) * 128 >> 12) + 0x3C;
 
-						G_CAMERA_LIST->SetCamAngle(want, (u16)pitch);
+						G_CAMERA_LIST->SetCamAngle(want, (u16)(pitch / CAMERA_DIVISOR));
 					}
 				}
 				else
@@ -4605,11 +4723,16 @@ void SpideyAI0(CPlayer *pPlayer)
 
 				if (pPlayer->field_551 == 0)
 				{
-					pPlayer->PutCameraBehind(0x14);
+					pPlayer->PutCameraBehind(CAMERA_TICKS);
 					pPlayer->field_551 = 1;
 				}
 			}
 		}
+
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_PlayerTargetLock(pPlayer);
+#endif
 
 		// --- torso aim, 0x4B70D5 ---
 		anyMove = (u8)(pPlayer->field_E2E | pPlayer->field_E2D);
@@ -4788,6 +4911,11 @@ void SpideyAI0(CPlayer *pPlayer)
 						else if (pPlayer->mHeldObject != 0)
 						{
 							moveScale = ((pPlayer->mHeldObject->field_10C >> 3) & 1) ? 0x0A : 0x18;
+#ifdef SPIDEY_STANDALONE
+							// a light object does not slow him down
+							if (PLAT_IS_SM2 && (pPlayer->mHeldObject->field_10C & 0x208) == 0x200)
+								moveScale = 0x28;
+#endif
 						}
 						else
 						{
@@ -5002,6 +5130,15 @@ void SpideyAI0(CPlayer *pPlayer)
 		}
 
 		pPlayer->ProcessSFXArray();
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			Sm2_PlayerCharge(pPlayer);
+			// every way out of the air states clears it
+			if (!(pPlayer->field_E1C & 0x406))
+				gSm2Player.mAirShotWait = 0;
+		}
+#endif
 
 		if (pPlayer->field_E88 > 0)
 		{
@@ -5059,7 +5196,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						// the list of Enter Electro (0x8004D06C), 0 is a target
 						if (PLAT_IS_SM2 && kind != 1 && kind != 11)
 						{
-							if (!Sm2_FlyingKickHits(pHit->mType))
+							if (!Sm2_DiveKickHits(pHit->mType))
 							{
 								break;
 							}
@@ -5491,16 +5628,16 @@ void SpideyAI0(CPlayer *pPlayer)
 						pFist->mRGB = 0x808080;
 					}
 
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2 && pPlayer->field_5E8 > 1)
+						Sm2_ColourFist(pFist, pPlayer->field_5E8);
+					else
+#endif
 					if (pPlayer->field_5E8 != 0)
 					{
 						u32 blue = pFist->mRGB & 0xFF;
 
 						pFist->mFlags |= 0x400;
-#ifdef SPIDEY_STANDALONE
-						if (Sm2_IsSpecWeb(pPlayer->field_5E8))
-							pFist->mRGB = Sm2_SpecWebFistColour(pPlayer->field_5E8, pFist->mRGB);
-						else
-#endif
 						pFist->mRGB = (u32)((Rnd((i32)blue) / 2) << 8) | blue;
 					}
 				}
@@ -5510,9 +5647,11 @@ void SpideyAI0(CPlayer *pPlayer)
 		// --- the flaming-fists effect, 0x4B826A ---
 #ifdef SPIDEY_STANDALONE
 		if (PLAT_IS_SM2)
+		{
 			Sm2_PlayerWater(pPlayer);
-		if (Sm2_IsSpecWeb(pPlayer->field_5E8))
-			Sm2_SpecWebHands(pPlayer, &hookA, &hookB);
+			if (pPlayer->field_5AC != 0)
+				Sm2_FistEffects(pPlayer, &hookA, &hookB);
+		}
 		else
 #endif
 		if (pPlayer->field_5E8 != 0 && pPlayer->field_5AC != 0)
@@ -5601,7 +5740,7 @@ void SpideyAI0(CPlayer *pPlayer)
 				reinterpret_cast<VECTOR*>(&dir));
 
 			reach = (i32)pHeld->field_108;
-			pHeld->mPos = (mid + (dir * reach)) + (pPlayer->field_C6C * 0x20);
+			pHeld->mPos = (mid + (dir * reach)) + (pPlayer->field_C6C * HOLD_DISTANCE(pHeld));
 			pHeld->mAngles.vy = (i16)(pHeld->mAngles.vy + (i16)pPlayer->field_548);
 		}
 

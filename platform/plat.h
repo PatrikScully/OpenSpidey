@@ -75,7 +75,8 @@ void Plat_GfxFlip(void);
 
 // State. Values follow the D3D7 numbers the game already uses so the
 // DXsound.cpp callers stay one to one.
-void Plat_GfxSetBlendMode(u32 gameBlendMode);      // 0..5, DXPOLY_SetBlendMode
+enum { PLAT_BLEND_SUBTRACT = 6 };                   // Enter Electro: takes the colour away
+void Plat_GfxSetBlendMode(u32 gameBlendMode);      // 0..6, DXPOLY_SetBlendMode
 void Plat_GfxSetDepthTest(i32 enable);             // D3DRENDERSTATE_ZENABLE
 void Plat_GfxSetDepthWrite(i32 enable);            // D3DRENDERSTATE_ZWRITEENABLE
 void Plat_GfxSetDepthFunc(u32 d3dCmpFunc);         // D3DCMP_* 1..8

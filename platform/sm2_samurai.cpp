@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "sm2_boss.h"
+#include "sm2_specweb.h"
 #include "sm2_electricity.h"
 #include "sm2_objects.h"
 #include "sm2_script.h"
@@ -395,7 +396,7 @@ void CSm2Samurai::ReadMessages(void)
 				case MESSAGE_WEBBED:
 				{
 					// the taser web, the PS1 web effect knows its kind
-					if (Sm2_WebAmount(this) && Sm2_GetSpecialWeb() == 2)
+					if (Sm2_WebAmount(this) && Sm2_TrapKind(this) == SM2_WEB_TASER)
 					{
 						this->mHealth -= 25;
 						if (this->mHealth <= 0)
@@ -567,7 +568,7 @@ u8 CSm2Samurai::TugImpulse(CVector*, CVector*, CVector* path)
 // 0x80542D58
 void CSm2Samurai::CreateCombatImpactEffect(CVector* pos, i32)
 {
-	if (G_MECHLIST_PLAYER->field_E1C == 0x20000000 && Sm2_GetSpecialWeb() == 2)
+	if (G_MECHLIST_PLAYER->field_E1C == 0x20000000 && G_MECHLIST_PLAYER->field_5E8 == SM2_WEB_TASER)
 		this->SetState(STATE_SHOCKED);
 	else if (!Sm2_IsVoicePlaying() && sayOnce(SAID_ON_HIT))
 		Redbook_XAPlay(23, 6, 100);

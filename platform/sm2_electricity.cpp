@@ -93,21 +93,6 @@ void Sm2_HitPlayerFrom(const CVector* from, i32 flags, i32 kind, i32 damage)
 }
 
 // @Ok
-i32 Sm2_FlyingKickHits(i32 type)
-{
-	switch (type)
-	{
-		case 0x130: case 0x138: case 0x13D: case 0x145: case 0x14A:
-		case 0x14B: case 0x14C: case 0x14E: case 0x14F: case 0x151:
-		case 0x152: case 0x153: case 0x154: case 0x156: case 0x157:
-		case 0x158: case 0x159: case 0x15A: case 0x15F:
-			return 1;
-		default:
-			return 0;
-	}
-}
-
-// @Ok
 i32 Sm2_IsPlayerKnockedBack(void)
 {
 	return G_MECHLIST_PLAYER && G_MECHLIST_PLAYER->field_E1C == 0x800000;

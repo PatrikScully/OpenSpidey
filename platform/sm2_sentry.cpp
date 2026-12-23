@@ -2,6 +2,7 @@
 #include "sm2_beams.h"
 #include "sm2_objects.h"
 #include "sm2_script.h"
+#include "sm2_specweb.h"
 #include "sm2_thermo.h"
 
 #include <cstdlib>
@@ -402,7 +403,7 @@ void CSm2Drone::ReadMessages(void)
 				this->mWebTimer = WEB_TIME;
 				if (this->State() != STATE_WEBBED)
 					this->SetState(STATE_WEBBED);
-				if (Mem_RecoverPointer(&this->field_104) && Sm2_GetSpecialWeb() == 2)
+				if (Sm2_TrapKind(this) == SM2_WEB_TASER)
 				{
 					this->mHealth -= 0x32;
 					if (this->mHealth <= 0)
@@ -986,7 +987,7 @@ void CSm2RollingDrone::ReadMessages(void)
 				this->mWebTimer = WEB_TIME;
 				if (this->State() != STATE_WEBBED)
 					this->SetState(STATE_WEBBED);
-				if (Mem_RecoverPointer(&this->field_104) && Sm2_GetSpecialWeb() == 2)
+				if (Sm2_TrapKind(this) == SM2_WEB_TASER)
 					this->Down();
 				if (++this->mWebs > WEBS_TO_KILL)
 					this->Down();

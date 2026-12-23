@@ -50,7 +50,15 @@ class CManipOb : public CBody
 
 		u8 field_124;
 
+#ifdef SPIDEY_STANDALONE
+		// Enter Electro (0x2FC): how far in front of the player it is held
+		u8 mHoldDistance;
+		// (0x300, inverted) it flies through walls
+		u8 mPassWalls;
+		PADDING(0x128-0x126-1);
+#else
 		PADDING(0x128-0x124-1);
+#endif
 };
 
 class CManipObChunk : public CBody

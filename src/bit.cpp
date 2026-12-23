@@ -531,6 +531,15 @@ static INLINE void RefreshGfxMatrix(void)
 	}
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// For the special display bits of Enter Electro.
+void Bit_RefreshGfxMatrix(void)
+{
+	RefreshGfxMatrix();
+}
+#endif
+
 // Camera position used by the per-corner relPos = (rawPos>>12) - camPos
 // idiom (see the family notes and Screen_DrawArrow). Same address as
 // chopper.cpp's gCameraViewPos / mysterio.cpp's and spidey.cpp's

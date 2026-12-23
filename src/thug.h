@@ -13,6 +13,7 @@
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/sm2_thug.h"
+#include "../platform/sm2_thugmove.h"
 #endif
 
 class CGrenade : public CBullet
@@ -188,6 +189,7 @@ public:
 
 #ifdef SPIDEY_STANDALONE
 	SSm2Thug mSm2;
+	SSm2ThugMove mMove;
 #endif
 };
 

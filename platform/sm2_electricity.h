@@ -39,9 +39,6 @@ i32 Sm2_IsVoicePlaying(void);
 // leave the direction of an electric hit unset.
 void Sm2_HitPlayerFrom(const CVector* from, i32 flags, i32 kind, i32 damage);
 
-// The first body in the way that a flying kick can hit (0x80045C0C).
-i32 Sm2_FlyingKickHits(i32 type);
-
 // 1 while the hit reaction of the player runs.
 i32 Sm2_IsPlayerKnockedBack(void);
 

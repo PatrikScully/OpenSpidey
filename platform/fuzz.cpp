@@ -29,13 +29,18 @@
 //                                          256 times its number
 //                        web:t:n           spray web on every baddy of a
 //                                          type for n frames, without aiming
+//                        shot              save a picture now
+//                        face:node         turn the player to an object
+//                        state             print what the player does
 //                        list              print baddies and their state
 //                        key:code:ms       press a DirectInput key, for 120 ms
 //                                          if no time is given
 //                        button:mask       press the key of a pad button
 //                        terminal          press the buttons that solve the
 //                                          Enter Electro terminal in use
-//                        hold:actions:ms   keep the keys of a mask of actions down
+//                        hold:actions:ms   keep the keys of a mask of actions down,
+//                                          1 up, 2 down, 4 left, 8 right,
+//                                          0x10 to 0x2000 the buttons
 //                        shots:n:ms        save n pictures, one every ms
 //                        special:n         kind of web in Enter Electro, 21
 //                                          for antidote
@@ -47,6 +52,7 @@
 #include "sm2_terminal.h"
 #include "game_id.h"
 #include "sm2_specweb.h"
+#include "../src/DXsound.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -167,9 +173,15 @@ static CBody* scriptFindNode(i32 node)
 static void scriptPrint(const char* list, CBody* p)
 {
 	for (; p; p = reinterpret_cast<CBody*>(p->mNextItem))
-		printf("SCRIPT %s type=%d node=%d hp=%d flags=%x pos=%d,%d,%d\n", list,
+	{
+		printf("SCRIPT %s type=%d node=%d hp=%d flags=%x pos=%d,%d,%d", list,
 			p->mType, p->mNode, p->mHealth, p->mCBodyFlags, p->mPos.vx >> 12,
 			p->mPos.vy >> 12, p->mPos.vz >> 12);
+		if (p->mType == 304 || p->mType == 312)
+			printf(" state=%d:%d", static_cast<CBaddy*>(p)->field_31C.bothFlags,
+				static_cast<CBaddy*>(p)->dumbAssPad);
+		printf("\n");
+	}
 }
 
 // @Bogus
@@ -251,6 +263,29 @@ static void scriptRun(CPlayer* player, const char* command)
 	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
+	else if (!strcmp(name, "face"))
+	{
+		CBody* p = scriptFindNode(a);
+		if (p)
+		{
+			CSVector aim;
+			Utils_CalcAim(&aim, &player->mPos, &p->mPos);
+			CVector zero(0, 0, 0);
+			player->field_548 = (aim.vy - player->GetEffectiveHeading()) & 0xFFF;
+			player->OrientToNormal(false, &zero);
+			player->field_548 = 0;
+			player->PutCameraBehind(10);
+		}
+	}
+	else if (!strcmp(name, "shot"))
+	{
+		// saved at the next flip, like SPIDEY_SHOTS
+		DXPOLY_SaveScreen();
+	}
+	else if (!strcmp(name, "state"))
+		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d type %d darts %d lock %d\n", player->field_E1C, player->mAnim, player->mFrame,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth, player->field_5E8, Sm2_AntidoteCount(),
+			Mem_RecoverPointer(&gSm2Player.mTarget) != 0);
 	else if (!strncmp(command, "goto:", 5))
 	{
 		// restart into another level, the same way a level restart does
@@ -404,6 +439,13 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	}
 	if (!next)
 		return;
+	// the end of the log must survive when the run is stopped
+	static u32 nextFlush;
+	if (nowMs >= nextFlush)
+	{
+		nextFlush = nowMs + 200;
+		fflush(stdout);
+	}
 
 	if (strncmp(level, G_SAVE_GAME.field_4, sizeof(level) - 1))
 	{
@@ -424,12 +466,16 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	u32 elapsed = nowMs - last;
 	last = nowMs;
 	CPlayer* player = G_MECHLIST_PLAYER;
+	static u32 skipWait = 1000;
 	if (gPausedMenu)
 	{
+		// this scene can not be skipped here, let it run for longer
+		if (skipWait < 6000)
+			skipWait = 6000;
 		// esc did not skip a scene and paused instead: continue
-		if (nowMs >= nextSkip)
+		if (nowMs >= keyUntil + 300)
 		{
-			nextSkip = nowMs + 1000;
+			nextSkip = nowMs + skipWait;
 			keyUntil = nowMs + 120;
 			key = 0x1C;
 		}
@@ -437,11 +483,12 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	}
 	if (!player)
 		return;
-	static u32 nextState;
+	static u32 nextState, frames;
+	frames++;
 	if (nowMs >= nextState)
 	{
-		nextState = nowMs + 5000;
-		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d restart=%d/%.20s\n", nowMs,
+		nextState = nowMs + 1000;
+		printf("SCRIPT t=%u frames=%u wait=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d restart=%d/%.20s\n", nowMs, frames, waited,
 			player->field_1AC, gPausedMenu != 0, player->mHealth,
 			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12,
 			G_DIFFICULTY_LEVEL, *reinterpret_cast<i32*>(0x0068293C),
@@ -454,7 +501,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		// scripted scene: skip it with esc
 		if (nowMs >= nextSkip)
 		{
-			nextSkip = nowMs + 1000;
+			nextSkip = nowMs + skipWait;
 			keyUntil = nowMs + 120;
 			key = 0x01;
 		}
