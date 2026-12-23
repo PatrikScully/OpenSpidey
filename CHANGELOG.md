@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.5, OpenSpidey
 
 - Far buildings outdoors fade into the color of the sky, and the sky has
   smoother colors. You can turn this off in setup.
@@ -39,6 +39,9 @@
 - Distant fences and railings shimmer less.
 - After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
   through the hole and no longer into the wall. The original game has this bug.
+- The picture no longer shakes when the camera moves slowly. The game rounds the
+  camera to whole units, which is several pixels on a big display.
+- Roofs and floors have no dark stripes where two flat pieces meet.
 
 ## v0.0.4, OpenSpidey
 
