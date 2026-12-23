@@ -51,10 +51,10 @@ function mark(button) {
 	menu.forEach((other) => other.classList.toggle('on', other === button));
 	$('lit').src = row === 0 || row === 3 ? 'leg-top.svg' : 'leg-mid.svg';
 	$('lit').style.scale = `${at < 4 ? -1 : 1} ${row < 2 ? 1 : -1}`;
-	const icon = button.dataset.icon;
-	$('hero').toggleAttribute('hidden', Boolean(icon));
-	$('icon').toggleAttribute('hidden', !icon);
-	$('icon').querySelectorAll('path').forEach((path) => path.setAttribute('d', icon ?? ''));
+	const play = button.id === 'play';
+	$('hero').toggleAttribute('hidden', !play);
+	$('icon').toggleAttribute('hidden', play);
+	if (!play) $('icon').querySelector('use').setAttribute('href', `icons.svg#${button.id}`);
 	$('hint').textContent = button.dataset.hint;
 }
 
@@ -116,7 +116,7 @@ addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
 		return;
 	}
-	if (document.activeElement.closest('footer')) return;
+	if (document.activeElement.closest('footer, #info')) return;
 	const at = menu.indexOf(marked), side = at & 4, row = at & 3;
 	const to = { ArrowUp: side | (row + 3 & 3), ArrowDown: side | (row + 1 & 3), ArrowLeft: row, ArrowRight: 4 | row }[event.key];
 	if (to === undefined) return;

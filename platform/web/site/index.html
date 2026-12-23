@@ -3,8 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenSpidey</title>
-<link rel="icon" href="spider.svg">
+<title>Play Spider-Man (2000) in Your Browser | OpenSpidey</title>
+<meta name="description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<link rel="canonical" href="https://openspidey.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OpenSpidey">
+<meta property="og:url" content="https://openspidey.com/">
+<meta property="og:title" content="Play Spider-Man (2000) in Your Browser | OpenSpidey">
+<meta property="og:description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<meta property="og:image" content="https://openspidey.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The OpenSpidey logo over a city at night">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@type": "VideoGame",
+	"name": "OpenSpidey",
+	"url": "https://openspidey.com/",
+	"image": "https://openspidey.com/share.png",
+	"description": "An unofficial fan rebuild of the PC version of Spider-Man (Neversoft, 2000) that runs in the browser.",
+	"gamePlatform": ["Web browser", "Windows", "Linux"],
+	"genre": "Action-adventure",
+	"playMode": "SinglePlayer",
+	"inLanguage": "en",
+	"isAccessibleForFree": true,
+	"sameAs": "https://github.com/PatrikScully/OpenSpidey"
+}
+</script>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="spider.svg" type="image/svg+xml" sizes="any">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,19 +45,19 @@
 		<img class="legs" id="lit" src="leg-top.svg" alt="">
 		<nav aria-label="Game">
 			<button id="play" data-hint="Start the game">Play</button>
-			<button id="upload" data-hint="Go on with your own save file" data-icon="M12 12h62l14 14v62H12zM28 12v22h40V12M50 82V50M36 62l14-14 14 14">Upload save</button>
-			<button id="download" data-hint="Keep your progress and all settings in one file" data-icon="M12 12h62l14 14v62H12zM28 12v22h40V12M50 46v32M36 66l14 14 14-14">Download save</button>
-			<button id="keys" data-hint="See the keys. Gamepads work too" data-icon="M10 12h80v72H10zM22 12v52h56V12M22 64L10 84M78 64l12 20M42 48l8-22 8 22M45 41h10">Keys</button>
+			<button id="upload" data-hint="Go on with your own save file">Upload save</button>
+			<button id="download" data-hint="Keep your progress and all settings in one file">Download save</button>
+			<button id="keys" data-hint="See the keys. Gamepads work too">Keys</button>
 		</nav>
 		<div id="oval">
-			<img id="hero" src="assets/hero.png" alt="">
-			<svg id="icon" viewBox="0 0 100 100" aria-hidden="true"><path/><path/></svg>
+			<img id="hero" src="assets/hero.png" alt="" fetchpriority="high">
+			<svg id="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>
 		</div>
 		<nav aria-label="Settings">
-			<button id="display" data-hint="Change the picture" data-icon="M8 16h84v56H8zM50 72v16M30 88h40M22 56l14-26M40 56l8-15">Display</button>
-			<button id="effects" data-hint="Change light, shadows and smoke" data-icon="M50 6l9 24 23-14-11 25 25 9-25 9 11 25-23-14-9 24-9-24-23 14 11-25-25-9 25-9-11-25 23 14z">Effects</button>
-			<button id="sound" data-hint="Change music and sound volume" data-icon="M10 38h18l24-20v64L28 62H10zM66 36q10 14 0 28M78 24q20 26 0 52">Sound</button>
-			<button id="controls" data-hint="Change the mouse and movies" data-icon="M28 30h44q16 0 20 40 0 14-12 10L66 64H34L20 80Q8 84 8 70q4-40 20-40zM30 40v14M23 47h14M66 44h.1M74 52h.1">Controls</button>
+			<button id="display" data-hint="Change the picture">Display</button>
+			<button id="effects" data-hint="Change light, shadows and smoke">Effects</button>
+			<button id="sound" data-hint="Change music and sound volume">Sound</button>
+			<button id="controls" data-hint="Change the mouse and movies">Controls</button>
 		</nav>
 	</main>
 	<main id="screen" hidden>
@@ -76,10 +105,24 @@
 	<footer>
 		<a id="version" href="https://github.com/PatrikScully/OpenSpidey/releases">Development version</a>
 		<a href="https://github.com/PatrikScully/OpenSpidey">GitHub</a>
+		<a href="#info">What is this?</a>
 		<button id="about">About and legal</button>
 		<span>Unofficial fan project</span>
 	</footer>
 </div>
+<section id="info" tabindex="-1">
+	<h2>Play Spider-Man (2000) in your browser</h2>
+	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. It runs on this page. There is nothing to install and nothing to pay. Press Play to start.</p>
+	<p>It is a free fan project. The game code was rebuilt in C++ from the original program, and everybody can read it <a href="https://github.com/PatrikScully/OpenSpidey">on GitHub</a>.</p>
+	<h3>What do I need?</h3>
+	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. The first start downloads about 160 MB. After that the game starts faster.</p>
+	<h3>How do I keep my progress?</h3>
+	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.</p>
+	<h3>What is better than in the original?</h3>
+	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Display and Effects.</p>
+	<h3>Can I play without the browser?</h3>
+	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.</p>
+</section>
 <div id="stage" hidden>
 	<canvas id="picture"></canvas>
 	<video id="movie" playsinline disablepictureinpicture hidden></video>
