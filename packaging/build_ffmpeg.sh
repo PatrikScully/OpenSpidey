@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Only Bink input and the game's raw video / PCM output are needed.
+# Only the movie formats of the two games (Bink, PlayStation STR) and raw
+# video / PCM output are needed.
 repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 build_dir=${1:?Provide a build directory}
 install_dir=${2:?Provide an install directory}
@@ -27,11 +28,20 @@ fi
   --disable-doc --disable-debug --disable-network --disable-x86asm \
   --disable-shared --enable-static --disable-avdevice \
   --disable-ffplay --disable-ffprobe --enable-ffmpeg \
-  --enable-decoder=bink,binkaudio_dct,binkaudio_rdft \
-  --enable-demuxer=bink --enable-protocol=file,pipe \
+  --enable-decoder=bink,binkaudio_dct,binkaudio_rdft,mdec,adpcm_xa \
+  --enable-demuxer=bink,str --enable-protocol=file,pipe \
   --enable-encoder=rawvideo,pcm_s16le --enable-muxer=rawvideo,pcm_s16le \
   --enable-filter=aformat,aresample,format,scale,null,anull \
   "${platform_args[@]}"
+# configure only warns about a name it does not know, so check the result.
+# "str" is the PlayStation STR demuxer (libavformat/psxstr.c).
+for part in BINK_DEMUXER STR_DEMUXER BINK_DECODER BINKAUDIO_DCT_DECODER \
+  BINKAUDIO_RDFT_DECODER MDEC_DECODER ADPCM_XA_DECODER; do
+  if ! grep -q "^#define CONFIG_$part 1" config_components.h; then
+    echo "ffmpeg was configured without $part" >&2
+    exit 1
+  fi
+done
 make -j"${SPIDEY_BUILD_JOBS:-8}"
 make install
 mkdir -p "$install_dir/share/openspidey/ffmpeg"

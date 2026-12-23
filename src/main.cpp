@@ -1,6 +1,8 @@
 #include "non_win32.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
+#include "../platform/sm2_movie.h"
 #endif
 
 // #define BOOT_GAME
@@ -1031,10 +1033,17 @@ void SpideyMain(void)
 
 	Init_AtStart(1);
 	PCTex_LoadPcIcons();
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2Movie_PlayBoot();
+	else
+#endif
+	{
 	GameFMV_PlayMovie(0, 1, 1, 2.5f);
 	GameFMV_PlayMovie(1, 1, 1, 1.0f);
 	GameFMV_PlayMovie(2, 1, 1, 1.0f);
 	GameFMV_PlayMovie(3, 1, 1, 1.0f);
+	}
 
 	Init_Cleanup(0);
 	gRunCinemaRelated = 0;
@@ -1089,6 +1098,10 @@ outerLoop:
 			Init_Cleanup(3);
 			goto shutdown;
 		}
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2Movie_PlayAttract(G_SAVE_GAME.field_4))
+			goto outerLoop;
+#endif
 	}
 	else if (*gStartLevelIndex >= 0)
 	{
@@ -1156,6 +1169,10 @@ innerLoop:
 		while (G_GAME_FADE)
 			;
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2Movie_LevelFailed(G_SAVE_GAME.field_4);
+#endif
 		if (!Front_ContinueExit())
 			goto quitTail;
 
@@ -1167,6 +1184,14 @@ innerLoop:
 		// the level was finished
 		Init_Cleanup(0);
 		Screen_SepiaFade();
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			while (G_GAME_FADE)
+				;
+			Sm2Movie_LevelDone(G_SAVE_GAME.field_4);
+		}
+#endif
 
 		if (Utils_CompareStrings(G_SAVE_GAME.field_4, "l8a7_t"))
 		{

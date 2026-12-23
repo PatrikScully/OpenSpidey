@@ -45,3 +45,32 @@ looked up in `CD.WAD` first, then in the first game's `data.pkr`.
 The first game must behave exactly as before when `SPIDEY_GAME` is not set.
 Code for the second game checks `PLAT_IS_SM2` (`platform/game_id.h`) inside
 `#ifdef SPIDEY_STANDALONE`.
+
+## Movies
+
+`platform/sm2_movie.cpp` decides which movie plays when. It follows the PS1
+program `SLES_036.23`. The movie table there has 13 headlines (0x800A439C) and
+26 cinemas (0x800A4508).
+
+| When | Movie |
+| --- | --- |
+| start of the game | `ATVINTRO`, then `VVINTRO` |
+| demo loop of the shell, level name `hello` | `HELLO` |
+| script command RunCinema 1 | `E1M0` (`HL_E1M0` follows in the table, but is not on the disc) |
+| RunCinema 2, 4, 5, 6 | headline and movie of `E2M1`, `E4M1`, `E5M1`, `E6M1` |
+| RunCinema 3 | `HL_E3M1` |
+| RunCinema 8 | `HELLO` |
+| RunCinema 7, 14, 15, 16, 17 | `E1M1`, `E1M3`, `E1M4`, `E2M2`, `E2M3` |
+| RunCinema 20, 21, 24, 26, 29, 30 | `E3M3`, `E4M2`, `E5M4`, `E5M6`, `E6M4`, `E6M4END` |
+| level finished, next is e2m1, e3m0, e4m1, e5m1, e5m5 | `E1M4END`, `E2M3END`, `E3M3END`, `E4M2END`, `E5M4END` |
+| level finished, next is e6m1 | `E5M6END1`, `E5M6END2` |
+| game finished (next is e6m5) | `HL_E6M5`, `E6M4END` |
+| player died in e1m4, e2m3, e3m3, e4m2, e5m4, e6m4 | headline of that level |
+
+The scripts also use other RunCinema numbers. The program has no movie for
+them. A headline stays on screen until a button is pressed. When the first
+movie of a pair is skipped, the second one does not play.
+
+`GameFMV_PlayMovie` takes the cinema number (0 to 25), or 0x80 plus the
+headline number. Size, length and speed come from the STR sector headers. The
+shown headlines are kept in `gSm2HeadlinesSeen`, which is not saved yet.

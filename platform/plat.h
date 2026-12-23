@@ -161,6 +161,9 @@ i32 Plat_SndBufferRate(PlatSoundBuffer*);
 extern i32 gPlatPlayAnyMovie;
 i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes);
 i32 Plat_MovieNextFrame(void);
+// Keep showing the last frame of the open movie until Plat_MovieStop.
+void Plat_MovieHoldLast(void);
+i32 Plat_MovieHolding(void);  // 1 once all frames were shown
 void Plat_MovieStop(void);
 void Plat_MovieSetVolume(i32 volume);  // 0..255
 
