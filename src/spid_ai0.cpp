@@ -1,7 +1,5 @@
 #ifdef SPIDEY_STANDALONE
-#ifdef SPIDEY_STANDALONE
 #include "../platform/sm2_object.h"
-#endif
 #include <new>
 #endif
 #include "spid_ai0.h"

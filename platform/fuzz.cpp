@@ -248,8 +248,9 @@ static void scriptRun(CPlayer* player, const char* command)
 		player->mVel.vx = player->mVel.vy = player->mVel.vz = 0;
 	}
 	else if (!strcmp(name, "state"))
-		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d type %d darts %d\n", player->field_E1C, player->mAnim, player->mFrame,
-			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth, player->field_5E8, gSm2Player.mDartShots);
+		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d type %d darts %d lock %d\n", player->field_E1C, player->mAnim, player->mFrame,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth, player->field_5E8, gSm2Player.mDartShots,
+			Mem_RecoverPointer(&gSm2Player.mTarget) != 0);
 	else if (!strncmp(command, "goto:", 5))
 	{
 		// restart into another level, the same way a level restart does

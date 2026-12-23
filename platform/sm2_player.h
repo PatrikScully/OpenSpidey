@@ -15,6 +15,7 @@ struct SSm2Player
 	i32 mLevel;            // 0x10A0 Trig_GetLevelId
 	SHandle mTarget;       // 0x58C the object that is locked with the target key
 	i32 mTargetList;       // 0x594 0 baddies, 1 switches, 2 objects
+	i32 mTargetSwitch;     // the target is a switch
 	u32 mTargetDistance;   // 0x598
 	i32 mWebReach;         // 0x564 for the swing web
 	i32 mDartShots;        // 0x61C taser darts, 0 to 3
@@ -50,6 +51,9 @@ i32 Sm2_PlayerHasPower(i32 power);
 
 // The end of the CPlayer constructor (0x8004F69C).
 void Sm2_PlayerInit(CPlayer* player);
+// The target key: T, the middle mouse button or a click on a stick. The PC game
+// has no button for L2 of the PS1.
+i32 Sm2_TargetKeyDown(void);
 // Once per frame from the player AI.
 void Sm2_PlayerTargetLock(CPlayer* player);
 void Sm2_PlayerCharge(CPlayer* player);

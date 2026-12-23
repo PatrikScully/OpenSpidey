@@ -10,10 +10,13 @@
 #include "../src/bit.h"
 #include "../src/bit2.h"
 #include "../src/camera.h"
+#include "../src/DXsound.h"
+#include "../src/front.h"
 #include "../src/m3dcolij.h"
 #include "../src/m3dutils.h"
 #include "../src/m3dzone.h"
 #include "../src/ob.h"
+#include "../src/PCInput.h"
 #include "../src/ps2funcs.h"
 #include "../src/ps2lowsfx.h"
 #include "../src/ps2pad.h"
@@ -218,6 +221,7 @@ void Sm2_PlayerTargetLock(CPlayer* player)
 		if (targetUsable(player, target, &isSwitch))
 		{
 			Screen_TargetOn(true);
+			gSm2Player.mTargetSwitch = isSwitch;
 			Screen_SetTarget(&target->mPos, 0x18, (G_TIMER_RELATED & 0x7F) << 5);
 			player->field_DCC = target;
 			CSVector aim;
@@ -948,4 +952,26 @@ i32 Sm2_WallBehind(CPlayer* player, i32 distance)
 	M3dColij_InitLineInfo(&line);
 	M3dZone_LineToItem(&line, 1);
 	return line.pItem != 0;
+}
+
+// @Bogus
+// A key or button that the player gave to an action in the menu keeps it.
+i32 Sm2_TargetKeyDown(void)
+{
+	if (gPausedMenu)
+		return 0;
+	i32 keyBound = 0;
+	i32 buttonBound = 0;
+	for (i32 i = 0; i < 11; i++)
+	{
+		u32 used = 0x4000;
+		PCINPUT_GetKeyboardMappingForAction(1 << i, &used);
+		keyBound |= used == 0x14;
+		used = 0x4000;
+		PCINPUT_GetControllerMappingForAction(1 << i, &used);
+		buttonBound |= used == 8;
+	}
+	return (!keyBound && (DXINPUT_GetKeyState(0x14) & 0x7F))
+		|| (DXINPUT_GetMouseButtonState(2) & 0x7F)
+		|| (!buttonBound && (DXINPUT_GetControllerButtonState(8) & 0x7F));
 }

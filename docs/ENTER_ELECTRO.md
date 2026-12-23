@@ -92,3 +92,27 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
   The PC menu has no slider for it, so it uses the music slider.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
+
+## Player, webs and thugs
+
+Read from `SLES_036.23` and its code modules. The PS1 address is in the comment
+of each function.
+
+| File | Content |
+| --- | --- |
+| `platform/sm2_player.cpp` | target lock, air shots, taser darts, electric suit, attack tables, costume powers |
+| `platform/sm2_specweb.cpp` | taser and ice webs, darts, domes |
+| `platform/sm2_object.cpp` | objects that can be pulled, thrown and bounced |
+| `platform/sm2_thugmove.cpp` | cover, machine gun, speech and numbers of the thugs |
+
+- Up and web in the air fires a ball of web.
+- The PS1 locks a target with L2. The PC game has no key for it, so it is T,
+  the middle mouse button or a click on a stick. A key that the player gave to
+  another action keeps that action.
+- The sine table of the PC port is 0.14 percent off. In SM2 mode the exact
+  table of the PS1 is used. Without it the first swing of e3m0 is too short.
+- See-through faces use the four blends of the PS1.
+- Not from the original: when a scene leaves Spider-Man over a deep drop, he is
+  put where the skipped scene puts him.
+- Not done: the script commands 224, 230, 231, 232, 238, 239 and 244. No level
+  on the disc uses them.

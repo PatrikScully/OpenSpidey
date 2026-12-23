@@ -2,6 +2,10 @@
 #include "PCInput.h"
 #include "ps2pad.h"
 #include "PCShell.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_player.h"
+#endif
 
 
 #include <cstring>
@@ -52,7 +56,12 @@ i32 Pad_Update(void)
 		Pad_Button(&G_SCONTROL[i].Circle, v3 & 0x20);
 		Pad_Button(&G_SCONTROL[i].X, v3 & 0x10);
 		Pad_Button(&G_SCONTROL[i].LeftOne, v3 & 0x100);
+#ifdef SPIDEY_STANDALONE
+		// locks a target in Enter Electro
+		Pad_Button(&G_SCONTROL[i].LeftTwo, PLAT_IS_SM2 && Sm2_TargetKeyDown());
+#else
 		Pad_Button(&G_SCONTROL[i].LeftTwo, 0);
+#endif
 		Pad_Button(&G_SCONTROL[i].RightOne, v3 & 0x200);
 		Pad_Button(&G_SCONTROL[i].RightTwo, v3 & 0x400);
 		Pad_Button(&G_SCONTROL[i].Left, v3 & 4);
