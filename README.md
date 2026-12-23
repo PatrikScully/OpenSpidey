@@ -1,18 +1,20 @@
 <p align="center"><img src="platform/web/site/logo.svg" width="560" alt="OpenSpidey logo"></p>
 
-# OpenSpidey
+<h2 align="center">▶ <a href="https://openspidey.com">Play it now at openspidey.com</a></h2>
+<p align="center">It runs in your browser. Nothing to install.</p>
 
+[![play](https://img.shields.io/badge/play-openspidey.com-d71920)](https://openspidey.com)
 [![build](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/PatrikScully/OpenSpidey/actions/workflows/build.yml)
 [![latest release](https://img.shields.io/github/v/release/PatrikScully/OpenSpidey?include_prereleases)](https://github.com/PatrikScully/OpenSpidey/releases)
 
 OpenSpidey is a decompilation of the PC version of Spider-Man (Neversoft, 2000).
 The C++ source is rebuilt from the original program and runs natively on Linux
-and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
+and Windows with SDL3 and OpenGL. The downloaded app needs your own copy of the
+PC game.
 
 [Download](https://github.com/PatrikScully/OpenSpidey/releases)
 · [Changelog](CHANGELOG.md)
 · [Build it yourself](docs/BUILDING.md)
-· [Play it in the browser](https://openspidey.com)
 · [Host the browser version](docs/WEB_PORT.md)
 · [Put it on a server](docs/DEPLOYING.md)
 · [How the decompilation works](docs/DECOMPILING.md)
@@ -21,6 +23,18 @@ and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
 ![The setup window, with pages for game files, video, sound and controls](docs/images/setup.png)
 
 ## Play
+
+### In the browser
+
+This is the fastest way to play. Open
+**[openspidey.com](https://openspidey.com)** in a current Chrome, Edge or
+Firefox on a computer and press **Play**. The site does not store your
+progress. Download your save after you play, and upload it the next time.
+
+You can also [run the browser version yourself](docs/WEB_PORT.md) with Docker
+and your own game files.
+
+### On your computer
 
 1. Download the Linux or Windows app from the
    [release page](https://github.com/PatrikScully/OpenSpidey/releases) and
@@ -38,16 +52,7 @@ To change something later, open `OpenSpidey-Settings` on Linux or
 Only the original PC executable is supported for now. Setup tells you if yours
 is a different version. BIN/CUE disc images have to be converted to ISO first.
 
-### In the browser
-
-Open [openspidey.com](https://openspidey.com) in a current Chrome, Edge or
-Firefox on a computer and press **Play**. The site does not store your
-progress. Download your save after you play, and upload it the next time.
-
-You can also [run the browser version yourself](docs/WEB_PORT.md) with Docker
-and your own game files.
-
-### What you need
+### What the app needs
 
 | System | Download |
 | --- | --- |
