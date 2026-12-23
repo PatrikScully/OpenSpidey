@@ -43,10 +43,12 @@ void MessageBeep(u32)
 {
 }
 
+#ifndef __EMSCRIPTEN__
 void strlwr(char* inp)
 {
 	for (; *inp; inp++)
 		*inp = (char)tolower((unsigned char)*inp);
 }
+#endif
 
 #endif

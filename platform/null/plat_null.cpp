@@ -316,6 +316,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		printf("Plat(null): key %#x at %u ms\n", gKeyDown, now);
 		dikState[gKeyDown] = 0x80;
 	}
+	Plat_InputFuzz(dikState, now);
 	Plat_InputMapCutsceneSkip(dikState);
 }
 

@@ -47,8 +47,13 @@ typedef double f64;
 // MSVC's __inline still emits an out-of-line copy for callers in other
 // translation units. GCC's plain "inline" does not (undefined reference to
 // PCGfx_EndScene, CGoldFish::NormalMode, ...), so the CMake build adds
-// -fkeep-inline-functions to get the same behaviour.
+// -fkeep-inline-functions to get the same behaviour. Clang has no such flag,
+// the attribute does it there.
+#ifdef __clang__
+#define INLINE __attribute__((used)) inline
+#else
 #define INLINE inline
+#endif
 #endif
 
 #ifndef _OLD_WINDOWS

@@ -1471,7 +1471,7 @@ scannedHard:
 			{
 				case 0x8000: fmt = PLAT_TEX_ARGB1555; break;
 				case 0xF000: fmt = PLAT_TEX_ARGB4444; break;
-				case 0xFF000000: fmt = PLAT_TEX_ARGB8888; break;
+				case (i32)0xFF000000: fmt = PLAT_TEX_ARGB8888; break;
 				default: fmt = PLAT_TEX_RGB565; break;
 			}
 			if (getenv("SPIDEY_DUMPTEX"))

@@ -24,8 +24,10 @@
 #define chdir _chdir
 #else
 #include <unistd.h>
+#ifndef __EMSCRIPTEN__
 #include <execinfo.h>
 #include <sys/prctl.h>
+#endif
 #endif
 
 void compile_time_assertions(void);   // main.cpp
@@ -35,7 +37,7 @@ void compile_time_assertions(void);   // main.cpp
 // @Bogus
 static void onQuitSignal(int)
 {
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 	void* frames[64];
 	int n = backtrace(frames, 64);
 	fputs("---- SIGQUIT backtrace ----\n", stderr);
@@ -48,7 +50,7 @@ static void onQuitSignal(int)
 int main(int argc, char** argv)
 {
 	setvbuf(stdout, 0, _IONBF, 0);   // logs survive a crash
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 	signal(SIGQUIT, onQuitSignal);
 	prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);   // let gdb -p attach
 #endif

@@ -33,6 +33,10 @@ else()
 		endif()
 		find_package(ZLIB REQUIRED)
 		set(LIBZ_NAME ZLIB::ZLIB)
+	elseif (EMSCRIPTEN)
+		# wasm32 has the 32 bit pointers the game needs
+		add_compile_options(-pthread -sUSE_ZLIB=1)
+		set(LIBZ_NAME "-sUSE_ZLIB=1")
 	elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
 		string (APPEND CMAKE_CXX_FLAGS  " -m32")
 		set (LIBZ_NAME ${CMAKE_SOURCE_DIR}/lib/libz_x86.a)
@@ -71,7 +75,21 @@ elseif(WIN32)
 endif ()
 
 if (SPIDEY_STANDALONE)
-	if (UNIX)
+	if (EMSCRIPTEN)
+		# Pins the G_*-twinned variables to their exe addresses. It has to be
+		# first on the link line, see the script.
+		find_package(Python3 REQUIRED COMPONENTS Interpreter)
+		set(EXEMEM_OBJ "${CMAKE_CURRENT_BINARY_DIR}/exemem_syms.o")
+		execute_process(COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/platform/web/gen_exemem_obj.py"
+			"${CMAKE_SOURCE_DIR}/platform/exemem_syms.ld" "${EXEMEM_OBJ}" COMMAND_ERROR_IS_FATAL ANY)
+		target_link_options(${PROJECT_NAME} PRIVATE "${EXEMEM_OBJ}" -pthread
+			-sGLOBAL_BASE=48283648 -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=8388608
+			-sPROXY_TO_PTHREAD=1 -sPTHREAD_POOL_SIZE=8 -sEXIT_RUNTIME=1)
+		if (SPIDEY_BACKEND STREQUAL "null")
+			# headless test build, runs in Node with the real file system
+			target_link_options(${PROJECT_NAME} PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node,worker)
+		endif()
+	elseif (UNIX)
 		# exemem.cpp maps the exe's data range at 0x53B000, below the
 		# 0x08048000 load address of a non-PIE 32-bit binary.
 		target_compile_options(${PROJECT_NAME} PRIVATE -fno-pie)

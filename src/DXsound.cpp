@@ -1,6 +1,6 @@
 #include <cmath>
 #include "DXsound.h"
-#if defined(SPIDEY_STANDALONE) && !defined(_WIN32)
+#if defined(SPIDEY_STANDALONE) && !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 #include <execinfo.h>
 #endif
 #ifdef SPIDEY_STANDALONE
@@ -1207,7 +1207,7 @@ void DXPOLY_DrawPoly(
 	{
 		DXERR_printf("drawing outside scene\r\n");
 #ifdef SPIDEY_STANDALONE
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 		// print the first caller once so the stray draw can be found
 		static i32 shown = 0;
 		if (!shown)

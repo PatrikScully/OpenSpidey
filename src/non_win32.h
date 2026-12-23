@@ -19,7 +19,11 @@ i32 GetDriveTypeA(char*);
 void GetCurrentDirectoryA(u32, char*);
 void CreateDirectoryA(char*, i32);
 void MessageBeep(u32);
+#ifdef __EMSCRIPTEN__
+#include <string.h>	// has its own strlwr
+#else
 void strlwr(char*);
+#endif
 
 typedef i32* HANDLE;
 #define INVALID_HANDLE_VALUE ((HANDLE)(-1))

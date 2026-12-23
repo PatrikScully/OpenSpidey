@@ -7,6 +7,7 @@ Release/
 *.opt
 out/
 out-sa/
+out-web/
 out_win/
 *.sh
 *.dll

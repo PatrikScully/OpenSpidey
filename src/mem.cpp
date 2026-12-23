@@ -318,7 +318,7 @@ void Mem_ShrinkX(void* p, size_t newsize)
 // @Ok
 // @NoLeak
 HEAP_NOASAN
-INLINE void Mem_CoreShrink(void* p, u32 newsize)
+INLINE void Mem_CoreShrink(void* p, size_t newsize)
 {
 	if ( newsize <= 4 )
 		newsize = 8;
