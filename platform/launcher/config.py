@@ -14,7 +14,7 @@ DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
     "anisotropy": 8, "mipmaps": True, "vsync": True,
-    "widescreen": True, "wide_panel": True, "effects": True, "shadows": True, "haze": True, "soft_smoke": True,
+    "widescreen": True, "wide_panel": True, "effects": True, "shadows": False, "haze": True, "soft_smoke": True,
     "master_volume": 100, "music_volume": 100, "sfx_volume": 100,
     "modern_controls": True, "mouse_sensitivity": 3.0, "invert_mouse_y": False,
     "skip_movies": False, "show_setup": False,

@@ -345,10 +345,9 @@ void CBody::UpdateShadow(void)
 		}
 
 #ifdef SPIDEY_STANDALONE
-		// the real shadow does most of the work, the round one still shows
-		// where a jump lands
+		// the character shadow replaces the round one
 		if (Plat_GfxHasCastShadows())
-			trans /= 3;
+			trans = 0;
 #endif
 		this->mpShadow->SetTransparency(trans);
 
