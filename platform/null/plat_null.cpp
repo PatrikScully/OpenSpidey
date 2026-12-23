@@ -219,6 +219,7 @@ void Plat_GfxSolidDone(void) {}
 void Plat_TexSetChecksum(PlatTexture*, u32) {}
 void Plat_GfxContactShadows(f32, f32, f32) {}
 void Plat_GfxHaze(f32, f32, f32, f32, const f32*, const f32*, const SPlatSkyFoot*) {}
+void Plat_GfxCityMist(void) {}
 void Plat_GfxGlowStart(void) {}
 void Plat_GfxGlow(void) {}
 SPlatSmooth gPlatSmooth;

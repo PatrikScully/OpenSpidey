@@ -185,6 +185,8 @@ struct SPlatSkyFoot
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground, const SPlatSkyFoot* foot);
 // The glow is the light that the see-through polys add between these two calls,
 // and a little of everything that is bright.
+// after the painted city, before all that is closer
+void Plat_GfxCityMist(void);
 void Plat_GfxGlowStart(void);
 void Plat_GfxGlow(void);
 

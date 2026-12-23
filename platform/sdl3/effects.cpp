@@ -65,7 +65,7 @@ GL_FUNCTIONS(DECLARE)
 static i32 gReady;
 static i32 gX, gY, gW, gH;
 static GLuint gShadowProgram, gShadowBlurProgram, gShadowEnlargeProgram, gBrightProgram, gBlurProgram, gCopyProgram;
-static GLuint gHorizonProgram, gHazeProgram, gSmokeProgram, gCastProgram;
+static GLuint gHorizonProgram, gHazeProgram, gCityProgram, gSmokeProgram, gCastProgram;
 // distance per depth step of the copy in gDepthTexture, 0 when there is none
 static f32 gSmokeRange;
 static GLuint gDepthTexture, gColorTexture, gSolidTexture, gShadowTexture[2], gGlowTexture[2], gHorizonTexture;
@@ -307,6 +307,22 @@ static const char* const HAZE =
 	"		if (max(d.r, max(d.g, d.b)) < 0.014 && sky(p)) { sum += s; count += 1.0; }\n"
 	"	}\n"
 	"	gl_FragColor = vec4(addFoot(sum / count, dir, down) + (n - 0.5) / 255.0, 1.0);\n"
+	"}\n";
+
+// The same color over the painted city. The pieces of it lie over each other, so
+// they can not fade one by one: two half clear ones make a dark strip.
+static const char* const CITY =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	SKY
+	FOOT
+	NOISE
+	"uniform vec4 up;\n"
+	"void main() {\n"
+	"	if (!sky(uv)) discard;\n"
+	"	vec3 dir = normalize(vec3((uv - 0.5) * camera.zw, 1.0));\n"
+	"	float down = -dot(dir, up.xyz);\n"
+	"	gl_FragColor = vec4(footAt(dir, down) + (noise(gl_FragCoord.xy) - 0.5) / 255.0, smoothstep(range.x, range.y, down));\n"
 	"}\n";
 
 static const char* const CAST_VERTEX =
@@ -674,6 +690,7 @@ void Effects_Init(i32 glMajor)
 	gCopyProgram = buildProgram(COPY);
 	gHorizonProgram = buildProgram(HORIZON);
 	gHazeProgram = buildProgram(HAZE);
+	gCityProgram = buildProgram(CITY);
 	gSmokeProgram = buildProgram(SMOKE, SMOKE_VERTEX);
 	gCastProgram = buildProgram(CAST, CAST_VERTEX);
 	gQuadProgram = buildProgram(SMOOTH_QUAD, SMOOTH_VERTEX);
@@ -683,7 +700,7 @@ void Effects_Init(i32 glMajor)
 	gMirrorProgram = buildProgram(MIRROR, MIRROR_VERTEX);
 	gDistanceProgram = buildProgram(DISTANCE, MIRROR_VERTEX);
 	glGenTextures(1, &gDistanceTexture);
-	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gShadowEnlargeProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gCityProgram || !gShadowProgram || !gShadowBlurProgram || !gShadowEnlargeProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
 	GLuint textures[8];
@@ -1130,6 +1147,11 @@ static f32 smoothStep(f32 from, f32 to, f32 x)
 	return x * x * (3.0f - 2.0f * x);
 }
 
+// The painted city waits for its mist: 0 no, 1 not drawn yet, 2 drawn, 3 done
+static i32 gCityState;
+static f32 gCityCamera[3];
+static SPlatSkyFoot gCityFoot;
+
 // How much of a see-through poly is left behind the haze, 1 for all of it.
 f32 Effects_HazeClear(const SShadowPoint& point)
 {
@@ -1139,6 +1161,11 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 	if (gHazeNow.foot && z > 400000.0f)
 	{
 		// a painted building of the background
+		if (gCityState == 1 || gCityState == 2)
+		{
+			gCityState = 2;
+			return 1.0f;
+		}
 		const f32 x = point.viewX * gHazeNow.scaleX, y = point.viewY * gHazeNow.scaleY;
 		const f32* up = gHazeNow.up;
 		f32 down = -(x * up[0] + y * up[1] + up[2]) / sqrtf(x * x + y * y + 1.0f);
@@ -1173,6 +1200,7 @@ static void setFoot(GLuint program, const SPlatSkyFoot* foot)
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground, const SPlatSkyFoot* foot)
 {
 	gHazeNow.on = false;
+	gCityState = 0;
 	if (!gReady || !gHaze || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 	// A new level starts with its own color, later it changes slowly.
@@ -1222,6 +1250,12 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		p_glActiveTexture(GL_TEXTURE0);
 		drawAll();
 
+		gCityState = foot ? 1 : 0;
+		gCityCamera[0] = nearPlane;
+		gCityCamera[1] = depthRange;
+		gCityCamera[2] = focal;
+		if (foot)
+			gCityFoot = *foot;
 		gHazeNow.on = true;
 		gHazeNow.misty = ground != 0;
 		gHazeNow.foot = foot != 0;
@@ -1236,6 +1270,23 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		for (i32 i = 0; ground && i < 4; i++)
 			gHazeNow.ground[i] = ground[i];
 	}
+	end();
+}
+
+void Plat_GfxCityMist(void)
+{
+	const i32 state = gCityState;
+	gCityState = 3;
+	if (state != 2 || !gReady)
+		return;
+	begin();
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	useScene(gCityProgram, gCityCamera[0], gCityCamera[1], gCityCamera[2]);
+	p_glUniform4f(p_glGetUniformLocation(gCityProgram, "up"), gHazeNow.up[0], gHazeNow.up[1], gHazeNow.up[2], 0.0f);
+	setFoot(gCityProgram, &gCityFoot);
+	drawAll();
 	end();
 }
 

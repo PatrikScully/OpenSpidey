@@ -3282,6 +3282,8 @@ void renderScene(void)
 	for (i32 i = 4096; i >= 0; i--)
 	{
 		DXPOLY* pPoly = gSceneBuffer[i];
+		if (gDxPolyRelated && i == 4094)
+			Plat_GfxCityMist();
 		if (gDxPolyRelated && gHudOffset > 0 && i == gHudOffset)
 		{
 			if (!glowDone)
