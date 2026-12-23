@@ -1,6 +1,7 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
 #include "sm2_turret.h"
+#include "sm2_xmen.h"
 #include "sm2_wad.h"
 #include "game_id.h"
 
@@ -627,6 +628,11 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			*result = new CSwitch(pData, node, SWITCH_MODE_FROM_DATA);
 			return 1;
 
+		case 348:
+		case 349:
+		case 350:
+			*result = Sm2_CreateXMan(type, pData, node);
+			return 1;
 		case 325:
 		case 332:
 			*result = Sm2_CreateTurret(pData, node, type);
