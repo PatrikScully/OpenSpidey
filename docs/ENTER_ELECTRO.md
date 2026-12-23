@@ -79,7 +79,7 @@ original: `platform/sm2_bridge.cpp`. `SPIDEY_BRIDGE_ROAD=0` leaves it out.
 - It uses textures that the level loads anyway and is drawn after the platform
   objects, from any distance. `SPIDEY_FULL_MAP=0` hides it too.
 - It is only a picture. Nobody can stand on it. A player who falls goes through
-  it and the planes at y -2836 start the level again, as before.
+  it and the planes below it start the level again, as before.
 - Behind the towers the two roads come together, because the buildings in the
   east leave less room, and go down into the mist.
 

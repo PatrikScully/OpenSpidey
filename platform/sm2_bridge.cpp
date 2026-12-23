@@ -3,8 +3,8 @@
 // addition. SPIDEY_BRIDGE_ROAD=0 leaves it out.
 //
 // It is only a picture. Nothing can stand on it or hit it, and a player who
-// falls goes through it to the planes at y -2836 that end the level
-// (nodes 199 to 202 and 246 of the script).
+// falls goes through it to the planes that end the level: y -2836 for nodes 199
+// to 202 of the script, y -1937 for node 246 further east.
 
 #include "sm2_bridge.h"
 #include "game_id.h"
@@ -23,7 +23,7 @@
 static const f32 MIDDLE_X = 22277.0f, MIDDLE_Z = 8401.0f;
 static const f32 HANGER_STEP = 973.33f;		// between two hangers
 static const f32 TOWER_FROM = 3050.0f, TOWER_TO = 4051.0f;
-static const f32 ROAD_END = 11351.0f;
+static const f32 BEND_END = 6750.0f, ROAD_END = 11351.0f;
 
 // Textures of the level that the roofs, walls and railings use too.
 enum { ROOF, CONCRETE, STEEL, SHEET, RAILING, TEXTURES };
@@ -133,7 +133,13 @@ static const SStrip gStrips[] = {
 	{ STEEL, 2420, 1610, -30, 2420, 1610, -75, 0, -1, 256, 36, 48, 0 },
 	{ STEEL, 2420, 1610, -75, 2590, 1745, -75, -1, 0, 256, 60, 60, 0 },
 	{ STEEL, 2590, 1745, -75, 2590, 1745, 200, 0, 1, 256, 64, 30, 0 },
-	{ SHEET, 2590, 1745, 200, 0, 0, 200, 1, 0, 256, 16, 10, 0 },
+	// The depth inside a face is only right at its corners. One wide face from
+	// side to side lets the edge of the middle strip shine through.
+	{ SHEET, 2590, 1745, 200, 2072, 1396, 200, 1, 0, 256, 16, 15, 0 },
+	{ SHEET, 2072, 1396, 200, 1554, 1047, 200, 1, 0, 256, 15, 14, 0 },
+	{ SHEET, 1554, 1047, 200, 1036, 698, 200, 1, 0, 256, 14, 12, 0 },
+	{ SHEET, 1036, 698, 200, 518, 349, 200, 1, 0, 256, 12, 11, 0 },
+	{ SHEET, 518, 349, 200, 0, 0, 200, 1, 0, 256, 11, 10, 0 },
 	{ RAILING, 2432, 1622, -75, 2432, 1622, -195, 0, -1, 120, 60, 80, 0 },
 	{ RAILING, 2432, 1622, -75, 2432, 1622, -195, 0, 1, 120, 60, 80, 0 },
 };
@@ -146,20 +152,35 @@ static f32 stripAt(f32 u, f32 d, f32 far)
 	const f32 out = d > 2020.0f ? 2020.0f + (d - 2020.0f) * 0.35f : d;
 	const f32 inTower = ease(TOWER_FROM + 100.0f, TOWER_TO - 100.0f, u);
 	d += (out - d) * inTower;
-	return d + (far - d) * ease(TOWER_TO, 6750.0f, u);
+	return d + (far - d) * ease(TOWER_TO, BEND_END, u);
 }
 
 static void build(void)
 {
-	std::vector<f32> cuts;
+	std::vector<f32> ends;
 	const f32 step = HANGER_STEP * 0.5f;
 	for (i32 i = 0; i <= 6; i++)
-		cuts.push_back(step * i);
-	cuts.push_back(TOWER_FROM);
-	cuts.push_back(3600.0f);
-	cuts.push_back(TOWER_TO);
-	while (cuts.back() < ROAD_END - 1.0f)
-		cuts.push_back(cuts.back() + step);
+		ends.push_back(step * i);
+	ends.push_back(TOWER_FROM);
+	ends.push_back(3600.0f);
+	ends.push_back(TOWER_TO);
+	while (ends.back() < ROAD_END - 1.0f)
+		ends.push_back(ends.back() + step);
+
+	// every second length has the marks of the lanes. The bend behind the
+	// towers is cut finer, or its lines have corners.
+	std::vector<f32> cuts;
+	std::vector<bool> marks;
+	for (u32 e = 0; e + 1 < ends.size(); e++)
+	{
+		const i32 parts = ends[e] >= TOWER_TO && ends[e] < BEND_END ? 4 : 1;
+		for (i32 i = 0; i < parts; i++)
+		{
+			cuts.push_back(ends[e] + (ends[e + 1] - ends[e]) * i / parts);
+			marks.push_back(e % 2 == 0);
+		}
+	}
+	cuts.push_back(ends.back());
 
 	for (u32 s = 0; s < sizeof(gStrips) / sizeof(gStrips[0]); s++)
 	{
@@ -184,7 +205,7 @@ static void build(void)
 					if (strip.texture == STEEL && strip.outZ > 0.0f)
 						p[i].v = 1.0f - p[i].v;
 					i32 light = i & 1 ? strip.light1 : strip.light0;
-					if (strip.dash && c % 2 == 0)
+					if (strip.dash && marks[c])
 						light = strip.dash;
 					// the arches of the towers keep the light away
 					if (u >= TOWER_FROM && u <= TOWER_TO)
