@@ -679,7 +679,10 @@ void Effects_Init(i32 glMajor)
 #define LOAD(type, name) \
 	p_##name = reinterpret_cast<type>(SDL_GL_GetProcAddress(#name)); \
 	if (!p_##name) \
-		return;
+	{ \
+		printf("Effects: off, no " #name "\n"); \
+		return; \
+	}
 	GL_FUNCTIONS(LOAD)
 #undef LOAD
 	gShadowProgram = buildProgram(SHADOW);
@@ -701,7 +704,10 @@ void Effects_Init(i32 glMajor)
 	gDistanceProgram = buildProgram(DISTANCE, MIRROR_VERTEX);
 	glGenTextures(1, &gDistanceTexture);
 	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gCityProgram || !gShadowProgram || !gShadowBlurProgram || !gShadowEnlargeProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	{
+		printf("Effects: off, a shader did not link\n");
 		return;
+	}
 	p_glGenFramebuffers(1, &gFramebuffer);
 	GLuint textures[8];
 	glGenTextures(8, textures);

@@ -1236,7 +1236,7 @@ void* WebGl_Find(const char* name)
 		{ "glBindFramebuffer", (void*)bindFramebuffer },
 		{ "glActiveTexture", (void*)activeTexture },
 		{ "glClientActiveTexture", (void*)clientActiveTexture },
-		SAME(glCompileShader), SAME(glGetShaderiv), SAME(glGetShaderInfoLog), SAME(glDeleteShader),
+		SAME(glBlendEquation), SAME(glCompileShader), SAME(glGetShaderiv), SAME(glGetShaderInfoLog), SAME(glDeleteShader),
 		SAME(glCreateProgram), SAME(glAttachShader), SAME(glLinkProgram), SAME(glGetProgramiv),
 		SAME(glGetUniformLocation), SAME(glGenFramebuffers),
 		{ "glUniform1i", (void*)uniform1i }, { "glUniform2f", (void*)uniform2f }, { "glUniform4f", (void*)uniform4f },
