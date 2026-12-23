@@ -180,6 +180,15 @@ void Sm2Shell_CloseMenu(CMenu* menu)
 // @Ok
 i32 Sm2Shell_List(const char* title, const SSm2ListLine* lines, i32 count, i32 line)
 {
+	// a menu without an open line never finds one
+	i32 open = 0;
+	while (open < count && lines[open].off)
+		open++;
+	if (open == count)
+		return -1;
+	if (line < 0 || line >= count || lines[line].off)
+		line = open;
+
 	PShell_NormalFont();
 	CMenu* menu = new CMenu(256, 0, 0, 256, 256, 16);
 	for (i32 i = 0; i < count; i++)

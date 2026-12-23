@@ -22,6 +22,7 @@
 #include "ps2card.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_costume.h"
 #include "../platform/sm2_exe.h"
 #include "../platform/sm2_game.h"
 #include "../platform/sm2_shell.h"
@@ -675,6 +676,11 @@ void Front_LoadGame(SSaveGame *pSave, i32 a2, bool /* a3, unused */)
 			Utils_Jumble(gFrontSlotShuffleTable, 9);
 		}
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_LevelCostume(G_SAVE_GAME.field_4);
+#endif
 
 	SLevel* pLevel = Front_FindLevel(G_SAVE_GAME.field_4);
 

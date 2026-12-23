@@ -34,5 +34,7 @@ void Sm2_SetCostume(i32 costume);
 // Puts the costume, its head and the two cheats into spidey.psx after it was
 // read from the disc.
 void Sm2_CostumeAdapt(u8* data, u32 size);
+// Front_LoadGame (0x8001A824): the torn costume of the last level.
+void Sm2_LevelCostume(const char* level);
 // Spidey_LoadAlternativeHealthIcon (0x8004E7D0)
 void Sm2_LoadHealthIcon(i32 costume);

@@ -225,6 +225,18 @@ void Sm2_SetCostume(i32 costume)
 }
 
 // @Ok
+// From Front_LoadGame (0x8001A824): the last level is played in the torn
+// costume when the player has nothing special on.
+void Sm2_LevelCostume(const char* level)
+{
+	const u8* powers = SM2_PROGRESS->mPowers;
+	if (!Utils_CompareStrings(level, "e6m4_t") || SM2_COSTUME || powers[0] || powers[1] || powers[2])
+		return;
+	SM2_COSTUME = 18;
+	Sm2_SetCostume(18);
+}
+
+// @Ok
 // 0x8004E7D0
 void Sm2_LoadHealthIcon(i32 costume)
 {

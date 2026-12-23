@@ -43,7 +43,8 @@ const u32 TRIG_UP = 4097, TRIG_DOWN = 8194, TRIG_LEFT = 16388, TRIG_RIGHT = 3277
 const u32 TRIG_ZOOM_IN = 0x100000, TRIG_ZOOM_OUT = 0x200000;
 const u32 TEXT_LOCKED = 0x800A3CC4;
 
-static i32 gAllLevels;
+// gShowAllLevels in shell.cpp, the level select reads it too (PS1 0x800C21D8)
+static i32& gAllLevels = *reinterpret_cast<i32*>(0x0060CFD8);
 
 // ---------------------------------------------------------------- the texts
 
