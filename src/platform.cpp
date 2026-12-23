@@ -346,7 +346,7 @@ i32 CPlatform::ExecuteCommand(u16 a2)
 				pos.vz = this->mPos.vz;
 				i32 *p = (i32*)((((i32)this->field_24C) + 3) & 0xFFFFFFFC);
 				gsub_43B740(&pos, *p);
-				this->field_24C = (i16*)((i32)p + 8);
+				this->field_24C = (i16*)((i32)p + 4);
 				return 1;
 			}
 			default:
