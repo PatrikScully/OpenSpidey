@@ -92,3 +92,26 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
   The PC menu has no slider for it, so it uses the music slider.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
+
+## Chapters 3 and 4
+
+| Object or command | Code |
+| --- | --- |
+| 318 chopper | `platform/sm2_chopper.cpp` |
+| 335 Sandman, 429 and 430 sand walls | `platform/sm2_sandman.cpp` |
+| 337 Hammerhead | `platform/sm2_hammerhead.cpp` |
+| 352 signal bar of E3M0 | `platform/sm2_e3m0hud.cpp` |
+| 315 hostages | `src/hostage.cpp`, the second game has small changes |
+| trigger command 237 (one shot at the player) | `platform/sm2_searchlight.cpp` |
+| baddy command 0x4721 (coloured ring) | `platform/sm2_ring.cpp` |
+
+`sm2_boss.cpp` has the boss bar and the hit kinds that several bosses share.
+
+- No level places a searchlight (322) or a sniper (323), so both are not done.
+- Trigger commands 225 (E3M0) and 241 (E3M1) are not done here.
+- E4M1 counts the hostages with one signal flag, as on the PS1. Two hostages
+  freed in the same frame count as one.
+
+For test scripts: a warp skips the command points that show and hide areas.
+Touch them in the order a player would, or he falls through a hidden floor and
+the level restarts. Look for a second `Executing AUTOEXEC` in the trace.
