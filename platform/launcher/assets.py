@@ -16,6 +16,8 @@ SUPPORTED_EXE_SHA256 = "0a11a49f3f63d4bb15650f322d654553fc47234b01885b852a058ff0
 MANIFEST_NAME = ".openspidey-assets.json"
 BLOCK_SIZE = 2048
 CHUNK_SIZE = 1024 * 1024
+# Raw images (.bin and similar) start every sector with this pattern.
+RAW_SECTOR_START = b"\x00" + b"\xff" * 10 + b"\x00"
 
 
 class AssetError(ValueError):
@@ -190,6 +192,9 @@ def inspect_iso(iso_path):
     try:
         source = _source_state(path)
         with path.open("rb") as stream:
+            if path.suffix.lower() in (".cue", ".mds", ".mdf", ".ccd", ".nrg") or stream.read(12) == RAW_SECTOR_START:
+                raise AssetError("This disc image is not an ISO file. Convert it to ISO first, "
+                                 "or choose a folder with the installed game.")
             entries, descriptor_hash = _scan_iso(stream, source["size"])
             parents = set()
             for key, entry in entries.items():

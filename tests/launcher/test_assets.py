@@ -197,6 +197,15 @@ class AssetTests(unittest.TestCase):
                 with self.assertRaises(assets.AssetError):
                     assets.inspect_iso(self.iso)
 
+    def test_other_disc_image_formats_are_explained(self):
+        raw = self.root / "disc.bin"
+        raw.write_bytes(assets.RAW_SECTOR_START + b"\x00" * 4096)
+        cue = self.root / "disc.cue"
+        cue.write_text("FILE disc.bin BINARY")
+        for path in (raw, cue):
+            with self.assertRaisesRegex(assets.AssetError, "Convert it to ISO"):
+                assets.inspect_iso(path)
+
     def test_space_lock_and_destination_errors(self):
         make_iso(self.iso)
         usage = shutil.disk_usage(self.root)

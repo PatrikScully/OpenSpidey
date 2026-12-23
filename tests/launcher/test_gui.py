@@ -37,11 +37,14 @@ class LauncherGuiTests(unittest.TestCase):
             self.assertTrue(self.window.pages[name].winfo_ismapped())
         self.window.mode_label.set("Borderless fullscreen")
         self.window.vars["resolution"].set("1920x1080")
+        self.window.antialiasing_label.set("Off")
+        self.window.filtering_label.set("16x")
         self.window.vars["master_volume"].set(43)
         self.window.vars["mouse_sensitivity"].set(5)
         self.window.vars["invert_mouse_y"].set(True)
         values = self.window.read_values()
         self.assertEqual(values["window_mode"], "borderless")
+        self.assertEqual((values["msaa"], values["anisotropy"]), (0, 16))
         self.assertEqual(values["master_volume"], 43)
         self.assertEqual(values["mouse_sensitivity"], 5)
         self.assertTrue(values["invert_mouse_y"])
@@ -66,6 +69,22 @@ class LauncherGuiTests(unittest.TestCase):
                 time.sleep(0.01)
         self.assertIsNotNone(self.window.result)
         self.assertEqual(config.load_settings(self.path / "settings.json")[0]["game_dir"], str(self.path / "game"))
+
+    def test_source_kind_follows_the_chosen_path(self):
+        folder = self.path / "installed"
+        folder.mkdir()
+        program = folder / "SpideyPC.exe"
+        program.write_bytes(b"MZ")
+        disc = self.path / "disc.iso"
+        disc.write_bytes(b"disc")
+        for chosen, mode, path in ((" %s " % folder, "directory", folder), (disc, "iso", disc), (program, "directory", folder)):
+            with mock.patch("launcher.threading.Thread") as worker:
+                self.window.busy = False
+                self.window.vars["source_path"].set(str(chosen))
+                self.window.start()
+            values = worker.call_args.kwargs["args"][0]
+            self.assertEqual((values["source_mode"], values["source_path"]), (mode, str(path)))
+        self.window.busy = False
 
     def test_cancelled_import_does_not_start_game(self):
         self.window.vars["source_path"].set(str(self.path / "disc.iso"))

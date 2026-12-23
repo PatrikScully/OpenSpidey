@@ -13,6 +13,8 @@ from config import DEFAULTS, VERSION, game_environment, load_settings, normalise
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
 
 MODES = {"Windowed": "windowed", "Borderless fullscreen": "borderless", "Fullscreen": "fullscreen"}
+ANTIALIASING = {"Off": 0, "2x": 2, "4x (recommended)": 4, "8x": 8}
+TEXTURE_FILTERING = {"Standard": 1, "2x": 2, "4x": 4, "8x (recommended)": 8, "16x": 16}
 RESOLUTIONS = ("640x480", "800x600", "1024x768", "1280x720", "1280x960", "1600x900",
                "1600x1200", "1920x1080", "1920x1440", "2560x1440", "2560x1920", "3840x2160")
 
@@ -20,6 +22,23 @@ RESOLUTIONS = ("640x480", "800x600", "1024x768", "1280x720", "1280x960", "1600x9
 PALETTE = {"paper": "#f7f3eb", "field": "#fffdf8", "ink": "#152132", "muted": "#657080",
            "red": "#da3342", "red_active": "#bc2534", "line": "#dedbd3",
            "sidebar_text": "#b6bfcc", "sidebar_active": "#253449", "web": "#344055"}
+
+
+class GameStopped(RuntimeError):
+    """The game started, but ended with an error."""
+
+
+def find_icon():
+    root = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2] / "packaging/icon"
+    return root / "openspidey.png"
+
+
+def show_icon(root):
+    icon = find_icon()
+    if icon.is_file():
+        import tkinter as tk
+        root.iconphoto(True, tk.PhotoImage(master=root, file=str(icon)))
+
 
 def find_binary(explicit=None):
     if explicit:
@@ -57,7 +76,8 @@ def run_game(binary, settings, data_path):
                 ctypes.windll.kernel32.SetDllDirectoryW(getattr(sys, "_MEIPASS", None))
         result = game.wait()
     if result:
-        raise RuntimeError("The game stopped unexpectedly (code %s).\n\nThe game log is saved here:\n%s" % (result, log))
+        raise GameStopped("The game stopped unexpectedly (code %s).\n\nPlease report it with this log file, the level "
+                          "and what you did last:\n%s" % (result, log))
     return result
 
 
@@ -77,6 +97,7 @@ class SetupWindow:
         self.configure_style()
         p = self.pixels
         root.title("OpenSpidey • Setup")
+        show_icon(root)
         screen_width, screen_height = root.winfo_screenwidth(), root.winfo_screenheight()
         width = min(p(1000), max(320, screen_width - p(32)))
         height = min(p(760), max(320, screen_height - p(56)))
@@ -98,6 +119,8 @@ class SetupWindow:
                 var_type = tk.StringVar
             self.vars[key] = var_type(root, value=value)
         self.mode_label = tk.StringVar(root, next(label for label, value in MODES.items() if value == settings["window_mode"]))
+        self.antialiasing_label = tk.StringVar(root, next(label for label, value in ANTIALIASING.items() if value == settings["msaa"]))
+        self.filtering_label = tk.StringVar(root, next(label for label, value in TEXTURE_FILTERING.items() if value == settings["anisotropy"]))
         self.source_label = tk.StringVar(root, "ISO disc image" if settings["source_mode"] == "iso" else "Installed game folder")
         self.status = tk.StringVar(root, message or "Choose your game files, then press Start game.")
         self.shell = ttk.Frame(root)
@@ -340,9 +363,9 @@ class SetupWindow:
         self.resolution_hint.grid(row=5, column=0, columnspan=2, sticky="w", pady=(0, p(12)))
         self.mode_label.trace_add("write", self.update_display_mode)
         self.update_display_mode()
-        self.choice(page, 6, "Antialiasing", self.vars["msaa"], (0, 2, 4, 8))
-        self.choice(page, 7, "Texture filtering", self.vars["anisotropy"], (1, 2, 4, 8, 16))
-        self.ttk.Label(page, text="Antialiasing: 0 = off, 2 / 4 / 8 = samples.\nTexture filtering: 1 = standard. Higher values sharpen distant textures.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
+        self.choice(page, 6, "Antialiasing", self.antialiasing_label, tuple(ANTIALIASING))
+        self.choice(page, 7, "Texture filtering", self.filtering_label, tuple(TEXTURE_FILTERING))
+        self.ttk.Label(page, text="Antialiasing smooths jagged edges. Texture filtering sharpens distant streets and walls. Lower both if the game runs slowly.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
         self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(8))
         self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(8))
 
@@ -366,11 +389,11 @@ class SetupWindow:
         self.ttk.Checkbutton(page, text="Modern controls (WASD and mouse look)", variable=self.vars["modern_controls"]).grid(row=3, column=0, columnspan=2, sticky="w", pady=p(8))
         self.choice(page, 4, "Mouse sensitivity", self.vars["mouse_sensitivity"], (0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20))
         self.ttk.Checkbutton(page, text="Invert vertical mouse look", variable=self.vars["invert_mouse_y"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.ttk.Checkbutton(page, text="Skip movies", variable=self.vars["skip_movies"]).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(8))
+        self.ttk.Checkbutton(page, text="Skip all movies", variable=self.vars["skip_movies"]).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(8))
         keys = self.ttk.Frame(page)
         keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
         keys.columnconfigure(1, weight=1)
-        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("F12", "Quit"))):
+        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
             self.ttk.Label(keys, text=key, font=self.fonts["eyebrow"]).grid(row=row, column=0, sticky="nw", padx=(0, p(24)), pady=p(4))
             label = self.ttk.Label(keys, text=action, style="Hint.TLabel", wraplength=p(380))
             label.grid(row=row, column=1, sticky="w", pady=p(4))
@@ -422,14 +445,27 @@ class SetupWindow:
     def read_values(self):
         values = {key: variable.get() for key, variable in self.vars.items()}
         values["window_mode"] = MODES[self.mode_label.get()]
+        values["msaa"] = ANTIALIASING[self.antialiasing_label.get()]
+        values["anisotropy"] = TEXTURE_FILTERING[self.filtering_label.get()]
         values["source_mode"] = "iso" if self.source_label.get() == "ISO disc image" else "directory"
         return normalise_settings(values)
 
     def start(self):
         if self.busy:
             return
+        # The path itself tells which kind of source it is.
+        self.vars["source_path"].set(self.vars["source_path"].get().strip())
+        source = Path(self.vars["source_path"].get()).expanduser()
+        if source.is_file() and source.name.lower() == "spideypc.exe":
+            source = source.parent
+            self.vars["source_path"].set(str(source))
+        if self.vars["source_path"].get():
+            if source.is_dir():
+                self.source_label.set("Installed game folder")
+            elif source.is_file():
+                self.source_label.set("ISO disc image")
         values = self.read_values()
-        if not values["source_path"].strip():
+        if not values["source_path"]:
             self.show_page("Game files")
             self.status.set("Choose an ISO disc image or installed game folder first.")
             return
@@ -535,7 +571,7 @@ def main(argv=None):
             from tkinter import messagebox
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror("OpenSpidey could not start", str(error), parent=root)
+            messagebox.showerror("The game stopped" if isinstance(error, GameStopped) else "OpenSpidey could not start", str(error), parent=root)
             root.destroy()
         except Exception:
             pass
