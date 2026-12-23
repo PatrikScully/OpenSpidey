@@ -564,7 +564,7 @@ void Sm2_CreateSpider(void)
 	for (i = 0; i < 4; i++)
 		menu->AddEntry(Sm2_ExeTextAt(0x800A3D48 + 4 * i));
 	menu->AddEntry("");   // room for the last power
-	menu->AdjustWidth(0xA5);
+	menu->menu_width = 0xA5;   // 0x800183F8
 	menu->Zoom(1);
 
 	SOrbit orbit = { 0x1C6, 300, 800, 10 };
