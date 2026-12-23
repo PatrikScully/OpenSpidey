@@ -1,6 +1,7 @@
 #include "PCTex.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
 #endif
 #include "validate.h"
 #include "mem.h"
@@ -582,6 +583,27 @@ u16* PCTex_CreateClut(i32 colorCount)
 	return clut->mClut;
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// Many palettes of Enter Electro have a see-through color that no pixel uses.
+// The PS1 decides this for every pixel, so these textures are solid. Without
+// this check whole floors are drawn as glass, without depth and shadows.
+static bool usesClearColor(const u8* pixels, i32 count, const u16* palette, bool packed)
+{
+	for (i32 i = 0; i < count; i++)
+	{
+		if (packed)
+		{
+			if (!palette[pixels[i] & 0xF] || !palette[pixels[i] >> 4])
+				return true;
+		}
+		else if (!palette[pixels[i]])
+			return true;
+	}
+	return false;
+}
+#endif
+
 // @Ok
 // @AlmostMatching: a1 and a2 keep swapped registers through the whole function
 // (ebp/edi), which drags a few more register swaps along, everything else lines up
@@ -700,6 +722,11 @@ i32 PCTex_CreateTexture16(
 			break;
 		}
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && !usesClearColor(static_cast<const u8*>(a3), a1 / 2 * a2, a4, true))
+		a8 &= 0xFFFFFFFE;
+#endif
 
 	u16 pal16[16];
 	u8 hasAlpha = ConvertPSXPaletteToPC(a4, pal16, 0x10, a8);
@@ -975,6 +1002,11 @@ i32 PCTex_CreateTexture256(
 			break;
 		}
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && !usesClearColor(static_cast<const u8*>(a3), a1 * a2, a4, false))
+		a5 &= 0xFFFFFFFE;
+#endif
 
 	u16 v46[256];
 	u8 v45 = ConvertPSXPaletteToPC(a4, v46, 0x100, a5);
