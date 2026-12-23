@@ -46,8 +46,10 @@ COPY --from=build /site /site
 # VERSION=$(git describe --tags), CONTACT is a web address or mailto:name@example.com
 ARG VERSION=
 ARG CONTACT=
+# counts visits with analyzati.com, empty for no counter
+ARG ANALYZATI_ID=
 COPY platform/launcher/config.py platform/web/brand.py /tools/web/
-RUN python3 /tools/web/brand.py /site/index.html "$VERSION" "$CONTACT"
+RUN python3 /tools/web/brand.py /site/index.html "$VERSION" "$CONTACT" "$ANALYZATI_ID"
 RUN cd /site && for f in *.js *.css *.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
 
 # Everything without the game. GitHub builds this and sends it to the server.

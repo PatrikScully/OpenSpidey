@@ -44,6 +44,7 @@ jobs:
         run: |
           docker build -f platform/web/Dockerfile --target bundle \
             --build-arg VERSION="$VERSION" --build-arg CONTACT="$CONTACT" \
+            --build-arg ANALYZATI_ID=ZwSg9rf6GA \
             --output type=tar,dest=bundle.tar .
       - name: Deploy
         env:

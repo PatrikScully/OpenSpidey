@@ -87,7 +87,7 @@ deploy then stops and says so, and the old version keeps running.
 ## 6. First start
 
     pc$ V=$(git describe --tags)
-    pc$ docker build -f platform/web/Dockerfile --target bundle --build-arg VERSION=$V --output type=tar,dest=bundle.tar .
+    pc$ docker build -f platform/web/Dockerfile --target bundle --build-arg VERSION=$V --build-arg ANALYZATI_ID=ZwSg9rf6GA --output type=tar,dest=bundle.tar .
     pc$ ssh -i ~/.ssh/your-key.pem root@SERVER sudo -u deploy /opt/openspidey/deploy.sh $V < bundle.tar
 
 Open the site and check that the version at the bottom is right, and that **Play**
@@ -134,6 +134,10 @@ On GitHub open Settings, Environments and make the environment `web`. Under
 The repository variable `WEB_CONTACT` is optional, for example
 `mailto:you@example.com`. Rights holders write to it, and it is public on the
 page. Without it the page links to the GitHub issues.
+
+The workflow also has the id of the visit counter of openspidey.com
+(`ANALYZATI_ID`). Remove or change it if you use a fork. Without it the page counts
+nothing.
 
 `WEB_HOST` has to be a repository variable. Without it the workflow does nothing.
 Delete the file `openspidey-deploy` from your computer after this.
