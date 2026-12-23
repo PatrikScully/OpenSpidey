@@ -1,4 +1,5 @@
 #include "sm2_game.h"
+#include "sm2_samurai.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -198,6 +199,11 @@ void Sm2_LogMissingModule(const char* name)
 	// these are built in: sm2_xmen.cpp and sm2_credits.cpp
 	if (!strcmp(name, "xmen") || !strcmp(name, "credits"))
 		return;
+	if (!strcmp(name, "samurai"))
+	{
+		Sm2_SamuraiModuleLoaded();
+		return;
+	}
 	fprintf(stderr, "SM2: code module %s is not implemented (level %s)\n", name,
 			G_SAVE_GAME.field_4);
 }

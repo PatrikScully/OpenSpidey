@@ -20,7 +20,9 @@
 //                        put:node:x:z      pick up an object and drop it at x,z
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
-//                        hit:node:dmg:kind hit the object made by a node
+//                        hit:node:dmg:kind hit the object made by a node; kind
+//                                          is the flag byte, 0x2006 also sets
+//                                          the hit type to 0x20
 //                        hittype:t:dmg:kind hit every baddy of a type
 //                        list              print baddies and their state
 //                        key:code          press a DirectInput key
@@ -145,6 +147,7 @@ static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
 	SHitInfo hit;
 	memset(&hit, 0, sizeof(hit));
 	hit.field_0 = static_cast<u8>(kind);
+	hit.field_4 = kind >> 8;
 	hit.field_8 = static_cast<u16>(damage);
 	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
 	hit.field_C.vz = p->mPos.vz - player->mPos.vz;

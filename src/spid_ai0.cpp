@@ -30,6 +30,10 @@
 #include "utils.h"
 #include "vector.h"
 #include "web.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_electricity.h"
+#endif
 
 // ---------------------------------------------------------------------------
 // CPlayer fields this file needs that spidey.h does not name yet. They all sit
@@ -4966,6 +4970,18 @@ void SpideyAI0(CPlayer *pPlayer)
 
 					{
 						i32 kind = (i32)pHit->mType - 304;
+
+#ifdef SPIDEY_STANDALONE
+						// the list of Enter Electro (0x8004D06C), 0 is a target
+						if (PLAT_IS_SM2 && kind != 1 && kind != 11)
+						{
+							if (!Sm2_FlyingKickHits(pHit->mType))
+							{
+								break;
+							}
+							kind = 0;
+						}
+#endif
 
 						if ((u32)kind > 0x14)
 						{

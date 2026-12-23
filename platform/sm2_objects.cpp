@@ -1,6 +1,8 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
 #include "sm2_turret.h"
+#include "sm2_electroline.h"
+#include "sm2_samurai.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
 #include "game_id.h"
@@ -651,9 +653,22 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			createGlow(pData);
 			return 1;
 
+		case 409:
+			Sm2_CreateElectroLines(node);
+			return 1;
+		case 425:
+			Sm2_CreateBoltToPlayer(node);
+			return 1;
+		case 346:
+			*result = Sm2_CreateSamurai(pData, node);
+			return 1;
+		case 347:
+			*result = Sm2_CreateSamuraiMachine(pData, node);
+			return 1;
+
 		// types that mean the same in both games
 		case 203: case 303: case 305: case 315: case 318: case 322: case 323:
-		case 401: case 402: case 404: case 408: case 409:
+		case 401: case 402: case 404: case 408:
 			return 0;
 
 		default:

@@ -1050,6 +1050,11 @@ CSkinGoo::CSkinGoo(CSuper* pSuper, SSkinGooSource2* pSources, i32 numSources, SS
 	this->field_D4 = (Rnd(2 * pParams->mVelRange + 1) - pParams->mVelRange) << 12;
 }
 
+#ifdef SPIDEY_STANDALONE
+// The bolt pictures of Enter Electro (0x80013838), its textures have no names.
+static const u32 gSm2BoltTextures[3] = { 0xFDBD4D91, 0xD9ADD09B, 0x1C97AA9A };
+#endif
+
 // @Ok
 // @Matching
 // cmpsum against the rebuilt DLL shows 0 mnemonic diffs (all 133 instructions
@@ -1085,9 +1090,19 @@ CElectrify::CElectrify(CSuper* pSuper, i32 a2)
 	for (i32 j = 0; j < this->field_50; j++)
 		reinterpret_cast<u16*>(this->field_4C)[j * 4 + 3] = static_cast<u16>(j);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		this->SetTexture(gSm2BoltTextures[0]);
+	else
+#endif
 	this->SetTexture(Spool_FindTextureChecksum("Electro"));
 	this->SetWidth(0x19);
 	this->SetRGB(0, 0x20, 0x80);
+#ifdef SPIDEY_STANDALONE
+	// enemies get yellow sparks (0x800132D4)
+	if (PLAT_IS_SM2 && pSuper->mType != 50)
+		this->SetRGB(0x80, 0x80, 0);
+#endif
 	this->SetSemiTransparent();
 
 	i32 subType = *reinterpret_cast<u16*>(reinterpret_cast<u8*>(pSuper) + 0x38);
@@ -1136,6 +1151,13 @@ void CElectrify::Move(void)
 	{
 		for (i32 i = 0; i < this->field_3C; i++)
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				this->SetTexturei(i, gSm2BoltTextures[Rnd(3)]);
+				continue;
+			}
+#endif
 			switch (Rnd(3))
 			{
 				case 0:
@@ -1159,6 +1181,11 @@ void CElectrify::Move(void)
 		this->ChooseRandomPositions(static_cast<i16>(this->mAge) % 4, 4);
 
 	this->SetWidth(0x19);
+#ifdef SPIDEY_STANDALONE
+	// 0x80013838 leaves the colour alone
+	if (PLAT_IS_SM2)
+		return;
+#endif
 	this->SetRGB(0, 0x20, 0x80);
 }
 
