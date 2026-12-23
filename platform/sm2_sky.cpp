@@ -39,8 +39,12 @@ const SSm2Sky* Sm2_Sky(void)
 {
 	if (!PLAT_IS_SM2)
 		return 0;
+	// a level that another level or a restart loads has its name in capitals
+	char name[5] = "";
+	for (u32 c = 0; c < 4 && G_SAVE_GAME.field_4[c]; c++)
+		name[c] = static_cast<char>(G_SAVE_GAME.field_4[c] | 0x20);
 	for (u32 i = 0; i < sizeof(gSkies) / sizeof(gSkies[0]); i++)
-		if (strncmp(G_SAVE_GAME.field_4, gSkies[i].name, 4) == 0)
+		if (strcmp(name, gSkies[i].name) == 0)
 			return &gSkies[i];
 	return 0;
 }
