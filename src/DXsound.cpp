@@ -3173,10 +3173,55 @@ void renderScene(void)
 	{
 		// 0x56E570 is the projection M3d_RenderSetup builds
 		extern f32 gRenderInitTwo[2];
-		Plat_GfxContactShadows(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570));
+		extern f32 gFlFoggingParamOne;
+		const f32 nearPlane = gRenderInitOne[0], range = gRenderInitTwo[0], rhwScale = gRenderInitOne[2];
+		const f32 focal = *reinterpret_cast<f32*>(0x0056E570);
+		f32 down[3] = { 0.0f, -1.0f, 0.0f };
+		// 0x56E778 is the world to camera matrix, y points down. The light
+		// comes from above and a little from the side.
+		{
+			const f32* axes = reinterpret_cast<const f32*>(0x0056E778);
+			const f32 light[3] = { 0.35f, 1.0f, 0.25f };
+			// lower, so towers throw a longer shadow
+			const f32 sun[3] = { 0.62f, 1.0f, 0.44f };
+			f32 dir[3] = { 0.0f, 0.0f, 0.0f };
+			for (i32 i = 0; i < 3; i++)
+				for (i32 k = 0; k < 3; k++)
+					dir[k] += light[i] * axes[i * 4 + k];
+			dir[1] = -dir[1];
+			f32 length = (f32)sqrt(axes[4] * axes[4] + axes[5] * axes[5] + axes[6] * axes[6]);
+			if (length > 0.0f)
+			{
+				down[0] = axes[4] / length;
+				down[1] = -axes[5] / length;
+				down[2] = axes[6] / length;
+				if (gFlFoggingParamOne >= 1000000.0f)
+					Plat_GfxWorldShadows(rhwScale, focal, sun, axes);
+				Plat_GfxCastShadows(rhwScale, focal, dir, down);
+			}
+		}
+		Plat_GfxContactShadows(nearPlane, range, focal);
+		if (Plat_GfxHasLights())
+		{
+			for (i32 i = 4096; i >= 0; i--)
+			{
+				if (gHudOffset > 0 && i <= gHudOffset)
+					break;
+				for (DXPOLY* pPoly = gSceneBuffer[i]; pPoly; pPoly = pPoly->pNext)
+				{
+					i32 mark = pPoly->field_A >> 12;
+					if ((pPoly->mBlendMode == 2 || pPoly->mBlendMode == 4) && mark != PLAT_POLY_WORLD && mark != PLAT_POLY_SIGN
+							&& mark != PLAT_POLY_PANEL_LEFT && mark != PLAT_POLY_PANEL_RIGHT)
+						Plat_GfxAddLight(pPoly->field_10, pPoly->field_C,
+								reinterpret_cast<PlatTexture*>(pPoly->field_4), rhwScale, focal);
+				}
+			}
+			Plat_GfxLights(nearPlane, range, focal);
+		}
+		Plat_GfxReflections(nearPlane, range, rhwScale, focal, down);
+		Plat_GfxSolidDone();
 		// Indoor levels use the fog of the game, outdoor levels switch it off
 		// with a far distance.
-		extern f32 gFlFoggingParamOne;
 		if (gFlFoggingParamOne >= 1000000.0f)
 		{
 			// 0x56E778 is the world to camera matrix, y points down
@@ -3186,14 +3231,18 @@ void renderScene(void)
 				Plat_GfxHaze(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570),
 						-row[0] / length, row[1] / length, -row[2] / length);
 		}
+		Plat_GfxGlowStart();
 	}
 
+	bool glowDone = false;
 	for (i32 i = 4096; i >= 0; i--)
 	{
 		DXPOLY* pPoly = gSceneBuffer[i];
 		if (gDxPolyRelated && gHudOffset > 0 && i == gHudOffset)
 		{
-			Plat_GfxGlow();
+			if (!glowDone)
+				Plat_GfxGlow();
+			glowDone = true;
 			Plat_GfxSetDepthTest(0);
 		}
 
@@ -3201,6 +3250,13 @@ void renderScene(void)
 		{
 			if (dumping)
 				dumpPoly(pPoly, i);
+			// the web counter and other parts of the panel come a bit earlier
+			i32 mark = pPoly->field_A >> 12;
+			if (gDxPolyRelated && !glowDone && (mark == PLAT_POLY_PANEL_LEFT || mark == PLAT_POLY_PANEL_RIGHT))
+			{
+				Plat_GfxGlow();
+				glowDone = true;
+			}
 			DXPOLY_SetTexture(pPoly->field_4);
 			DXPOLY_SetBlendMode(pPoly->mBlendMode);
 			DXPOLY_SetAddressUAndV(

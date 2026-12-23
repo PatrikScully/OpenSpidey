@@ -1,3 +1,6 @@
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 #include "PCGfx.h"
 #include "PCTex.h"
 #include "DXsound.h"
@@ -336,6 +339,80 @@ EXPORT u32 gsub_506D70(u32 a1, f32 a2)
 	return b | (g << 8) | (r << 16) | (a << 24);
 }
 
+#ifdef SPIDEY_STANDALONE
+extern f32 (*gPlatModelNormals)[3];
+
+// where the last two vertices made by the near clip lie: between which two
+// corners, and how close to the second one
+static _DXVERT *gClipFrom[2][2];
+static f32 gClipShare[2];
+static void keepClip(i32 i, _DXVERT *b, _DXVERT *c)
+{
+	gClipFrom[i][0] = b;
+	gClipFrom[i][1] = c;
+	gClipShare[i] = (gRenderInitOne[0] - b->field_8) / (c->field_8 - b->field_8);
+}
+
+// the color that submitPoly makes from a vertex color, 0..1
+static void smoothCorner(f32* out, tagKMVERTEX3 const *src)
+{
+	u32 c = src->field_18;
+	if ((c & 0xFFFFFF) != 0)
+		c = (c & 0xFF000000) | (((c >> 1) & 0x7F7F7Fu) + 0x0F0F0Fu);
+	if (gNonRendderSettingE)
+		c = gsub_506D70(c, 1.0f / src->field_C);
+	out[0] = gPcGfxBrightnessValues[(c >> 16) & 0xFF] / 255.0f;
+	out[1] = gPcGfxBrightnessValues[(c >> 8) & 0xFF] / 255.0f;
+	out[2] = gPcGfxBrightnessValues[c & 0xFF] / 255.0f;
+}
+
+// Fills gPlatSmooth for one triangle of a quad. quad has its six indices
+// (0 1 2, 2 1 3), weights has the share of every triangle corner in the
+// vertices that are left after the clip.
+static void smoothTriangle(tagKMVERTEX3 const *vertArray, u16 const *quad, i32 second,
+		const f32 (*weights)[3], _DXVERT *const *verts, i32 count)
+{
+	u16 const *tri = quad + 3 * second;
+	if (gPlatModelNormals)
+	{
+		f32 range = gFlFoggingParamTwo - gFlFoggingParamOne;
+		for (i32 k = 0; k < count; k++)
+		{
+			for (i32 n = 0; n < 3; n++)
+				gPlatSmooth.at[k][n] = weights[k][0] * gPlatModelNormals[tri[0]][n]
+					+ weights[k][1] * gPlatModelNormals[tri[1]][n] + weights[k][2] * gPlatModelNormals[tri[2]][n];
+			f32 fog = 0.0f;
+			if (gNonRendderSettingE && range > 0.0f)
+				fog = (gPcGfxFogDepthScale * verts[k]->field_8 - gFlFoggingParamOne) / range;
+			gPlatSmooth.at[k][3] = fog < 0.0f ? 0.0f : fog > 1.0f ? 1.0f : fog;
+		}
+		for (i32 n = 0; n < 3; n++)
+			gPlatSmooth.fogColor[n] = ((gU32FoggingParamThree >> (16 - 8 * n)) & 0xFF) / 255.0f;
+		gPlatSmooth.power = 1.0f / gPcGfxBrightnessPower[gBrightnessRelated];
+		gPlatSmooth.kind = PLAT_SMOOTH_LIT;
+		return;
+	}
+
+	static const f32 places[2][3][2] = { { { 0, 0 }, { 1, 0 }, { 0, 1 } }, { { 0, 1 }, { 1, 0 }, { 1, 1 } } };
+	for (i32 k = 0; k < count; k++)
+		for (i32 n = 0; n < 2; n++)
+			gPlatSmooth.at[k][n] = weights[k][0] * places[second][0][n]
+				+ weights[k][1] * places[second][1][n] + weights[k][2] * places[second][2][n];
+	smoothCorner(gPlatSmooth.corner[0], &vertArray[quad[0]]);
+	smoothCorner(gPlatSmooth.corner[1], &vertArray[quad[1]]);
+	smoothCorner(gPlatSmooth.corner[2], &vertArray[quad[2]]);
+	smoothCorner(gPlatSmooth.corner[3], &vertArray[quad[5]]);
+	tagKMVERTEX3 const *a = &vertArray[quad[2]], *b = &vertArray[quad[5]];
+	if (a->field_4 == b->field_4 && a->field_8 == b->field_8 && a->field_C == b->field_C)
+	{
+		// a triangle, this makes the light even in all of it
+		for (i32 n = 0; n < 3; n++)
+			gPlatSmooth.corner[3][n] = gPlatSmooth.corner[1][n] + gPlatSmooth.corner[2][n] - gPlatSmooth.corner[0][n];
+	}
+	gPlatSmooth.kind = PLAT_SMOOTH_QUAD;
+}
+#endif
+
 // @Ok
 // Builds 3 temporary _DXVERT vertices from raw tagKMVERTEX3 records addressed
 // through the u16 index array (3 indices per triangle), including a per
@@ -416,6 +493,27 @@ void PCGfx_ClipSendIndexedVertList(tagKMVERTEX3 const *vertArray, i32 a2, u16 co
 				bias = (f32)gPcGfxBlendModeRelated * gRenderInitTwo[1];
 
 			i32 count = verts[3] ? 4 : 3;
+#ifdef SPIDEY_STANDALONE
+			// both callers send quads, six indices each
+			if (gChosenBlendingMode == 0 && indexCount % 6 == 0 && Plat_GfxHasSmoothLight())
+			{
+				f32 weights[4][3];
+				for (i32 k = 0; k < count; k++)
+				{
+					for (i32 n = 0; n < 3; n++)
+						weights[k][n] = verts[k] == &temp[n] ? 1.0f : 0.0f;
+					for (i32 n = 0; n < 2; n++)
+					{
+						if (verts[k] != out[n])
+							continue;
+						weights[k][gClipFrom[n][0] - temp] = 1.0f - gClipShare[n];
+						weights[k][gClipFrom[n][1] - temp] = gClipShare[n];
+					}
+				}
+				i32 triangle = (i32)(idx - indices) / 3 - 1;
+				smoothTriangle(vertArray, indices + triangle / 2 * 6, triangle & 1, weights, verts, count);
+			}
+#endif
 
 			for (i32 k = 0; k < count; k++)
 			{
@@ -440,6 +538,9 @@ void PCGfx_ClipSendIndexedVertList(tagKMVERTEX3 const *vertArray, i32 a2, u16 co
 			gPcGfxDrawRelated |= 4;
 
 			submitPoly(verts, count);
+#ifdef SPIDEY_STANDALONE
+			gPlatSmooth.kind = PLAT_SMOOTH_NONE;
+#endif
 		}
 	}
 	while (idx != end);
@@ -484,6 +585,10 @@ void PCGfx_ClipTriToNearPlane(_DXVERT **verts, _DXVERT *const *out)
 	{
 		ZCLIP_VERT(out[0], verts[prevIdx[behindIdx]], verts[behindIdx], gRenderInitOne[0]);
 		ZCLIP_VERT(out[1], verts[nextIdx[behindIdx]], verts[behindIdx], gRenderInitOne[0]);
+#ifdef SPIDEY_STANDALONE
+		keepClip(0, verts[prevIdx[behindIdx]], verts[behindIdx]);
+		keepClip(1, verts[nextIdx[behindIdx]], verts[behindIdx]);
+#endif
 
 		for (i32 i = 2; i > behindIdx; i--)
 			verts[i + 1] = verts[i];
@@ -496,6 +601,10 @@ void PCGfx_ClipTriToNearPlane(_DXVERT **verts, _DXVERT *const *out)
 	{
 		ZCLIP_VERT(out[0], verts[frontIdx], verts[prevIdx[frontIdx]], gRenderInitOne[0]);
 		ZCLIP_VERT(out[1], verts[frontIdx], verts[nextIdx[frontIdx]], gRenderInitOne[0]);
+#ifdef SPIDEY_STANDALONE
+		keepClip(0, verts[frontIdx], verts[prevIdx[frontIdx]]);
+		keepClip(1, verts[frontIdx], verts[nextIdx[frontIdx]]);
+#endif
 
 		verts[prevIdx[frontIdx]] = out[0];
 		verts[nextIdx[frontIdx]] = out[1];

@@ -60,6 +60,8 @@ PlatTexture* Plat_TexCreate(i32 width, i32 height, PlatTexFormat format);
 // pitch in bytes. Uploads the whole image.
 void Plat_TexUpload(PlatTexture*, const void* pixels, i32 pitch);
 void Plat_TexDestroy(PlatTexture*);
+// The checksum of the texture in the level file. It says if a surface is shiny.
+void Plat_TexSetChecksum(PlatTexture*, u32 checksum);
 
 // Frame
 void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth);
@@ -88,10 +90,39 @@ enum EPlatPolyMark
 	PLAT_POLY_NORMAL = 0,
 	PLAT_POLY_PANEL_LEFT = 1,	// moves to the left edge of a wide picture
 	PLAT_POLY_PANEL_RIGHT = 2,	// moves to the right edge
-	PLAT_POLY_SMOKE = 3			// fades where it touches a surface
+	PLAT_POLY_SMOKE = 3,		// fades where it touches a surface
+	PLAT_POLY_CASTER = 4,		// a character, throws a shadow
+	PLAT_POLY_CASTER_PLAYER = 5,	// the same for Spider-Man, who floats a bit
+	PLAT_POLY_WORLD = 6,		// the level itself
+	PLAT_POLY_SIGN = 7			// a pointer for the player, gives no light
 };
 extern i32 gPlatPolyMark;
+// The game draws characters a bit nearer to the camera than they are. This is
+// the factor on 1 / distance of the model that is drawn now.
+extern f32 gPlatPolyNearScale;
 void Plat_GfxSetPolyMark(i32 mark);
+
+// Smoother light for the next fan. Set by PCGfx_ClipSendIndexedVertList for
+// the solid polys of models, kind goes back to 0 after the fan.
+enum EPlatSmooth
+{
+	PLAT_SMOOTH_NONE = 0,
+	PLAT_SMOOTH_QUAD = 1,	// the light of four corners spread over a quad
+	PLAT_SMOOTH_LIT = 2		// lights worked out for every pixel
+};
+struct SPlatSmooth
+{
+	i32 kind;
+	f32 at[4][4];			// for every vertex. QUAD: place in the quad, LIT: normal, fog
+	f32 corner[4][3];		// QUAD: colors
+	f32 light[3][3];		// LIT: directions, in the space of the normals
+	f32 color[3][3];		// LIT: r, g, b for every light
+	f32 ambient[3];
+	f32 fogColor[3];
+	f32 power;				// LIT: brightness setting, an exponent
+};
+extern SPlatSmooth gPlatSmooth;
+bool Plat_GfxHasSmoothLight(void);
 
 #ifdef SPIDEY_STANDALONE
 struct PlatMarkPolys
@@ -104,10 +135,41 @@ struct PlatMarkPolys
 
 // Extra lighting for levels. Shadows go after the solid polys, the glow goes
 // before the panel. focal is the focal length in pixels of the 640x480 picture.
+// Shadows of the PLAT_POLY_CASTER polys drawn since the last call. The light
+// direction is in camera space: x right, y up, z into the picture. down is the way to the
+// ground, one unit long. rhwScale / rhw is the distance of a vertex.
+void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* down);
+bool Plat_GfxHasCastShadows(void);
+// Shadows of the level itself. The level is sent once with Begin, Face and End,
+// and again when something in it changed. Then every frame asks for the
+// shadows. axes is the world to camera matrix of the game (rows of four, y
+// points down), light is the direction in the world.
+struct SPlatWorldPoint
+{
+	f32 x, y, z, u, v;
+};
+bool Plat_GfxHasWorldShadows(void);
+bool Plat_GfxWorldChanged(u32 key);
+void Plat_GfxWorldBegin(void);
+void Plat_GfxWorldFace(PlatTexture* texture, const SPlatWorldPoint* corners);	// four, like the game sends a quad
+void Plat_GfxWorldEnd(u32 key);
+void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* axes);
+// Shiny floors and water mirror what is in the picture. down as above.
+void Plat_GfxReflections(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* down);
+// Fire, explosions and energy light up what is near them. AddLight takes a
+// see-through poly that adds light, Lights draws them all.
+bool Plat_GfxHasLights(void);
+void Plat_GfxAddLight(const SDXPolyField* verts, i32 count, PlatTexture* texture, f32 rhwScale, f32 focal);
+void Plat_GfxLights(f32 nearPlane, f32 depthRange, f32 focal);
+// All effects that need the solid polys of this frame are done.
+void Plat_GfxSolidDone(void);
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
 // Outdoor levels only. up is the world's up direction seen from the camera
 // (x right, y up, z forward).
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ);
+// The glow is the light that the see-through polys add between these two calls,
+// and a little of everything that is bright.
+void Plat_GfxGlowStart(void);
 void Plat_GfxGlow(void);
 
 // Size of the picture on the screen, in real pixels.

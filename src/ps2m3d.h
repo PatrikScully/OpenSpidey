@@ -84,6 +84,10 @@ EXPORT void M3d_PreprocessPulsingColours(i32);
 EXPORT void M3d_PreprocessWibblyTextures(i32);
 EXPORT void M3d_RenderBackground(void *);
 EXPORT void M3d_RenderCleanup(void);
+#ifdef SPIDEY_STANDALONE
+// Gives the level to the platform for its shadows, when something changed.
+void M3d_SendWorld(CItem* pList);
+#endif
 EXPORT void M3d_RenderSetup(SCamera *,SViewport *,u32 *);
 EXPORT void RenderSuperItem(CItem *,bool);
 

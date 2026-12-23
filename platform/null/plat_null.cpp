@@ -198,10 +198,28 @@ void Plat_GfxDrawFan(const SDXPolyField*, i32)
 	gFanCount++;
 }
 
+void Plat_GfxCastShadows(f32, f32, const f32*, const f32*) {}
+bool Plat_GfxHasCastShadows(void) { return false; }
+bool Plat_GfxHasWorldShadows(void) { return false; }
+bool Plat_GfxWorldChanged(u32) { return false; }
+void Plat_GfxWorldBegin(void) {}
+void Plat_GfxWorldFace(PlatTexture*, const SPlatWorldPoint*) {}
+void Plat_GfxWorldEnd(u32) {}
+void Plat_GfxWorldShadows(f32, f32, const f32*, const f32*) {}
+void Plat_GfxReflections(f32, f32, f32, f32, const f32*) {}
+bool Plat_GfxHasLights(void) { return false; }
+void Plat_GfxAddLight(const SDXPolyField*, i32, PlatTexture*, f32, f32) {}
+void Plat_GfxLights(f32, f32, f32) {}
+void Plat_GfxSolidDone(void) {}
+void Plat_TexSetChecksum(PlatTexture*, u32) {}
 void Plat_GfxContactShadows(f32, f32, f32) {}
 void Plat_GfxHaze(f32, f32, f32, f32, f32, f32) {}
+void Plat_GfxGlowStart(void) {}
 void Plat_GfxGlow(void) {}
+SPlatSmooth gPlatSmooth;
+bool Plat_GfxHasSmoothLight(void) { return false; }
 i32 gPlatPolyMark;
+f32 gPlatPolyNearScale = 1.0f;
 void Plat_GfxSetPolyMark(i32) {}
 
 void Plat_GfxOutputSize(i32* width, i32* height)

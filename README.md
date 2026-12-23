@@ -91,7 +91,7 @@ turn off Modern controls in setup.
 - Any window size, borderless fullscreen and fullscreen
 - Widescreen levels, up to 21:9
 - Antialiasing, texture filtering and VSync
-- Contact shadows, glow, distance haze and soft smoke, all optional
+- Smoother light, character and building shadows, contact shadows, light from fire and explosions, reflections, glow, distance haze and soft smoke, all optional
 - Distant buildings stay visible
 - Mouse look and WASD, gamepad camera control
 - The game pauses when its window loses focus
@@ -108,9 +108,9 @@ In automated runs, 34 levels ran for 38 seconds each without a crash, and
 again with a memory checker that found no errors. That shows that the levels
 load and run. It does not show that every mission can be completed.
 
-The source has 2,936 game functions and none of them are empty stubs. 2,442
+The source has 2,936 game functions and none of them are empty stubs. 2,439
 are marked as equivalent to the original, and 906 are marked as compiling to
-the same instructions with the original compiler. The other 494 are written
+the same instructions with the original compiler. The other 497 are written
 but still differ from the original in some way. Run `python tools/progress.py` for the current
 numbers.
 

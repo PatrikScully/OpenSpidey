@@ -2,6 +2,7 @@
 #include "ps2funcs.h"
 #include "db.h"
 #include "PCGfx.h"
+#include "PCTex.h"
 #include "m3dinit.h"
 #include "SpideyDX.h"
 #include "spool.h"
@@ -1292,6 +1293,73 @@ static i32 * const gDCEnvMapTableA  = (i32*)0x00614F88;
 static i32 * const gDCEnvMapTableB  = (i32*)0x00614F98;
 static u16 * const gDCEnvMapTableC  = (u16*)0x00615018;
 
+#ifdef SPIDEY_STANDALONE
+// Normals of the model that is drawn now, for light on every pixel. They are
+// turned to world space, so parts that share vertices fit together.
+static const i32 MODEL_SLOTS = 8192;
+static f32 gModelNormals[MODEL_SLOTS][3];	// for every vertex slot
+static f32 gVertexNormals[256][3];			// for every vertex of the model
+static f32 gStitchNormals[1024][3];			// same index as gDCStitchColorIndexTable
+f32 (*gPlatModelNormals)[3];
+
+static void turnToWorld(f32* out, const f32* in, const f32 (*axes)[3])
+{
+	for (i32 n = 0; n < 3; n++)
+		out[n] = in[0] * axes[0][n] + in[1] * axes[1][n] + in[2] * axes[2][n];
+}
+
+static void keepModelNormals(const DCVert *pVerts, const DCNormal *pNormals, i32 count, matrix4x4 const *pTransform)
+{
+	f32 axes[3][3];
+	for (i32 i = 0; i < 3; i++)
+	{
+		const f32* row = pTransform->field_0[i].field_0;
+		f32 length = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
+		for (i32 n = 0; n < 3; n++)
+			axes[i][n] = length > 0.0f ? row[n] / length : 0.0f;
+	}
+	// vertices with bit 0 are stored for other parts, see the light loop
+	i32 stored = 0;
+	for (i32 i = 0; i < count; i++)
+		stored += (pVerts[i].mFlags & 3) == 1;
+	i32 next = ((i32)*gDCLitColorOutCursor - 0x0064F5D8) / 12 - stored;
+	for (i32 i = 0; i < count && i < 256; i++)
+	{
+		if ((pVerts[i].mFlags & 2) != 0)
+		{
+			i32 from = (u16)((u32)pVerts[i].mFlags >> 16);
+			memcpy(gVertexNormals[i], gStitchNormals[from < 1024 ? from : 0], sizeof(gVertexNormals[i]));
+			continue;
+		}
+		turnToWorld(gVertexNormals[i], &pNormals[i].x, axes);
+		if ((pVerts[i].mFlags & 1) != 0)
+		{
+			if (next >= 0 && next < 1024)
+				memcpy(gStitchNormals[next], gVertexNormals[i], sizeof(gVertexNormals[i]));
+			next++;
+		}
+	}
+	i32 lights = *gDCLightCount;
+	for (i32 li = 0; li < 3; li++)
+	{
+		f32 direction[3] = { 0.0f, 0.0f, 0.0f };
+		if (li < lights)
+		{
+			direction[0] = GDC_LIGHT_VECTOR_TABLE_X(li);
+			direction[1] = GDC_LIGHT_VECTOR_TABLE_Y(li);
+			direction[2] = GDC_LIGHT_VECTOR_TABLE_Z(li);
+		}
+		turnToWorld(gPlatSmooth.light[li], direction, axes);
+		gPlatSmooth.color[li][0] = li < lights ? GDC_LIGHT_COLOR_TABLE_X(li) : 0.0f;
+		gPlatSmooth.color[li][1] = li < lights ? GDC_LIGHT_COLOR_TABLE_Y(li) : 0.0f;
+		gPlatSmooth.color[li][2] = li < lights ? GDC_LIGHT_COLOR_TABLE_Z(li) : 0.0f;
+	}
+	gPlatSmooth.ambient[0] = *(f32*)gDCTexAnimColorC;
+	gPlatSmooth.ambient[1] = *(f32*)gDCTexAnimColorB;
+	gPlatSmooth.ambient[2] = *(f32*)gDCTexAnimColorA;
+}
+#endif
+
 // @NotOk
 // 1209 mnemonic diffs.
 // (0x00476D00, ~5.2KB.) The real DC-format model renderer: reads every
@@ -1380,6 +1448,9 @@ void DCModel_RenderModel(SModel const *pModel, DCModelData *pData, matrix4x4 con
 		if (*gDCUseFixedScale != 0)
 			vertexScale = *gDCFixedScaleConst;
 	}
+#ifdef SPIDEY_STANDALONE
+	gPlatPolyNearScale = vertexScale;
+#endif
 
 	i32 remainingVerts = numVertsOrig - 1;
 	i32 remainingVertsSaved = numVertsOrig - 1;
@@ -1602,6 +1673,13 @@ fogScanDone:
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	bool smooth = *gDCTexAnimFlag != 0 && Plat_GfxHasSmoothLight();
+	if (smooth)
+		keepModelNormals(pVerts, pData->pNormals, numVertsOrig, pTransform);
+	gPlatModelNormals = smooth ? gModelNormals : 0;
+#endif
+
 	// Main per-face OT-build/texture-batching loop.
 	// mSortBiasNormal (index 7) / mSortBiasLowGraphics (index 8), selected
 	// with the ORIGINAL's raw (not boolified) `a2[dword_6B78F8 + 7]`
@@ -1786,6 +1864,12 @@ fogScanDone:
 					}
 					pScratchBase[slot].field_18 = alphaMask | (u32)bi | (((u32)gi | ((u32)ri << 8)) << 8);
 					pScratchBase[slot].field_1C = 0;
+#ifdef SPIDEY_STANDALONE
+					if (smooth && slot < MODEL_SLOTS)
+						memcpy(gModelNormals[slot], gVertexNormals[origVertIdx], sizeof(gModelNormals[slot]));
+					else
+						gPlatModelNormals = 0;
+#endif
 				}
 			}
 			else if ((packedFaceFlags & 0x800) != 0)
@@ -1973,6 +2057,9 @@ afterFaceLoop:
 		*gDCFaceSortKey = 0;
 		*gDCFaceSortKeyExtra = 0;
 	}
+#ifdef SPIDEY_STANDALONE
+	gPlatModelNormals = 0;
+#endif
 }
 
 // Debug/validity flag tested (and sometimes cleared) right after the vertex
@@ -2065,6 +2152,9 @@ void DC_PSXModel_RenderModel(SModel const *pModel, matrix4x4 const *pTransform, 
 	f32 vertexScale = 1.0f;
 	if (pData == 0 && !G_LOWGRAPHICS)
 		vertexScale = gFloatSuperRelated;
+#ifdef SPIDEY_STANDALONE
+	gPlatPolyNearScale = vertexScale;
+#endif
 
 	tagKMVERTEX3 *pScratchBase = gDCVertexPool;
 
@@ -3820,6 +3910,100 @@ void RenderSuperItem(CItem *pItem, bool a2)
 	if ((pSuper->mExtraFlags & 8) != 0)
 		*gM3dWaterNormalPad = savedWaterNormalPad;
 }
+
+#ifdef SPIDEY_STANDALONE
+static u32 worldKey(u32 key, const void* data, i32 bytes)
+{
+	const u8* p = static_cast<const u8*>(data);
+	for (i32 i = 0; i < bytes; i++)
+		key = (key ^ p[i]) * 16777619u;
+	return key;
+}
+
+static bool worldItem(CItem* pItem)
+{
+	return (pItem->mFlags & 0x1003) == 0 && G_PSXREGION[pItem->mRegion].Usable != 0
+		&& gM3dRegionModelData[pItem->mRegion] != 0
+		&& (G_PSXREGION[pItem->mRegion].ppModels[pItem->mModel]->Flags & 0x20) == 0;
+}
+
+// @Bogus
+void M3d_SendWorld(CItem* pList)
+{
+	// 0x00AC12D8 is gGlobalTextures, see PCTex.cpp
+	SPCTexture* textures = reinterpret_cast<SPCTexture*>(0x00AC12D8);
+	if (!Plat_GfxHasWorldShadows() || *gM3dNoDcModelData != 0)
+		return;
+	u32 key = 2166136261u;
+	CItem* pItem;
+	for (pItem = pList; pItem; pItem = pItem->mNextItem)
+	{
+		if (!worldItem(pItem))
+			continue;
+		key = worldKey(key, &pItem, sizeof(pItem));
+		key = worldKey(key, &pItem->mPos, sizeof(pItem->mPos));
+		key = worldKey(key, &pItem->mAngles, 6);
+		key = worldKey(key, &pItem->mModel, sizeof(pItem->mModel));
+	}
+	if (!Plat_GfxWorldChanged(key))
+		return;
+
+	Plat_GfxWorldBegin();
+	for (pItem = pList; pItem; pItem = pItem->mNextItem)
+	{
+		if (!worldItem(pItem))
+			continue;
+		DCModelData* pData = reinterpret_cast<DCModelData*>(gM3dRegionModelData[pItem->mRegion] + 36 * pItem->mModel);
+		if ((pData->mFlags & 0x4110) != 0 || !pData->pVertices || !pData->pFaces)
+			continue;
+		// the same angles and scale as in M3d_Render
+		f32 toRadians = 3.1415927f / 2048.0f;
+		f32 sinX = sinf(pItem->mAngles.vx * toRadians), cosX = cosf(pItem->mAngles.vx * toRadians);
+		f32 sinY = sinf(pItem->mAngles.vy * toRadians), cosY = cosf(pItem->mAngles.vy * toRadians);
+		f32 sinZ = sinf(pItem->mAngles.vz * toRadians), cosZ = cosf(pItem->mAngles.vz * toRadians);
+		f32 rows[3][3] = {
+			{ sinZ * sinY * sinX + cosZ * cosY, sinZ * cosX, sinZ * cosY * sinX - cosZ * sinY },
+			{ cosZ * sinY * sinX - sinZ * cosY, cosZ * cosX, cosZ * cosY * sinX + sinZ * sinY },
+			{ sinY * cosX, -sinX, cosY * cosX } };
+		f32 scale[3] = { 1.0f, 1.0f, 1.0f };
+		if ((pItem->mFlags & 0x200) != 0)
+		{
+			scale[0] = pItem->mScale.vx / 4096.0f;
+			scale[1] = pItem->mScale.vy / 4096.0f;
+			scale[2] = pItem->mScale.vz / 4096.0f;
+		}
+		f32 place[3] = { pItem->mPos.vx / 4096.0f, pItem->mPos.vy / 4096.0f, pItem->mPos.vz / 4096.0f };
+		for (i32 f = 0; f < pData->mNumFaces; f++)
+		{
+			const DCFace* pFace = &pData->pFaces[f];
+			// only faces that are drawn and not see-through
+			if ((pFace->mFlags & 0xC0) == 0 || (pFace->mFlags & 0x40) != 0 || (pFace->field_34[0] & 2) != 0)
+				continue;
+			SPlatWorldPoint corners[4];
+			bool plain = true;
+			for (i32 c = 0; c < 4; c++)
+			{
+				const DCVert* pVert = &pData->pVertices[pFace->mVertIndex[c]];
+				plain = plain && (pVert->mFlags & 0x12) == 0;
+				f32 at[3] = { pVert->x * scale[0], pVert->y * scale[1], pVert->z * scale[2] };
+				f32 out[3];
+				for (i32 n = 0; n < 3; n++)
+					out[n] = at[0] * rows[0][n] + at[1] * rows[1][n] + at[2] * rows[2][n] + place[n];
+				corners[c].x = out[0];
+				corners[c].y = out[1];
+				corners[c].z = out[2];
+				corners[c].u = pFace->mU[c];
+				corners[c].v = pFace->mV[c];
+			}
+			PlatTexture* texture = (pFace->mFlags & 1) != 0
+				? reinterpret_cast<PlatTexture*>(textures[pFace->mTexIndex].mD3DTex) : 0;
+			if (plain)
+				Plat_GfxWorldFace(texture, corners);
+		}
+	}
+	Plat_GfxWorldEnd(key);
+}
+#endif
 
 void validate_matrix4x4(void)
 {

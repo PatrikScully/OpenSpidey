@@ -11,11 +11,6 @@
 // #define BOOT_GAME
 #define MODEL_PREVIEW
 
-// dev-only: skip the CD-ROM disc check so the game runs under Wine without
-// a real mixed-mode disc. Off by default. Never uncomment this on a branch
-// meant for an upstream PR.
-// #define SPIDEY_NO_CD_CHECK
-
 // the standalone build always runs the real game path
 #ifdef SPIDEY_STANDALONE
 #undef MODEL_PREVIEW
@@ -365,6 +360,11 @@ static void Ob_AI(CBody **ppList, i32 a2)
 
 				if ((pItem->mCBodyFlags & 8) || pItem->mpShadow)
 					pItem->UpdateShadow();
+
+				// The character shadow replaces the round one. Pickups throw
+				// no character shadow and keep theirs.
+				if (pItem->mpShadow && ppList == reinterpret_cast<CBody**>(&BaddyList) && Plat_GfxHasCastShadows())
+					pItem->mpShadow->SetTransparency(0);
 			}
 		}
 
@@ -406,10 +406,9 @@ static void Ob_MaybeUnSuspendOrCull(void)
 
 // The periodic CD recheck, 0x515D80, in SpideyDX.cpp's address range. It runs
 // the disc test at 0x5163E0 behind an anti-tamper junk loop and, if the disc is
-// gone, posts WM_CLOSE and exits the process. Deliberately not decompiled: the
-// repo has a SPIDEY_NO_CD_CHECK dev toggle that patches 0x5163E0, and writing
-// the check out here would fight it. Forwarded so SpideyMain's call site is
-// honest.
+// gone, posts WM_CLOSE and exits the process. Not decompiled, because
+// game_patches turns the disc test off. Forwarded so SpideyMain still makes
+// the call.
 // @Bogus
 static void gsub_515D80(void)
 {
@@ -681,29 +680,55 @@ void Display(void)
 		M3d_PreprocessPulsingColours(*gFireDomeRegion);
 	}
 
-	Screen_DrawTarget();
-	Screen_DrawArrow();
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_SIGN);
+#endif
+		Screen_DrawTarget();
+		Screen_DrawArrow();
+	}
 	Mess_Display();
 
 	if (*gTrainingActive)
 		PShell_EndTrainingDisplay();
 
 	if (gRenderListFlags[0])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_WORLD);
+		M3d_SendWorld(EnviroList);
+#endif
 		M3d_Render(EnviroList);
+	}
 
 	if (gRenderListFlags[1])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_WORLD);
+#endif
 		M3d_Render(G_ENVIRONMENTAL_OBJECT_LIST);
+	}
 
 	Music_MusicUpdate();
 
 	if (gRenderListFlags[2])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER_PLAYER);
+#endif
 		M3d_Render(G_MECHLIST_PLAYER);
+	}
 
 	if (*gM3dSuperScaleEnabled)
 		*gDCUseFixedScale = 1;
 
 	if (gRenderListFlags[3])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER_PLAYER);
+#endif
 		M3d_Render(SpideyAdditionalBodyPartsList);
+	}
 
 	*gDCUseFixedScale = 0;
 
@@ -713,7 +738,12 @@ void Display(void)
 		M3d_Render(MiscellaneousRenderingList);
 
 	if (gRenderListFlags[6])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER);
+#endif
 		M3d_Render(BaddyList);
+	}
 
 	// The two loops below go through CBody vtable slot 5 (offset 0x14) and
 	// CBaddy vtable slot 17 (offset 0x44) in the original. Slot 5 is modelled
@@ -786,6 +816,9 @@ void Display(void)
 			continue;
 		}
 
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER);
+#endif
 		if (type == 308)
 			static_cast<CDocOc*>(pBaddy)->RenderClaws();
 		else if (type == 309)
@@ -1880,16 +1913,12 @@ void game_patches(void)
 {
 	//PATCH_CALL(0x004707BE, my_video_player);
 
-#ifdef SPIDEY_NO_CD_CHECK
-	// dev-only: skip the CD-ROM disc check (WinMain check and the periodic
-	// recheck both call this helper) so the game runs without a real
-	// mixed-mode disc under Wine. Never merge this into an upstream PR,
-	// stays on our fork's main branch only, off unless SPIDEY_NO_CD_CHECK
-	// is defined at build time.
+	// The game needs no disc in the drive. The check at the start and the one
+	// during the game both call this function. Our fork only, keep this out of
+	// upstream PRs.
 	*(unsigned char*)0x005163E0 = 0x32; // xor al,al
 	*(unsigned char*)0x005163E1 = 0xC0;
 	*(unsigned char*)0x005163E2 = 0xC3; // ret
-#endif
 
 	patch_alloc();
 

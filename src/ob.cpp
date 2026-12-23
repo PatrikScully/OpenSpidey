@@ -1,4 +1,7 @@
 #include "ob.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 #include "mem.h"
 #include "spool.h"
 #include <cstring>

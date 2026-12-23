@@ -15,6 +15,7 @@
 #include "../plat.h"
 #include "audio_settings.h"
 #include "effects.h"
+#include "shiny.h"
 #include "../../src/DXsound.h"   // SDXPolyField
 #include "../../src/PCInput.h"
 #include "../../src/spidey.h"
@@ -63,6 +64,8 @@ static i32 gQuit;
 i32 gPlatWideScene;
 f32 gPlatWideScale = 1.0f;
 i32 gPlatPolyMark;
+SPlatSmooth gPlatSmooth;
+f32 gPlatPolyNearScale = 1.0f;
 static i32 gDrawMark;
 // extra game pixels on each side of the 640x480 picture
 static f32 gWideMargin;
@@ -499,6 +502,9 @@ struct PlatTexture
 	i32 wrapU, wrapV;
 	GLfloat anisotropy;
 	bool mipmapsReady;
+	bool holes;     // fences and leaves
+	f32 light[3];   // average color times alpha
+	f32 shine;
 };
 
 static PlatTexture* gBoundTex;
@@ -517,6 +523,40 @@ PlatTexture* Plat_TexCreate(i32 width, i32 height, PlatTexFormat format)
 	t->wrapU = t->wrapV = -1;
 	glGenTextures(1, &t->id);
 	return t;
+}
+
+// @Bogus
+static void measureTexture(PlatTexture* t, const void* pixels, i32 pitch)
+{
+	f32 sum[3] = { 0.0f, 0.0f, 0.0f };
+	i32 holes = 0;
+	for (i32 y = 0; y < t->height; y++)
+	{
+		const u8* row = (const u8*)pixels + y * pitch;
+		for (i32 x = 0; x < t->width; x++)
+		{
+			u32 p = t->format == PLAT_TEX_ARGB8888 ? ((const u32*)row)[x] : ((const u16*)row)[x];
+			f32 a = 1.0f, r, g, b;
+			switch (t->format)
+			{
+				case PLAT_TEX_RGB565:
+					r = (p >> 11) / 31.0f; g = ((p >> 5) & 0x3F) / 63.0f; b = (p & 0x1F) / 31.0f; break;
+				case PLAT_TEX_ARGB1555:
+					a = (f32)(p >> 15); r = ((p >> 10) & 0x1F) / 31.0f; g = ((p >> 5) & 0x1F) / 31.0f; b = (p & 0x1F) / 31.0f; break;
+				case PLAT_TEX_ARGB4444:
+					a = (p >> 12) / 15.0f; r = ((p >> 8) & 0xF) / 15.0f; g = ((p >> 4) & 0xF) / 15.0f; b = (p & 0xF) / 15.0f; break;
+				default:
+					a = (p >> 24) / 255.0f; r = ((p >> 16) & 0xFF) / 255.0f; g = ((p >> 8) & 0xFF) / 255.0f; b = (p & 0xFF) / 255.0f; break;
+			}
+			sum[0] += r * a;
+			sum[1] += g * a;
+			sum[2] += b * a;
+			holes += a < 0.5f;
+		}
+	}
+	for (i32 i = 0; i < 3; i++)
+		t->light[i] = sum[i] / (t->width * t->height);
+	t->holes = holes > 0;
 }
 
 // @Bogus
@@ -577,6 +617,8 @@ void Plat_TexUpload(PlatTexture* t, const void* pixels, i32 pitch)
 		}
 	}
 
+	if (Plat_GfxHasLights() || Plat_GfxHasWorldShadows())
+		measureTexture(t, pixels, pitch);
 	glBindTexture(GL_TEXTURE_2D, t->id);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, pitch / bpp);
@@ -589,10 +631,16 @@ void Plat_TexUpload(PlatTexture* t, const void* pixels, i32 pitch)
 		glBindTexture(GL_TEXTURE_2D, gBoundTex->id);
 }
 
+void Plat_TexSetChecksum(PlatTexture* t, u32 checksum)
+{
+	t->shine = Shiny_Find(checksum);
+}
+
 void Plat_TexDestroy(PlatTexture* t)
 {
 	if (!t)
 		return;
+	Effects_TexturesChanged();
 	if (gBoundTex == t)
 		gBoundTex = 0;
 	glDeleteTextures(1, &t->id);
@@ -638,6 +686,7 @@ void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth)
 
 void Plat_GfxEndScene(void)
 {
+	Effects_EndSmooth();
 }
 
 // The title and legal screens flip in a loop without any wait of their own,
@@ -809,6 +858,37 @@ static void applyTextureState(void)
 	glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_ALPHA, GL_PRIMARY_COLOR);
 }
 
+static SShadowPoint pointOf(const SDXPolyField& v, f32 nearScale)
+{
+	SShadowPoint point = { v.field_0, v.field_4, v.field_8, v.field_C / nearScale,
+		(v.field_0 + 0.5f + gWideMargin) / (gWidth + 2.0f * gWideMargin) - 0.5f,
+		0.5f - (v.field_4 + 0.5f) / gHeight, false, 0.0f };
+	return point;
+}
+
+void Plat_GfxAddLight(const SDXPolyField* v, i32 count, PlatTexture* t, f32 rhwScale, f32 focal)
+{
+	SShadowPoint points[8];
+	f32 color[3] = { 0.0f, 0.0f, 0.0f };
+	if (count > 8)
+		count = 8;
+	for (i32 i = 0; i < count; i++)
+	{
+		u32 c = v[i].field_10;
+		points[i] = pointOf(v[i], 1.0f);
+		for (i32 n = 0; n < 3; n++)
+			color[n] += ((c >> (16 - 8 * n)) & 0xFF) / 255.0f * (c >> 24) / 255.0f / count;
+	}
+	for (i32 n = 0; t && n < 3; n++)
+		color[n] *= t->light[n];
+	Effects_AddLight(points, count, color, rhwScale, focal);
+}
+
+void Plat_GfxWorldFace(PlatTexture* t, const SPlatWorldPoint* corners)
+{
+	Effects_AddWorldFace(t && t->holes ? t->id : 0, corners);
+}
+
 // @Bogus
 void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 {
@@ -875,7 +955,29 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	bool panel = widePanel && (gDrawMark == PLAT_POLY_PANEL_LEFT || gDrawMark == PLAT_POLY_PANEL_RIGHT);
 	if (panel)
 		panelShift = gDrawMark == PLAT_POLY_PANEL_LEFT ? -gWideMargin : gWideMargin;
+	GLboolean solid = GL_FALSE;
+	glGetBooleanv(GL_DEPTH_WRITEMASK, &solid);
+	if (solid && gPlatWideScene && Effects_WantPoints() && glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_BLEND))
+	{
+		bool player = gDrawMark == PLAT_POLY_CASTER_PLAYER;
+		bool caster = player || gDrawMark == PLAT_POLY_CASTER;
+		bool model = caster || gDrawMark == PLAT_POLY_WORLD;
+		f32 nearScale = model && gPlatPolyNearScale > 0.0f ? gPlatPolyNearScale : 1.0f;
+		for (i32 i = 2; i < count; i++)
+		{
+			const SDXPolyField* corner[3] = { &v[0], &v[i - 1], &v[i] };
+			for (i32 k = 0; k < 3; k++)
+			{
+				SShadowPoint point = pointOf(*corner[k], nearScale);
+				point.player = player;
+				point.shine = gBoundTex && gDrawMark == PLAT_POLY_WORLD ? gBoundTex->shine : 0.0f;
+				Effects_AddShadowPoint(point, caster);
+			}
+		}
+	}
 	GLboolean depthTest = GL_FALSE;
+	if (gPlatSmooth.kind == PLAT_SMOOTH_NONE)
+		Effects_EndSmooth();
 	bool smoke = gDrawMark == PLAT_POLY_SMOKE && glIsEnabled(GL_BLEND)
 		&& Effects_BeginSmoke(gBoundTex != 0, gTexAlphaModulate != 0);
 	if (smoke)
@@ -884,6 +986,9 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		depthTest = glIsEnabled(GL_DEPTH_TEST);
 		glDisable(GL_DEPTH_TEST);
 	}
+
+	bool smooth = !smoke && solid && count <= 4 && gPlatWideScene
+		&& Effects_BeginSmooth(gBoundTex != 0, gTexAlphaModulate != 0);
 
 	glBegin(GL_TRIANGLE_FAN);
 	for (i32 i = 0; i < count; i++)
@@ -894,6 +999,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		// Projective texture coordinates preserve it with our screen-space vertices.
 		f32 rhw = v[i].field_C;
 		glTexCoord4f(v[i].field_14 * rhw, v[i].field_18 * rhw, 0.0f, rhw);
+		if (smooth)
+			Effects_SmoothVertex(i, rhw);
 		f32 x = v[i].field_0, y = v[i].field_4;
 		if (flatShape)
 			x -= 0.5f;

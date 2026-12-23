@@ -778,8 +778,8 @@ static i32 DRM_CheckDiscInDrive(u32* a1)
 // every drive for a disc whose track lengths match it. If Destination is
 // given and the reference starts with a version tag ("V??.?"), copies that
 // tag into Destination. Shared by the WinMain-time check and the periodic
-// recheck (locally bypassed for dev builds via the SPIDEY_NO_CD_CHECK
-// patch in main.cpp, which overwrites this function's entry point).
+// recheck. game_patches in main.cpp overwrites the entry point of this
+// function, so the game needs no disc.
 // dead code note: the "!= NULL" address check below can never be false
 // (it is always the address of a local); it is kept because the original
 // compiled the exact same no-op comparison.
