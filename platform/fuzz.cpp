@@ -25,7 +25,8 @@
 //                                          the hit type to 0x20
 //                        hittype:t:dmg:kind hit every baddy of a type
 //                        list              print baddies and their state
-//                        key:code          press a DirectInput key
+//                        key:code:ms       press a DirectInput key, 120 ms
+//                                          when no time is given
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
@@ -396,7 +397,8 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (!strncmp(command, "key:", 4))
 	{
 		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;
-		keyUntil = nowMs + 120;
+		const char* hold = strchr(command + 4, ':');
+		keyUntil = nowMs + (hold ? static_cast<u32>(atoi(hold + 1)) : 120);
 		printf("SCRIPT %s\n", command);
 		return;
 	}

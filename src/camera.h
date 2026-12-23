@@ -86,6 +86,9 @@ public:
 	// 0x418C40 and 0x4192F0, the two mode handlers that were still missing.
 	EXPORT void CM_FixedFocus(void);
 	EXPORT void CM_Boss3(void);
+#ifdef SPIDEY_STANDALONE
+	void Sm2_BossCamera(CBody*);
+#endif
 	// 0x4164F0, the euler-angle overload (Mac: SetFixedPosAnglesMode(CVector &,
 	// CSVector &, ushort)). Only caller: Camera_SelectOptimumViewingNode.
 	EXPORT void SetFixedPosAnglesMode(CVector &, CSVector &, u16);
