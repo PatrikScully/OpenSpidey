@@ -14,6 +14,14 @@
 
 #include "validate.h"
 
+#ifdef SPIDEY_STANDALONE
+// Enter Electro keeps the PS1 VAB banks. Every difference is a small
+// PLAT_IS_SM2 branch here, the work is in platform/sm2_audio.cpp.
+#include "../platform/game_id.h"
+#include "../platform/sm2_audio.h"
+#include <cstdlib>
+#endif
+
 // #define VALIDATE_PARSESFX
 
 
@@ -589,6 +597,11 @@ INLINE void SFX_CloseBank(SSFXBank *pBank)
 
 	if (pBank->field_4)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_SfxUnloadBank(pBank != &G_SOUND_BANK);
+		else
+#endif
 		DXSOUND_Unload(pBank->field_8, 0);
 		
 		if (pBank == &G_SOUND_BANK && G_SFX_RELATED_OUT_LEVEL.field_4)
@@ -710,6 +723,18 @@ void SFX_LoadBank(
 		return;
 
 	SFX_CloseBank(pBank);
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		if (Sm2_SfxLoadBank(pName, pBank != &G_SOUND_BANK))
+		{
+			strncpy(pBank->field_8, pName, 55);
+			pBank->field_4 = 1;
+		}
+		return;
+	}
+#endif
 
 	if (!FileIO_FileExists(pName))
 	{
@@ -860,6 +885,23 @@ void SFX_ModifyPos(
 		{
 			if (voice_id & (1<<i))
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					// 0x8006ed28: half the range, and the volume of the .sfx
+					// entry stays in the upper half
+					u32 falloff = G_SFX_FALLOFF_ARRAY[i];
+					u32 mix = Utils_CalculateSpatialAttenuation(
+							pos, (falloff & 0xFFFF) >> 3, falloff & 0xFFFF);
+					i32 left = (((mix & 0xFFF) * 4 * (falloff >> 16)) >> 12) * G_GAMESTATE[12] >> 14;
+					i32 right = ((((mix >> 16) & 0xFFF) * 4 * (falloff >> 16)) >> 12) * G_GAMESTATE[12] >> 14;
+					if (G_BOOT_ROM_SOUND_MODE)
+						left = right = (left + right) / 2;
+					SFX_ModifyVol(1 << i, left, right);
+				}
+				else
+				{
+#endif
 				u32 v11 = Utils_CalculateSpatialAttenuation(
 						pos,
 						(G_SFX_FALLOFF_ARRAY[i] >> 2) & 0x3FFF,
@@ -882,6 +924,9 @@ void SFX_ModifyPos(
 				}
 
 				SFX_ModifyVol(1 << i, v13, v14);
+#ifdef SPIDEY_STANDALONE
+				}
+#endif
 				
 
 				if (delta_dist)
@@ -892,6 +937,13 @@ void SFX_ModifyPos(
 					if (v18 > v16 && v18 - v16 > v16 + (v16 >> 1))
 						v18 = v16 + (v16 >> 1);
 
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2)
+					{
+						Sm2_SfxSetPitch(i, v18);
+						continue;
+					}
+#endif
 					G_SFX_ENTRIES[i].field_20 = PSXPitchToDCPitch(v18);
 					DXSOUND_SetPitch(i, G_SFX_ENTRIES[i].field_20);
 				}
@@ -941,6 +993,16 @@ void SFX_ModifyVol(
 
 				DoAssert(1u, "pan out of range");
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					G_SFX_ENTRIES[v10].field_16 = v6;
+					Sm2_SfxSetVolume(v10, vl, vr);
+					voice_id >>= 1;
+					v10++;
+					continue;
+				}
+#endif
 				DXSOUND_SetPan(v10, v7);
 				G_SFX_ENTRIES[v10].field_16 = v6;
 
@@ -999,14 +1061,36 @@ void SFX_ParseSFXFile(
 
 	sprintf(v20, p_name);
 
+#ifdef SPIDEY_STANDALONE
+	// the global sounds of Enter Electro have no .sfx file
+	if (PLAT_IS_SM2 && !(mask & 0x40000000))
+	{
+		if (!Sm2_SfxReadGlobalTable(array))
+			memset(array, 0, 192 * sizeof(u32));
+		return;
+	}
+#endif
+
 #ifndef VALIDATE_PARSESFX
 	u32 *pSfxFile = static_cast<u32*>(DCMem_New(0x800u, 0, 1, 0, 1));
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		memset(pSfxFile, 0xFF, 0x800);
+		Sm2_SfxReadFile(v20, pSfxFile, 0x800);
+	}
+	else
+	{
+#endif
 	i32 fileSize = FileIO_Open(v20);
 	DoAssert(fileSize <= 2048, "Bad size for .SFX file");
 
 
 	FileIO_Load(pSfxFile);
 	FileIO_Sync();
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 #else
 	u32 *pSfxFile = reinterpret_cast<u32*>(testBuf);
 #endif
@@ -1060,6 +1144,14 @@ void SFX_Pause(void)
 
 		for (i32 i = 0; i < LEN_SFX_ENTRIES; i++)
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				if (G_SFX_ENTRIES[i].field_1A)
+					Sm2_SfxHold(i, 1);
+				continue;
+			}
+#endif
 			if (G_SFX_ENTRIES[i].field_1A)
 				DXSOUND_SetVolume(i, 0);
 		}
@@ -1078,6 +1170,11 @@ void SFX_SetVoiceVolume(u32 a1, i16 a2)
 		{
 			if (a1 & (1<< i))
 			{
+#ifdef SPIDEY_STANDALONE
+				// only the music code comes here (0x8006eec4)
+				if (PLAT_IS_SM2)
+					a2 = (a2 * (G_GAMESTATE[13] << 6)) >> 14;
+#endif
 				G_SFX_ENTRIES[i].field_16 = a2;
 
 				SFX_ModifyVol(
@@ -1138,6 +1235,14 @@ void SFX_Unpause(void)
 		G_SFX_PAUSED = 0;
 		for (i32 i = 0; i < 32; i++)
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				if (G_SFX_ENTRIES[i].field_1A)
+					Sm2_SfxHold(i, 0);
+				continue;
+			}
+#endif
 			if (G_SFX_ENTRIES[i].field_1B)
 			{
 				u8 v5;
@@ -1175,6 +1280,57 @@ void SFX_Unpause(void)
 	}
 }
 
+#ifdef SPIDEY_STANDALONE
+// playSFX of Enter Electro (0x8006f598). The lower 16 bits of a sound are a
+// mask of the tones in the program, every bit starts one voice.
+// @Bogus
+static u32 playSfxSm2(
+		u32 sfx,
+		u8 note,
+		i16 vl,
+		i16 vr,
+		i32 pitch_offset,
+		u16 volMod)
+{
+	i32 level = (sfx & 0x40000000) != 0;
+	i32 program = (sfx >> 16) & 0x7F;
+	i32 left = (vl * volMod) >> 12;
+	i32 right = (vr * volMod) >> 12;
+	u32 voices = 0;
+
+	for (i32 tone = 0; tone < 16; tone++)
+	{
+		if (!(sfx & (1 << tone)))
+			continue;
+
+		i32 loops;
+		i32 slot = Sm2_SfxTone(level, program, tone, &loops);
+		if (slot < 0)
+			continue;
+
+		i32 voice = SFX_AllocVoice(slot, loops != 0);
+		if (voice < 0)
+			break;
+
+		i32 pitch = Sm2_SfxPitch(level, program, tone, note + pitch_offset);
+		G_SFX_ENTRIES[voice].field_18 = volMod;
+		G_SFX_ENTRIES[voice].field_24 = sfx;
+		G_SFX_ENTRIES[voice].field_16 = (left + right) >> 1;
+		G_SFX_ENTRIES[voice].field_14 = pitch;
+		G_SFX_ENTRIES[voice].field_20 = pitch;
+		DXSOUND_Open(voice, slot, level);
+		Sm2_SfxStart(voice, left, right, pitch);
+		DXSOUND_Play(voice, loops);
+		voices |= 1u << voice;
+	}
+
+	if (getenv("SPIDEY_TRACE_SFX"))
+		fprintf(stderr, "SFX play %08X note %d left %d right %d voices %08X\n",
+				sfx, note, left, right, voices);
+	return voices;
+}
+#endif
+
 // @NotOk
 // Original pitch and call fixtures pass. Matching remains unfinished:
 // 198 instruction diffs against 0x472490, including inlining and registers.
@@ -1195,6 +1351,11 @@ u32 playSFX(
 
 	if (!pBank->field_4)
 		return -1;
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		return playSfxSm2(sfx, pitch, vl, vr, pitch_offset, volMod);
+#endif
 
 	DoAssert(
 			pBank->mAssets[assetIndex].field_C >= 0x63 && pBank->mAssets[assetIndex].field_C <= 0xF423F,
@@ -1335,6 +1496,15 @@ u32 SFX_PlayPos(
 			pos,
 			soundTwo >> 2,
 			2 * soundTwo);
+#ifdef SPIDEY_STANDALONE
+	// 0x8006eb64: half the range and a random pitch
+	if (PLAT_IS_SM2)
+	{
+		v11 = Utils_CalculateSpatialAttenuation(pos, soundTwo >> 3, soundTwo);
+		if (pitch_offset)
+			pitch_offset = Rnd(2 * pitch_offset) - pitch_offset;
+	}
+#endif
 
 	u32 v12 = v10[1];
 	u32 v13 = v12 >> 0x10;
@@ -1365,11 +1535,21 @@ u32 SFX_PlayPos(
 			pitch_offset,
 			v13 & 0xFFFF);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && result == 0xFFFFFFFF)
+		return result;
+#endif
+
 	for (i32 i = 0; i < 32; i++)
 	{
 		if (result & (1 << i))
 		{
 			G_SFX_FALLOFF_ARRAY[i] = soundTwo | (v13 << 16);
+#ifdef SPIDEY_STANDALONE
+			// one sound can have several voices there
+			if (PLAT_IS_SM2)
+				continue;
+#endif
 			break;
 		}
 	}
@@ -1455,6 +1635,12 @@ u32 SFX_Play(
     u32 v13 = (v10[1] >> 0x10) & 0xFFFF;
 
 	i32 realVol = (vol * G_GAMESTATE[12]) >> 14;
+#ifdef SPIDEY_STANDALONE
+	// Music from the banks has its own volume (0x8006e9dc). The PC menu has
+	// no third slider, so it follows the XA one, 0 to 255.
+	if (PLAT_IS_SM2 && Sm2_SfxIsMusic(sfxIndex))
+		realVol = (vol * (G_GAMESTATE[13] << 6)) >> 14;
+#endif
 	G_SFX_PLAY_RELATED = (100 * v13) >> 12;
 
 	return playSFX(

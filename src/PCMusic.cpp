@@ -9,6 +9,7 @@
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
 #include "pkr.h"
 #endif
 
@@ -203,6 +204,8 @@ u8 PCMUSIC_Play(i32 a1)
 		return 0;
 #ifdef SPIDEY_STANDALONE
 	PCMUSIC_Stop();
+	if (PLAT_IS_SM2)
+		return Plat_MusicOpenXa(a1) != 0;
 	if (a1 < 0 || a1 >= 1264)
 		return 0;
 	char* name = MUSICTRACKS_GetTrackName(a1);

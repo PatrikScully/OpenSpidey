@@ -45,3 +45,21 @@ looked up in `CD.WAD` first, then in the first game's `data.pkr`.
 The first game must behave exactly as before when `SPIDEY_GAME` is not set.
 Code for the second game checks `PLAT_IS_SM2` (`platform/game_id.h`) inside
 `#ifdef SPIDEY_STANDALONE`.
+
+## Sound
+
+Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
+
+- Sound effects: `sfx.vab` is the global bank, `<level>.vab` the level bank.
+  `<level>.sfx` maps the sound ids to a program and a tone. The table for the
+  global bank is inside the program at 0x800A85E4. The volume, pan and pitch
+  follow the PS1 code, not the PC formulas.
+- Voices and long music: `COMPILED.XA` has 16 channels in 51 groups. The first
+  block of a group is in a table at 0x800A47F8, the length of every track at
+  0x800A48C4, -1 means no track. A block has 16 sectors, one per channel. All
+  815 tracks are mono, 37800 Hz.
+- The XA decoder is built in. It needs no other process and no temporary file.
+- Bank music (sounds 4, 5, 300 to 306 and 503) has its own volume on the PS1.
+  The PC menu has no slider for it, so it uses the music slider.
+- Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
+  paused sound moves on at 100 samples per second instead of standing still.

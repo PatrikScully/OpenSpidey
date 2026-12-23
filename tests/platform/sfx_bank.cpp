@@ -15,6 +15,25 @@ static bool playing[32];
 IDirectSoundBuffer* gDxSoundBuffers[0x80];
 u8 gSfxVolArr[256];
 
+// The first game must never reach the Enter Electro code.
+// @Bogus
+i32 Plat_GameId(void) { return PLAT_GAME_SM1; }
+// @Bogus
+i32 Sm2_SfxLoadBank(const char*, i32) { abort(); }
+// @Bogus
+void Sm2_SfxUnloadBank(i32) { abort(); }
+// @Bogus
+i32 Sm2_SfxReadFile(const char*, void*, u32) { abort(); }
+// @Bogus
+i32 Sm2_SfxReadGlobalTable(u32*) { abort(); }
+// @Bogus
+i32 Sm2_SfxTone(i32, i32, i32, i32*) { abort(); }
+// @Bogus
+i32 Sm2_SfxPitch(i32, i32, i32, i32) { abort(); }
+// @Bogus
+i32 Sm2_SfxIsMusic(u32) { abort(); }
+// @Bogus
+void Sm2_SfxStart(i32, i32, i32, i32) { abort(); }
 // @Bogus
 u8 FileIO_FileExists(const char*) { return bankExists; }
 // @Bogus

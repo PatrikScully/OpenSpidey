@@ -17,7 +17,7 @@ i32 Plat_MusicAudio(PlatMusicAudioOp op, const void* pcm, i32 value)
 	{
 		if (stream)
 			SDL_DestroyAudioStream(stream);
-		SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 44100 };
+		SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, value ? value : 44100 };
 		stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, 0);
 		if (stream)
 			SDL_SetAudioStreamGain(stream, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"));

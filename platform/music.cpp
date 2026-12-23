@@ -1,6 +1,7 @@
 // Stream the original Bink voice files independently of FMV audio.
 #include "plat.h"
 #include "decoder_process.h"
+#include "sm2_audio.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,6 +13,7 @@ typedef PlatDecoder MusicDecoder;
 struct MusicState
 {
 	MusicDecoder decoder;
+	Sm2XaStream xa;   // used instead of the decoder while its file is open
 	pthread_t thread;
 	char path[PLAT_DECODER_PATH_SIZE];
 	i32 threadCreated, stop, active, paused, started, ended, trace;
@@ -37,6 +39,14 @@ static i32 startMusicDecoder(MusicDecoder* decoder, const char* path)
 }
 
 // @Bogus
+static i32 readMusic(u8* pcm, i32 bytes)
+{
+	if (gMusic.xa.file)
+		return Sm2_XaRead(&gMusic.xa, pcm, bytes);
+	return Plat_DecoderRead(&gMusic.decoder, pcm, bytes);
+}
+
+// @Bogus
 void Plat_MusicStop(void)
 {
 	pthread_mutex_lock(&gMusicLock);
@@ -46,6 +56,7 @@ void Plat_MusicStop(void)
 		pthread_join(gMusic.thread, 0);
 	if (gMusic.decoder.pid)
 		stopMusicDecoder(&gMusic.decoder);
+	Sm2_XaClose(&gMusic.xa);
 	Plat_MusicAudio(PLAT_MUSIC_AUDIO_CLOSE, 0, 0);
 	if (gMusic.path[0])
 		Plat_DecoderRemove(gMusic.path);
@@ -76,7 +87,7 @@ static void* playMusic(void*)
 				i32 room = (44100 - queued) & ~3;
 				if (!room)
 					break;
-				i32 count = Plat_DecoderRead(&gMusic.decoder, pcm, room < sizeof(pcm) ? room : sizeof(pcm));
+				i32 count = readMusic(pcm, room < sizeof(pcm) ? room : sizeof(pcm));
 				if (!count)
 				{
 					gMusic.ended = 1;
@@ -109,7 +120,9 @@ static void* playMusic(void*)
 			{
 				if (gMusic.trace)
 					fprintf(stderr, "MUSIC finished bytes=%u queued=%d\n", gMusic.bytes, queued);
-				stopMusicDecoder(&gMusic.decoder);
+				if (gMusic.decoder.pid)
+					stopMusicDecoder(&gMusic.decoder);
+				Sm2_XaClose(&gMusic.xa);
 				Plat_MusicAudio(PLAT_MUSIC_AUDIO_CLOSE, 0, 0);
 				if (gMusic.path[0])
 					Plat_DecoderRemove(gMusic.path);
@@ -127,6 +140,36 @@ static void* playMusic(void*)
 		pthread_mutex_unlock(&gMusicLock);
 		Plat_Sleep(10);
 	}
+}
+
+// Starts the thread that feeds the opened stream.
+// @Bogus
+static i32 startMusicThread(void)
+{
+	gMusic.trace = getenv("SPIDEY_TRACE_MUSIC") != 0;
+	gMusic.active = 1;
+	gMusic.lastDataAt = Plat_Ticks();
+	if (pthread_create(&gMusic.thread, 0, playMusic, 0) != 0)
+	{
+		Plat_MusicStop();
+		return 0;
+	}
+	gMusic.threadCreated = 1;
+	return 1;
+}
+
+// @Bogus
+i32 Plat_MusicOpenXa(i32 track)
+{
+	Plat_MusicStop();
+	if (!Sm2_XaOpen(&gMusic.xa, track))
+		return 0;
+	if (!Plat_MusicAudio(PLAT_MUSIC_AUDIO_OPEN, 0, gMusic.xa.rate))
+	{
+		Plat_MusicStop();
+		return 0;
+	}
+	return startMusicThread();
 }
 
 // @Bogus
@@ -184,16 +227,7 @@ i32 Plat_MusicOpen(const char* path, u32 offset, u32 bytes)
 		Plat_MusicStop();
 		return 0;
 	}
-	gMusic.trace = getenv("SPIDEY_TRACE_MUSIC") != 0;
-	gMusic.active = 1;
-	gMusic.lastDataAt = Plat_Ticks();
-	if (pthread_create(&gMusic.thread, 0, playMusic, 0) != 0)
-	{
-		Plat_MusicStop();
-		return 0;
-	}
-	gMusic.threadCreated = 1;
-	return 1;
+	return startMusicThread();
 }
 
 // @Bogus
