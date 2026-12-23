@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include "ps2m3d.h"
 #include "ps2funcs.h"
 #include "db.h"
@@ -4034,8 +4035,12 @@ bool M3d_OutdoorLevel(f32* ground)
 		{ "l3a1a", { 4033.0f, 0.0f } }, { "l3a1", { 6164.0f, 0.0f } }, { "l3a2", { 3744.0f, 0.0f } },
 		{ "l3a3", { 5670.0f, 0.0f } }, { "l3a4", { 6034.0f, 0.0f } }, { "l3a5", { 6300.0f, 0.0f } },
 		{ "l5a1", { 5176.0f, 0.0f } } };
+	// a level that the level before it loads has its name in capitals
+	char name[8] = "";
+	for (u32 c = 0; c < sizeof(name) - 1 && G_SAVE_GAME.field_4[c]; c++)
+		name[c] = static_cast<char>(tolower(static_cast<u8>(G_SAVE_GAME.field_4[c])));
 	for (u32 i = 0; i < sizeof(levels) / sizeof(levels[0]); i++)
-		if (strncmp(G_SAVE_GAME.field_4, levels[i].name, strlen(levels[i].name)) == 0)
+		if (strncmp(name, levels[i].name, strlen(levels[i].name)) == 0)
 		{
 			if (ground)
 			{
