@@ -88,6 +88,6 @@ jobs:
       uses: softprops/action-gh-release@v3
       with:
         name: OpenSpidey ${{ github.ref_name }}
-        prerelease: true
+        prerelease: false
         body_path: .github/release-notes.md
         files: dist/*
