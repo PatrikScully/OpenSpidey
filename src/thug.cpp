@@ -22,6 +22,13 @@
 #include "../platform/sm2_objects.h"
 #endif
 
+// the sound of a web that holds a thug
+#ifdef SPIDEY_STANDALONE
+#define THUG_WEB_SOUND (PLAT_IS_SM2 ? 0x82BC : 0x800E)
+#else
+#define THUG_WEB_SOUND 0x800E
+#endif
+
 // @Ok
 // @Matching
 // 0x4D5B80
@@ -981,6 +988,20 @@ void CThug::ProcessMessages(void)
 					}
 					break;
 				case 5:
+#ifdef SPIDEY_STANDALONE
+					// 0x806EB624: a web on a thug that is yanked, whipped or
+					// dead does not hold. The PS1 leaves the message in the
+					// list and bursts again each frame, once is enough here.
+					if (PLAT_IS_SM2 && (this->field_31C.bothFlags == 14
+							|| this->field_31C.bothFlags == 15
+							|| this->field_31C.bothFlags == 16
+							|| this->mHealth <= 0))
+					{
+						new CMessage(this, this, 15, 0);
+						new CMessage(this, this, 14, 0);
+						break;
+					}
+#endif
 					if (this->field_31C.bothFlags != 18)
 					{
 						this->Neutralize();
@@ -999,7 +1020,7 @@ void CThug::ProcessMessages(void)
 					if (this->field_31C.bothFlags != 19)
 					{
 						this->Neutralize();
-						SFX_PlayPos(0x800E, &this->mPos, 0);
+						SFX_PlayPos(THUG_WEB_SOUND, &this->mPos, 0);
 						this->field_31C.bothFlags = 19;
 						this->dumbAssPad = 0;
 						new CAIProc_StateSwitchSendMessage(this, 15);
@@ -1569,7 +1590,7 @@ void CThug::GetTrapped(void)
 				buddy = reinterpret_cast<CThug*>(this->GetClosest(312, 0));
 			if (buddy && !buddy->field_330)
 				new CMessage(this, buddy, 7, 0);
-			SFX_PlayPos(0x800E, &this->mPos, 0);
+			SFX_PlayPos(THUG_WEB_SOUND, &this->mPos, 0);
 			this->field_310 = 0;
 			this->ClearAttackFlags();
 			this->RunAnim(this->mType != 304 ? 14 : 16, 0, -1);
