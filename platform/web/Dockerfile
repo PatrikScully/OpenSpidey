@@ -34,20 +34,20 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg brotli \
  && rm -rf /var/lib/apt/lists/*
 COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
-COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
+COPY platform/web/prepare_assets.py platform/web/hero-mask.png platform/web/hero-mask-2.png /tools/web/
 # only read, the original files do not end up in a layer
 RUN --mount=type=bind,from=game,target=/game --mount=type=bind,from=sm2,target=/sm2 \
     python3 /tools/web/prepare_assets.py /game /assets /sm2
 # names the version of the converted files, deploy.sh compares it
-RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
+RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png web/hero-mask-2.png | sha256sum | cut -c1-16 > /assets.key
 
 FROM python:3.13-slim-trixie AS site
 RUN apt-get update \
  && apt-get install -y --no-install-recommends brotli \
  && rm -rf /var/lib/apt/lists/*
 COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
-COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
-RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
+COPY platform/web/prepare_assets.py platform/web/hero-mask.png platform/web/hero-mask-2.png /tools/web/
+RUN cd /tools && cat launcher/*.py web/prepare_assets.py web/hero-mask.png web/hero-mask-2.png | sha256sum | cut -c1-16 > /assets.key
 COPY --from=build /site /site
 # VERSION=$(git describe --tags), CONTACT is a web address or mailto:name@example.com
 ARG VERSION=

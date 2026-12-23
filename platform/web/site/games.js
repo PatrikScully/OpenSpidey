@@ -21,7 +21,7 @@ export const games = {
 		save: 'save/SPIDRMN2.DAT',
 		loadWith: 'Memory Card',
 		download: 'openspidey-enter-electro',
-		hero: 'electro.svg',
+		hero: 'assets/sm2/hero.png',
 		emblem: 'electro.svg',
 		// it uses tables and shared files of the first game
 		files: [...shared, 'sm2/SLES_036.23', 'sm2/CD.HED'],

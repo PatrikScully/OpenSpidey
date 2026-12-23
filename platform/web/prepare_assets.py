@@ -234,11 +234,7 @@ def write_version(path):
 
 
 def cut_out_hero(archive, files, target):
-    """Spider-Man from the title screen, for the menu of the page.
-
-    hero-mask.png has only his outline: gray is the figure, alpha the figure
-    with a black line around it. The page also works without the picture.
-    """
+    """Spider-Man from the title screen of the first game."""
     found = [f for f in files if f[:2] == ("data\\", "Title.bmp") and f[4] == ZLIB]
     if not found:
         return "no Title.bmp in data.pkr"
@@ -247,19 +243,46 @@ def cut_out_hero(archive, files, target):
         picture = zlib.decompress(f.read(found[0][3]))
     if struct.unpack_from("<ii", picture, 18) != (512, 240):
         return "Title.bmp has another size"
-    # The picture is small and has few colors: smooth it, make it four times
-    # as wide in 4:3, then smooth and sharpen the edges.
-    steps = ("[0]format=gbrp,nlmeans=s=7:p=3:r=9,scale=2132:1600:flags=bicubic,crop=947:1180:568:254,"
-             "bilateral=sigmaS=4:sigmaR=0.1:planes=7,unsharp=9:9:1.0:9:9:0,scale=757:944:flags=area,format=gbrp[picture];"
+    # few colors: smooth it, then smooth and sharpen the edges
+    return draw_hero(picture, [], "nlmeans=s=7:p=3:r=9,scale=2132:1600:flags=bicubic,crop=947:1180:568:254,"
+                     "bilateral=sigmaS=4:sigmaR=0.1:planes=7,unsharp=9:9:1.0:9:9:0", "hero-mask.png", target)
+
+
+def cut_out_second_hero(game, target):
+    """Spider-Man from the title screen of Enter Electro."""
+    size = (game / "CD.WAD").stat().st_size
+    found = [f for f in enter_electro.parse_hed((game / "CD.HED").read_bytes(), size)
+             if f[0].lower() == "titlepe.bmr"]
+    if not found:
+        return "no titlepe.bmr in CD.WAD"
+    with open(game / "CD.WAD", "rb") as f:
+        f.seek(found[0][1])
+        picture = f.read(512 * 240 * 2)
+    if len(picture) != 512 * 240 * 2 or found[0][2] < len(picture):
+        return "titlepe.bmr has another size"
+    # Colors of the PS1: 5 bits each, red lowest. The web lines are thin, so
+    # nothing is smoothed here.
+    return draw_hero(picture, ["-f", "rawvideo", "-pixel_format", "bgr555le", "-video_size", "512x240"],
+                     "scale=2132:1600:flags=lanczos,crop=1173:1462:593:25", "hero-mask-2.png", target)
+
+
+def draw_hero(picture, arguments, enlarge, mask, target):
+    """Cuts the figure out of a title screen, for the menu of the page.
+
+    The mask has only the outline: gray is the figure, alpha the figure with a
+    black line around it. The page also works without the picture.
+    """
+    # the small picture gets four times as wide in 4:3, only the figure is cut
+    steps = (f"[0]format=gbrp,{enlarge},scale=757:944:flags=area,format=gbrp[picture];"
              "[1]split[m1][m2];[m1]format=gray,format=gbrp[figure];[m2]alphaextract[edge];"
              "color=0x0c061c:s=757x944,format=gbrp[dark];"
              "[dark][picture][figure]maskedmerge=planes=7[drawn];[drawn][edge]alphamerge")
-    with tempfile.NamedTemporaryFile(suffix=".bmp") as bmp:
-        bmp.write(picture)
-        bmp.flush()
+    with tempfile.NamedTemporaryFile(suffix=".bmp") as file:
+        file.write(picture)
+        file.flush()
         result = subprocess.run(
-            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", bmp.name,
-             "-i", str(HERE / "hero-mask.png"), "-filter_complex", steps, "-frames:v", "1", str(target)],
+            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *arguments, "-i", file.name,
+             "-i", str(HERE / mask), "-filter_complex", steps, "-frames:v", "1", str(target)],
             capture_output=True, text=True)
     if result.returncode:
         target.unlink(missing_ok=True)
@@ -297,6 +320,9 @@ def main():
         second = find_second(Path(sys.argv[3]), Path(work)) if len(sys.argv) > 3 else None
         if second:
             jobs += second_jobs(second, output / "sm2")
+            problem = cut_out_second_hero(second, output / "sm2" / "hero.png")
+            if problem:
+                print(f"No picture for Enter Electro: {problem}", flush=True)
         print("With Enter Electro" if second else "Without Enter Electro", flush=True)
         failed = run(jobs)
         # blank.bik has no sound at all, more than a few failures are a problem

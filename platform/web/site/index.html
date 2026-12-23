@@ -50,13 +50,13 @@
 		<h2>Choose your game</h2>
 		<div>
 			<a href="?game=spider-man" data-pick="sm1">
-				<img src="spider.svg" alt="" width="300" height="390">
+				<img src="assets/hero.png" alt="" width="757" height="944">
 				<strong>Spider-Man</strong>
 				<span>The first game, 2000, PC</span>
 				<small>First start: 160 MB</small>
 			</a>
 			<a href="?game=enter-electro" data-pick="sm2">
-				<img src="electro.svg" alt="" width="300" height="390">
+				<img src="assets/sm2/hero.png" alt="" width="757" height="944">
 				<strong>Enter Electro</strong>
 				<span>Spider-Man 2, 2001, PlayStation</span>
 				<small>First start: 225 MB</small>
@@ -75,7 +75,7 @@
 			<button id="keys" data-hint="See the keys. Gamepads and touch work too">Keys</button>
 		</nav>
 		<div id="oval">
-			<img id="hero" {{if and $two (eq $game "enter-electro")}}class="emblem" src="electro.svg"{{else}}src="assets/hero.png"{{end}} alt="" fetchpriority="high">
+			<img id="hero" {{if and $two (eq $game "enter-electro")}}src="assets/sm2/hero.png"{{else}}src="assets/hero.png"{{end}} alt="" fetchpriority="high">
 			<svg id="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>
 		</div>
 		<nav aria-label="Settings">

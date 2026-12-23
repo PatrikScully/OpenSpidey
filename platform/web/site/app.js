@@ -103,6 +103,15 @@ function open(name) {
 
 // Shows the menu of one game, or the picker.
 let card = picker?.querySelector('a');
+for (const link of picker?.querySelectorAll('a') ?? []) {
+	const picture = link.querySelector('img'), plain = () => {
+		picture.onerror = null;
+		picture.src = games[link.dataset.pick].emblem;
+	};
+	picture.onerror = plain;
+	// it may have failed before this script ran
+	if (picture.complete && !picture.naturalWidth) plain();
+}
 function choose(id) {
 	game = id;
 	document.body.dataset.game = id;

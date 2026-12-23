@@ -31,8 +31,9 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
-	# the hero only changes with the game files
-	header /assets/hero.png {
+	# the heroes only change with the game files
+	@heroes path /assets/hero.png /assets/sm2/hero.png
+	header @heroes {
 		Cache-Control "public, max-age=86400"
 		defer
 	}
