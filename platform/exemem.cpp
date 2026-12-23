@@ -26,6 +26,12 @@ asm(".section .exemem,\"b\"\n.balign 4096\n"
 	".globl _spideyExeData\n_spideyExeData:\n.space 0x28d1000\n"
 	".space 0x08001000 - 0x02E0C000\n.text\n");
 #endif
+#elif defined(__EMSCRIPTEN__)
+#include <unistd.h>
+// The linker puts all our own data above EXEMEM_END (-sGLOBAL_BASE), so the
+// original addresses are free linear memory. platform/web/gen_exemem_obj.py
+// makes this symbol and the pinned variables.
+extern "C" u8 spideyExeData[];
 #else
 #include <sys/mman.h>
 #include <unistd.h>
@@ -46,6 +52,12 @@ static void exeMemEarlyInit(void)
 {
 	int argc = __argc;
 	char** argv = __argv;
+#elif defined(__EMSCRIPTEN__)
+static void exeMemEarlyInit(void)
+{
+	// Linear memory is far below 2 GB, so pointers never use the top bit.
+	int argc = 0;
+	char** argv = 0;
 #else
 static void exeMemEarlyInit(int argc, char** argv)
 {
@@ -151,6 +163,13 @@ i32 ExeMem_Init(const char* exePath)
 		return 0;
 	}
 #endif
+#elif defined(__EMSCRIPTEN__)
+	void* p = spideyExeData;
+	if (p != (void*)EXEMEM_START)
+	{
+		fprintf(stderr, "ExeMem: the pinned variables are at the wrong address (%p).\n", p);
+		return 0;
+	}
 #else
 	void* p = mmap((void*)EXEMEM_START, size, PROT_READ | PROT_WRITE,
 			MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);

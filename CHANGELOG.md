@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## v0.0.6, OpenSpidey
+
+- The game runs in the browser. One Docker image, built with your own game
+  files, serves it. Players keep their save and settings in one file that they
+  download and upload. The page has a menu in the style of the game. See
+  docs/WEB_PORT.md.
+- On the rooftop levels the foot of the buildings fades into the sky color again,
+  like in the original game. The haze gave it another color, so the ends of the
+  buildings showed.
+
+## v0.0.5, OpenSpidey
 
 - Far buildings outdoors fade into the color of the sky, and the sky has
   smoother colors. You can turn this off in setup.
@@ -22,17 +32,26 @@
 - Levels need less than half of the processor time for each picture, and
   contact shadows cost much less on big displays, so big levels run without
   drops on more computers.
-- Levels run at 60 pictures per second. The game draws one extra picture
+- Levels run at 60 FPS. The game draws one extra picture
   between two steps, so the speed and the rules of the game stay the same. You
   can turn this off in setup.
 - The game clock is even now. Before, one picture stayed too long about twice
   a second, which looked like a small stutter.
 - Building shadows no longer shake when the camera moves.
+- Floor reflections are softer and weaker, so a polished floor no longer looks
+  like a mirror.
+- Building shadows stay outdoors. They made some rooms too dark, for example
+  the Scorpion fight, and showed the single polygons of the characters.
+- The web of the little Spider-Man in the Kid Mode menus is joined to his hand.
+  The original game has a gap there.
 - F3 shows and hides an FPS counter.
 - The Windows DLL no longer asks for the game disc.
 - Distant fences and railings shimmer less.
 - After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
   through the hole and no longer into the wall. The original game has this bug.
+- The picture no longer shakes when the camera moves slowly. The game rounds the
+  camera to whole units, which is several pixels on a big display.
+- Roofs and floors have no dark stripes where two flat pieces meet.
 
 ## v0.0.4, OpenSpidey
 

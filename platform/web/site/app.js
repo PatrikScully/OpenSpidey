@@ -1,0 +1,598 @@
+import * as saves from './save.js';
+import * as settings from './settings.js';
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), canvas = $('picture'), movie = $('movie');
+
+// The same numbers as platform/web/web.h.
+const WIDTH = 0, HEIGHT = 1, SHOWN = 2, REFRESH = 3, FULLSCREEN = 4, FOCUS = 5, MOUSE_X = 6, MOUSE_Y = 7,
+	MOUSE_BUTTONS = 8, MOVIE_DONE = 9, VOICE_DONE = 10, PAD = 11, PAD_BUTTONS = 12, PAD_AXES = 13,
+	EVENT_COUNT = 19, AUDIO_READ = 20, AUDIO_WRITTEN = 21, KEYS = 64, EVENTS = 576, AUDIO = 1024,
+	EVENTS_KEPT = 64, AUDIO_FRAMES = 8192, STATE_SIZE = AUDIO + AUDIO_FRAMES * 2;
+const EVENT_KEY = 1, EVENT_FOCUS = 2, EVENT_PAD = 3;
+
+let state = null;		// Int32Array on the memory of the game
+let module = null;
+let save = { settings: settings.defaults(), files: {} };
+let fresh = false;		// the game saved after the last download
+let sound = null;		// AudioContext
+let running = false;
+
+function set(index, value) {
+	if (!state) return;
+	Atomics.store(state, index, value);
+	Atomics.notify(state, index);
+}
+
+function send(type, a = 0, b = 0, c = 0) {
+	if (!state) return;
+	const count = Atomics.load(state, EVENT_COUNT);
+	const at = EVENTS + (count >>> 0) % EVENTS_KEPT * 4;
+	[type, a, b, c].forEach((value, i) => Atomics.store(state, at + i, value));
+	Atomics.store(state, EVENT_COUNT, count + 1);
+}
+
+// ------------------------------------------------------------- start page
+
+function say(text) {
+	$('status').textContent = text;
+}
+
+const reminder = () => fresh ? 'You have a new save. Download it before you close this page.' : '';
+
+const menu = [...document.querySelectorAll('#home button')];
+let marked = menu[0];
+let screen = '';		// the open menu entry, nothing on the main menu
+
+// The leg of the entry lights up. The pictures are for the right side.
+function mark(button) {
+	marked = button;
+	const at = menu.indexOf(button), row = at % 4;
+	menu.forEach((other) => other.classList.toggle('on', other === button));
+	$('lit').src = row === 0 || row === 3 ? 'leg-top.svg' : 'leg-mid.svg';
+	$('lit').style.scale = `${at < 4 ? -1 : 1} ${row < 2 ? 1 : -1}`;
+	const play = button.id === 'play';
+	$('hero').toggleAttribute('hidden', !play);
+	$('icon').toggleAttribute('hidden', play);
+	if (!play) $('icon').querySelector('use').setAttribute('href', `icons.svg#${button.id}`);
+	$('hint').textContent = button.dataset.hint;
+}
+
+function open(name) {
+	const last = screen;
+	screen = name;
+	$('home').hidden = name !== '';
+	$('screen').hidden = name === '';
+	$('hint').hidden = name !== '';
+	$('start').classList.toggle('sub', name !== '');
+	const has = name in settings.groups;
+	settings.show($('settings'), name, save.settings);
+	$('settings').hidden = $('reset').hidden = !has;
+	$('keys-list').hidden = name !== 'keys';
+	$('save').hidden = name !== 'upload';
+	$('legal').hidden = name !== 'about';
+	document.querySelector('footer').hidden = name !== '';
+	$('progress').hidden = name !== 'play';
+	$('buttons').hidden = name === 'play';
+	if (name) {
+		$('title').textContent = $(name).textContent;
+		$('title').focus();
+		scrollTo(0, 0);
+	} else (last === 'about' ? $('about') : marked).focus({ preventScroll: true });
+	showSave();
+}
+
+function showSave() {
+	const there = Object.keys(save.files).some(saves.isGame);
+	$('save-info').textContent = there ? 'Your save is ready. In the game, choose Options, then File System, to load it.'
+		: 'No save loaded. The game starts from the beginning.';
+}
+
+for (const button of menu) {
+	button.onmouseenter = button.onfocus = () => mark(button);
+	if (!['play', 'download'].includes(button.id)) button.onclick = () => {
+		say('');
+		open(button.id);
+	};
+}
+$('about').onclick = () => open('about');
+$('back').onclick = () => {
+	say(why || reminder());
+	open('');
+};
+// Without the picture of the game. It may have failed before this script ran.
+const emblem = () => {
+	$('hero').onerror = null;
+	$('hero').className = 'emblem';
+	$('hero').src = 'spider.svg';
+};
+$('hero').onerror = emblem;
+if ($('hero').complete && !$('hero').naturalWidth) emblem();
+
+// The menu also works with the arrow keys and Escape, like the one of the game.
+addEventListener('keydown', (event) => {
+	if (running || $('start').hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+	if (screen) {
+		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
+		return;
+	}
+	if (document.activeElement.closest('footer, #info')) return;
+	const at = menu.indexOf(marked), side = at & 4, row = at & 3;
+	const to = { ArrowUp: side | (row + 3 & 3), ArrowDown: side | (row + 1 & 3), ArrowLeft: row, ArrowRight: 4 | row }[event.key];
+	if (to === undefined) return;
+	event.preventDefault();
+	menu[to].focus();
+});
+
+function download() {
+	const link = document.createElement('a');
+	link.href = URL.createObjectURL(saves.pack(save));
+	link.download = `openspidey-${new Date().toISOString().slice(0, 10)}.json`;
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+	fresh = false;
+	if (!running) say('Saved to your downloads. Upload it the next time you play.');
+}
+$('download').onclick = $('bar-download').onclick = download;
+
+$('choose').onclick = () => {
+	$('file').value = '';
+	$('file').click();
+};
+$('file').onchange = async () => {
+	const file = $('file').files[0];
+	if (!file || (fresh && !confirm('Your new save is not downloaded yet. Replace it?'))) return;
+	try {
+		save = await saves.unpack(file, save.settings);
+		fresh = false;
+		say(`Loaded ${file.name}.`);
+	} catch (error) {
+		say(error.message);
+	}
+	showSave();
+};
+$('reset').onclick = () => {
+	for (const { key, value } of settings.groups[screen]) save.settings[key] = value;
+	settings.show($('settings'), screen, save.settings);
+};
+
+function progress(part) {
+	document.querySelector('#progress div div').style.width = `${part * 100}%`;
+}
+
+// What stops the game from running here, or nothing.
+function problem() {
+	if (!isSecureContext)
+		return 'The browser only runs the game over HTTPS or on localhost. Ask the owner of this server to turn on HTTPS.';
+	if (!crossOriginIsolated)
+		return 'The server does not send the headers the game needs (COOP and COEP).';
+	if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('webgl2'))
+		return 'This browser has no WebGL 2 for workers. Try a current Chrome, Edge or Firefox, with hardware acceleration on.';
+	return '';
+}
+
+const why = problem();
+// a phone or tablet without a mouse
+const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const touchHint = 'The game has no touch controls. Connect a controller or a keyboard to play.';
+
+$('play').onclick = () => {
+	if (why || running) return say(why);
+	open('play');
+	progress(0);
+	say('Starting the game');
+	// these need the click, later they would stay silent
+	movie.load();
+	voice.load();
+	sound = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+	sound.resume();
+	if (save.settings.window_mode === 'fullscreen') fullscreen(true);
+	start().catch((error) => stop(error.message));
+};
+
+// Back to the start page. The save stays in the memory of the page.
+function stop(text) {
+	running = false;
+	// The game sleeps in its own thread. A new start gets new memory.
+	module?.PThread.terminateAllThreads();
+	module = state = null;
+	pictures.splice(0).forEach((picture) => picture.close());
+	pressed.clear();
+	movie.hidden = true;
+	for (const media of [movie, voice]) {
+		media.removeAttribute('src');
+		media.load();
+	}
+	sound?.close();
+	sound = null;
+	release();
+	if (document.fullscreenElement) document.exitFullscreen();
+	stage.hidden = true;
+	$('loading').hidden = false;
+	$('notice').hidden = true;
+	$('start').hidden = false;
+	open('');
+	say(`${text} ${reminder()}`.trim());
+}
+$('bar-leave').onclick = () => {
+	if (confirm('Leave the game? Progress after the last save is lost.')) stop('');
+};
+$('bar-fullscreen').onclick = () => fullscreen(!document.fullscreenElement);
+// the iPhone has no fullscreen for pages
+$('bar-fullscreen').hidden = !document.documentElement.requestFullscreen;
+
+function fullscreen(on) {
+	// the whole page, the stage may still be hidden
+	if (on) document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
+	else if (document.fullscreenElement) document.exitFullscreen();
+}
+
+// ------------------------------------------------------------------ game
+
+async function load(name) {
+	const response = await fetch(`assets/${name}`);
+	if (!response.ok) throw new Error(`The server has no ${name} (${response.status}).`);
+	return new Uint8Array(await response.arrayBuffer());
+}
+
+const small = ['SpideyPC.exe', 'media.pkr', 'texture.dat'];
+let files = null;
+
+async function start() {
+	files ??= await Promise.all(small.map(load));
+	running = true;
+	const environment = settings.environment(save.settings);
+	// ?SPIDEY_NAME=value in the address, the test aids of the desktop version
+	for (const [name, value] of new URLSearchParams(location.search))
+		if (name.startsWith('SPIDEY_')) environment[name] = value;
+	module = await createOpenSpidey({
+		preRun: [(m) => {
+			Object.assign(m.ENV, environment);
+			small.forEach((name, i) => m.FS.createDataFile('/', name, files[i], true, true));
+			m.FS.createPath('/', 'save', true, true);
+			for (const [path, data] of Object.entries(save.files)) {
+				const parts = path.split('/'), name = parts.pop();
+				m.FS.createDataFile('/' + parts.join('/'), name, data, true, true);
+			}
+		}],
+		print: (text) => console.log(text),
+		printErr: (text) => console.warn(text),
+		onAbort: (what) => { if (running) stop(`The game stopped: ${what}`); },
+		spideyMessage: receive,
+	});
+	state = new Int32Array(module.HEAP32.buffer, module._spidey_state(), STATE_SIZE);
+	set(REFRESH, 60000);
+	set(FOCUS, document.hasFocus() ? 1 : 0);
+	set(FULLSCREEN, document.fullscreenElement ? 1 : 0);
+	moved = [0, 0];
+	resize();
+	requestAnimationFrame(frame);
+}
+
+// a crash in the thread of the game
+addEventListener('error', (event) => {
+	if (running && module) stop(`The game crashed: ${event.message}. You can still download your last save.`);
+});
+
+const handlers = {
+	ended: ({ a }) => stop(a ? `The game stopped with error ${a}.` : 'Thank you for playing.'),
+	progress({ done, total }) {
+		const mb = (bytes) => Math.round(bytes / 1048576);
+		say(total ? `Getting the game, only this once: ${mb(done)} of ${mb(total)} MB` : `Getting the game: ${mb(done)} MB`);
+		progress(total ? done / total : 1);
+	},
+	failed: ({ text }) => stop(`Cannot load the game: ${text}`),
+	started() {
+		$('start').hidden = true;
+		stage.hidden = false;
+		resize();
+		document.activeElement?.blur();
+		if (touchOnly && !navigator.getGamepads().some((p) => p?.connected)) notice(touchHint);
+	},
+	picture({ bitmap }) {
+		// more than two waiting means the page was busy, skip the oldest
+		pictures.push(bitmap);
+		if (pictures.length > 2) {
+			pictures.shift().close();
+			shown();
+		}
+	},
+	save({ path, data }) {
+		save.files[path] = data;
+		if (!saves.isGame(path)) return;
+		fresh = true;
+		notice('Game saved. To keep it, press Escape and choose Download save at the top.');
+	},
+	mouse: ({ a }) => {
+		wantMouse = a !== 0;
+		if (!wantMouse) release();
+	},
+	fullscreen: ({ a }) => fullscreen(a !== 0),
+	rumble: ({ a, c }) => {
+		const motor = navigator.getGamepads()[padIndex]?.vibrationActuator;
+		if (!motor) return;
+		if (a) motor.playEffect('dual-rumble', { duration: 5000, strongMagnitude: c, weakMagnitude: c }).catch(() => {});
+		else motor.reset().catch(() => {});
+	},
+	audio: startSound,
+	movie: ({ a, b, c }) => {
+		movie.src = `assets/media/movie-${b}.webm`;
+		movie.dataset.number = a;
+		movie.volume = c;
+		movie.hidden = false;
+		movie.play().catch((error) => endMovie(a, error));
+	},
+	'movie stop': ({ a }) => {
+		if (Number(movie.dataset.number) !== a) return;
+		movie.hidden = true;
+		movie.removeAttribute('src');
+		movie.load();
+	},
+	'movie volume': ({ c }) => { movie.volume = Math.min(c, 1); },
+	voice: ({ a, b, c }) => {
+		voice.src = `assets/media/voice-${b}.mp3`;
+		voice.dataset.number = a;
+		voice.volume = Math.min(c, 1);
+		voice.play().catch((error) => endVoice(a, error));
+	},
+	'voice stop': () => voice.pause(),
+	'voice pause': ({ a, b }) => {
+		if (b) voice.pause();
+		else voice.play().catch((error) => endVoice(a, error));
+	},
+	'voice volume': ({ c }) => { voice.volume = Math.min(c, 1); },
+};
+
+function receive(message) {
+	if (running) handlers[message.type]?.(message);
+}
+
+let noticeTimer = 0;
+function notice(text) {
+	$('notice').textContent = text;
+	$('notice').hidden = false;
+	clearTimeout(noticeTimer);
+	noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 8000);
+}
+
+// --------------------------------------------------------------- picture
+
+const pictures = [];
+const screen2d = canvas.getContext('bitmaprenderer', { alpha: false });
+const times = [];
+
+function shown() {
+	if (!state) return;
+	Atomics.add(state, SHOWN, 1);
+	Atomics.notify(state, SHOWN);
+}
+
+function frame(now) {
+	if (!running || !state) return;
+	requestAnimationFrame(frame);
+	const picture = pictures.shift();
+	if (picture) {
+		$('loading').hidden = true;
+		// the page keeps the proportions of these two
+		if (canvas.width !== picture.width || canvas.height !== picture.height) {
+			canvas.width = picture.width;
+			canvas.height = picture.height;
+		}
+		screen2d.transferFromImageBitmap(picture);
+		shown();
+	}
+	pollPad();
+	times.push(now);
+	if (times.length > 90) {
+		const steps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+		set(REFRESH, Math.round(1000 / steps[steps.length >> 1]) * 1000);
+		times.length = 0;
+	}
+}
+
+function resize() {
+	if (!state || stage.hidden) return;
+	if (save.settings.resolution !== 'auto') {
+		const [width, height] = save.settings.resolution.split('x').map(Number);
+		set(WIDTH, width);
+		set(HEIGHT, height);
+		return;
+	}
+	// more than 1440 lines only cost time
+	const ratio = Math.min(devicePixelRatio, 1440 / stage.clientHeight);
+	set(WIDTH, Math.max(320, Math.round(stage.clientWidth * ratio)));
+	set(HEIGHT, Math.max(240, Math.round(stage.clientHeight * ratio)));
+}
+addEventListener('resize', resize);
+
+// ----------------------------------------------------------------- sound
+
+const voice = new Audio();
+
+async function startSound() {
+	if (!sound) return;
+	try {
+		await sound.audioWorklet.addModule('audio.js');
+		const place = (index) => state.byteOffset + index * 4;
+		new AudioWorkletNode(sound, 'ring', {
+			numberOfInputs: 0, outputChannelCount: [2],
+			processorOptions: {
+				memory: state.buffer, samples: place(AUDIO), frames: AUDIO_FRAMES,
+				read: place(AUDIO_READ), written: place(AUDIO_WRITTEN),
+			},
+		}).connect(sound.destination);
+	} catch (error) {
+		console.warn('no sound', error);
+	}
+}
+
+function endMovie(number, error) {
+	if (error && error.name !== 'AbortError') console.warn('movie', error);
+	if (Number(movie.dataset.number) === number) set(MOVIE_DONE, number);
+}
+
+function endVoice(number, error) {
+	// a pause while it loads is not the end
+	if (error?.name === 'AbortError') return;
+	if (error) console.warn('voice', error);
+	if (Number(voice.dataset.number) === number) set(VOICE_DONE, number);
+}
+movie.onended = movie.onerror = () => { if (movie.src) endMovie(Number(movie.dataset.number), movie.error); };
+voice.onended = voice.onerror = () => endVoice(Number(voice.dataset.number), voice.error);
+
+// ----------------------------------------------------------------- input
+
+// KeyboardEvent.code to SDL_Scancode
+const codes = {
+	Enter: 40, Escape: 41, Backspace: 42, Tab: 43, Space: 44, Minus: 45, Equal: 46, BracketLeft: 47, BracketRight: 48,
+	Backslash: 49, Semicolon: 51, Quote: 52, Backquote: 53, Comma: 54, Period: 55, Slash: 56, CapsLock: 57,
+	F1: 58, F2: 59, F3: 60, ScrollLock: 71, Insert: 73, Home: 74, PageUp: 75, Delete: 76, End: 77, PageDown: 78,
+	ArrowRight: 79, ArrowLeft: 80, ArrowDown: 81, ArrowUp: 82, NumLock: 83, NumpadDivide: 84, NumpadMultiply: 85,
+	NumpadSubtract: 86, NumpadAdd: 87, NumpadEnter: 88, Numpad0: 98, NumpadDecimal: 99,
+	ControlLeft: 224, ShiftLeft: 225, AltLeft: 226, ControlRight: 228, ShiftRight: 229, AltRight: 230,
+};
+for (let i = 0; i < 26; i++) codes[`Key${String.fromCharCode(65 + i)}`] = 4 + i;
+for (let i = 1; i < 10; i++) {
+	codes[`Digit${i}`] = 29 + i;
+	codes[`Numpad${i}`] = 88 + i;
+}
+codes.Digit0 = 39;
+
+const pressed = new Map();
+let lastEscape = 0;
+
+function press(code, repeat, alt) {
+	if (!repeat) pressed.set(code, performance.now());
+	set(KEYS + code, 1);
+	send(EVENT_KEY, code, 1, (repeat ? 1 : 0) | (alt ? 2 : 0));
+}
+
+function lift(code) {
+	const start = pressed.get(code);
+	if (start === undefined) return;
+	// The game looks 30 times per second. A short tap has to last long enough.
+	const left = 50 - (performance.now() - start);
+	if (left > 0) {
+		setTimeout(() => { if (pressed.get(code) === start) lift(code); }, left);
+		return;
+	}
+	pressed.delete(code);
+	set(KEYS + code, 0);
+	send(EVENT_KEY, code, 0);
+}
+
+function tap(code) {
+	press(code, false, false);
+	lift(code);
+}
+
+addEventListener('keydown', (event) => {
+	const code = codes[event.code];
+	if (!running || stage.hidden || !code || event.metaKey) return;
+	event.preventDefault();
+	if (event.code === 'Escape') lastEscape = performance.now();
+	press(code, event.repeat, event.altKey);
+});
+addEventListener('keyup', (event) => {
+	const code = codes[event.code];
+	if (running && code) lift(code);
+});
+
+let wantMouse = true;
+let releasing = false;
+
+function release() {
+	if (document.pointerLockElement !== canvas) return;
+	releasing = true;
+	document.exitPointerLock();
+}
+
+canvas.addEventListener('mousedown', (event) => {
+	event.preventDefault();
+	if (document.pointerLockElement === canvas) mouseButtons(event);
+	else if (wantMouse) canvas.requestPointerLock?.()?.catch?.(() => {});
+});
+addEventListener('mouseup', mouseButtons);
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+function mouseButtons(event) {
+	// the browser has left 1, right 2, middle 4
+	const locked = document.pointerLockElement === canvas, b = event.buttons;
+	set(MOUSE_BUTTONS, locked ? (b & 1) | (b & 4) >> 1 | (b & 2) << 1 : 0);
+}
+
+let moved = [0, 0];
+addEventListener('mousemove', (event) => {
+	if (document.pointerLockElement !== canvas) return;
+	moved[0] += event.movementX * 16;
+	moved[1] += event.movementY * 16;
+	set(MOUSE_X, Math.round(moved[0]) | 0);
+	set(MOUSE_Y, Math.round(moved[1]) | 0);
+});
+
+// the buttons at the top, while the mouse is free and moves
+let barTimer = 0;
+function showBar() {
+	stage.classList.add('pointer');
+	clearTimeout(barTimer);
+	barTimer = setTimeout(() => stage.classList.remove('pointer'), 4000);
+}
+stage.addEventListener('mousemove', () => { if (document.pointerLockElement !== canvas) showBar(); });
+
+document.addEventListener('pointerlockchange', () => {
+	if (document.pointerLockElement === canvas) stage.classList.remove('pointer');
+	else if (running) showBar();
+	if (document.pointerLockElement === canvas) return;
+	set(MOUSE_BUTTONS, 0);
+	// The browser takes the Escape key to give the mouse back, so the game
+	// does not see it. Pass it on.
+	if (running && !releasing && document.hasFocus())
+		setTimeout(() => { if (performance.now() - lastEscape > 300) tap(codes.Escape); }, 50);
+	releasing = false;
+});
+
+document.addEventListener('fullscreenchange', () => set(FULLSCREEN, document.fullscreenElement ? 1 : 0));
+
+function focus(on) {
+	if (!running) return;
+	if (!on) [...pressed.keys()].forEach(lift);
+	if (state && Atomics.load(state, FOCUS) === on) return;
+	set(FOCUS, on);
+	send(EVENT_FOCUS, on);
+}
+addEventListener('blur', () => focus(0));
+addEventListener('focus', () => focus(1));
+document.addEventListener('visibilitychange', () => { if (document.hidden) focus(0); });
+
+// Ctrl+W is close to the keys of the game.
+addEventListener('beforeunload', (event) => { if (running || fresh) event.preventDefault(); });
+
+let padIndex = -1;
+// button of the standard gamepad to SDL_GamepadButton, the triggers are axes
+const padButtons = [0, 1, 2, 3, 9, 10, -1, -1, 4, 6, 7, 8, 11, 12, 13, 14, 5];
+
+function pollPad() {
+	if (!state) return;
+	const pad = navigator.getGamepads().find((p) => p?.connected && p.mapping === 'standard');
+	const there = pad ? 1 : 0;
+	if (Atomics.load(state, PAD) !== there) {
+		set(PAD, there);
+		send(EVENT_PAD, there);
+	}
+	padIndex = pad ? pad.index : -1;
+	if (!pad) {
+		set(PAD_BUTTONS, 0);
+		return;
+	}
+	let bits = 0;
+	padButtons.forEach((to, i) => { if (to >= 0 && pad.buttons[i]?.pressed) bits |= 1 << to; });
+	set(PAD_BUTTONS, bits);
+	const axes = [...pad.axes.slice(0, 4), pad.buttons[6]?.value ?? 0, pad.buttons[7]?.value ?? 0];
+	axes.forEach((value, i) => set(PAD_AXES + i, Math.round(value * 32767)));
+}
+
+// ----------------------------------------------------------------- begin
+
+mark(marked);
+showSave();
+say(why || (touchOnly ? touchHint : ''));

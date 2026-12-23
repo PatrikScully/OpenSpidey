@@ -17,6 +17,7 @@
 #include "../platform/plat.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_sandman.h"
+#include "../platform/interp.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE
@@ -2239,6 +2240,9 @@ void CCamera::AI(void)
 	}
 
 	this->LoadIntoMikeCamera();
+#ifdef SPIDEY_STANDALONE
+	Interp_FollowCamera(this, *gCameraOffset);
+#endif
 }
 
 // @Ok

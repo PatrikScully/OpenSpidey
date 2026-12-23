@@ -11,6 +11,7 @@
 #include "../platform/plat.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/interp.h"
+#include "front.h"
 #endif
 #include "decomp.h"
 #include <math.h>
@@ -3325,7 +3326,7 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 
 	ConvertMATRIXTomatrix4x4_0(&pCam->Transform, gM3dCamMatrix);
 #ifdef SPIDEY_STANDALONE
-	Interp_CameraFraction(gM3dCamMatrix->field_0[3].field_0);
+	Interp_CameraView(gM3dCamMatrix->field_0[0].field_0, reinterpret_cast<const i32*>(&pCam->Position.vx));
 #endif
 	memcpy(gM3dCamInvMatrix, gM3dCamMatrix, sizeof(matrix4x4));
 	gsub_4021D0(gM3dCamInvMatrix);
@@ -4000,12 +4001,43 @@ static bool worldItem(CItem* pItem)
 }
 
 // @Bogus
+// The levels on the rooftops. The roof of an indoor level would shade the
+// whole room.
+bool M3d_OutdoorLevel(f32* ground)
+{
+	// Measured in the level files. The streets of l1a1 and l1a2 go uphill.
+	static const struct { const char* name; f32 ground[2]; } levels[] = {
+		{ "l1a1", { 3973.0f, -0.0738f } }, { "l1a2", { 2100.0f, -0.08f } }, { "l2a1", { 2659.0f, 0.0f } },
+		{ "l3a1a", { 4033.0f, 0.0f } }, { "l3a1", { 6164.0f, 0.0f } }, { "l3a2", { 3744.0f, 0.0f } },
+		{ "l3a3", { 5670.0f, 0.0f } }, { "l3a4", { 6034.0f, 0.0f } }, { "l3a5", { 6300.0f, 0.0f } },
+		{ "l5a1", { 5176.0f, 0.0f } } };
+	for (u32 i = 0; i < sizeof(levels) / sizeof(levels[0]); i++)
+		if (strncmp(G_SAVE_GAME.field_4, levels[i].name, strlen(levels[i].name)) == 0)
+		{
+			if (ground)
+			{
+				ground[0] = levels[i].ground[0];
+				ground[1] = levels[i].ground[1];
+			}
+			return true;
+		}
+	return false;
+}
+
+// @Bogus
 void M3d_SendWorld(CItem* pList)
 {
 	// 0x00AC12D8 is gGlobalTextures, see PCTex.cpp
 	SPCTexture* textures = reinterpret_cast<SPCTexture*>(0x00AC12D8);
 	if (!Plat_GfxHasWorldShadows() || *gM3dNoDcModelData != 0)
 		return;
+	if (!M3d_OutdoorLevel())
+	{
+		// no faces, no level shadows
+		Plat_GfxWorldBegin();
+		Plat_GfxWorldEnd(0);
+		return;
+	}
 	u32 key = 2166136261u;
 	CItem* pItem;
 	for (pItem = pList; pItem; pItem = pItem->mNextItem)

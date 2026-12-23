@@ -32,6 +32,7 @@
 //                                          keys until none is left, or for ms
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
+//                        win:name          finish the level, name is the next
 //                        hit:node:dmg:kind hit the object made by a node
 //                        hittype:t:dmg:kind hit every baddy of a type.
 //                                          kind is the flags of the hit, plus
@@ -343,16 +344,16 @@ static void scriptRun(CPlayer* player, const char* command)
 		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d type %d darts %d lock %d\n", player->field_E1C, player->mAnim, player->mFrame,
 			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth, player->field_5E8, Sm2_AntidoteCount(),
 			Mem_RecoverPointer(&gSm2Player.mTarget) != 0);
-	else if (!strncmp(command, "goto:", 5))
+	else if (!strncmp(command, "goto:", 5) || !strncmp(command, "win:", 4))
 	{
 		// restart into another level, the same way a level restart does
 		char* save = reinterpret_cast<char*>(&G_SAVE_GAME);
-		strncpy(G_SAVE_GAME.field_4, command + 5, 8);
+		strncpy(G_SAVE_GAME.field_4, strchr(command, ':') + 1, 8);
 		G_SAVE_GAME.field_4[8] = 0;
 		G_SAVE_GAME.mRestartPointName[0] = 0;
 		memset(save + 0x48, 0, 12);
 		save[0x79] = 0;
-		gLevelStatus = 1;
+		gLevelStatus = command[0] == 'w' ? 3 : 1;
 	}
 	else if (!strcmp(name, "put"))
 	{

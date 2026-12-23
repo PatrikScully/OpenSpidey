@@ -1,0 +1,104 @@
+# Browser version
+
+OpenSpidey also runs in the browser, as WebAssembly. One Docker image has the
+page, the game and your game files, and serves all of it.
+
+## Build and run
+
+You need Docker and your own copy of the PC game: a folder with
+`SpideyPC.exe`, `data.pkr`, `media.pkr` and `texture.dat`, or a folder with
+one ISO image of the disc. From the root of the repository:
+
+    VERSION=$(git describe --tags) GAME_DIR=/path/to/game \
+      docker compose -f platform/web/compose.yml up -d --build
+
+Then open http://localhost:8080. `PORT=9000` in front changes the port. `VERSION`
+is shown at the bottom of the page. `CONTACT=mailto:name@example.com` sets who
+rights holders write to, without it the page links to the GitHub issues.
+
+The same without compose:
+
+    docker build -f platform/web/Dockerfile --build-context game=/path/to/game -t openspidey-web .
+    docker run --rm -p 8080:8080 openspidey-web
+
+**The image contains the game. Do not push it to a public registry.** The game
+still belongs to its owners. The page says so under "About and legal", but that is
+not a permission. A public server shares the game with everybody, and the owners
+can have it taken down.
+
+## Other computers need HTTPS
+
+Browsers only allow threads on `localhost` or over HTTPS. With a domain that
+points to your server, the container gets a certificate by itself:
+
+    docker run -d --restart unless-stopped -p 80:80 -p 443:443 \
+      -e SITE_ADDRESS=game.example.com -v openspidey-certificates:/data openspidey-web
+
+[DEPLOYING.md](DEPLOYING.md) has the whole way to a public server, with updates
+from GitHub.
+
+Behind your own HTTPS proxy, keep port 8080. The proxy must not remove these
+two headers, or the game does not start:
+
+    Cross-Origin-Opener-Policy: same-origin
+    Cross-Origin-Embedder-Policy: require-corp
+
+## Saves and settings
+
+Nothing about a player is stored, not on the server and not in the browser.
+After playing, the player downloads one file (`openspidey-<date>.json`) and
+uploads it the next time. It has:
+
+- the save of the game, all 8 slots
+- the options of the game itself (keys, volumes, brightness)
+- the settings of the page, the same ones as in the desktop launcher
+
+An uploaded save is loaded in the game with Options, File System. The page also
+takes `SPIDRMAN.DAT` from the `save` folder of the desktop version.
+
+The menu shows Spider-Man from the title screen. `prepare_assets.py` cuts him out
+of your own `Title.bmp`, with the outline in `platform/web/hero-mask.png`. The
+repository does not have the picture. Without it the menu shows a spider.
+
+The browser does keep a copy of `data.pkr` (159 MB), so the second start is
+fast. That is only game data.
+
+## How it works
+
+| Part | Choice |
+| --- | --- |
+| Compiler | Emscripten, wasm32. The game needs 32 bit pointers and data at fixed low addresses. |
+| Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). |
+| Graphics | The desktop renderer (`platform/sdl3/`) unchanged, on `gl_compat.cpp`, a small OpenGL 1 layer for WebGL 2. Each picture goes to the page as an ImageBitmap. |
+| Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
+| Game files | `data.pkr` in the private storage of the browser (OPFS), the small files in memory. |
+| Movies and voices | Browsers cannot play Bink. `prepare_assets.py` makes WebM and MP3 files when the image is built. |
+| Server | Caddy, only static files. |
+
+How the fixed addresses work: `-sGLOBAL_BASE` puts our own data above
+`EXEMEM_END`, so the original address range is free memory.
+`platform/web/gen_exemem_obj.py` pins the variables of `exemem_syms.ld`,
+because wasm-ld has no linker scripts. A wrong address stops the game at start.
+
+wasm does not trap when code reads address 0. A null pointer bug that crashes on
+desktop can stay silent here. Use `-sSAFE_HEAP=1` to look for them.
+
+## Work on it
+
+    source <emsdk>/emsdk_env.sh
+    emcmake cmake -B out-browser -DCMAKE_BUILD_TYPE=Release -DSPIDEY_STANDALONE=ON -DSPIDEY_BACKEND=web
+    cmake --build out-browser -j8
+    python3 platform/web/prepare_assets.py /path/to/game <folder>/assets
+
+Put `openspidey.js`, `openspidey.wasm` and the files of `platform/web/site/`
+next to `assets`, and serve the folder with `platform/web/Caddyfile`.
+
+The test variables of the desktop version work in the address, for example
+`http://localhost:8080/?SPIDEY_SKIP_MOVIES=1&SPIDEY_TRACE_FPS=1`. The output is
+in the console of the browser.
+
+There is also a build without picture and sound that runs in Node:
+
+    emcmake cmake -B out-web -DSPIDEY_STANDALONE=ON -DSPIDEY_BACKEND=null
+    cmake --build out-web -j8
+    cd <game folder> && SPIDEY_SKIP_MOVIES=1 node <repo>/out-web/spider.js

@@ -1,0 +1,8 @@
+*
+!CMakeLists.txt
+!src
+!platform
+**/__pycache__
+**/*.pkr
+**/*.iso
+**/*.exe

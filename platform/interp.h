@@ -2,7 +2,7 @@
 #ifndef INTERP_H
 #define INTERP_H
 
-// 60 pictures per second. The game logic still runs 30 times per second. After
+// 60 FPS. The game logic still runs at 30 FPS. After
 // each logic step PlayAway draws two pictures: first one halfway between the
 // last step and this one (the half picture), then the normal one. The half
 // picture must not change anything that the logic reads.
@@ -18,6 +18,7 @@
 
 struct DXPOLY;
 class CVector;
+class CCamera;
 struct SCamera;
 
 enum EInterpPass
@@ -59,8 +60,11 @@ void Interp_Forget(const void* object);
 // between the last step and this one.
 i32 Interp_Blanks(i32 drawn, i32 now);
 
-// The part of the camera position that its whole numbers lose.
-void Interp_CameraFraction(f32* position);
+// The camera in fractions, only for the picture. FollowCamera runs once per step
+// after CCamera moved, offset is what it adds to the place that it looks at.
+// CameraView puts the result in the camera matrix, position is the whole one.
+void Interp_FollowCamera(CCamera* camera, const CVector& offset);
+void Interp_CameraView(f32* matrix, const i32* position);
 
 // Points of an object. They are halfway while this is alive.
 struct InterpPoints

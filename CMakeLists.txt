@@ -33,6 +33,10 @@ else()
 		endif()
 		find_package(ZLIB REQUIRED)
 		set(LIBZ_NAME ZLIB::ZLIB)
+	elseif (EMSCRIPTEN)
+		# wasm32 has the 32 bit pointers the game needs
+		add_compile_options(-pthread -sUSE_ZLIB=1)
+		set(LIBZ_NAME "-sUSE_ZLIB=1")
 	elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
 		string (APPEND CMAKE_CXX_FLAGS  " -m32")
 		set (LIBZ_NAME ${CMAKE_SOURCE_DIR}/lib/libz_x86.a)
@@ -49,7 +53,7 @@ file(GLOB SRC_FILES src/*.cpp)
 
 # Phase 2: the standalone game. OFF = the old assertion-only sanity build.
 option(SPIDEY_STANDALONE "Build the standalone game (platform/ + a backend)" OFF)
-set(SPIDEY_BACKEND "null" CACHE STRING "Platform backend: null (headless) or sdl3")
+set(SPIDEY_BACKEND "null" CACHE STRING "Platform backend: null (headless), sdl3 or web (browser)")
 
 if (SPIDEY_STANDALONE)
 	message("Standalone build, backend: ${SPIDEY_BACKEND}")
@@ -59,6 +63,20 @@ if (SPIDEY_STANDALONE)
 		add_compile_options(-fwrapv -fno-strict-aliasing)
 	endif()
 	file(GLOB PLAT_FILES platform/*.cpp platform/${SPIDEY_BACKEND}/*.cpp)
+	if (SPIDEY_BACKEND STREQUAL "web")
+		# The browser version draws and mixes with the code of the sdl3
+		# backend. platform/web has SDL and OpenGL 1.x for it, and its own
+		# movies and voices.
+		list(FILTER PLAT_FILES EXCLUDE REGEX "platform/(movie|music)\\.cpp$")
+		set(SHARED_FILES platform/sdl3/plat_sdl3.cpp platform/sdl3/effects.cpp)
+		set_source_files_properties(${SHARED_FILES} PROPERTIES
+			COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/platform/web/gl_rename.h")
+		set_source_files_properties(platform/main_standalone.cpp PROPERTIES
+			COMPILE_DEFINITIONS "main=SpideyMain_Standalone")
+		list(APPEND PLAT_FILES ${SHARED_FILES} platform/sdl3/audio_settings.cpp)
+		# only the headers of SDL, it is not linked
+		add_compile_options(--use-port=sdl3)
+	endif()
 	list(APPEND SRC_FILES ${PLAT_FILES})
 endif()
 
@@ -71,7 +89,33 @@ elseif(WIN32)
 endif ()
 
 if (SPIDEY_STANDALONE)
-	if (UNIX)
+	if (EMSCRIPTEN)
+		# Pins the G_*-twinned variables to their exe addresses. It has to be
+		# first on the link line, see the script.
+		find_package(Python3 REQUIRED COMPONENTS Interpreter)
+		set(EXEMEM_OBJ "${CMAKE_CURRENT_BINARY_DIR}/exemem_syms.o")
+		execute_process(COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/platform/web/gen_exemem_obj.py"
+			"${CMAKE_SOURCE_DIR}/platform/exemem_syms.ld" "${EXEMEM_OBJ}" COMMAND_ERROR_IS_FATAL ANY)
+		set(WEB_MEMORY 268435456)
+		if (SPIDEY_BACKEND STREQUAL "web")
+			set(WEB_MEMORY 402653184)
+		endif()
+		target_link_options(${PROJECT_NAME} PRIVATE "${EXEMEM_OBJ}" -pthread
+			-sGLOBAL_BASE=48283648 -sINITIAL_MEMORY=${WEB_MEMORY} -sSTACK_SIZE=8388608
+			-sPROXY_TO_PTHREAD=1 -sPTHREAD_POOL_SIZE=8 -sEXIT_RUNTIME=1)
+		if (SPIDEY_BACKEND STREQUAL "null")
+			# headless test build, runs in Node with the real file system
+			target_link_options(${PROJECT_NAME} PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node,worker)
+		elseif (SPIDEY_BACKEND STREQUAL "web")
+			set(WEB_LIBRARY "${CMAKE_SOURCE_DIR}/platform/web/library_spidey.js")
+			set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME openspidey LINK_DEPENDS "${WEB_LIBRARY}")
+			target_link_options(${PROJECT_NAME} PRIVATE --js-library "${WEB_LIBRARY}"
+				-sENVIRONMENT=web,worker -sMODULARIZE=1 -sEXPORT_NAME=createOpenSpidey
+				-sWASMFS=1 -sFORCE_FILESYSTEM=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
+				-sEXPORTED_RUNTIME_METHODS=FS,ENV,HEAP32,PThread -sINCOMING_MODULE_JS_API=preRun,print,printErr,onAbort
+				-Wl,--wrap=exit -Wl,--wrap=fopen -Wl,--wrap=fclose)
+		endif()
+	elseif (UNIX)
 		# exemem.cpp maps the exe's data range at 0x53B000, below the
 		# 0x08048000 load address of a non-PIE 32-bit binary.
 		target_compile_options(${PROJECT_NAME} PRIVATE -fno-pie)

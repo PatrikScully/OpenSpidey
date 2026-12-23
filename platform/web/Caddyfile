@@ -1,0 +1,50 @@
+{
+	admin off
+}
+
+# SITE_ADDRESS=game.example.com turns on HTTPS with a free certificate.
+{$SITE_ADDRESS::8080} {
+	# more rules of this server, for example a password
+	import /etc/caddy/extra/*.caddy
+	root * /srv
+	# one address for search engines
+	@www host www.openspidey.com
+	redir @www https://openspidey.com{uri} permanent
+	redir /index.html / permanent
+	header {
+		# threads in the browser need these two
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+		Cross-Origin-Resource-Policy same-origin
+		X-Content-Type-Options nosniff
+		Cache-Control no-cache
+	}
+	# not in the block above, it would delay no-cache too. The rules with defer
+	# below come last and win.
+	header -Server
+	# the name has the place in the archive, so they never change
+	header /assets/media/* {
+		Cache-Control "public, max-age=604800"
+		defer
+	}
+	# the hero only changes with the game files
+	header /assets/hero.png {
+		Cache-Control "public, max-age=86400"
+		defer
+	}
+	file_server {
+		precompressed br gzip
+	}
+	handle_errors 404 {
+		header Cache-Control no-cache
+		header -Server
+		rewrite * /404.html
+		file_server
+	}
+}
+
+# for the health check of the container
+:8079 {
+	bind 127.0.0.1
+	respond "ok"
+}

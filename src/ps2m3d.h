@@ -87,6 +87,9 @@ EXPORT void M3d_RenderCleanup(void);
 #ifdef SPIDEY_STANDALONE
 // Gives the level to the platform for its shadows, when something changed.
 void M3d_SendWorld(CItem* pList);
+// ground gets the height of the street in a rooftop level (y points down) at
+// z = 0, and how much it changes with z. Returns false in the other levels.
+bool M3d_OutdoorLevel(f32* ground = 0);
 #endif
 EXPORT void M3d_RenderSetup(SCamera *,SViewport *,u32 *);
 EXPORT void RenderSuperItem(CItem *,bool);

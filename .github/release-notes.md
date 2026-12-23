@@ -1,7 +1,7 @@
-# OpenSpidey v0.0.4
+# OpenSpidey v0.0.6
 
-This version adds widescreen and better lighting, and fixes bugs found while
-playing v0.0.3.
+This version runs in the browser and fixes the look of the buildings on the
+rooftop levels.
 
 ## Install
 
@@ -12,17 +12,13 @@ PC game.
 
 ## What is new
 
-- Levels fill wide displays, up to 21:9. Menus and movies keep their 4:3 shape.
-- Levels have contact shadows and a light glow.
-- You can turn off both on the Video page of setup.
-- Web lines no longer show through buildings. The original game has this bug.
-- Some enemies walked to a point at the wrong height and got stuck. This was a
-  bug in v0.0.3.
-- Fullscreen falls back to borderless when the display does not give the size
-  you picked.
-- Screenshots use the full size of the picture.
+- You can play in the browser at [openspidey.com](https://openspidey.com). You
+  can download your save and settings as one file and load them again later.
+- On the rooftop levels the foot of the buildings fades into the sky color again,
+  like in the original game. In v0.0.5 the ends of the buildings showed.
+- Near buildings on the rooftop levels keep their full color.
 
-Your settings and saved games from v0.0.3 stay.
+Your settings and saved games from v0.0.5 stay.
 
 The [changelog](https://github.com/PatrikScully/OpenSpidey/blob/main/CHANGELOG.md)
 has the full list.
@@ -39,15 +35,15 @@ the level, what you did last and the game log.
 
 ## Files
 
-- `openspidey-v0.0.4-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
+- `openspidey-v0.0.6-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
   glibc 2.35 or newer.
-- `openspidey-v0.0.4-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
+- `openspidey-v0.0.6-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
   or newer.
-- `openspidey-v0.0.4-windows-binkw32.zip`: a DLL for developers that runs inside
+- `openspidey-v0.0.6-windows-binkw32.zip`: a DLL for developers that runs inside
   the original game.
-- `openspidey-v0.0.4-linux-runtime-source.tar.xz`: source of the libraries that
+- `openspidey-v0.0.6-linux-runtime-source.tar.xz`: source of the libraries that
   come with the Linux app.
-- `openspidey-v0.0.4-source.zip` and `.tar.gz`: the source of OpenSpidey.
+- `openspidey-v0.0.6-source.zip` and `.tar.gz`: the source of OpenSpidey.
 
 OpenSpidey is built on
 [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).

@@ -308,6 +308,186 @@ static SCameraMemory gCameraNow;
 static SCamera gCameraKept;
 static u16 gZoomKept, gZoomNow;
 
+// The game keeps the camera in whole units and its turn in steps of 1/4096. On
+// a big display one such step is up to eight pixels, so the picture shook when
+// the camera moved slowly. This keeps the same camera in fractions, only for
+// the picture. The rows are like SCamera::Transform, the columns are the axes.
+struct SView
+{
+	bool good;
+	f32 r[3][3];
+	f32 at[3];
+};
+static SView gViewNow, gViewKept;
+static bool gViewFollows;
+
+static void viewTurn(f32* q, const CQuat& in)
+{
+	f32 len = sqrtf((f32)in.x * in.x + (f32)in.y * in.y + (f32)in.z * in.z + (f32)in.w * in.w);
+	if (len < 1.0f)
+	{
+		q[0] = q[1] = q[2] = 0.0f;
+		q[3] = 1.0f;
+		return;
+	}
+	q[0] = in.x / len;
+	q[1] = in.y / len;
+	q[2] = in.z / len;
+	q[3] = in.w / len;
+}
+
+// same formula as QToM
+static void viewRows(f32 r[3][3], const f32* q)
+{
+	const f32 x = q[0], y = q[1], z = q[2], w = q[3];
+	r[0][0] = 1 - 2 * (y * y + z * z); r[0][1] = 2 * (x * y + z * w); r[0][2] = 2 * (x * z - y * w);
+	r[1][0] = 2 * (x * y - z * w); r[1][1] = 1 - 2 * (x * x + z * z); r[1][2] = 2 * (y * z + x * w);
+	r[2][0] = 2 * (x * z + y * w); r[2][1] = 2 * (y * z - x * w); r[2][2] = 1 - 2 * (x * x + y * y);
+}
+
+// The angle between two small turns, in radians.
+static f32 viewAngle(const f32* a, const f32* b)
+{
+	f32 same = 0.0f, dist = 0.0f;
+	for (i32 n = 0; n < 4; n++)
+		same += a[n] * b[n];
+	for (i32 n = 0; n < 4; n++)
+	{
+		f32 d = same < 0.0f ? a[n] + b[n] : a[n] - b[n];
+		dist += d * d;
+	}
+	return 2.0f * sqrtf(dist);
+}
+
+// q goes the given part of the way to the other turn
+static void viewToward(f32* q, const f32* to, f32 part)
+{
+	f32 same = 0.0f, len = 0.0f, a = 1.0f - part, b = part;
+	for (i32 n = 0; n < 4; n++)
+		same += q[n] * to[n];
+	f32 side = same < 0.0f ? -1.0f : 1.0f;
+	same *= side;
+	if (same < 0.999f)
+	{
+		f32 angle = acosf(same);
+		a = sinf(angle * a) / sinf(angle);
+		b = sinf(angle * b) / sinf(angle);
+	}
+	for (i32 n = 0; n < 4; n++)
+	{
+		q[n] = a * q[n] + b * side * to[n];
+		len += q[n] * q[n];
+	}
+	len = sqrtf(len);
+	for (i32 n = 0; n < 4; n++)
+		q[n] /= len;
+}
+
+// Where CCamera::CM_Normal wants to look, from the same values.
+static bool viewWanted(f32* q, CCamera* cam)
+{
+	const f32 pitch = atan2f(-(f32)cam->GetCamYDistance(), (f32)cam->GetCamXZDistance());
+	const f32 yaw = (cam->field_236 & 0xFFF) * (6.2831853f / 4096.0f);
+	const f32 s = sinf(pitch), c = cosf(pitch), sy = sinf(yaw), cy = cosf(yaw);
+	const f32 up[3] = { sy * s, c, cy * s }, back[3] = { -sy * c, s, -cy * c };
+	f32 m[12] = { 0.0f };
+	for (i32 n = 0; n < 3; n++)
+	{
+		i32 i = (n + 1) % 3, k = (n + 2) % 3;
+		m[4 * n] = up[i] * back[k] - up[k] * back[i];
+		m[4 * n + 1] = up[n];
+		m[4 * n + 2] = back[n];
+	}
+	return toTurn(q, m);
+}
+
+void Interp_FollowCamera(CCamera* cam, const CVector& offset)
+{
+	static f32 turn[4], distance;
+	f32 have[4];
+	viewTurn(have, cam->field_1E4);
+	const i32* pos = &cam->mPos.vx;
+	SView* v = &gViewNow;
+	for (i32 n = 0; n < 3; n++)
+		v->at[n] = pos[n] / 4096.0f;
+
+	bool follow = cam->mCameraMode == CAMERAMODE_DEMO && cam->field_100 && !cam->field_234 && !cam->field_238;
+	if (follow && gViewFollows)
+	{
+		f32 want[4], whole[4];
+		viewTurn(whole, cam->field_1F4);
+		if (!viewWanted(want, cam) || viewAngle(want, whole) > 0.02f)
+			memcpy(want, whole, sizeof(want));
+		// like MoveToDesiredPos, but never far from what the game has
+		viewToward(turn, want, 1023.0f / 4096.0f);
+		f32 away = viewAngle(turn, have);
+		const f32 AWAY = 0.02f;
+		if (away > 0.2f)
+			memcpy(turn, have, sizeof(turn));
+		else if (away > AWAY)
+			viewToward(turn, have, 1.0f - AWAY / away);
+		distance += (cam->field_1D0 - distance) * 0.35f;
+		if (distance > cam->field_1D0 + 3.0f)
+			distance = cam->field_1D0 + 3.0f;
+		if (distance < cam->field_1D0 - 3.0f)
+			distance = cam->field_1D0 - 3.0f;
+	}
+	else
+	{
+		memcpy(turn, have, sizeof(turn));
+		distance = (f32)cam->field_1D0;
+	}
+	gViewFollows = follow;
+
+	f32 smooth[3][3], whole[3][3], shaken[3][3], q[4];
+	viewRows(smooth, turn);
+	if (follow)
+	{
+		const i32* tripod = &cam->field_104.vx;
+		const i32* add = &offset.vx;
+		f32 at[3], away = 0.0f;
+		for (i32 n = 0; n < 3; n++)
+		{
+			at[n] = tripod[n] / 4096.0f + add[n] / 4096.0f - smooth[n][2] * distance;
+			away += (at[n] - v->at[n]) * (at[n] - v->at[n]);
+		}
+		if (away < 24.0f * 24.0f)
+			memcpy(v->at, at, sizeof(at));
+		else
+			gViewFollows = false;
+	}
+	// field_214 has the shake of an explosion on top of field_1E4
+	viewRows(whole, have);
+	viewTurn(q, cam->field_214);
+	viewRows(shaken, q);
+	for (i32 r = 0; r < 3; r++)
+		for (i32 c = 0; c < 3; c++)
+		{
+			v->r[r][c] = 0.0f;
+			for (i32 i = 0; i < 3; i++)
+				for (i32 k = 0; k < 3; k++)
+					v->r[r][c] += smooth[r][i] * whole[k][i] * shaken[k][c];
+		}
+	v->good = true;
+}
+
+// Columns of right angles and length 1.
+static void straighten(f32 r[3][3])
+{
+	for (i32 c = 0; c < 3; c++)
+	{
+		for (i32 b = 0; b < c; b++)
+		{
+			f32 d = r[0][c] * r[0][b] + r[1][c] * r[1][b] + r[2][c] * r[2][b];
+			for (i32 n = 0; n < 3; n++)
+				r[n][c] -= d * r[n][b];
+		}
+		f32 len = sqrtf(r[0][c] * r[0][c] + r[1][c] * r[1][c] + r[2][c] * r[2][c]);
+		for (i32 n = 0; n < 3; n++)
+			r[n][c] /= len;
+	}
+}
+
 // The turned camera must keep right angles.
 static bool blendCamera(SCamera* cam, const SCamera* old)
 {
@@ -319,8 +499,8 @@ static bool blendCamera(SCamera* cam, const SCamera* old)
 			was[r][c] = old->Transform.m[r][c] / 4096.0f;
 			trace += now[r][c] * was[r][c];
 		}
-	i32* p = &cam->Position.vx;
-	const i32* q = &old->Position.vx;
+	i32* p = reinterpret_cast<i32*>(&cam->Position.vx);
+	const i32* q = reinterpret_cast<const i32*>(&old->Position.vx);
 	for (i32 n = 0; n < 3; n++)
 		dist += (f32)(p[n] - q[n]) * (f32)(p[n] - q[n]);
 	// a cut to another view: more than 400 units or 40 degrees
@@ -367,12 +547,41 @@ i32 Interp_Blanks(i32 drawn, i32 now)
 	return drawn + (now - drawn < 4 ? 1 : (now - drawn) / 2);
 }
 
-void Interp_CameraFraction(f32* position)
+void Interp_CameraView(f32* matrix, const i32* position)
 {
-	if (!Interp_Half())
-		return;
+	SView v = gViewNow;
+	if (Interp_Half() && gCameraBlends)
+	{
+		v.good = v.good && gViewKept.good;
+		for (i32 n = 0; n < 3 && v.good; n++)
+		{
+			v.at[n] = 0.5f * (v.at[n] + gViewKept.at[n]);
+			for (i32 c = 0; c < 3; c++)
+				v.r[n][c] = 0.5f * (v.r[n][c] + gViewKept.r[n][c]);
+		}
+		if (v.good)
+			straighten(v.r);
+	}
+	// Some scenes and menus set the camera without CCamera. The game's turn gets
+	// up to 5% too short when the camera swings fast, so the limit is not tight.
+	for (i32 n = 0; n < 3 && v.good; n++)
+	{
+		v.good = fabsf(v.at[n] - position[n]) < 30.0f;
+		for (i32 c = 0; c < 3; c++)
+			v.good = v.good && fabsf(v.r[n][c] - matrix[4 * c + n]) < 0.1f;
+	}
 	for (i32 n = 0; n < 3; n++)
-		position[n] += gCameraFraction[n];
+	{
+		if (v.good)
+		{
+			// the matrix can have an extra offset
+			matrix[12 + n] += v.at[n] - position[n];
+			for (i32 c = 0; c < 3; c++)
+				matrix[4 * c + n] = v.r[n][c];
+		}
+		else if (Interp_Half())
+			matrix[12 + n] += gCameraFraction[n];
+	}
 }
 
 // ------------------------------------------------------------------ effects
@@ -750,6 +959,7 @@ void Interp_Reset(void)
 	gLate = 0;
 	gFlatList = -1;
 	gFlatLost = false;
+	gViewNow.good = gViewKept.good = gViewFollows = false;
 	memset(gFlatCount, 0, sizeof(gFlatCount));
 	memset(gKept, 0, sizeof(gKept));
 	memset(gEffects, 0, sizeof(gEffects));
@@ -961,6 +1171,7 @@ void Interp_BeginFull(void)
 	gFlatCount[INTERP_FLAT_BEFORE] = gFlatCount[INTERP_FLAT_AFTER] = 0;
 	gFlatLost = false;
 	gCameraKept = G_MIKE_CAMERA[0];
+	gViewKept = gViewNow;
 	gZoomKept = static_cast<u16>(G_CAMERA_LIST->GetZoom());
 }
 

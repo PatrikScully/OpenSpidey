@@ -1,6 +1,6 @@
 #include <cmath>
 #include "DXsound.h"
-#if defined(SPIDEY_STANDALONE) && !defined(_WIN32)
+#if defined(SPIDEY_STANDALONE) && !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 #include <execinfo.h>
 #endif
 #ifdef SPIDEY_STANDALONE
@@ -9,6 +9,7 @@ i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN l
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/interp.h"
+#include "ps2m3d.h"
 
 // DirectInput buffered data gives the game edge states: 0xFF = went down
 // this poll, 0x7F = still down, 0x80 = went up this poll, 0 = up. The
@@ -1208,7 +1209,7 @@ void DXPOLY_DrawPoly(
 	{
 		DXERR_printf("drawing outside scene\r\n");
 #ifdef SPIDEY_STANDALONE
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 		// print the first caller once so the stray draw can be found
 		static i32 shown = 0;
 		if (!shown)
@@ -3225,15 +3226,35 @@ void renderScene(void)
 		Plat_GfxReflections(nearPlane, range, rhwScale, focal, down);
 		Plat_GfxSolidDone();
 		// Indoor levels use the fog of the game, outdoor levels switch it off
-		// with a far distance.
-		if (gFlFoggingParamOne >= 1000000.0f)
+		// with a far distance. On some rooftops that distance is shorter, but
+		// still behind the end of the level.
+		f32 street[2];
+		const bool rooftops = M3d_OutdoorLevel(street);
+		if (gFlFoggingParamOne >= (rooftops ? 100000.0f : 1000000.0f))
 		{
 			// 0x56E778 is the world to camera matrix, y points down
 			const f32* row = reinterpret_cast<const f32*>(0x0056E778) + 4;
 			f32 length = (f32)sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
 			if (length > 0.0f)
-				Plat_GfxHaze(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570),
-						-row[0] / length, row[1] / length, -row[2] / length);
+			{
+				const f32 up[3] = { -row[0] / length, row[1] / length, -row[2] / length };
+				// row 3 is the origin of the world seen from the camera. camera is y, z
+				f32 camera[2];
+				for (i32 i = 0; i < 2; i++)
+				{
+					const f32* axis = row + 4 * i;
+					camera[i] = -(row[8] * axis[0] + row[9] * axis[1] + row[10] * axis[2]) / (length * length);
+				}
+				f32 ground[4] = { up[0], up[1], up[2], 0.0f };
+				if (rooftops)
+				{
+					ground[0] += street[1] * row[4] / length;
+					ground[1] -= street[1] * row[5] / length;
+					ground[2] += street[1] * row[6] / length;
+					ground[3] = street[0] + street[1] * camera[1] - camera[0];
+				}
+				Plat_GfxHaze(nearPlane, range, rhwScale, focal, up, rooftops ? ground : 0);
+			}
 		}
 		Plat_GfxGlowStart();
 	}

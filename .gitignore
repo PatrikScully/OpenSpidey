@@ -7,6 +7,8 @@ Release/
 *.opt
 out/
 out-sa/
+out-web/
+out-browser/
 out_win/
 *.sh
 *.dll

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Spider-Man (2000) in Your Browser | OpenSpidey</title>
+<meta name="description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<link rel="canonical" href="https://openspidey.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OpenSpidey">
+<meta property="og:url" content="https://openspidey.com/">
+<meta property="og:title" content="Play Spider-Man (2000) in Your Browser | OpenSpidey">
+<meta property="og:description" content="Play the 2000 PC game Spider-Man in your browser, free and with no install. OpenSpidey is an unofficial fan project with source code on GitHub.">
+<meta property="og:image" content="https://openspidey.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The OpenSpidey logo over a city at night">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@type": "VideoGame",
+	"name": "OpenSpidey",
+	"url": "https://openspidey.com/",
+	"image": "https://openspidey.com/share.png",
+	"description": "An unofficial fan rebuild of the PC version of Spider-Man (Neversoft, 2000) that runs in the browser.",
+	"gamePlatform": ["Web browser", "Windows", "Linux"],
+	"genre": "Action-adventure",
+	"playMode": "SinglePlayer",
+	"inLanguage": "en",
+	"isAccessibleForFree": true,
+	"sameAs": "https://github.com/PatrikScully/OpenSpidey"
+}
+</script>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="spider.svg" type="image/svg+xml" sizes="any">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="start">
+	<h1><img src="logo.svg" alt="OpenSpidey" width="1432" height="424"></h1>
+	<main id="home">
+		<img class="legs" src="frame.svg" alt="">
+		<img class="legs" id="lit" src="leg-top.svg" alt="">
+		<nav aria-label="Game">
+			<button id="play" data-hint="Start the game">Play</button>
+			<button id="upload" data-hint="Go on with your own save file">Upload save</button>
+			<button id="download" data-hint="Keep your progress and all settings in one file">Download save</button>
+			<button id="keys" data-hint="See the keys. Gamepads work too">Keys</button>
+		</nav>
+		<div id="oval">
+			<img id="hero" src="assets/hero.png" alt="" fetchpriority="high">
+			<svg id="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>
+		</div>
+		<nav aria-label="Settings">
+			<button id="display" data-hint="Change the picture">Display</button>
+			<button id="effects" data-hint="Change light, shadows and smoke">Effects</button>
+			<button id="sound" data-hint="Change music and sound volume">Sound</button>
+			<button id="controls" data-hint="Change the mouse and movies">Controls</button>
+		</nav>
+	</main>
+	<main id="screen" hidden>
+		<h2 id="title" tabindex="-1"></h2>
+		<div id="panel">
+			<div id="settings"></div>
+			<dl id="keys-list">
+				<dt>Move</dt><dd>WASD or arrows</dd>
+				<dt>Look around</dt><dd>Mouse</dd>
+				<dt>Jump</dt><dd>Space</dd>
+				<dt>Punch</dt><dd>Left mouse button</dd>
+				<dt>Kick</dt><dd>F</dd>
+				<dt>Shoot webs</dt><dd>Right mouse button</dd>
+				<dt>Select</dt><dd>Enter</dd>
+				<dt>Pause, skip a movie</dt><dd>Escape</dd>
+				<dt>Fullscreen</dt><dd>Alt + Enter</dd>
+				<dt>FPS counter</dt><dd>F3</dd>
+			</dl>
+			<div id="save">
+				<p id="save-info"></p>
+				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>
+				<button id="choose" class="primary">Choose a file</button>
+			</div>
+			<div id="legal">
+				<p><strong>OpenSpidey is a free fan project.</strong> It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft or LTI Gray Matter, and it has no connection to them.</p>
+				<p>The game, its characters, pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original game:</p>
+				<blockquote>MARVEL and SPIDER-MAN TM &amp; © 2001 Marvel Characters, Inc. © 2001 Activision Inc. and its affiliates. Activision ® is a registered trademark of Activision, Inc. and its affiliates. All rights reserved. All other trademarks and trade names are the properties of their respective owners.</blockquote>
+				<p>There is nothing to buy here, and there are no ads.</p>
+				<h3>For rights holders</h3>
+				<p>Do you own rights to something on this page and want it removed? Please write to the <a id="contact" href="https://github.com/PatrikScully/OpenSpidey/issues">contact of this site</a>. Say what it is and that you own it or act for the owner.</p>
+				<h3>Privacy</h3>
+				<p>No accounts, no cookies, no tracking. Your save stays on your computer. The browser keeps a copy of the game data, so the next start is faster. You can delete it with the site data in your browser.</p>
+				<h3>Credits</h3>
+				<p>Spider-Man was made by Neversoft and published by Activision. LTI Gray Matter made the PC version. OpenSpidey is built on <a href="https://github.com/krystalgamer/spidey-decomp">spidey-decomp</a> by krystalgamer and contributors. It uses SDL, zlib, Emscripten, Caddy and the Archivo font (<a href="archivo-license.txt">license</a>). See all <a href="https://github.com/PatrikScully/OpenSpidey/blob/main/packaging/THIRD_PARTY.md">licenses</a>.</p>
+			</div>
+			<div id="progress"><div><div></div></div></div>
+		</div>
+		<div id="buttons">
+			<button id="back">Back</button>
+			<button id="reset">Default settings</button>
+		</div>
+	</main>
+	<p id="status" role="status"></p>
+	<p id="hint" aria-hidden="true"></p>
+	<footer>
+		<a id="version" href="https://github.com/PatrikScully/OpenSpidey/releases">Development version</a>
+		<a href="https://github.com/PatrikScully/OpenSpidey">GitHub</a>
+		<a href="#info">What is this?</a>
+		<button id="about">About and legal</button>
+		<span>Unofficial fan project</span>
+	</footer>
+</div>
+<section id="info" tabindex="-1">
+	<h2>Play Spider-Man (2000) in your browser</h2>
+	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. It runs on this page. There is nothing to install and nothing to pay. Press Play to start.</p>
+	<p>It is a free fan project. The game code was rebuilt in C++ from the original program, and everybody can read it <a href="https://github.com/PatrikScully/OpenSpidey">on GitHub</a>.</p>
+	<h3>What do I need?</h3>
+	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. The first start downloads about 160 MB. After that the game starts faster.</p>
+	<h3>How do I keep my progress?</h3>
+	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.</p>
+	<h3>What is better than in the original?</h3>
+	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Display and Effects.</p>
+	<h3>Can I play without the browser?</h3>
+	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.</p>
+</section>
+<div id="stage" hidden>
+	<canvas id="picture"></canvas>
+	<video id="movie" playsinline disablepictureinpicture hidden></video>
+	<div id="loading"><p>Loading</p></div>
+	<div id="bar">
+		<button id="bar-download">Download save</button>
+		<button id="bar-fullscreen">Fullscreen</button>
+		<button id="bar-leave">Leave the game</button>
+	</div>
+	<p id="notice" role="status" hidden></p>
+</div>
+<input id="file" type="file" accept=".json,.dat" hidden>
+<script src="openspidey.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
