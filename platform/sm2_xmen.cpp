@@ -94,7 +94,6 @@ class CSm2XMan : public CBaddy
 		void NextState(i32 state);
 		void Arrive(void);
 		void Leave(void);
-		void SkipToEnd(void);
 		void ReadScript(void);
 		void RunScript(void);
 		i32 RunOne(SRunning* running);
@@ -109,7 +108,6 @@ class CSm2XMan : public CBaddy
 		i32 mStep;
 		i32 mStay;
 		i32 mLookNode;
-		i32 mSkipNode;
 		i32 mGravity;
 		i32 mGround;
 		i32 mReading;
@@ -148,7 +146,6 @@ CSm2XMan::CSm2XMan(i32 type, i16* pData, i32 node)
 	this->mStay = p[0] != 0;
 	this->mScript = p + 1;
 	this->mLookNode = 0;
-	this->mSkipNode = 0;
 	this->mGravity = 0;
 	this->mGround = 0;
 	this->mReading = 0;
@@ -391,7 +388,7 @@ void CSm2XMan::ReadScript(void)
 				p++;
 				break;
 			case CMD_SKIP_NODE:
-				this->mSkipNode = *p++;
+				p++;   // where a skipped talk ends, AI deletes the figure instead
 				break;
 			case CMD_COMPASS:
 				*gSynthInputScriptFlag = *p++ != 0;
@@ -526,33 +523,10 @@ i32 CSm2XMan::RunOne(SRunning* running)
 }
 
 // @Ok
-// The player skips the talk: go to the place it would end at.
-void CSm2XMan::SkipToEnd(void)
-{
-	this->mReading = 0;
-	this->mNumRunning = 0;
-	this->Halt();
-	if (!this->mSkipNode)
-		return;
-	Trig_GetPosition(&this->mPos, this->mSkipNode);
-	u16* links = Trig_GetLinksPointer(this->mSkipNode);
-	if (links[0])
-	{
-		CVector look;
-		memset(&look, 0, sizeof(look));
-		Trig_GetPosition(&look, links[1]);
-		look.vy = this->mPos.vy;
-		Utils_CalcAim(&this->mAngles, &this->mPos, &look);
-	}
-}
-
-// @Ok
 // 0x80760E14
 void CSm2XMan::RunScript(void)
 {
 	this->mClock += this->field_80;
-	if (G_SKIP_CUTSCENE)
-		this->SkipToEnd();
 	this->ReadScript();
 	for (i32 i = 0; i < this->mNumRunning; )
 	{
