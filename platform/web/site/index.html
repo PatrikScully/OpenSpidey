@@ -47,7 +47,7 @@
 			<button id="play" data-hint="Start the game">Play</button>
 			<button id="upload" data-hint="Go on with your own save file">Upload save</button>
 			<button id="download" data-hint="Keep your progress and all settings in one file">Download save</button>
-			<button id="keys" data-hint="See the keys. Gamepads work too">Keys</button>
+			<button id="keys" data-hint="See the keys. Gamepads and touch work too">Keys</button>
 		</nav>
 		<div id="oval">
 			<img id="hero" src="assets/hero.png" alt="" fetchpriority="high">
@@ -75,6 +75,15 @@
 				<dt>Pause, skip a movie</dt><dd>Escape</dd>
 				<dt>Fullscreen</dt><dd>Alt + Enter</dd>
 				<dt>FPS counter</dt><dd>F3</dd>
+			</dl>
+			<dl id="touch-list">
+				<dt>Move</dt><dd>Left thumb</dd>
+				<dt>Look around</dt><dd>Move a finger on the free right side</dd>
+				<dt>Select in menus</dt><dd>Jump</dd>
+				<dt>Go back in menus</dt><dd>Kick</dd>
+				<dt>Aim webs</dt><dd>Tap Aim, tap again to stop</dd>
+				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
+				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
 			<div id="save">
 				<p id="save-info"></p>
@@ -115,7 +124,7 @@
 	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. It runs on this page. There is nothing to install and nothing to pay. Press Play to start.</p>
 	<p>It is a free fan project. The game code was rebuilt in C++ from the original program, and everybody can read it <a href="https://github.com/PatrikScully/OpenSpidey">on GitHub</a>.</p>
 	<h3>What do I need?</h3>
-	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. The first start downloads about 160 MB. After that the game starts faster.</p>
+	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways. The first start downloads about 160 MB. After that the game starts faster.</p>
 	<h3>How do I keep my progress?</h3>
 	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.</p>
 	<h3>What is better than in the original?</h3>
@@ -127,6 +136,18 @@
 	<canvas id="picture"></canvas>
 	<video id="movie" playsinline disablepictureinpicture hidden></video>
 	<div id="loading"><p>Loading</p></div>
+	<div id="touch" hidden>
+		<div class="stick"><div></div></div>
+		<button class="jump" data-button="0">Jump<small>OK</small></button>
+		<button class="kick" data-button="1">Kick<small>Back</small></button>
+		<button class="punch" data-button="2">Punch</button>
+		<button class="web" data-button="3">Web</button>
+		<button class="swing" data-axis="5">Swing</button>
+		<button class="zip" data-button="10">Zip</button>
+		<button class="aim" data-axis="4" data-toggle>Aim</button>
+		<button class="pause" data-call="pause" aria-label="Pause or skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+		<button class="menu" data-call="menu" aria-label="Save and leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4z"/></svg></button>
+	</div>
 	<div id="bar">
 		<button id="bar-download">Download save</button>
 		<button id="bar-fullscreen">Fullscreen</button>

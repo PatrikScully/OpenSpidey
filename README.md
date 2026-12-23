@@ -87,6 +87,10 @@ Gamepads work in the menus and in the game. The right stick moves the camera,
 and A, B or Start skips a movie. If you prefer the keyboard layout from 2000,
 turn off Modern controls in setup.
 
+The browser version has touch controls for phones and tablets: a stick on the
+left, buttons on the right, and a finger on the free right side turns the
+camera. In menus, Jump selects and Kick goes back. Hold the phone sideways.
+
 ## What is different from the original
 
 - Any window size, borderless fullscreen and fullscreen

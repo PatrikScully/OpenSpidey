@@ -71,6 +71,7 @@ fast. That is only game data.
 | Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). |
 | Graphics | The desktop renderer (`platform/sdl3/`) unchanged, on `gl_compat.cpp`, a small OpenGL 1 layer for WebGL 2. Each picture goes to the page as an ImageBitmap. |
 | Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
+| Touch | `site/touch.js` acts as a gamepad, so the game does not know about touch. Moving the camera uses the mouse input. |
 | Game files | `data.pkr` in the private storage of the browser (OPFS), the small files in memory. |
 | Movies and voices | Browsers cannot play Bink. `prepare_assets.py` makes WebM and MP3 files when the image is built. |
 | Server | Caddy, only static files. |
