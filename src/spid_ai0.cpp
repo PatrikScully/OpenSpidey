@@ -2,6 +2,10 @@
 #include <new>
 #endif
 #include "spid_ai0.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_costume.h"
+#endif
 
 #include "bit.h"
 #include "baddy.h"
@@ -412,6 +416,22 @@ void SpideyAI0(CPlayer *pPlayer)
 		pPlayer->field_570 = 0;
 		SFX_PlayPos(0x1F, &pPlayer->mPos, 0);
 	}
+
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro (0x80045C0C): Select, and the same two keys as above
+	if (SM2_HAS_POWER(SM2_POWER_STEALTH) && pPlayer->field_1AC == 0 && pPlayer->field_E18 == 0)
+	{
+		SControl* pad = reinterpret_cast<SControl*>(pPlayer->field_E0C);
+		if (pad->Select.Triggered != 0
+			|| (PCINPUT_IsKeyPressed((u8)keyMappingA, 1) != 0 && PCINPUT_IsKeyPressed((u8)keyMappingB, 1) != 0))
+		{
+			pad->Select.Triggered = 0;
+			pPlayer->field_57C = (i8)(pPlayer->field_57C == 0);
+			pPlayer->field_570 = 0;
+			SFX_PlayPos(0x1F, &pPlayer->mPos, 0);
+		}
+	}
+#endif
 
 	if (pPlayer->field_57C != 0)
 	{
@@ -1485,18 +1505,18 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 
 			pTarget = pPlayer->field_DBC;
-			pPlayer->field_E80 = (i32)0xFFFC4000;
+			pPlayer->field_E80 = PLAYER_JUMP_SPEED(pPlayer);
 			if (pTarget != 0)
 			{
 				i32 targetVelY = pTarget->mVel.vy;
 
 				if (targetVelY >= (i32)0xFFFC0000)
 				{
-					pPlayer->field_E80 = targetVelY + (i32)0xFFFC4000;
+					pPlayer->field_E80 = targetVelY + PLAYER_JUMP_SPEED(pPlayer);
 				}
 				else
 				{
-					pPlayer->field_E80 = targetVelY * 2 - 0x3C000;
+					pPlayer->field_E80 = targetVelY * 2 + PLAYER_JUMP_SPEED(pPlayer);
 				}
 			}
 
@@ -1657,10 +1677,10 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 
 			pPlayer->field_E84 = 0x70000;
-			pPlayer->field_E80 = (i32)0xFFFC4000;
+			pPlayer->field_E80 = PLAYER_JUMP_SPEED(pPlayer);
 			if (pPlayer->field_DBC != 0)
 			{
-				pPlayer->field_E80 = pPlayer->field_DBC->mVel.vy - 0x3C000;
+				pPlayer->field_E80 = pPlayer->field_DBC->mVel.vy + PLAYER_JUMP_SPEED(pPlayer);
 			}
 			pPlayer->field_E1C = 2;
 			pPlayer->field_E88 = 0xA8000;
@@ -1698,10 +1718,10 @@ void SpideyAI0(CPlayer *pPlayer)
 			// ebx still holds the 13 loaded at 0x4B211A here
 			if (pPlayer->mFrame < 13) break;
 
-			pPlayer->field_E80 = (i32)0xFFFC4000;
+			pPlayer->field_E80 = PLAYER_JUMP_SPEED(pPlayer);
 			if (pPlayer->field_DBC != 0)
 			{
-				pPlayer->field_E80 = pPlayer->field_DBC->mVel.vy - 0x3C000;
+				pPlayer->field_E80 = pPlayer->field_DBC->mVel.vy + PLAYER_JUMP_SPEED(pPlayer);
 			}
 
 			pPlayer->field_E1C = 0x200;

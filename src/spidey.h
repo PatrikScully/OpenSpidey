@@ -922,6 +922,10 @@ class CPlayer : public CSuper
 
 		EXPORT i16 GetEffectiveHeading(void);
 		EXPORT char DecreaseWebbing(i32);
+#ifdef SPIDEY_STANDALONE
+		i32 JumpSpeed(void);
+		i32 SwingReach(void);
+#endif
 		EXPORT void RenderLookaroundReticle(void);
 		EXPORT void SetTargetTorsoAngle(i16, bool);
 		EXPORT void CreateJumpingSmashKickTrail(void);
@@ -1074,6 +1078,15 @@ EXPORT extern CItem* MiscellaneousRenderingList;
 // Defined in spidey.cpp (0x0060F750 / 0x0060F754 per idb_globals.txt, both
 // written by Spidey_LoadAlternativeHealthIcon and CPlayer::SetArmor).
 EXPORT extern SAnimFrame *gSpideyAnim;
+// Enter Electro has costume powers that change these two
+#ifdef SPIDEY_STANDALONE
+#define PLAYER_JUMP_SPEED(p) ((p)->JumpSpeed())
+#define PLAYER_SWING_REACH(p) ((p)->SwingReach())
+#else
+#define PLAYER_JUMP_SPEED(p) (-245760)
+#define PLAYER_SWING_REACH(p) 4096
+#endif
+
 //#define G_SPIDEY_ANIM (gSpideyAnim)
 #define G_SPIDEY_ANIM (*reinterpret_cast<SAnimFrame**>(0x0060F750))
 EXPORT extern SAnimFrame *gSpideyAnimTwo;

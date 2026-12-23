@@ -28,6 +28,7 @@
 #include "../platform/game_id.h"
 #include "../platform/sm2_script.h"
 #include "../platform/sm2_training.h"
+#include "../platform/sm2_costume.h"
 #endif
 
 // @Ok
@@ -2576,6 +2577,10 @@ int CBaddy::ExecuteCommand(u16 cmd)
 		case 0x4119: // C_IF_SYMBIOTE (uncertain name)
 			if (*CurrentSuit == 4 || *gSymbioteRelated != 0)
 				return true;
+#ifdef SPIDEY_STANDALONE
+			if (SM2_HAS_POWER(SM2_POWER_INVULNERABLE))   // 0x80042BE0
+				return true;
+#endif
 			CBaddy_SkipToMatchingEndif(this);
 			return true;
 

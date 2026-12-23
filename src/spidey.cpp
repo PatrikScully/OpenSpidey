@@ -418,6 +418,32 @@ extern void * gSpideyHeadModel;
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_costume.h"
+#endif
+
+#ifdef SPIDEY_STANDALONE
+// @Ok
+// PS1 offset 0x1014, made 9 / 5 as fast by the costume power. Scripts that
+// move the player (field_1AC) get the normal jump.
+i32 CPlayer::JumpSpeed(void)
+{
+	return SM2_HAS_POWER(SM2_POWER_JUMP) && !this->field_1AC ? -245760 * 9 / 5 : -245760;
+}
+
+// @Ok
+// PS1 offset 0x564, twice as far with the costume power
+i32 CPlayer::SwingReach(void)
+{
+	return SM2_HAS_POWER(SM2_POWER_SWING) && !this->field_1AC ? 8192 : 4096;
+}
+#endif
+
+// Powers of the Enter Electro costumes. Their first game twins are bound to
+// a costume number, CurrentSuit is always 1 there.
+#ifdef SPIDEY_STANDALONE
+#define SM2_POWER(p) SM2_HAS_POWER(p)
+#else
+#define SM2_POWER(p) 0
 #endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
@@ -1219,7 +1245,7 @@ CPlayer::CPlayer(void)
 			break;
 	}
 
-	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10 || SM2_POWER(SM2_POWER_TWO_CARTRIDGES))
 	{
 		this->field_5D8 = 2;
 	}
@@ -1230,7 +1256,7 @@ CPlayer::CPlayer(void)
 		this->mWebbing = *reinterpret_cast<i32*>(gSaveGameBytes + 0x48);
 		this->field_5D8 = *reinterpret_cast<i32*>(gSaveGameBytes + 0x4C);
 
-		if ((G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+		if ((G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10 || SM2_POWER(SM2_POWER_TWO_CARTRIDGES))
 				&& this->field_5D8 > 2)
 		{
 			this->field_5D8 = 2;
@@ -1250,6 +1276,10 @@ CPlayer::CPlayer(void)
 	{
 		this->field_5D8 = 2;
 	}
+#ifdef SPIDEY_STANDALONE
+	if (SM2_HAS_POWER(SM2_POWER_TWO_CARTRIDGES) && this->field_5D8 > 2)
+		this->field_5D8 = 2;
+#endif
 
 	this->mFlags = (u16)(this->mFlags | 0x480);
 	this->mMaxHealth = this->mHealth;
@@ -1357,7 +1387,7 @@ CPlayer::CPlayer(void)
 		print_if_false(this->field_5EC > 0, "Error");
 	}
 
-	if (gSaveGameBytes[0x7A] != 0 && G_CURRENTSUIT == 5)
+	if (gSaveGameBytes[0x7A] != 0 && (G_CURRENTSUIT == 5 || SM2_POWER(SM2_POWER_STEALTH)))
 	{
 		this->field_57C = 1;
 	}
@@ -1403,6 +1433,14 @@ CPlayer::CPlayer(void)
 			this->field_580 = 0x202040;
 			break;
 	}
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		// 0x8004F69C, colour of the web trail by costume
+		i32 costume = gSaveGameBytes[0x7C];
+		this->field_580 = costume == 2 ? 0x404020 : costume == 3 || costume == 6 || costume == 8 ? 0x202020 : 0x202040;
+	}
+#endif
 
 	this->field_E18 = 15;
 	this->field_E12 = (i16)this->mAnimSpeed;
@@ -2158,15 +2196,15 @@ i32 CPlayer::CheckJump(void)
 	if (this->field_AD4 == 0)
 	{
 		CBody *pGround = this->field_DBC;
-		this->field_E80 = -245760;
+		this->field_E80 = PLAYER_JUMP_SPEED(this);
 
 		if (pGround)
 		{
 			i32 groundVel = pGround->mVel.vy;
 			if (groundVel >= -262144)
-				this->field_E80 = groundVel - 245760;
+				this->field_E80 = groundVel + PLAYER_JUMP_SPEED(this);
 			else
-				this->field_E80 = 2 * groundVel - 245760;
+				this->field_E80 = 2 * groundVel + PLAYER_JUMP_SPEED(this);
 		}
 
 		u8 flags = (u8)this->field_E1C;
@@ -2701,8 +2739,8 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 
 	SLineInfo lineInfo;
 
-	i32 one = 4096;
-	CVector probe = this->mPos - (this->field_C6C * one);
+	i32 reach = PLAYER_SWING_REACH(this);
+	CVector probe = this->mPos - (this->field_C6C * reach);
 
 	lineInfo.StartCoords.vx = this->mPos.vx;
 	lineInfo.StartCoords.vy = this->mPos.vy - 0x40000;
@@ -2751,11 +2789,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 		i32 c = G_RCOSSIN_TBL[angle & 0xFFF].cos;
 
 		lineInfo.EndCoords.vx = this->mPos.vx
-			+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+			+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * reach);
 		lineInfo.EndCoords.vy = this->mPos.vy
-			+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+			+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12))) * reach - 0x40000);
 		lineInfo.EndCoords.vz = this->mPos.vz
-			+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+			+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * reach);
 
 		M3dColij_InitLineInfo(&lineInfo);
 		M3dZone_LineToItem(&lineInfo, 1);
@@ -2776,11 +2814,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 				c = G_RCOSSIN_TBL[angle & 0xFFF].cos;
 
 				lineInfo.EndCoords.vx = this->mPos.vx
-					+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+					+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * reach);
 				lineInfo.EndCoords.vy = this->mPos.vy
-					+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+					+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12))) * reach - 0x40000);
 				lineInfo.EndCoords.vz = this->mPos.vz
-					+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+					+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * reach);
 
 				M3dColij_InitLineInfo(&lineInfo);
 				M3dZone_LineToItem(&lineInfo, 1);
@@ -2813,11 +2851,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 			c = G_RCOSSIN_TBL[narrowAngle & 0xFFF].cos;
 
 			lineInfo.EndCoords.vx = this->mPos.vx
-				+ ((((this->field_C78.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+				+ ((((this->field_C78.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * reach);
 			lineInfo.EndCoords.vy = this->mPos.vy
-				+ (((((this->field_C78.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+				+ (((((this->field_C78.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12))) * reach - 0x40000);
 			lineInfo.EndCoords.vz = this->mPos.vz
-				+ ((((this->field_C78.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+				+ ((((this->field_C78.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * reach);
 
 			M3dColij_InitLineInfo(&lineInfo);
 			M3dZone_LineToItem(&lineInfo, 1);
@@ -3389,7 +3427,7 @@ u8 CPlayer::CheckSwingWebAvailability(SLineInfo *pLineInfo)
 
 	i32 distance = pLineInfo->Distance;
 
-	if (distance <= 512 || distance >= 4096
+	if (distance <= 512 || distance >= PLAYER_SWING_REACH(this)
 			|| (pLineInfo->pFace[3] & 0x40000) != 0
 			|| this->field_8E9 != 0
 			|| (this->field_E1C & 0x4000F) == 0)
@@ -4891,7 +4929,7 @@ void CPlayer::GetComboPartsInfoPointer(u16)
 // @Matching
 i32 CPlayer::GetDamageInflictedFromDifficulty(i32 a2)
 {
-	if (G_CURRENTSUIT == 2 || G_CURRENTSUIT == 3 || G_CURRENTSUIT == 4)
+	if (G_CURRENTSUIT == 2 || G_CURRENTSUIT == 3 || G_CURRENTSUIT == 4 || SM2_POWER(SM2_POWER_STRENGTH))
 	{
 		a2 *= 2;
 	}
@@ -5236,6 +5274,12 @@ i32 CPlayer::Hit(SHitInfo *a2)
 
 	if (G_CURRENTSUIT == 4)
 		return 0;
+
+#ifdef SPIDEY_STANDALONE
+	// the PS1 code only takes the damage away
+	if (SM2_HAS_POWER(SM2_POWER_INVULNERABLE))
+		a2->field_8 = 0;
+#endif
 
 	if (*gSymbioteRelated != 0)
 		return 0;
@@ -9974,6 +10018,15 @@ static i16 * const gBagHeadOffsetTable2 = (i16*)0x00556368;
 // original instruction sequence, but it is functionally identical to it.
 void Spidey_BagHead(i32 a1, i32 a2)
 {
+#ifdef SPIDEY_STANDALONE
+	// the head of an Enter Electro costume is in the model file already
+	if (PLAT_IS_SM2)
+	{
+		*gBagHeadModeOne = 0;
+		*gBagHeadModeTwo = 0;
+		return;
+	}
+#endif
 	print_if_false(G_SPIDEY_HEAD_MODEL != 0, "Error");
 
 	*gBagHeadModeOne = (a2 == 1);
@@ -10056,6 +10109,13 @@ INLINE void Spidey_DoArmorVRAMProcessing(bool a1)
 // @Matching
 void Spidey_LoadAlternativeHealthIcon(i32 a1)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_LoadHealthIcon(a1 - 1);
+		return;
+	}
+#endif
 	G_SPIDEY_ANIM_TWO = 0;
 	G_SPIDEY_ANIM = 0;
 	switch ( a1 )
@@ -10132,6 +10192,13 @@ extern char SuitNames[11][32];
 // attempts logged in ~/Documents/spidey-work/wt/spidey.attempts.md.
 void Spidey_LoadAlternativeTextureSet(u32 const *, i32 a2)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_SetCostume(a2 - 1);
+		return;
+	}
+#endif
 	if (G_LOWGRAPHICS)
 	{
 		if (G_CURRENTSUIT == a2)
@@ -10521,7 +10588,7 @@ u8 CPlayer::IncreaseWebbing(i32 amount)
 		return 0;
 
 	i32 v3 = 10;
-	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10 || SM2_POWER(SM2_POWER_TWO_CARTRIDGES))
 		v3 = 2;
 
 	if ( (this->mWebbing >= 4096 || this->field_5E8) && this->field_5D8 >= v3)
@@ -10842,7 +10909,8 @@ char CPlayer::DecreaseWebbing(i32 a2)
 	if (!this->field_1AC &&
 			!*gWebbingDecreaseDisabled &&
 			G_CURRENTSUIT != 3 &&
-			G_CURRENTSUIT != 4)
+			G_CURRENTSUIT != 4 &&
+			!SM2_POWER(SM2_POWER_WEBBING))
 	{
 		int v3;
 		int v4;

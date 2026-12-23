@@ -1,4 +1,5 @@
 #include "sm2_wad.h"
+#include "sm2_costume.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -325,10 +326,63 @@ u16 Sm2_PcAnimNumber(const char* model, u16 anim)
 	return anim;
 }
 
+// The disc's own menu files under a second name, next to the ones of the
+// first game. An animation that both games have gets a "2" at the end, so
+// PC code still finds its own one.
+// @Bogus
+static u8* wadMenuFile(const char* name, u32* size)
+{
+	static const char* const files[][2] =
+	{
+		{ "sm2shell.psx", "shell.psx" },
+		{ "sm2icons.psx", "icons.psx" },
+		{ "sm2ctrl.psx", "control.psx" }
+	};
+	static const char* const shared[] = { "back", "kiddy", "buttons", "slider", "lockout", "comics", "Cweb", 0 };
+	for (i32 i = 0; i < 3; i++)
+	{
+		if (!wadSameName(files[i][0], name))
+			continue;
+		u8* data = Sm2_WadLoad(files[i][1], size);
+		if (!data)
+			return 0;
+		u32 total = *size, p = wadU32(data + 4);
+		while (p + 12 <= total && wadU32(data + p) != 0xFFFFFFFF)
+		{
+			u32 length = wadU32(data + p + 4);
+			if (length > total - p - 8)
+				break;
+			if (wadU32(data + p) == 69)
+			{
+				// count, then {char name[8], u32 frames, 8 bytes per frame}
+				u32 end = p + 8 + length, q = p + 12;
+				for (u32 n = wadU32(data + p + 8); n && q + 12 <= end; n--)
+				{
+					for (i32 k = 0; shared[k]; k++)
+					{
+						size_t chars = strlen(shared[k]);
+						if (!memcmp(data + q, shared[k], chars) && (chars == 8 || !data[q + chars]))
+							data[q + chars] = '2';
+					}
+					q += 12 + 8 * wadU32(data + q + 8);
+				}
+			}
+			p += 8 + length;
+		}
+		return data;
+	}
+	return 0;
+}
+
 // @Bogus
 u8* Sm2_LoadGameFile(const char* name, u32* size)
 {
-	if (!PLAT_IS_SM2 || wadUseFirstGame(name))
+	if (!PLAT_IS_SM2)
+		return 0;
+	u8* menu = wadMenuFile(name, size);
+	if (menu)
+		return menu;
+	if (wadUseFirstGame(name))
 		return 0;
 	u8* data = Sm2_WadLoad(name, size);
 	if (!data)
@@ -338,5 +392,7 @@ u8* Sm2_LoadGameFile(const char* name, u32* size)
 		if (wadSameName(gAnimInserts[i].file, name))
 			data = wadInsertAnims(data, size, &gAnimInserts[i]);
 	}
+	if (wadSameName(name, "spidey.psx"))
+		Sm2_CostumeAdapt(data, *size);
 	return data;
 }

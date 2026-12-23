@@ -2,6 +2,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_picture.h"
 #endif
 #include "ps2m3d.h"
 #include "utils.h"
@@ -12023,6 +12024,16 @@ void PShell_Cleanup(void)
 		Spool_ClearPSX("icons");
 		Spool_ClearPSX("vmu");
 		Spool_ClearPSX("shell");
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			Spool_ClearPSX("sm2ctrl");
+			Spool_ClearPSX("sm2icons");
+			Spool_ClearPSX("sm2shell");
+			Sm2_BackgroundFree();
+			gPlatWideMenu = 0;
+		}
+#endif
 		SFX_SpoolOutLevelSFX();
 
 		if (gBiographies)
@@ -12085,6 +12096,17 @@ void PShell_Initialise(void)
 	SFX_SpoolInLevelSFX("menu");
 	PShell_NormalFont();
 	Spool_AnimAccess("menubg", &gBackgroundAnimFrame);
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Spool_PSX("sm2shell", 0);
+		Spool_PSX("sm2icons", 0);
+		Spool_PSX("sm2ctrl", 0);
+		Sm2_BackgroundLoad();
+		gPlatWideMenu = 1;
+	}
+#endif
 
 	OTPushback[0] = 1;
 	OTPushback[1] = -60;
