@@ -1,6 +1,7 @@
 #include "PCTex.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
 #endif
 #include "validate.h"
 #include "mem.h"
@@ -666,6 +667,16 @@ i32 PCTex_CreateTexture16(
 		rounded_height = 1024;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// The PS1 files have sizes like 96 x 96. Their models and sprites divide
+	// by that size, so the texture must not get a border here.
+	if (PLAT_IS_SM2)
+	{
+		rounded_width = a1;
+		rounded_height = a2;
+	}
+#endif
+
 	u16* pBmpBuf = static_cast<u16*>(DCMem_New(
 			2 * rounded_width * rounded_height,
 			0,
@@ -940,6 +951,16 @@ i32 PCTex_CreateTexture256(
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// The PS1 files have sizes like 96 x 96. Their models and sprites divide
+	// by that size, so the texture must not get a border here.
+	if (PLAT_IS_SM2)
+	{
+		rounded_width = a1;
+		rounded_height = a2;
+	}
+#endif
+
 	u16* pBmpBuf = static_cast<u16*>(DCMem_New(
 			2 * rounded_width * rounded_height,
 			0,
@@ -1138,6 +1159,9 @@ i32 PCTex_CreateTexturePVRInId(
 		u32 a8)
 {
 	void *v83 = a5;
+#ifdef SPIDEY_STANDALONE
+	if (!PLAT_IS_SM2)
+#endif
 	print_if_false( (a2 & (a2 - 1)) == 0 && a2 &&
 			(a3 & (a3 - 1)) == 0 && a3, "texture size must be powers of 2");
 
