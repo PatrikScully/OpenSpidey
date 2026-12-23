@@ -601,9 +601,16 @@ void Panel_Display(void)
 			decay = (static_cast<u32>(G_TIMER_RELATED - gBombDieTimerRelated) * gBombRelated) >> 12;
 
 #ifdef SPIDEY_STANDALONE
-		// the clock of the Enter Electro courses counts up
+		// The clock of the Enter Electro courses counts up to 59:59
+		// (0x8007145C).
 		if (PLAT_IS_SM2 && static_cast<i32>(gBombRelated) < 0)
-			gBombAIRelated += G_TIMER_RELATED - gBombDieTimerRelated;
+		{
+			i32 passed = -static_cast<i32>(decay << 12) >> 12;
+			if (static_cast<i32>(gBombAIRelated) + passed < 0x34B84)
+				gBombAIRelated += passed;
+			else
+				gBombAIRelated = 0x34B84;
+		}
 		else
 #endif
 		if (gBombAIRelated <= decay)
