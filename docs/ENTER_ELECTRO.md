@@ -54,6 +54,22 @@ rings, domes): no timers, random numbers or state changes in the draw code
 when `Interp_Half()` is true. `SPIDEY_FIXED_STEP=1` with `SPIDEY_TRACE_STATE`
 must give the same game state with `SPIDEY_FPS=30` and with 60.
 
+## Sky
+
+The PS1 game clears the picture to black: `SetSkyColor` is 0 in nearly every
+level. The painted sky ends 7 to 15 degrees below the horizon and many skylines
+are painted black at the foot. So the black below the edge is in the original.
+
+On the outdoor levels the port goes on with the color of the sky below that
+edge, and the foot of the buildings fades into it. `platform/sm2_sky.cpp` has
+the colors, angles and heights of each level, the drawing is in
+`platform/sdl3/effects.cpp`. `SPIDEY_HAZE=0` shows the black of the original.
+
+- Levels with a street or a yard have no mist on the ground, only the sky.
+- The training and challenge rooms stay black, they are a computer room.
+- `e4m2` has a sky color of its own. `e4m1` is indoors.
+- No level shadows: they are painted into the roofs already.
+
 ## Movies
 
 `platform/sm2_movie.cpp` decides which movie plays when. It follows the PS1

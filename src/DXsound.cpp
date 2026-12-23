@@ -10,6 +10,7 @@ i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN l
 #include "../platform/plat.h"
 #include "../platform/interp.h"
 #include "../platform/game_id.h"
+#include "../platform/sm2_sky.h"
 #include "ps2m3d.h"
 
 // DirectInput buffered data gives the game edge states: 0xFF = went down
@@ -3230,18 +3231,20 @@ void renderScene(void)
 		// with a far distance. On some rooftops that distance is shorter, but
 		// still behind the end of the level.
 		f32 street[2];
+		const SSm2Sky* sky = Sm2_Sky();
 		bool rooftops = M3d_OutdoorLevel(street);
-		if (gFlFoggingParamOne >= (rooftops ? 100000.0f : 1000000.0f))
+		const bool clearAir = gFlFoggingParamOne >= (rooftops || sky ? 100000.0f : 1000000.0f);
+		if (PLAT_IS_SM2)
 		{
 			// The city of Enter Electro is as wide as the rooftops of the first
-			// game and has the same black feet, so it gets the same haze. The
-			// street is far below, for no mist.
-			if (PLAT_IS_SM2)
-			{
-				rooftops = true;
-				street[0] = 1000000.0f;
-				street[1] = 0.0f;
-			}
+			// game, so its haze starts as far away. Levels with a real street
+			// and indoor levels have no mist, for them the ground is far below.
+			rooftops = true;
+			street[0] = sky && sky->mist != 0.0f ? sky->mist : 1000000.0f;
+			street[1] = 0.0f;
+		}
+		if (clearAir || sky)
+		{
 			// 0x56E778 is the world to camera matrix, y points down
 			const f32* row = reinterpret_cast<const f32*>(0x0056E778) + 4;
 			f32 length = (f32)sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
@@ -3263,7 +3266,13 @@ void renderScene(void)
 					ground[2] += street[1] * row[6] / length;
 					ground[3] = street[0] + street[1] * camera[1] - camera[0];
 				}
-				Plat_GfxHaze(nearPlane, range, rhwScale, focal, up, rooftops ? ground : 0);
+				SPlatSkyFoot foot;
+				if (sky)
+				{
+					Sm2_SkyFoot(sky, row - 4, &foot);
+					foot.alone = !clearAir;
+				}
+				Plat_GfxHaze(nearPlane, range, rhwScale, focal, up, rooftops ? ground : 0, sky ? &foot : 0);
 			}
 		}
 		Plat_GfxGlowStart();
