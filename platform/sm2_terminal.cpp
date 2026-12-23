@@ -27,6 +27,7 @@ static CSm2Terminal* gTerminal;
 static i32 gActive;
 
 const u32 SOUND = 0x829E;
+const u32 SOUND_OVERRIDE = 0x82B1;
 const i32 OPEN_STEP = 10;
 
 // back to front, the drawing order only knows whole numbers
@@ -48,6 +49,16 @@ static const char GLYPH_SQUARE[] = "\xAB";
 // disc files.
 enum
 {
+	TEXT_SELECT,
+	TEXT_CHEMICAL,
+	TEXT_VAT,
+	TEXT_OVERRIDE = TEXT_VAT + 3,
+	TEXT_LEAVE_MENU,
+	TEXT_SCHEMATIC,
+	TEXT_MENU,
+	TEXT_MAP,
+	TEXT_VATS,
+	TEXT_LAB,
 	TEXT_HEAT_HELP,
 	TEXT_HEAT,
 	TEXT_CONTAINMENT,
@@ -55,7 +66,7 @@ enum
 	TEXT_GRID,
 	NUM_TEXTS
 };
-const u32 TEXT_POINTERS = 0x800A3DB8;
+const u32 TEXT_POINTERS = 0x800A3D88;
 const u32 EXE_LOAD = 0x80010000;
 const u32 EXE_HEADER = 0x800;
 
@@ -109,7 +120,7 @@ static void drawText(i32 x, i32 y, const char* words, u8 r, u8 g, u8 b, i32 scal
 }
 
 // @Ok
-void Sm2_DrawPicture(f32 z, i32 x, i32 y, i32 w, i32 h, const Texture* texture)
+static void drawTexture(f32 z, i32 x, i32 y, i32 w, i32 h, const Texture* texture, i32 upsideDown)
 {
 	f32 sx = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
 	f32 sy = G_GAME_RESOLUTION_Y / static_cast<f32>(G_YRES);
@@ -121,6 +132,12 @@ void Sm2_DrawPicture(f32 z, i32 x, i32 y, i32 w, i32 h, const Texture* texture)
 	f32 v0 = 0.01f;
 	f32 u1 = PCTex_GetTextureWScale(texture->clut);
 	f32 v1 = PCTex_GetTextureHScale(texture->clut);
+	if (upsideDown)
+	{
+		f32 v = v0;
+		v0 = v1;
+		v1 = v;
+	}
 	const u32 white = 0xFF808080;
 	PCGfx_UseTexture(texture->clut, DCGfx_BlendingMode_0);
 	PCGfx_DrawQPoly2D(left, top, u0, v0, white, right, top, u1, v0, white,
@@ -128,11 +145,17 @@ void Sm2_DrawPicture(f32 z, i32 x, i32 y, i32 w, i32 h, const Texture* texture)
 }
 
 // @Ok
+void Sm2_DrawPicture(f32 z, i32 x, i32 y, i32 w, i32 h, const Texture* texture)
+{
+	drawTexture(z, x, y, w, h, texture, 0);
+}
+
+// @Ok
 // 0x806A06F4
-static void drawPicture(f32 z, const SAnimFrame* frame, i32 x, i32 y)
+static void drawPicture(f32 z, const SAnimFrame* frame, i32 x, i32 y, i32 upsideDown = 0)
 {
 	if (frame && frame->pTexture)
-		Sm2_DrawPicture(z, x, y, frame->Width, frame->Height, frame->pTexture);
+		drawTexture(z, x, y, frame->Width, frame->Height, frame->pTexture, upsideDown);
 }
 
 // @Ok
@@ -263,6 +286,8 @@ void CSm2Terminal::Update(void)
 // 0x806A0A9C
 void CSm2Terminal::Display(void)
 {
+	// flat boxes do not start the scene on their own
+	PCGfx_BeginScene(1, -1);
 	drawBox(Z_BLACK, 0, 0, 0x200, 0x100, 0, 0, 0);
 	this->mOpen += OPEN_STEP;
 	if (this->mOpen > 100)
@@ -572,11 +597,330 @@ void CSm2HeatTerminal::Draw(void)
 			static_cast<u8>(this->mContained ? 0xFF : 0x20), 0, 0, 0xC0, 0x22);
 }
 
+// ---------------------------------------------------- the lab of Connors, e5m4
+
+// The antidote against the Lizard. For every vat three sliders must stop at
+// their marks. With one good vat and the containment override, leaving the
+// menu starts the fight and brings the antidote. Without them a warning comes.
+class CSm2VatTerminal : public CSm2Terminal
+{
+	public:
+		CSm2VatTerminal(i32 node, i32 warning);
+		virtual i32 Hint(void) const;
+
+	protected:
+		virtual void Open(void);
+		virtual void Input(void);
+		virtual void Draw(void);
+
+	private:
+		enum { VATS = 3, SLIDERS = 3, ENTRIES = 5, ENTRY_OVERRIDE = 3, ENTRY_EXIT = 4 };
+		enum { VAT_UNTOUCHED, VAT_WRONG, VAT_GOOD };
+
+		struct SSlider
+		{
+			i32 mMark;
+			i32 mPos;
+			i32 mStep;
+			i32 mMoving;
+		};
+
+		void Choose(i32 entry);
+		void InputVat(void);
+		void DrawVats(const SAnimFrame* pictures) const;
+		void DrawMap(const SAnimFrame* pictures) const;
+		void DrawSliders(const SAnimFrame* pictures);
+		i32 InMark(const SSlider* slider, i32 pos) const;
+
+		i32 mWarning;
+		i32 mVats[VATS];
+		i32 mOverride;
+		i32 mEntry;
+		i32 mUpDown;
+		i32 mVat;           // the vat in the schematic, -1 when it is closed
+		i32 mVatClosing;
+		i32 mVatOpen;       // percent
+		SSlider mSliders[SLIDERS];
+};
+
+static const SWindow gMenuWindow = { 0x16, 0xF, 0xDC, 0x78 };
+static const SWindow gMapWindow = { 0x16, 0x7D, 0xDC, 0xD2 };
+static const SWindow gVatsWindow = { 0xE6, 0x9B, 0x1EA, 0xD2 };
+static const SWindow gSchematicWindow = { 0xF5, 0xF, 0x1EA, 0x96 };
+static const i32 gVatX[3] = { 0x14, 100, 0xB4 };
+static const i32 gSliderX[3] = { 0x1E, 0x6E, 0xBE };
+const i32 SLIDER_TOP = 0x16;
+
+// @Ok
+// 0x806A0E58
+CSm2VatTerminal::CSm2VatTerminal(i32 node, i32 warning) : CSm2Terminal(node)
+{
+	this->mWarning = warning;
+	for (i32 i = 0; i < VATS; i++)
+		this->mVats[i] = VAT_UNTOUCHED;
+	this->mOverride = 0;
+	this->mEntry = 0;
+	this->mUpDown = 0;
+	this->mVat = -1;
+	this->mVatClosing = 0;
+	this->mVatOpen = 0;
+	memset(this->mSliders, 0, sizeof(this->mSliders));
+}
+
+// @Ok
+// Not in the PS1 code: the button that led here must not choose something.
+void CSm2VatTerminal::Open(void)
+{
+	this->mHeld = 1;
+}
+
+// @Ok
+// The test in 0x806A44C0
+i32 CSm2VatTerminal::InMark(const SSlider* slider, i32 pos) const
+{
+	return pos <= slider->mMark + 0x12 && slider->mMark - 7 <= pos;
+}
+
+// @Bogus
+i32 CSm2VatTerminal::Hint(void) const
+{
+	static const i32 buttons[SLIDERS] = { 0x40, 0x80, 0x20 };
+	if (this->mOpen < 100 || this->mVatClosing)
+		return 0;
+	if (this->mVat >= 0)
+	{
+		for (i32 i = 0; i < SLIDERS; i++)
+		{
+			const SSlider* s = &this->mSliders[i];
+			// the key may arrive some frames later
+			if (s->mMoving)
+				return this->InMark(s, s->mPos) && this->InMark(s, s->mPos + s->mStep * 4)
+						? buttons[i] : 0;
+		}
+		return 0;
+	}
+	i32 want = 0;
+	while (want < VATS && this->mVats[want] == VAT_GOOD)
+		want++;
+	if (want == VATS && this->mOverride)
+		want = ENTRY_EXIT;
+	if (this->mEntry != want)
+		return this->mUpDown ? 0 : 2;
+	return this->mHeld ? 0 : 0x10;
+}
+
+// @Ok
+// 0x806A3744
+void CSm2VatTerminal::Choose(i32 entry)
+{
+	if (entry == ENTRY_OVERRIDE)
+	{
+		this->mOverride = 1;
+		SFX_Play(SOUND_OVERRIDE, 0x2000, 0);
+	}
+	else if (entry < VATS && this->mVats[entry] != VAT_GOOD)
+	{
+		static const i32 marks[SLIDERS] = { 0x2D, 0x50, 0x3C };
+		for (i32 i = 0; i < SLIDERS; i++)
+		{
+			this->mSliders[i].mMark = marks[i];
+			this->mSliders[i].mPos = Rnd(0x46) + 0x20;
+			this->mSliders[i].mStep = Rnd(2) ? -1 : 1;
+			this->mSliders[i].mMoving = 1;
+		}
+		this->mVat = entry;
+		this->mVatOpen = 0;
+		this->mVatClosing = 0;
+	}
+	else if (entry == ENTRY_EXIT)
+	{
+		// 0x806A14B0
+		i32 good = 0;
+		for (i32 i = 0; i < VATS; i++)
+			good |= this->mVats[i] == VAT_GOOD;
+		if (good && this->mOverride)
+			this->SendPulse();
+		else
+			Trig_SendPulseToNode(this->mWarning);
+		this->Close();
+	}
+}
+
+// @Ok
+// 0x806A44C0
+void CSm2VatTerminal::InputVat(void)
+{
+	SControl* pad = &G_SCONTROL[0];
+	const SButton* buttons[SLIDERS] = { &pad->Square, &pad->Triangle, &pad->Circle };
+	i32 moving = 0;
+	for (i32 i = 0; i < SLIDERS; i++)
+	{
+		if (triggered(buttons[i]) && this->mSliders[i].mMoving)
+		{
+			this->mSliders[i].mMoving = 0;
+			SFX_Play(SOUND, 0x1000, i - 5);
+		}
+		moving |= this->mSliders[i].mMoving;
+	}
+	if (moving)
+		return;
+
+	i32 good = 1;
+	for (i32 i = 0; i < SLIDERS; i++)
+		good &= this->InMark(&this->mSliders[i], this->mSliders[i].mPos);
+	if (good)
+		Trig_SendSignalToLinks(Trig_GetLinksPointer(this->mNode));
+	this->mVats[this->mVat] = good ? VAT_GOOD : VAT_WRONG;
+	this->mVatClosing = 1;
+}
+
+// @Ok
+// 0x806A3CEC
+void CSm2VatTerminal::Input(void)
+{
+	if (this->mVat >= 0 && !this->mVatClosing)
+	{
+		this->InputVat();
+		return;
+	}
+	SControl* pad = &G_SCONTROL[0];
+	i32 step = pad->Up.Pressed ? -1 : pad->Down.Pressed ? 1 : 0;
+	if (step && !this->mUpDown)
+	{
+		this->mEntry = (this->mEntry + step + ENTRIES) % ENTRIES;
+		SFX_Play(SOUND, 0x2000, 0);
+	}
+	this->mUpDown = step;
+	if (!triggered(&pad->X))
+		this->mHeld = 0;
+	else if (!this->mHeld)
+	{
+		this->mHeld = 1;
+		SFX_Play(SOUND, 0x1000, -8);
+		this->Choose(this->mEntry);
+	}
+}
+
+// @Ok
+// 0x806A3374: grey, red for a wrong and green for a good mixture
+void CSm2VatTerminal::DrawVats(const SAnimFrame* pictures) const
+{
+	static const char* const names[VATS] = { "A", "B", "C" };
+	for (i32 i = 0; i < VATS; i++)
+	{
+		if (pictures)
+			drawPicture(Z_PICTURE, &pictures[3], gVatsWindow.x + gVatX[i], gVatsWindow.y + 0x16);
+		u8 r = this->mVats[i] == VAT_UNTOUCHED ? 0x80 : this->mVats[i] == VAT_WRONG ? 0xFF : 0;
+		u8 g = this->mVats[i] == VAT_UNTOUCHED ? 0x80 : this->mVats[i] == VAT_GOOD ? 0xFF : 0;
+		u8 b = this->mVats[i] == VAT_UNTOUCHED ? 0x80 : 0;
+		drawText(gVatsWindow.x + gVatX[i] + 0x10, gVatsWindow.y + 0x26, names[i], r, g, b, 0xC0, 0);
+	}
+}
+
+// @Ok
+// 0x806A3F1C: the doors of the laboratory, one stays closed
+void CSm2VatTerminal::DrawMap(const SAnimFrame* pictures) const
+{
+	static const i32 doors[4][2] = { { 0x4C, 0x31 }, { 0x4C, 0x25 }, { 0x6C, 0x25 }, { 0x6C, 0x31 } };
+	if (pictures)
+		drawPicture(Z_PICTURE, &pictures[4], gMapWindow.x + 6, gMapWindow.y + 0x15);
+	for (i32 i = 0; i < 4; i++)
+	{
+		i32 open = this->mOverride && i < 3;
+		drawBox(Z_FRONT, gMapWindow.x + doors[i][0], gMapWindow.y + doors[i][1], 10, 5,
+				open ? 0 : 0xFF, open ? 0xFF : 0, 0);
+	}
+}
+
+// @Ok
+// 0x806A426C, it also moves them
+void CSm2VatTerminal::DrawSliders(const SAnimFrame* pictures)
+{
+	static const char* const names[SLIDERS] = { GLYPH_SQUARE, GLYPH_TRIANGLE, GLYPH_CIRCLE };
+	for (i32 i = 0; i < SLIDERS; i++)
+	{
+		SSlider* s = &this->mSliders[i];
+		if (s->mMoving && !G_POST_WATER_EFFECT)
+		{
+			s->mPos += s->mStep;
+			i32 low = SLIDER_TOP + 10;
+			i32 high = SLIDER_TOP + 0x46;
+			if (s->mPos < low || s->mPos > high)
+			{
+				s->mPos = s->mPos < low ? low : high;
+				s->mStep = -s->mStep;
+			}
+		}
+		i32 x = gSchematicWindow.x + gSliderX[i];
+		i32 y = gSchematicWindow.y;
+		if (pictures)
+		{
+			drawPicture(Z_STRIPES, &pictures[0], x - 10, y + SLIDER_TOP, 1);
+			drawPicture(Z_STRIPES, &pictures[0], x - 10, y + SLIDER_TOP + 0x30);
+			drawPicture(Z_PICTURE, &pictures[1], x, y + s->mMark);
+			drawPicture(Z_FRONT, &pictures[2], x, y + s->mPos);
+		}
+		// the names would shine through the pause menu
+		if (!gPausedMenu)
+			drawText(x + 5, y + 0x82, names[i], 0xDC, 0xDC, 0, 0xFF, 0x28);
+	}
+}
+
+// @Ok
+// 0x806A0A9C, 0x806A3654 and 0x806A13C4
+void CSm2VatTerminal::Draw(void)
+{
+	drawText(0x16, 0xDE, text(TEXT_LAB), 0x80, 0x80, 0x80, 0xC0, 0);
+	// a name from the code module, not a text of the main program
+	drawText(0x17C, 0xDE, "Dr. Connors", 0x80, 0x80, 0x80, 0xC0, 0);
+
+	i32 inMenu = this->mVat < 0 || this->mVatClosing;
+	drawWindow(&gMenuWindow, text(TEXT_MENU), this->mOpen, inMenu);
+	drawWindow(&gMapWindow, text(TEXT_MAP), this->mOpen, 0);
+	drawWindow(&gVatsWindow, text(TEXT_VATS), this->mOpen, 0);
+	if (this->mOpen < 100)
+		return;
+
+	const SAnimFrame* pictures = Spool_FindAnim(const_cast<char*>("terminal"), 1);
+	drawBox(Z_STRIPES, gMenuWindow.x + 2, gMenuWindow.y + 0x23,
+			gMenuWindow.right - gMenuWindow.x - 4, gMenuWindow.bottom - gMenuWindow.y - 0x25, 0, 0x32, 0);
+	drawText(gMenuWindow.x + 5, gMenuWindow.y + 0x1E, text(TEXT_SELECT), 0xDC, 0xDC, 0xDC, 0xC0, 0xB8);
+	drawText(gMenuWindow.x + 5, gMenuWindow.y + 0x2F, text(TEXT_CHEMICAL), 0, 0x5A, 0x7D, 0xC0, 0xBC);
+	static const i32 places[ENTRIES][2] = { { 0x14, 0x39 }, { 0x14, 0x43 }, { 0x14, 0x4D }, { 5, 0x57 }, { 5, 100 } };
+	for (i32 i = 0; i < ENTRIES; i++)
+	{
+		u8 r = 0;
+		u8 g = i == ENTRY_EXIT ? 0xAF : 0x5A;
+		u8 b = i == ENTRY_EXIT ? 0 : 0x7D;
+		if (i == this->mEntry)
+			r = g = b = 0xFF;
+		drawText(gMenuWindow.x + places[i][0], gMenuWindow.y + places[i][1], text(TEXT_VAT + i),
+				r, g, b, i == ENTRY_EXIT ? 0xFF : 0xC0, 0xBC);
+	}
+	this->DrawMap(pictures);
+	this->DrawVats(pictures);
+
+	if (this->mVat < 0)
+		return;
+	this->mVatOpen += this->mVatClosing ? -OPEN_STEP : OPEN_STEP;
+	if (this->mVatOpen > 100)
+		this->mVatOpen = 100;
+	if (this->mVatOpen <= 0)
+	{
+		this->mVat = -1;
+		this->mVatClosing = 0;
+		return;
+	}
+	drawWindow(&gSchematicWindow, text(TEXT_SCHEMATIC), this->mVatOpen, !this->mVatClosing);
+	if (this->mVatOpen == 100)
+		this->DrawSliders(pictures);
+}
+
 // ------------------------------------------------------------------ the module
 
 // @Ok
-// 0x806A006C. The one of level 0x504 belongs to the lizard fight.
-void Sm2_CreateTerminal(i32 node)
+// 0x806A006C
+void Sm2_CreateTerminal(const i16* pData, i32 node)
 {
 	Sm2_DeleteTerminal();
 	switch (Trig_GetLevelId())
@@ -586,6 +930,10 @@ void Sm2_CreateTerminal(i32 node)
 			break;
 		case 0x502:
 			gTerminal = new CSm2HeatTerminal(node);
+			break;
+		case 0x504:
+			// the word after the place and the angles is the node of the warning
+			gTerminal = new CSm2VatTerminal(node, pData[9]);
 			break;
 		default:
 			Sm2_LogMissingObject(420);

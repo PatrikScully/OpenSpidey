@@ -36,7 +36,7 @@ class CSm2Terminal
 };
 
 // Makes the terminal of the current level, one per level.
-void Sm2_CreateTerminal(i32 node);
+void Sm2_CreateTerminal(const i16* pData, i32 node);
 void Sm2_DeleteTerminal(void);
 
 i32 Sm2_TerminalIsActive(void);

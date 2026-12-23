@@ -712,7 +712,7 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			*result = Sm2_CreateThermo(pData, node);
 			return 1;
 		case 420:
-			Sm2_CreateTerminal(node);
+			Sm2_CreateTerminal(pData, node);
 			return 1;
 		case 421:
 			*result = Sm2_CreateSearchLaser(node);

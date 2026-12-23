@@ -467,6 +467,9 @@ CPowerUp::CPowerUp(
 		default:
 			// mType 9 and 17 also land here (the jump table points them at
 			// this same block), as well as anything outside 8..18.
+#ifdef SPIDEY_STANDALONE
+			if (!sm2Type)
+#endif
 			print_if_false(0, "Bad powerup type");
 			break;
 	}
