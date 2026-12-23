@@ -32,6 +32,16 @@ COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
 # only read, the original files do not end up in a layer
 RUN --mount=type=bind,from=game,target=/game \
     python3 /tools/web/prepare_assets.py /game /assets
+# names the version of the converted files, deploy.sh compares it
+RUN cd /tools && cat launcher/assets.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
+
+FROM python:3.13-slim-trixie AS site
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends brotli \
+ && rm -rf /var/lib/apt/lists/*
+COPY platform/launcher/assets.py /tools/launcher/
+COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
+RUN cd /tools && cat launcher/assets.py web/prepare_assets.py web/hero-mask.png | sha256sum | cut -c1-16 > /assets.key
 COPY --from=build /site /site
 # VERSION=$(git describe --tags), CONTACT is a web address or mailto:name@example.com
 ARG VERSION=
@@ -40,12 +50,23 @@ COPY platform/launcher/config.py platform/web/brand.py /tools/web/
 RUN python3 /tools/web/brand.py /site/index.html "$VERSION" "$CONTACT"
 RUN cd /site && for f in *.js *.css *.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
 
-FROM caddy:2.11-alpine
-COPY platform/web/Caddyfile /etc/caddy/Caddyfile
+# Everything without the game. GitHub builds this and sends it to the server.
+FROM scratch AS bundle
+COPY platform/web/Caddyfile /Caddyfile
+COPY --from=site /assets.key /assets.key
+COPY --from=site /site /site
+
+# The web server with the converted game files, but without the page. It stays
+# on the server as openspidey-assets, deploy.sh puts each new version on top.
+FROM caddy:2.11-alpine AS server
 COPY --from=assets /assets /srv/assets
-COPY --from=assets /site /srv
-LABEL org.openspidey.web=1
+COPY --from=assets /assets.key /etc/openspidey-assets
 RUN adduser -D -u 1000 web && chown -R web:web /data /config
 USER web
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD wget -q -O /dev/null http://127.0.0.1:8079/ || exit 1
+
+FROM server
+COPY platform/web/Caddyfile /etc/caddy/Caddyfile
+COPY --from=site /site /srv
+LABEL org.openspidey.web=1

@@ -3,22 +3,21 @@
 This sets up a server once. After that, every new version tag on GitHub goes to
 the server by itself.
 
-How it works: the server has the game files and a copy of this repository. On a
-new tag, GitHub connects to the server and gives it the name of the tag. The
-server builds the Docker image and replaces the old one. The game files never go
-to GitHub.
+How it works: your computer converts the game files once and sends them to the
+server. On a new tag, GitHub compiles the game, sends the page to the server, and
+the server puts it on top of the game files. The game files never go to GitHub,
+and the server compiles nothing.
 
 **A public server shares the game with everybody.** The game belongs to Marvel,
 Activision and others, and the legal notes on the page are not a permission.
-Keep the password from step 5 until you have settled this.
+Think about a password (step 6) until you have settled this.
 
 ## You need
 
 - a server with Ubuntu 24.04 or Debian 13, 64 bit x86, and nothing else on ports
-  80 and 443. I expect 4 GB of memory and 20 GB of free disk to be enough, but I
-  have not measured the smallest size
+  80 and 443. 1 CPU, 1 GB of memory and 10 GB of free disk are enough
 - a domain that points to it. The examples use `openspidey.com`
-- your own game files: `SpideyPC.exe`, `data.pkr`, `media.pkr`, `texture.dat`
+- Docker on your computer, and your own game files: `SpideyPC.exe`, `data.pkr`, `media.pkr`, `texture.dat`
 
 Commands with `pc$` run on your computer, the ones with `server#` run as root on
 the server. Do not copy these two marks. Replace `SERVER` with its address.
@@ -37,13 +36,13 @@ Look at the server before you change it. The last command should show no program
 
 ## 2. Install Docker
 
-    server# apt update && apt install -y git curl sudo
+    server# apt update && apt install -y curl
     server# curl -fsSL https://get.docker.com | sh
     server# docker compose version
 
-With less than 4 GB of memory, add swap:
+With less than 2 GB of memory, add swap:
 
-    server# fallocate -l 4G /swapfile && chmod 600 /swapfile
+    server# fallocate -l 2G /swapfile && chmod 600 /swapfile
     server# mkswap /swapfile && swapon /swapfile
     server# echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
@@ -59,55 +58,51 @@ Many providers also have a firewall in their web panel. Open the ports there too
 
     server# useradd -m -s /bin/bash deploy
     server# usermod -aG docker deploy
-    server# install -d -o deploy -g deploy /opt/openspidey /opt/openspidey/game /opt/openspidey/extra
-    server# sudo -u deploy git clone https://github.com/PatrikScully/OpenSpidey.git /opt/openspidey/source
-    server# install -m 755 /opt/openspidey/source/platform/web/deploy.sh /opt/openspidey/deploy.sh
+    server# install -d -o deploy -g deploy /opt/openspidey
+    server# install -d /opt/openspidey/extra
 
-The script is a copy, so a new tag does not change it. When
-`platform/web/deploy.sh` changes, run the last command again.
+Copy the two files for the server, from the root of the repository:
 
-Copy the game files:
+    pc$ scp -i ~/.ssh/your-key.pem platform/web/deploy.sh root@SERVER:/opt/openspidey/deploy.sh
+    pc$ scp -i ~/.ssh/your-key.pem platform/web/compose.server.yml root@SERVER:/opt/openspidey/compose.yml
 
-    pc$ cd /path/to/game
-    pc$ scp -i ~/.ssh/your-key.pem SpideyPC.exe data.pkr media.pkr texture.dat root@SERVER:/opt/openspidey/game/
+A new tag does not change them. When they change in the repository, copy them
+again.
 
-## 5. Settings and password
-
-Make the file `/opt/openspidey/server.env`:
+Make the file `/opt/openspidey/server.env`. Leave out names that do not point to
+the server:
 
     SITE_ADDRESS="openspidey.com, www.openspidey.com"
-    CONTACT="mailto:you@example.com"
 
-`CONTACT` is where rights holders write to. It is public on the page. Leave out
-names in `SITE_ADDRESS` that do not point to the server.
+## 5. Send the game files
 
-Set a password for the site. This command asks for it and prints a hash:
+This converts the movies and voices, and sends about 330 MB:
 
-    server# docker run --rm -it caddy:2.11-alpine caddy hash-password
+    pc$ docker build -f platform/web/Dockerfile --target server --build-context game=/path/to/game -t openspidey-assets .
+    pc$ docker save openspidey-assets | gzip -1 | ssh -i ~/.ssh/your-key.pem root@SERVER docker load
 
-Put the hash in the file `/opt/openspidey/extra/password.caddy`. The name of the
-user is `test` here:
+You only do this again when a version converts the files in another way. The
+deploy then stops and says so, and the old version keeps running.
+
+## 6. First start
+
+    pc$ V=$(git describe --tags)
+    pc$ docker build -f platform/web/Dockerfile --target bundle --build-arg VERSION=$V --output type=tar,dest=bundle.tar .
+    pc$ ssh -i ~/.ssh/your-key.pem root@SERVER sudo -u deploy /opt/openspidey/deploy.sh $V < bundle.tar
+
+Open the site and check that the version at the bottom is right, and that **Play**
+loads the game with picture and sound.
+
+For a password, make a hash with `docker run --rm -it caddy:2.11-alpine caddy
+hash-password` and put it in `/opt/openspidey/extra/password.caddy`. The name of
+the user is `test` here. Then run `docker restart openspidey-web-1`:
 
     basic_auth {
         test PASTE_THE_HASH_HERE
     }
 
-Every file in `extra` that ends in `.caddy` is added to the web server.
-
-## 6. First start
-
-    server# sudo -u deploy /opt/openspidey/deploy.sh main
-
-This takes a tag or a branch. The version needs to have
-`platform/web/compose.server.yml`, so older tags do not work. The first build is
-slow, because it downloads the compiler and converts the movies. Later builds
-reuse that.
-
-Then open the site, log in as `test`, and check that:
-
-- the version at the bottom is right
-- **Play** loads the game, and there is picture and sound
-- a save can be downloaded and uploaded
+Every file in `extra` that ends in `.caddy` is added to the web server. Remove
+the file and restart again to open the site for everybody.
 
 ## 7. Deploy from GitHub
 
@@ -136,6 +131,10 @@ On GitHub open Settings, Environments and make the environment `web`. Under
 | Environment secret | `WEB_KNOWN_HOSTS` | the lines from the last command |
 | Repository variable (Settings, Secrets and variables, Actions) | `WEB_HOST` | the address of the server, the same as `SERVER` |
 
+The repository variable `WEB_CONTACT` is optional, for example
+`mailto:you@example.com`. Rights holders write to it, and it is public on the
+page. Without it the page links to the GitHub issues.
+
 `WEB_HOST` has to be a repository variable. Without it the workflow does nothing.
 Delete the file `openspidey-deploy` from your computer after this.
 
@@ -147,32 +146,25 @@ if you use another domain or a fork.
 
 ## New versions
 
-Push a tag. The workflow does the rest, next to the normal release:
+Push a tag. The workflow does the rest, next to the normal release. The tag needs
+to have this workflow in it, so v0.0.5 and older do not work:
 
-    pc$ git tag v0.0.5 && git push origin v0.0.5
+    pc$ git tag v0.0.6 && git push origin v0.0.6
 
 To go back to an older version, open Actions, web, Run workflow on GitHub. Choose
-a tag under "Use workflow from" and write the version you want. Or on the server:
+a tag under "Use workflow from" and write the version you want. GitHub shows this
+button only when the workflow is on the main branch.
 
-    server# sudo -u deploy /opt/openspidey/deploy.sh v0.0.5
-
-If a build fails, the old version keeps running.
-
-## Remove the password
-
-Everybody can then play, so read the warning at the top again.
-
-    server# rm /opt/openspidey/extra/password.caddy
-    server# docker restart web-web-1
+If a build fails or the new version does not start, the old one keeps running.
 
 ## When something is wrong
 
 | Problem | Look at |
 | --- | --- |
 | The site does not answer | `docker ps`, then the firewall of the server and of the provider |
-| No certificate | `docker logs web-web-1`. The domain has to point to the server and port 80 has to be open |
-| The build stops with "Killed" | not enough memory, add swap (step 2) |
-| The disk is full | `docker builder prune` removes old build data. The next build is slow again |
+| No certificate | `docker logs openspidey-web-1`. The domain has to point to the server and port 80 has to be open |
+| The deploy says it needs new game files | do step 5 again |
+| The disk is full | `docker system df`, then `docker builder prune` |
 | GitHub says "Permission denied" | the public key in `/home/deploy/.ssh/authorized_keys` and the secret `WEB_SSH_KEY` |
 | GitHub says "Host key verification failed" | `WEB_KNOWN_HOSTS` has to start with the same address as `WEB_HOST` |
-| Take the site offline | `docker stop web-web-1` |
+| Take the site offline | `docker stop openspidey-web-1` |

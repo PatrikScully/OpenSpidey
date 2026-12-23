@@ -1,14 +1,23 @@
-# On top of compose.yml, for a server with a domain. deploy.sh uses it.
+# For a server with a domain. It is copied to /opt/openspidey/compose.yml and
+# deploy.sh uses it. docs/DEPLOYING.md has the setup.
+name: openspidey
 services:
   web:
+    image: ${IMAGE:?deploy.sh sets IMAGE}
+    pull_policy: never
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the domain}
-    ports: !override
+    ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
     volumes:
       - certificates:/data
-      - ${EXTRA_DIR:?Set EXTRA_DIR to a folder, it can be empty}:/etc/caddy/extra:ro
+      - /opt/openspidey/extra:/etc/caddy/extra:ro
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
 volumes:
   certificates:
