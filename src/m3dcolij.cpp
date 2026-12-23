@@ -2,6 +2,9 @@
 #include "m3dcolij.h"
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
+#ifdef SPIDEY_STANDALONE
 i32 gDbgColij;   // set by DoCrawlingPhysics while tracing the ground ray
 #endif
 #include "ob.h"
@@ -771,6 +774,12 @@ static i32 ClipQuadAgainstCoarseMatrix(const u8 *pFaceTable, i16 *pScratchOut, i
 // the old stub worried about turned out to be these, not CItem fields at all). Finally,
 // if a hit survived, interpolates pInfo->Position along the line using the found
 // Distance/Length ratio, same math idiom as M3dColij_LineInfoFixup above.
+#ifdef SPIDEY_STANDALONE
+// 1 while a line of Enter Electro sets off the second kind of trigger face
+// (byte 0x89 of the line on the PS1, this SLineInfo has no room for it)
+i32 gSm2ImpactTriggers;
+#endif
+
 // @Ok
 static void TestItemFaces(const u8 *pFaceTable, i16 *pScratch, SLineInfo *pInfo, CItem *pItem, i32 *pFoundToken)
 {
@@ -808,6 +817,12 @@ static void TestItemFaces(const u8 *pFaceTable, i16 *pScratch, SLineInfo *pInfo,
 			reject = true;
 
 #ifdef SPIDEY_STANDALONE
+		// Enter Electro has a second kind of trigger face, never a wall
+		// (PS1 0x8008D070)
+		bool isImpactTrigger = PLAT_IS_SM2 && (packed & 0x20000000);
+		if (isImpactTrigger && !(packed & static_cast<u32>(excludeMask))
+				&& (static_cast<u32>(zeroMask) | packed) == 0xFFFFFFFFu)
+			reject = false;
 		i32 dbgMaskReject = reject;
 #endif
 		if (!reject)
@@ -926,6 +941,13 @@ static void TestItemFaces(const u8 *pFaceTable, i16 *pScratch, SLineInfo *pInfo,
 							if (pInfo->RecordTriggerZoneHits)
 								*pFoundToken = pItem->mModel;
 						}
+#ifdef SPIDEY_STANDALONE
+						else if (isImpactTrigger)
+						{
+							if (gSm2ImpactTriggers)
+								*pFoundToken = pItem->mModel;
+						}
+#endif
 						else
 						{
 							i32 planeZ = rowDot2;

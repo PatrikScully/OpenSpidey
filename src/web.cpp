@@ -2532,7 +2532,14 @@ CImpactWeb::CImpactWeb(
 	M3dColij_InitLineInfo(&G_LINE_INFO);
 
 	G_LINE_OF_SIGHT_CHECK = 1;
+#ifdef SPIDEY_STANDALONE
+	// PS1 0x80029A38, only Enter Electro has faces for it
+	gSm2ImpactTriggers = 1;
+#endif
 	M3dZone_LineToItem(&G_LINE_INFO, 0);
+#ifdef SPIDEY_STANDALONE
+	gSm2ImpactTriggers = 0;
+#endif
 	G_LINE_OF_SIGHT_CHECK = 0;
 
 	if (G_LINE_INFO.pItem != 0)
