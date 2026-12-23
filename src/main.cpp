@@ -4,7 +4,9 @@
 #include "../platform/game_id.h"
 #include "../platform/sm2_movie.h"
 
+#include "../platform/sm2_exe.h"
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_shell.h"
 #include <cstdlib>
 #endif
 
@@ -1043,7 +1045,10 @@ void SpideyMain(void)
 	PCTex_LoadPcIcons();
 #ifdef SPIDEY_STANDALONE
 	if (PLAT_IS_SM2)
+	{
+		Sm2_BootPicture();
 		Sm2Movie_PlayBoot();
+	}
 	else
 #endif
 	{
@@ -1288,6 +1293,16 @@ innerLoop:
 			}
 		}
 
+#ifdef SPIDEY_STANDALONE
+		// after the first level the player can go and train
+		if (PLAT_IS_SM2 && Sm2_ExeReady() && Trig_GetLevelId() == 0x101 && Sm2_FirstLevelMenu())
+		{
+			Sm2_LeaveForTraining(0);
+			shellParamOne = 1;
+			goto outerLoop;
+		}
+#endif
+
 		((void(*)(i32))gsub_430880)(Trig_GetLevelId());
 		Front_LoadGame(&G_SAVE_GAME, 0, true);
 		goto innerLoop;
@@ -1350,6 +1365,10 @@ quitTail:
 
 	case 10:
 		shellParamOne = 1;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_LeaveForTraining(Trig_GetLevelId() >= 0x8808);
+#endif
 		gSpideyMainRelated = 20;
 		Init_Cleanup(0);
 		Screen_SepiaFade();

@@ -22,7 +22,9 @@
 #include "ps2card.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_exe.h"
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_shell.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE
@@ -1055,6 +1057,11 @@ void Front_Update(void)
 			gPausedMenu->EntryOff(gFrontSkipToRestartText);
 
 		gPausedMenu->AddEntry(gFrontRestartLevelText);
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2_ExeReady())
+			Sm2_PauseMenu(gPausedMenu);
+		else
+#endif
 		gPausedMenu->AddEntry(gFrontQuitText);
 
 		gPausedMenu->mY = (240 - gPausedMenu->GetMenuHeight()) / 2 + 5;
@@ -1123,7 +1130,12 @@ void Front_Update(void)
 				gFrontScreenState = 2;
 			}
 
-			if (gPausedMenu->ChoiceIs(gFrontQuitText))
+			i32 quitPicked = gPausedMenu->ChoiceIs(gFrontQuitText);
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_ExeReady())
+				quitPicked = Sm2_PauseMenuExit(gPausedMenu);
+#endif
+			if (quitPicked)
 			{
 				pYesNoMenu->Reset();
 				sfxToPlay = 31;
@@ -1223,6 +1235,10 @@ void Front_Update(void)
 			{
 				closeMenu = 1;
 				gLevelStatus = 7;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && Sm2_ExeReady() && gPausedMenu)
+					gLevelStatus = Sm2_PauseMenuExit(gPausedMenu);
+#endif
 				SFX_Play(31, 0x2000, 0);
 			}
 			else

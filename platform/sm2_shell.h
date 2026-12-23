@@ -17,11 +17,18 @@ void Sm2_DoShell(const i32* flags);
 // The company picture of the start (0x800776D4)
 void Sm2_BootPicture(void);
 
-// 0x800C2AF4: a level that plays itself. Any button ends it.
-extern i32 gSm2Demo;
+// A line of text until a button (0x80079FB8)
+void Sm2_ShowMessage(const char* text);
+// The menu after e1m1 (0x8007B858). 1 = the player wants to train first.
+i32 Sm2_FirstLevelMenu(void);
 
-// Trig: 1 when this PS1 session was a challenge (0x800C2A54 == 2).
-void Sm2_RememberSession(i32 challenge);
+// The lines at the end of the pause menu (from 0x80019810).
+void Sm2_PauseMenu(CMenu* menu);
+// The level status for the marked line when the player leaves the level, or
+// 0 when it is another line.
+i32 Sm2_PauseMenuExit(CMenu* menu);
+// Back to the training menus from a level or after e1m1
+void Sm2_LeaveForTraining(i32 challenge);
 
 // ------------------------------- shared by the screens (sm2_shell, _gallery)
 

@@ -32,6 +32,7 @@
 #include "../src/shell.h"
 #include "../src/spidey.h"
 #include "../src/spool.h"
+#include "../src/trig.h"
 #include "../src/SpideyDX.h"
 #include "../src/utils.h"
 #include <cstring>
@@ -60,7 +61,6 @@ enum ESm2Choice
 	CHOICE_QUIT = 18
 };
 
-i32 gSm2Demo;
 static i32 gDemoLevel;        // 0x800C218C
 static i32 gDemoCostume;      // 0x800C2A50
 static i32 gSession = 1;      // 0x800C2A54: 1 training, 2 challenge, 3 city
@@ -591,6 +591,91 @@ static i32 mainMenu(i32 choice)
 	return result;
 }
 
+// ------------------------------------------------- screens around a level
+
+// @Ok
+// 0x80079FB8
+void Sm2_ShowMessage(const char* text)
+{
+	Pad_ClearTriggers(G_SCONTROL);
+	while (1)
+	{
+		i32 vblanks = Sm2Shell_Begin();
+		PShell_NormalFont();
+		Mess_SetTextJustify(0);
+		Mess_SetRGB(0x80, 0x80, 0x80, 0);
+		Mess_SetRGBBottom(0x45, 0x3C, 0x6B);
+		Mess_DrawText(0x100, 0x6E, text, 0, 0x1000);
+		Mess_DrawText(0x100, 0x8C, Sm2_ExeTextAt(0x800A3A34), 0, 0x1000);
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+		Pad_Update();
+		if (PCSHELL_CheckTriggers(TRIG_ACCEPT | TRIG_START | TRIG_CLICK, 1, 1))
+			break;
+		Sm2Shell_End(vblanks);
+	}
+	SFX_Play(0x1F, 0x2000, 0);
+	Pause(1);
+	Sm2Shell_Sync();
+	Pad_ClearTriggers(G_SCONTROL);
+}
+
+// @Ok
+// 0x8007B858
+i32 Sm2_FirstLevelMenu(void)
+{
+	PShell_NormalFont();
+	Pad_ClearTriggers(G_SCONTROL);
+	CMenu* menu = new CMenu(0x100, 0, 0, 0x100, 0x100, 0x10);
+	menu->mLineSep = 0xE;
+	menu->AddEntry(Sm2_ExeTextAt(0x800A3A34));
+	menu->AddEntry(Sm2_ExeTextAt(0x800A3CB4));
+	menu->CentreY();
+	menu->Zoom(0);
+	while (1)
+	{
+		i32 vblanks = Sm2Shell_Begin();
+		PShell_NormalFont();
+		menu->Display();
+		Sm2Shell_Input();
+		menu->Update();
+		if (Sm2Shell_Picked(menu))
+			break;
+		Sm2Shell_End(vblanks);
+	}
+	SFX_Play(0x1F, 0x2000, 0);
+	i32 line = menu->mLine;
+	Sm2Shell_CloseMenu(menu);
+	return line == 1;
+}
+
+// 1 = lesson, 2 = challenge
+// @Bogus
+static i32 trainingLevel(void)
+{
+	i32 level = Trig_GetLevelId();
+	if (level >= 0x8801 && level <= 0x8807)
+		return 1;
+	return level >= 0x8808 && level <= 0x880E ? 2 : 0;
+}
+
+// @Ok
+void Sm2_PauseMenu(CMenu* menu)
+{
+	menu->AddEntry(Sm2_ExeTextAt(0x800A3CBC));
+	i32 kind = trainingLevel();
+	if (kind)
+		menu->AddEntry(Sm2_ExeTextAt(kind == 2 ? 0x800A3CB8 : 0x800A3CB4));
+}
+
+// @Ok
+i32 Sm2_PauseMenuExit(CMenu* menu)
+{
+	if (menu->ChoiceIs(Sm2_ExeTextAt(0x800A3CBC)))
+		return 7;
+	return menu->ChoiceIs(Sm2_ExeTextAt(0x800A3CB4)) || menu->ChoiceIs(Sm2_ExeTextAt(0x800A3CB8)) ? 10 : 0;
+}
+
 // ----------------------------------------------------- training and records
 
 // @Ok
@@ -723,10 +808,14 @@ static i32 chooseCourse(i32 records, i32 challenge)
 	}
 }
 
-// @Bogus
-void Sm2_RememberSession(i32 challenge)
+// @Ok
+// From 0x80019810 and 0x80031F30
+void Sm2_LeaveForTraining(i32 challenge)
 {
 	gSession = challenge ? 2 : 1;
+	SM2_TRAINING_KID = DifficultyLevel == 0;
+	*reinterpret_cast<u8*>(0x0060CFC7) = DifficultyLevel == 0;
+	DifficultyLevel = DifficultyLevel == 0 ? 0 : 2;
 }
 
 // @Ok
@@ -954,7 +1043,7 @@ static void startDemo(void)
 	G_SAVE_GAME.mRestartPointName[0] = 0;
 	if (++gDemoLevel > 3)
 		gDemoLevel = 0;
-	gSm2Demo = 1;
+	G_FORCE_LEVEL_EXIT = 1;
 	gDemoCostume = static_cast<u8>(SM2_COSTUME);
 	SM2_COSTUME = 0;
 	Sm2_ClearPowers();
@@ -1053,10 +1142,10 @@ void Sm2_DoShell(const i32* flags)
 	PCINPUT_SetMousePosition(304, 224);
 	gShellFromGame = 0;
 	Sm2_RecordsPrepare();
-	if (gSm2Demo)
+	if (G_FORCE_LEVEL_EXIT)
 	{
 		// the demo ran without the costume of the player
-		gSm2Demo = 0;
+		G_FORCE_LEVEL_EXIT = 0;
 		SM2_COSTUME = static_cast<char>(gDemoCostume);
 	}
 	Sm2_ApplyPowers();

@@ -71,8 +71,6 @@ void Sm2_RecordsPrepare(void)
 		row->mScoreUnits = course == 0 ? UNITS_THUGS : course == 4 ? UNITS_POINTS : UNITS_TIME;
 		row->mHigherIsBetter = row->mScoreUnits != UNITS_TIME;
 	}
-	// the title of the column, "Kills" in the first game
-	*reinterpret_cast<char**>(0x0054B8D4) = const_cast<char*>(Sm2_ExeTextAt(0x800A3BB0));
 	copyRecords(EXE_RECORDS);
 }
 

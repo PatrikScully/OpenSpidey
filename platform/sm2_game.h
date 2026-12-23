@@ -16,6 +16,11 @@ i32 Sm2_LevelIdFromName(const char* name);
 
 // PShell_MaybeUnlockStuff of the PS1 program (0x8007A1D4).
 void Sm2_MaybeUnlockStuff(void);
+// Two costumes for a special win. Set by the enemies, read and cleared when
+// a level is finished: 0x800C2B14 by the bomb in e2m1 (normal difficulty
+// only), 0x800C2B18 by the Lizard in e5m4.
+extern i32 gSm2BombBonus;
+extern i32 gSm2LizardBonus;
 
 struct SSm2Course
 {

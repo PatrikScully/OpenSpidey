@@ -7813,6 +7813,11 @@ void CRecordBox::Display(void)
 				Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, gRecordTimeLabel, 0, 0x1000u);
 				break;
 			case 1:
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && Sm2_ExeReady())
+					Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, Sm2_ExeTextAt(0x800A3BB0), 0, 0x1000u);
+				else
+#endif
 				Mess_DrawText(field_1C + 0xEF, field_20 + 0xF, gRecordKillsLabel, 0, 0x1000u);
 				break;
 			case 2:
