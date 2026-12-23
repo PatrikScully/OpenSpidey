@@ -21,6 +21,15 @@
 //                        flick:node        flick a switch
 //                        put:node:x:z      pick up an object and drop it at x,z
 //                        tug:node          pull an object like a web does
+//                        until:name        wait until this level runs, so one
+//                                          list can drive several levels
+//                        menus             from now on answer the menus between
+//                                          levels with enter
+//                        walk:node:ms      walk to a node with the real keys, jump
+//                                          when stuck. Goes on after ms
+//                        fight:type:ms     walk to the nearest baddy of a type
+//                                          (0 is any) and hit it with the real
+//                                          keys until none is left, or for ms
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
@@ -65,6 +74,7 @@
 #include "../src/switch.h"
 #include "../src/manipob.h"
 #include "../src/web.h"
+#include "../src/camera.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -204,6 +214,51 @@ static void scriptMove(CPlayer* player, const CVector& pos)
 {
 	player->mPos = pos;
 	player->mVel.vx = player->mVel.vy = player->mVel.vz = 0;
+}
+
+// @Bogus
+static CBody* scriptNearest(CPlayer* player, i32 type)
+{
+	CBody* best = 0;
+	i32 bestAt = 0x7FFFFFFF;
+	for (CBody* p = reinterpret_cast<CBody*>(G_BADDY_LIST); p;
+		p = reinterpret_cast<CBody*>(p->mNextItem))
+	{
+		if (p->mHealth <= 0 || (type && p->mType != type))
+			continue;
+		i32 at = Utils_XZDist(&player->mPos, &p->mPos);
+		if (at < bestAt)
+		{
+			bestAt = at;
+			best = p;
+		}
+	}
+	return best;
+}
+
+// @Bogus
+// Hold the direction keys that lead to a place, as seen by the camera.
+static void scriptSteer(u8 dikState[256], CPlayer* player, CVector* to, u32 nowMs)
+{
+	static CVector old;
+	static u32 check, jumpUntil;
+	CSVector view, aim;
+	Utils_CalcAim(&view, &G_CAMERA_LIST->mPos, &player->mPos);
+	Utils_CalcAim(&aim, &player->mPos, to);
+	static const u32 dirs[8] = { 1, 1 | 4, 4, 2 | 4, 2, 2 | 8, 8, 1 | 8 };
+	u32 dir = dirs[((aim.vy - view.vy + 256) >> 9) & 7];
+	for (u32 bit = 1; bit < 16; bit <<= 1)
+		if (dir & bit)
+			pressAction(dikState, bit);
+	if (nowMs >= check)
+	{
+		check = nowMs + 700;
+		if (Utils_XZDist(&player->mPos, &old) < 40)
+			jumpUntil = nowMs + 250;
+		old = player->mPos;
+	}
+	if (nowMs < jumpUntil)
+		pressAction(dikState, 0x10);
 }
 
 // @Bogus
@@ -431,6 +486,9 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	static int parsed, waiting, solving, noSkip;
 	static u32 last, waited, keyUntil, key, nextSkip, holdUntil, holdAction;
 	static char level[16];
+	static int menus, goal;      // goal: 1 walk, 2 fight
+	static i32 goalArg;
+	static u32 goalUntil, nextMenu, goalLog;
 
 	if (!parsed)
 	{
@@ -483,7 +541,16 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 	if (!player)
+	{
+		if (menus && nowMs >= nextMenu)
+		{
+			nextMenu = nowMs + 1500;
+			keyUntil = nowMs + 120;
+			key = 0x1C;
+		}
 		return;
+	}
+	nextMenu = nowMs + 3000;
 	static u32 nextState, frames;
 	frames++;
 	if (nowMs >= nextState)
@@ -509,6 +576,47 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
+	if (goal)
+	{
+		CVector to;
+		i32 done = nowMs >= goalUntil;
+		if (goal == 1)
+		{
+			Trig_GetPosition(&to, goalArg);
+			i32 dy = (player->mPos.vy - to.vy) >> 12;
+			if (Utils_XZDist(&player->mPos, &to) < 100 && dy > -400 && dy < 400)
+				done = 1;
+			if (!done)
+				scriptSteer(dikState, player, &to, nowMs);
+		}
+		else
+		{
+			CBody* p = scriptNearest(player, goalArg);
+			if (!p)
+				done = 1;
+			else if (!done)
+			{
+				i32 far = Utils_XZDist(&player->mPos, &p->mPos);
+				if (far > 130 || nowMs % 600 < 120)
+					scriptSteer(dikState, player, &p->mPos, nowMs);
+				if (far < 220 && nowMs % 300 < 120)
+					pressAction(dikState, nowMs % 1800 < 1200 ? 0x40 : 0x20);
+				if (nowMs >= goalLog)
+				{
+					goalLog = nowMs + 2000;
+					printf("SCRIPT fight type %d node %d hp %d far %d, player hp %d\n",
+						p->mType, p->mNode, p->mHealth, far, player->mHealth);
+				}
+			}
+		}
+		if (!done)
+			return;
+		printf("SCRIPT t=%u goal %d:%d ended at %d,%d,%d %s\n", nowMs, goal, goalArg,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12,
+			nowMs >= goalUntil ? "by time" : "reached");
+		goal = 0;
+	}
+
 	// elapsed is capped so that loading screens do not use up a delay
 	waited += elapsed > 100 ? 100 : elapsed;
 
@@ -517,6 +625,8 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (sscanf(next, "%d:%63[^,]%n", &delay, command, &used) != 2)
 		return;
 	if (waited < static_cast<u32>(delay))
+		return;
+	if (!strncmp(command, "until:", 6) && strcasecmp(command + 6, G_SAVE_GAME.field_4))
 		return;
 	waited = 0;
 	next += used;
@@ -527,6 +637,12 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	if (!strcmp(command, "stop"))
 	{
 		next = 0;
+		return;
+	}
+
+	if (!strncmp(command, "until:", 6))
+	{
+		printf("SCRIPT %s reached\n", command);
 		return;
 	}
 
@@ -553,7 +669,20 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		printf("SCRIPT %s\n", command);
 		return;
 	}
+	if (!strcmp(command, "menus"))
+	{
+		menus = 1;
+		return;
+	}
 	int ms;
+	if (sscanf(command, "walk:%d:%d", &goalArg, &ms) == 2 ||
+		sscanf(command, "fight:%d:%d", &goalArg, &ms) == 2)
+	{
+		goal = command[0] == 'w' ? 1 : 2;
+		goalUntil = nowMs + ms;
+		printf("SCRIPT t=%u %s\n", nowMs, command);
+		return;
+	}
 	if (sscanf(command, "shots:%d:%d", &gShots, &gShotEvery) == 2)
 	{
 		printf("SCRIPT t=%u %s\n", nowMs, command);
