@@ -1079,6 +1079,12 @@ CElectrify::CElectrify(CSuper* pSuper, i32 a2)
 	print_if_false(G_PSXREGION[region].ppModels != 0, "No models for CElectrify");
 
 	this->field_50 = reinterpret_cast<i32*>(G_PSXREGION[pSuper->mRegion].ppModels)[-1];
+#ifdef SPIDEY_STANDALONE
+	// The enemies of Enter Electro have more models than body parts. The extra
+	// ones have no pose (0x800132D4 counts the parts too).
+	if (PLAT_IS_SM2)
+		this->field_50 = G_PSXREGION[pSuper->mRegion].NumParts;
+#endif
 	this->field_4C = DCMem_New(this->field_50 * 8, 0, 1, 0, 1);
 	this->field_54 = reinterpret_cast<CVector*>(DCMem_New(this->field_50 * 12, 0, 1, 0, 1));
 
