@@ -20,6 +20,7 @@
 //                        put:node:x:z      pick up an object and drop it at x,z
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
+//                        win:name          finish the level, name is the next
 //                        hit:node:dmg:kind hit the object made by a node
 //                        hittype:t:dmg:kind hit every baddy of a type
 //                        list              print baddies and their state
@@ -200,16 +201,16 @@ static void scriptRun(CPlayer* player, const char* command)
 	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
-	else if (!strncmp(command, "goto:", 5))
+	else if (!strncmp(command, "goto:", 5) || !strncmp(command, "win:", 4))
 	{
 		// restart into another level, the same way a level restart does
 		char* save = reinterpret_cast<char*>(&G_SAVE_GAME);
-		strncpy(G_SAVE_GAME.field_4, command + 5, 8);
+		strncpy(G_SAVE_GAME.field_4, strchr(command, ':') + 1, 8);
 		G_SAVE_GAME.field_4[8] = 0;
 		G_SAVE_GAME.mRestartPointName[0] = 0;
 		memset(save + 0x48, 0, 12);
 		save[0x79] = 0;
-		gLevelStatus = 1;
+		gLevelStatus = command[0] == 'w' ? 3 : 1;
 	}
 	else if (!strcmp(name, "put"))
 	{

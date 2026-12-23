@@ -1,0 +1,28 @@
+{
+	admin off
+}
+
+# SITE_ADDRESS=game.example.com turns on HTTPS with a free certificate.
+{$SITE_ADDRESS::8080} {
+	root * /srv
+	header {
+		# threads in the browser need these two
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+		Cross-Origin-Resource-Policy same-origin
+		X-Content-Type-Options nosniff
+		Cache-Control no-cache
+		-Server
+	}
+	# the name has the place in the archive, so they never change
+	header /assets/media/* Cache-Control "public, max-age=604800"
+	file_server {
+		precompressed br gzip
+	}
+}
+
+# for the health check of the container
+:8079 {
+	bind 127.0.0.1
+	respond "ok"
+}

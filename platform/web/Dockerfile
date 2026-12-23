@@ -1,0 +1,44 @@
+# syntax=docker/dockerfile:1
+
+# The browser version of OpenSpidey with your own game files, ready to serve.
+# From the root of the repository:
+#
+#   docker build -f platform/web/Dockerfile --build-context game=/path/to/game -t openspidey-web .
+#   docker run --rm -p 8080:8080 openspidey-web
+#
+# The game folder has SpideyPC.exe, data.pkr, media.pkr and texture.dat, or one
+# ISO image of the disc. The image then contains the game, so keep it private.
+
+FROM emscripten/emsdk:7.0.5 AS build
+WORKDIR /src
+# downloads and builds the ports once
+RUN echo 'int main() { return 0; }' > /tmp/a.cpp \
+ && em++ -pthread -sUSE_ZLIB=1 --use-port=sdl3 -sWASMFS=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 /tmp/a.cpp -o /tmp/a.js
+COPY CMakeLists.txt ./
+COPY src src
+COPY platform platform
+RUN emcmake cmake -B out -DCMAKE_BUILD_TYPE=Release -DSPIDEY_STANDALONE=ON -DSPIDEY_BACKEND=web \
+ && cmake --build out -j"$(nproc)" \
+ && mkdir /site \
+ && cp out/openspidey.js out/openspidey.wasm platform/web/site/* /site/
+
+FROM python:3.13-slim-trixie AS assets
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg brotli \
+ && rm -rf /var/lib/apt/lists/*
+COPY platform/launcher/assets.py /tools/launcher/
+COPY platform/web/prepare_assets.py /tools/web/
+# only read, the original files do not end up in a layer
+RUN --mount=type=bind,from=game,target=/game \
+    python3 /tools/web/prepare_assets.py /game /assets
+COPY --from=build /site /site
+RUN cd /site && for f in *.js *.css *.html *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
+
+FROM caddy:2.11-alpine
+COPY platform/web/Caddyfile /etc/caddy/Caddyfile
+COPY --from=assets /assets /srv/assets
+COPY --from=assets /site /srv
+RUN adduser -D -u 1000 web && chown -R web:web /data /config
+USER web
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD wget -q -O /dev/null http://127.0.0.1:8079/ || exit 1

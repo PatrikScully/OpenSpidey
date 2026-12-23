@@ -12,6 +12,7 @@ and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
 [Download](https://github.com/PatrikScully/OpenSpidey/releases)
 · [Changelog](CHANGELOG.md)
 · [Build it yourself](docs/BUILDING.md)
+· [Play it in the browser](docs/WEB_PORT.md)
 · [How the decompilation works](docs/DECOMPILING.md)
 · [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues/new/choose)
 

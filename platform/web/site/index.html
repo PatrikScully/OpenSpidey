@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenSpidey</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23c8202c'/%3E%3Cpath d='M8 0v16M0 8h16M2 2l12 12M14 2L2 14M8 4L5 5 4 8l1 3 3 1 3-1 1-3-1-3z' stroke='%23fff' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start">
+	<header>
+		<h1>OpenSpidey</h1>
+		<p>The PC game from 2000, in your browser.</p>
+	</header>
+	<div class="columns">
+		<div class="side">
+			<section aria-labelledby="save-title">
+				<h2 id="save-title">Your save</h2>
+				<p id="save-info"></p>
+				<div class="row">
+					<button id="upload">Upload save</button>
+					<button id="download">Download save</button>
+				</div>
+				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>
+				<button id="play" class="primary" disabled>Play</button>
+				<p id="status" role="status"></p>
+				<div id="progress" hidden><div></div></div>
+			</section>
+			<section aria-labelledby="keys-title">
+				<h2 id="keys-title">Keys</h2>
+				<dl>
+					<dt>Move</dt><dd>WASD or arrow keys</dd>
+					<dt>Look around</dt><dd>Mouse</dd>
+					<dt>Jump</dt><dd>Space</dd>
+					<dt>Punch</dt><dd>Left mouse button</dd>
+					<dt>Kick</dt><dd>F</dd>
+					<dt>Shoot webs</dt><dd>Right mouse button</dd>
+					<dt>Select in menus</dt><dd>Enter</dd>
+					<dt>Pause, skip a movie</dt><dd>Escape</dd>
+					<dt>Fullscreen</dt><dd>Alt+Enter</dd>
+					<dt>Picture counter</dt><dd>F3</dd>
+				</dl>
+				<p>Gamepads work too. In the game, click the picture to use the mouse.</p>
+			</section>
+		</div>
+		<section aria-labelledby="settings-title">
+			<h2 id="settings-title">Settings</h2>
+			<form id="settings"></form>
+			<button id="reset">Use the default settings</button>
+		</section>
+	</div>
+</main>
+<div id="stage" hidden>
+	<canvas id="picture"></canvas>
+	<video id="movie" playsinline disablepictureinpicture hidden></video>
+	<div id="loading"><p>Loading</p></div>
+	<div id="bar">
+		<button id="bar-download">Download save</button>
+		<button id="bar-fullscreen">Fullscreen</button>
+		<button id="bar-leave">Leave the game</button>
+	</div>
+	<p id="notice" role="status" hidden></p>
+</div>
+<input id="file" type="file" accept=".json,.dat" hidden>
+<script src="openspidey.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

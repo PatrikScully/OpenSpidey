@@ -319,8 +319,8 @@ static bool blendCamera(SCamera* cam, const SCamera* old)
 			was[r][c] = old->Transform.m[r][c] / 4096.0f;
 			trace += now[r][c] * was[r][c];
 		}
-	i32* p = &cam->Position.vx;
-	const i32* q = &old->Position.vx;
+	i32* p = reinterpret_cast<i32*>(&cam->Position.vx);
+	const i32* q = reinterpret_cast<const i32*>(&old->Position.vx);
 	for (i32 n = 0; n < 3; n++)
 		dist += (f32)(p[n] - q[n]) * (f32)(p[n] - q[n]);
 	// a cut to another view: more than 400 units or 40 degrees

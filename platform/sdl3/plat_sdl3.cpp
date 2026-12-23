@@ -1326,7 +1326,7 @@ static void parseScript(void)
 			continue;
 		*colon = 0;
 		t += (u32)atoi(tok);
-		const char* name = colon + 1;
+		char* name = colon + 1;
 		u32 hold = 120;
 		char* colon2 = strchr(name, ':');
 		if (colon2)

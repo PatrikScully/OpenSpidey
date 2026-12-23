@@ -1,0 +1,17 @@
+# From the root of the repository:
+#
+#   GAME_DIR=/path/to/game docker compose -f platform/web/compose.yml up --build
+#
+# Then open http://localhost:8080. docs/WEB_PORT.md has the setup with a domain
+# and HTTPS, which other computers need.
+services:
+  web:
+    image: openspidey-web
+    build:
+      context: ../..
+      dockerfile: platform/web/Dockerfile
+      additional_contexts:
+        game: ${GAME_DIR:?Set GAME_DIR to the folder with your game files}
+    ports:
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped
