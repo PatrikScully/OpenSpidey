@@ -172,6 +172,9 @@ function problem() {
 }
 
 const why = problem();
+// a phone or tablet without a mouse
+const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const touchHint = 'The game has no touch controls. Connect a controller or a keyboard to play.';
 
 $('play').onclick = () => {
 	if (why || running) return say(why);
@@ -215,10 +218,12 @@ $('bar-leave').onclick = () => {
 	if (confirm('Leave the game? Progress after the last save is lost.')) stop('');
 };
 $('bar-fullscreen').onclick = () => fullscreen(!document.fullscreenElement);
+// the iPhone has no fullscreen for pages
+$('bar-fullscreen').hidden = !document.documentElement.requestFullscreen;
 
 function fullscreen(on) {
 	// the whole page, the stage may still be hidden
-	if (on) document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
+	if (on) document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
 	else if (document.fullscreenElement) document.exitFullscreen();
 }
 
@@ -282,6 +287,7 @@ const handlers = {
 		stage.hidden = false;
 		resize();
 		document.activeElement?.blur();
+		if (touchOnly && !navigator.getGamepads().some((p) => p?.connected)) notice(touchHint);
 	},
 	picture({ bitmap }) {
 		// more than two waiting means the page was busy, skip the oldest
@@ -504,7 +510,7 @@ function release() {
 canvas.addEventListener('mousedown', (event) => {
 	event.preventDefault();
 	if (document.pointerLockElement === canvas) mouseButtons(event);
-	else if (wantMouse) canvas.requestPointerLock()?.catch?.(() => {});
+	else if (wantMouse) canvas.requestPointerLock?.()?.catch?.(() => {});
 });
 addEventListener('mouseup', mouseButtons);
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -589,4 +595,4 @@ function pollPad() {
 
 mark(marked);
 showSave();
-say(why);
+say(why || (touchOnly ? touchHint : ''));
