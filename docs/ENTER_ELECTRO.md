@@ -92,3 +92,20 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
   The PC menu has no slider for it, so it uses the music slider.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
+
+## Chapters 1 and 2
+
+- Shocker: `platform/sm2_shocker.cpp`. The bomb of `E2M1` with its four keys:
+  `platform/sm2_e2m1bomb.cpp`. The plane of `E2M3`: `platform/sm2_plane.cpp`.
+- Thugs are the class of the first game. What the second game adds is in
+  `platform/sm2_thug.cpp`: how far they notice the player, the rocket launcher
+  (command 225), the thug who runs to a machine gun (command 226) and the keys.
+- An object that is pulled with a web sends a signal to its links. `E1M1` needs
+  this for the hydrant, one of the three steps before the level can end.
+- Command 306 is read and ignored, its only value names no movie.
+- `CheckPoint_01` in `E1M2` is set by node 298, but no node starts that one.
+  All eight levels restart at their beginning.
+- Two changes on purpose. A key is also taken by a player who lands on top of
+  it. A last node that runs twice in one tick no longer turns a finished level
+  into a lost one.
+- Not done: thug parameters 15 and 16 (how long a thug warns the others).
