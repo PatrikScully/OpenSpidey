@@ -421,6 +421,15 @@ extern void * gSpideyHeadModel;
 #include "../platform/sm2_specweb.h"
 #include "message.h"
 #endif
+
+// Enter Electro also moves the camera of the player while the camera follows
+// a boss (0x8005466C to 0x8005492C)
+#ifdef SPIDEY_STANDALONE
+#define PLAYER_OWNS_CAMERA(camera) ((camera)->mCameraMode == 3 \
+		|| (PLAT_IS_SM2 && (camera)->mCameraMode == CAMERAMODE_LOOKAROUND))
+#else
+#define PLAYER_OWNS_CAMERA(camera) ((camera)->mCameraMode == 3)
+#endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
 {
@@ -6825,7 +6834,7 @@ u8 CPlayer::SetArmor(bool a2)
 void CPlayer::SetCeilingCamera(i32 a3)
 {
 	CCamera *pCamera = G_CAMERA_LIST;
-	if (pCamera->mCameraMode == 3)
+	if (PLAYER_OWNS_CAMERA(pCamera))
 	{
 		pCamera->SetCamXOffset(G_SPIDEY_CEILING_CAMERA_X_OFFSET, a3);
 		pCamera->SetCamYOffset(G_SPIDEY_CEILING_CAMERA_Y_OFFSET, a3);
@@ -6843,7 +6852,7 @@ void CPlayer::SetFloorCamera(i32 a3)
 	CCamera *pCamera = G_CAMERA_LIST;
 	if (pCamera)
 	{
-		if (pCamera->mCameraMode == 3)
+		if (PLAYER_OWNS_CAMERA(pCamera))
 		{
 			pCamera->SetCamXOffset(G_SPIDEY_FLOOR_CAM_X_OFFSET, a3);
 			pCamera->SetCamYOffset(G_SPIDEY_FLOOR_CAM_Y_OFFSET, a3);
@@ -6872,7 +6881,7 @@ void CPlayer::SetFirstContactDetails(void)
 void CPlayer::SetFallingCamera(i32 a3)
 {
 	CCamera *pCamera = G_CAMERA_LIST;
-	if (pCamera->mCameraMode == 3)
+	if (PLAYER_OWNS_CAMERA(pCamera))
 	{
 		pCamera->SetCamXOffset(G_SPIDEY_FALLING_CAM_X_OFF, a3);
 		pCamera->SetCamYOffset(G_SPIDEY_FALLING_CAM_Y_OFF, a3);
@@ -7175,7 +7184,7 @@ void CPlayer::SetSpideyCamValue(u16 type, u16 axis, i16 value, u16 a4, u16 a5)
 void CPlayer::SetSwingCamera(i32 a3)
 {
 	CCamera *pCamera = G_CAMERA_LIST;
-	if (pCamera->mCameraMode == 3)
+	if (PLAYER_OWNS_CAMERA(pCamera))
 	{
 		pCamera->SetCamXOffset(G_SPIDEY_SWING_CAM_X_OFFSET, a3);
 		pCamera->SetCamYOffset(G_SPIDEY_SWING_CAM_Y_OFFSET, a3);
@@ -7191,7 +7200,7 @@ void CPlayer::SetSwingCamera(i32 a3)
 void CPlayer::SetWallCamera(i32 a3)
 {
 	CCamera *pCamera = G_CAMERA_LIST;
-	if (pCamera->mCameraMode == 3)
+	if (PLAYER_OWNS_CAMERA(pCamera))
 	{
 		pCamera->SetCamXOffset(G_SPIDEY_WALL_CAM_X_OFFSET, a3);
 		pCamera->SetCamYOffset(G_SPIDEY_WALL_CAM_Y_OFFSET, a3);
@@ -8042,6 +8051,20 @@ caseDefault:
 // same thing with TrigSkipCutSceneScript.
 i16* CPlayer::SwitchToSynthesizedInput(i16 *pInput)
 {
+#ifdef SPIDEY_STANDALONE
+	// 0x80051668: a dead player does not start a scene
+	if (PLAT_IS_SM2 && this->mHealth < 1)
+	{
+		u16 *pSkip = reinterpret_cast<u16*>(pInput);
+		do
+		{
+			while (*pSkip++ != 0)
+				;
+		}
+		while (*pSkip != 0xFF);
+		return reinterpret_cast<i16*>(pSkip + 1);
+	}
+#endif
 	this->mVel.vx = 0;
 	this->mVel.vy = 0;
 	this->mVel.vz = 0;
@@ -8075,6 +8098,33 @@ i16* CPlayer::SwitchToSynthesizedInput(i16 *pInput)
 		this->field_AB8 = Mem_MakeHandle(0);
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro cuts the web, drops the object instead of removing it, and
+	// ends the target view
+	if (PLAT_IS_SM2)
+	{
+		if (this->field_E6C)
+		{
+			reinterpret_cast<CWeb*>(this->field_E6C)->SwitchToBlob();
+			this->field_E6C = 0;
+		}
+		if (this->mHeldObject)
+		{
+			CVector forward = 4 * this->field_C84;
+			this->mHeldObject->Drop(&forward);
+			this->mHeldObject = 0;
+			this->PlaySingleAnim(this->field_E1C & 0x10 ? 0x15 : 0, 0, -1);
+		}
+		Screen_TargetOn(0);
+		if (this->field_8EA)
+			this->ExitLookaroundMode();
+		if (this->field_5E4)
+		{
+			SFX_Stop(this->field_5E4);
+			this->field_5E4 = 0;
+		}
+	}
+#endif
 	if (this->mHeldObject)
 	{
 		delete reinterpret_cast<SVTableSlot0Deletable*>(this->mHeldObject);
@@ -11922,7 +11972,13 @@ void CPlayer::CutSceneSkipCleanup(void)
 	Redbook_XAStop();
 
 	CCamera* pCamera = G_CAMERA_LIST;
-	if (pCamera && pCamera->mCameraMode != CAMERAMODE_DEMO && Trig_GetLevelID() != 514)
+	i32 keepCamera = Trig_GetLevelID() == 514;
+#ifdef SPIDEY_STANDALONE
+	// 0x800514F0: no level keeps its camera
+	if (PLAT_IS_SM2)
+		keepCamera = 0;
+#endif
+	if (pCamera && pCamera->mCameraMode != CAMERAMODE_DEMO && !keepCamera)
 	{
 		pCamera->SetMode(static_cast<ECameraMode>(3));
 	}
