@@ -257,12 +257,12 @@ The game stops with a message when `CD.HED`, `CD.WAD` or the first game's
 
 The log has one `SM2:` line for each code module, object type or command that
 is not implemented. No story, training or challenge level prints one. The demo
-level `dem4`, which no menu starts, has the object types 313 and 317.
+level `dem4` has the object types 313 and 317.
 
 ## Tests without a player
 
 `SPIDEY_SCRIPT` is a list of `<ms>:<command>` steps, see `platform/fuzz.cpp`.
 Each story level was finished once this way: the script hits the enemies, pulls
-the switches and warps to the places that a player has to reach, and the level
-then ends by its own script. This does not show that a level is fun or fair to
+the switches, sets off trigger nodes and warps to the places that a player has to
+reach, and the level then ends by its own script. This does not show that a level is fun or fair to
 play by hand.
