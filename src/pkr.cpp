@@ -600,6 +600,15 @@ u8 PKR_Open(
 	}
 
 	memset(pHandle, 0, sizeof(LIBPKR_HANDLE));
+#ifdef SPIDEY_STANDALONE
+	// SPIDEY_BASE_DIR can be longer than any path of the original game
+	if (strlen(name) >= sizeof(pHandle->name))
+	{
+		*ppHandle = 0;
+		PKR_ReportError("PKR_Open: path is too long");
+		return 0;
+	}
+#endif
 	strcpy(pHandle->name, name);
 
 	FILE* fp = fopen(name, "rb");

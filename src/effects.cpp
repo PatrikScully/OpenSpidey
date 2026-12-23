@@ -14,6 +14,9 @@
 #include "spidey.h"
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // dword_56EA9C: a pointer (set up by the game, not by this repo) to a
 // table of effect Texture* entries, indexed by byte offset (stride 4).
@@ -455,9 +458,17 @@ void Effects_CreateElectroLines(i32 NodeIndex)
 	}
 	print_if_false(numTextures == 3, "Electrolines isn't composed of 3 Textures.");
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has the checksums of the textures in the node
+	if (!PLAT_IS_SM2)
+	{
+#endif
 	pTextures[0] = Spool_FindTextureChecksum("Bolt");
 	pTextures[1] = Spool_FindTextureChecksum("Bolt2");
 	pTextures[2] = Spool_FindTextureChecksum("Bolt3");
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 
 	u8 *pParams = reinterpret_cast<u8*>(pCur);
 	u16 node = static_cast<u16>(NodeIndex);

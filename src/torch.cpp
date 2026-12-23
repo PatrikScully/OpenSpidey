@@ -206,7 +206,7 @@ INLINE void CTorch::KillAllCommandBlocks(void)
 // (level 0x803 only, after the script ends).
 void CTorch::AI(void)
 {
-	if (G_SUBMARINER_DIE_RELATED && Trig_GetLevelId() != 2051)
+	if (G_SUBMARINER_DIE_RELATED && Trig_GetFirstGameLevelId() != 2051)
 	{
 		this->Die(0);
 		return;
@@ -294,7 +294,7 @@ void CTorch::AI(void)
 					{
 						this->SynthesizeAnalogueInput();
 					}
-					else if (Trig_GetLevelId() == 2051)
+					else if (Trig_GetFirstGameLevelId() == 2051)
 					{
 						this->field_31C.bothFlags = 4;
 						this->dumbAssPad = 0;

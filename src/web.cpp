@@ -2501,6 +2501,11 @@ void CImpactWeb::Move(void)
         if (!(this->mpHitItem->mFlags & 1) && (this->mpHitFace[3] & 0x2000000))
         {
             CSwitch *pSwitch = Switch_GetCSwitchObjectFromItem(this->mpHitItem);
+#ifdef SPIDEY_STANDALONE
+            // the mode bits are always 0 in the first game
+            if (pSwitch && (!pSwitch->CanFlick() || (pSwitch->mMode & 0xC)))
+                pSwitch = 0;
+#endif
             if (pSwitch && pSwitch->field_100)
                 pSwitch->Flick();
         }

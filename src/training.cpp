@@ -8,6 +8,10 @@
 #include "shell.h"
 #include "front.h"
 #include <cstdio>
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_training.h"
+#endif
 
 // @Ok
 EXPORT u8 gTrainingFlags[3];
@@ -20,6 +24,9 @@ EXPORT i32 gTrainingStuff[8];
 void Training_SpideyDied(const u32*, u32*)
 {
 	gTrainingFlags[0] = 1;
+#ifdef SPIDEY_STANDALONE
+	Sm2_TrainingPlayerDied();
+#endif
 }
 
 // game-memory counter, incremented on every enemy kill notification.
@@ -76,6 +83,13 @@ static void Training_EndExercise(void)
 // same either way, this is a source-level simplification only.
 void Training_MonitorLevel(const u32*, u32*)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_TrainingMonitor();
+		return;
+	}
+#endif
 	if ((u32)gTrainingStuff[0] > 0x1303)
 	{
 		if (gTrainingStuff[0] == 0x1501)
@@ -410,6 +424,10 @@ trainingLabel27:
 // @AlmostMatching: reloc assignements
 void Training_RelocatableModuleClear(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_TrainingClear();
+#endif
 	gBombDieRelatedTwo = 0;
 	gBombDieTimerRelated = G_TIMER_RELATED;
 	gBombDieRelatedOne = 0;
@@ -435,4 +453,8 @@ void Training_RelocatableModuleInit(reloc_mod *pMod)
 	gTrainingFlags[2] = 0;
 	gTrainingFlags[1] = 0;
 	gTrainingFlags[0] = 0;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_TrainingInit();
+#endif
 }

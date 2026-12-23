@@ -435,11 +435,12 @@ u8 PCMOVIE_Play(char *a1, i32 a2)
 		return Plat_MovieOpen(a1, 0, 0) != 0;
 	if (!G_MEDIA_PKR)
 	{
-		const char* mediaPath = "media.pkr";
+		char mediaPath[512];
+		snprintf(mediaPath, sizeof(mediaPath), "%smedia.pkr", Plat_BaseDir());
 		FILE* test = fopen(mediaPath, "rb");
 		if (!test)
 		{
-			mediaPath = "Media.pkr";
+			snprintf(mediaPath, sizeof(mediaPath), "%sMedia.pkr", Plat_BaseDir());
 			test = fopen(mediaPath, "rb");
 		}
 		if (test)

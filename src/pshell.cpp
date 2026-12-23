@@ -20,6 +20,11 @@
 #include <cstring>
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_training.h"
+#include "../platform/sm2_game.h"
+#endif
 
 EXPORT i32 JoelJewCheatCode;
 
@@ -615,6 +620,11 @@ void PShell_EndTrainingDisplay(void)
 	Mess_SetRGB(0x60, 0x60, 0x60, 0);
 	Mess_SetTextJustify(0);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_TrainingDrawResult();
+	else
+#endif
 	Mess_DrawText(0x100, 0x1D, gChallenges[gTrainingChallengeIndex].field_0, 0, 0x1000);
 
 	if (gTrainingDisplayTimer != 0)
@@ -763,6 +773,15 @@ void PShell_EndTrainingInit(void)
 
 	Pad_ActuatorOff(0, 0);
 	Pad_ActuatorOff(0, 1);
+
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro: retry or quit, the table of records is not done
+	if (PLAT_IS_SM2)
+	{
+		gTrainingMenuEase = 0x180;
+		return;
+	}
+#endif
 
 	i32 levelId = Trig_GetLevelID();
 
@@ -974,6 +993,10 @@ void PShell_EndTrainingUpdate(void)
 	if (gTrainingDisplayTimer != 0)
 		return;
 
+#ifdef SPIDEY_STANDALONE
+	if (gTrainingRecordBox)
+	{
+#endif
 	print_if_false(gTrainingRecordBox != 0, "NULL pRecordBox");
 	gTrainingRecordBox->Update();
 
@@ -986,6 +1009,9 @@ void PShell_EndTrainingUpdate(void)
 		if (recordBox->field_40 != 0)
 			return;
 	}
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 
 	if (gTrainingMenu == 0)
 	{
@@ -1184,6 +1210,13 @@ void PShell_MaybeSaveGame(void)
 // @Matching
 void PShell_MaybeUnlockStuff(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_MaybeUnlockStuff();
+		return;
+	}
+#endif
 	i32 unlocked = -1;
 
 	i32 i;

@@ -17,6 +17,10 @@
 #include "spool.h"
 #include "powerup.h"
 #include "ps2m3d.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_objects.h"
+#endif
 
 // @Ok
 // @Matching
@@ -149,7 +153,7 @@ void CGrenade::AI(void)
 			if (this->mVel.vy > -61440 && G_LINE_INFO.Normal.vy < -3500)
 			{
 				this->mSettled = 1;
-				if (Trig_GetLevelId() == 0x1101)
+				if (Trig_GetFirstGameLevelId() == 0x1101)
 				{
 					i32 height = Utils_GetGroundHeight(&this->mPos, 50, 50, 0);
 					this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
@@ -249,7 +253,7 @@ void CGrenade::CommonInit(CBody** targets, i32 radius, u32 checksum, u8 explodeO
 	}
 	this->field_108 = ALWAYS_TWENTY_NINE;
 	this->mStartTime = G_TIMER_RELATED;
-	if (Trig_GetLevelId() == 0x1101)
+	if (Trig_GetFirstGameLevelId() == 0x1101)
 		this->mStartTime += Rnd(480) + 120;
 	this->mExplodeOnContact = explodeOnContact;
 	i32 type = (targets != reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER)) + 63;
@@ -4619,11 +4623,27 @@ static void* const gHenchmanHooksPacket = (void*)0x00557e74;
 // @Matching
 void CThug::SetThugType(int type)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro: more models, 334 behaves like 304 and 330 like 312
+	const char* sm2Model = 0;
+	if (PLAT_IS_SM2)
+	{
+		sm2Model = Sm2_ThugModel(type);
+		if (type == 334)
+			type = 304;
+		else if (type == 330)
+			type = 312;
+	}
+#endif
 	this->mType = type;
 	switch (type)
 	{
 		case 304:
+#ifdef SPIDEY_STANDALONE
+			this->InitItem(sm2Model ? sm2Model : "thug");
+#else
 			this->InitItem("thug");
+#endif
 			this->field_21E = 100;
 
 			this->field_294.Int = gThugTypeRelatedFirstFirst[0];
@@ -4632,6 +4652,11 @@ void CThug::SetThugType(int type)
 
 			break;
 		case 312:
+#ifdef SPIDEY_STANDALONE
+			if (sm2Model)
+				this->InitItem(sm2Model);
+			else
+#endif
 			if (Trig_GetLevelID() == 513)
 				this->InitItem("henchngt");
 			else

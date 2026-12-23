@@ -1,4 +1,8 @@
 #include "shell.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 #include "ps2m3d.h"
 #include "utils.h"
 #include "ps2lowsfx.h"
@@ -1458,6 +1462,90 @@ i32 Shell_ChooseItemCollection(i32 fromHighScores)
 	return picked;
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// One list of the Enter Electro training menu. Returns the picked line, -1
+// for back.
+static i32 Shell_ChooseSm2Line(const char* title, const char* const* names, i32 count)
+{
+	PShell_NormalFont();
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 16);
+	for (i32 i = 0; i < count; i++)
+		pMenu->AddEntry(names[i]);
+	pMenu->CentreY();
+	pMenu->Zoom(0);
+
+	i32 picked = -1;
+	while (1)
+	{
+		i32 vblanks = Shell_TrainingFrameStart(0, 128);
+		pMenu->Display();
+		if (pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 60, title, 0, 0x1000);
+		}
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED)
+			PCGfx_EndScene(1);
+		*(i32*)0x005512EC = PShell_MoveTowards(*(i32*)0x005512EC, 384);
+		if (pMenu->mLine > 0x28)
+			Pad_ClearTriggers(G_SCONTROL);
+		Pad_Update();
+		if (*gShellMenuAbort)
+			break;
+		CheckForPadUnplugged();
+		pMenu->Update();
+
+		if (PCSHELL_CheckTriggers(0x20220, 1, 1))
+		{
+			G_SCONTROL[0].Circle.Triggered = 0;
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+		if (Shell_TrainingMenuSelected(pMenu))
+		{
+			G_SCONTROL[0].Start.Triggered = 0;
+			G_SCONTROL[0].X.Triggered = 0;
+			SFX_Play(0x1F, 0x2000, 0);
+			picked = pMenu->mLine;
+			break;
+		}
+		Shell_TrainingFrameEnd(vblanks);
+	}
+	Shell_TrainingMenuClose(pMenu);
+	return picked;
+}
+
+// @Bogus
+// Training of Enter Electro: lessons, challenges and the free city. The PS1
+// menu (shell module, 0x805F4A18) looks different, the lists are the same.
+static i32 Shell_ChooseSm2Mission(void)
+{
+	static const char* const groups[3] = { "training", "challenge", "large city" };
+	while (1)
+	{
+		i32 group = Shell_ChooseSm2Line("select the type of training!", groups, 3);
+		if (group < 0)
+			return 0;
+		const char* code = gSm2LargeCity.mLevel;
+		if (group < SM2_NUM_COURSE_GROUPS)
+		{
+			const char* names[SM2_COURSES_PER_GROUP];
+			for (i32 i = 0; i < SM2_COURSES_PER_GROUP; i++)
+				names[i] = gSm2Courses[group][i].mTitle;
+			i32 line = Shell_ChooseSm2Line("select a course!", names, SM2_COURSES_PER_GROUP);
+			if (line < 0)
+				continue;
+			code = gSm2Courses[group][line].mLevel;
+		}
+		strcpy(G_SAVE_GAME.field_4, code);
+		G_SAVE_GAME.mRestartPointName[0] = 0;
+		return 1;
+	}
+}
+#endif
+
 // @NotOk
 // 542 mnemonic diffs left.
 // 0x49A3B0. Shell_ChooseTrainingMission__Fi in the Mac build, the PC names list
@@ -1467,6 +1555,12 @@ i32 Shell_ChooseItemCollection(i32 fromHighScores)
 i32 Shell_ChooseTrainingMission(i32 fromHighScores)
 {
 	print_if_false(gShellInitialized != 0, "Called Shell_MainMenu() without shell initialised");
+
+#ifdef SPIDEY_STANDALONE
+	// the records of Enter Electro are not kept yet
+	if (PLAT_IS_SM2)
+		return fromHighScores ? 0 : Shell_ChooseSm2Mission();
+#endif
 
 	gTrainingSeconds = -1;
 	gTrainingEnemy = -1;
@@ -3314,7 +3408,7 @@ i32 Shell_Difficulty(i32 a1)
 				i32 v7 = 0;
 				while (G_SAVE_GAME.field_56[v7] == 0)
 				{
-					if (++v7 >= 34)
+					if (++v7 >= FRONT_NUM_STORY_LEVELS)
 						goto label36;
 				}
 				Mess_SetTextJustify(1);
@@ -3754,7 +3848,11 @@ void Shell_DoShell(const u32 *a1,u32 *)
 			case 1:  // new game
 				if (Shell_Difficulty(1) == 0)
 					continue;  // retry menu
+#ifdef SPIDEY_STANDALONE
+				Utils_CopyString(Levels[0].mName, G_SAVE_GAME.field_4, 9);
+#else
 				Utils_CopyString("l1a1_t", G_SAVE_GAME.field_4, 9);
+#endif
 				Utils_CopyString("Re_Start_death", G_SAVE_GAME.mRestartPointName, 50);
 				Utils_CopyString(gDoShellLevelCodeStr, (char*)&G_SAVE_GAME.field_3F, 9);
 				*(i32*)((u8*)&G_SAVE_GAME + 0x4C) = *gDoShellSaveB;
@@ -4884,7 +4982,7 @@ i32 Shell_LevelSelect(void)
 
 	// find the lowest completion byte among the 34 levels
 	i32 v2 = 1000000;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if ((u8)G_SAVE_GAME.field_56[i] < v2)
 			v2 = (u8)G_SAVE_GAME.field_56[i];
@@ -4894,12 +4992,12 @@ i32 Shell_LevelSelect(void)
 	i32 v5 = 0;
 	while ((u8)G_SAVE_GAME.field_56[v5] != v2)
 	{
-		if (++v5 >= 34)
+		if (++v5 >= FRONT_NUM_STORY_LEVELS)
 			break;
 	}
 	v4 = v5;
 
-	for (i32 v6 = 0; v6 < 34; v6++)
+	for (i32 v6 = 0; v6 < FRONT_NUM_STORY_LEVELS; v6++)
 	{
 		print_if_false(*Levels[v6].mDisplayName != 0, "Bad level name");
 		if (*gShowAllLevels != 0 || G_SAVE_GAME.field_56[v6] != 0 || v6 == v4)
@@ -4981,7 +5079,7 @@ i32 Shell_LevelSelect(void)
 	if (*Levels[0].mDisplayName != 0)
 	{
 		i32 idx = -1;
-		for (i32 li = 0; li < 34; li++)
+		for (i32 li = 0; li < FRONT_NUM_STORY_LEVELS; li++)
 		{
 			if (Utils_CompareStrings(v14, Levels[li].mDisplayName))
 			{
@@ -5444,7 +5542,7 @@ i32 Shell_MainMenu(EShellResult a1)
 	// Min completion value across the 34 level slots, and the first slot that
 	// holds it (the level "continue" would resume from).
 	i32 minComplete = 1000000;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if ((u8)G_SAVE_GAME.field_56[i] < minComplete)
 			minComplete = (u8)G_SAVE_GAME.field_56[i];
@@ -5452,14 +5550,14 @@ i32 Shell_MainMenu(EShellResult a1)
 	i32 continueLevel = 0;
 	while ((u8)G_SAVE_GAME.field_56[continueLevel] != minComplete)
 	{
-		if (++continueLevel >= 34)
+		if (++continueLevel >= FRONT_NUM_STORY_LEVELS)
 			break;
 	}
 	Utils_CopyString(Levels[continueLevel].mName, G_SAVE_GAME.field_4, 9);
 
 	// allComplete is 1 only when no level slot is still 0.
 	i32 allComplete = 1;
-	for (i32 j = 0; j < 34; j++)
+	for (i32 j = 0; j < FRONT_NUM_STORY_LEVELS; j++)
 	{
 		if (G_SAVE_GAME.field_56[j] == 0)
 			allComplete = 0;
@@ -8052,7 +8150,7 @@ i32 Shell_Special(EShellResult a1)
 	pMenu->AddEntry("view credits");
 	pMenu->AddEntry("cheats");
 	i32 v4 = *gShowAllLevels;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if (G_SAVE_GAME.field_56[i] != 0)
 		{

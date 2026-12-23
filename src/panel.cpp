@@ -3,6 +3,9 @@
 
 #include "psx_types.h"
 #include "panel.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 #include "pshell.h"
 #include "spool.h"
 #include "l1a3bomb.h"
@@ -597,6 +600,19 @@ void Panel_Display(void)
 		else
 			decay = (static_cast<u32>(G_TIMER_RELATED - gBombDieTimerRelated) * gBombRelated) >> 12;
 
+#ifdef SPIDEY_STANDALONE
+		// The clock of the Enter Electro courses counts up to 59:59
+		// (0x8007145C).
+		if (PLAT_IS_SM2 && static_cast<i32>(gBombRelated) < 0)
+		{
+			i32 passed = -static_cast<i32>(decay << 12) >> 12;
+			if (static_cast<i32>(gBombAIRelated) + passed < 0x34B84)
+				gBombAIRelated += passed;
+			else
+				gBombAIRelated = 0x34B84;
+		}
+		else
+#endif
 		if (gBombAIRelated <= decay)
 			gBombAIRelated = 0;
 		else
@@ -1234,7 +1250,7 @@ static i32 * const gBombTimerLastMinute = (i32*)0x0060F780;
 // 504 mnemonic diffs against 0x461D00.
 void Panel_DisplayTimer(void)
 {
-	i32 LevelId = Trig_GetLevelId();
+	i32 LevelId = Trig_GetFirstGameLevelId();
 	switch (LevelId)
 	{
 	case 513:

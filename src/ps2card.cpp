@@ -7,6 +7,14 @@
 #include "validate.h"
 #include <cstring>
 
+// Each game has its own save file name. It is also the title in the card.
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#define CARD_FILE_NAME (PLAT_IS_SM2 ? "SPIDRMN2.DAT" : "SPIDRMAN.DAT")
+#else
+#define CARD_FILE_NAME "SPIDRMAN.DAT"
+#endif
+
 // @FIXME - not 0xA24
 #ifndef SPIDEY_STANDALONE
 EXPORT SCardHead Head;
@@ -80,7 +88,7 @@ i32 Card_Load(void)
 	SBackupFile v4;
 
 	i32 res = 2;
-	i32 fileSize = buGetFileSize(gFirstCard, "SPIDRMAN.DAT");
+	i32 fileSize = buGetFileSize(gFirstCard, CARD_FILE_NAME);
 
 	if (fileSize < 0)
 	{
@@ -90,7 +98,7 @@ i32 Card_Load(void)
 	else
 	{
 		void* v3 = syMalloc(fileSize << 9);
-		if (buLoadFile(gFirstCard, "SPIDRMAN.DAT", v3, fileSize))
+		if (buLoadFile(gFirstCard, CARD_FILE_NAME, v3, fileSize))
 		{
 			DebugPrintfX("Error Loading File");
 		}
@@ -106,6 +114,12 @@ i32 Card_Load(void)
 		{
 			DebugPrintfX("backup file size is wrong %ld", v4.mBackupSize);
 		}
+#ifdef SPIDEY_STANDALONE
+		else if (PLAT_IS_SM2 && strcmp(v4.pCardHead->Title, CARD_FILE_NAME) != 0)
+		{
+			DebugPrintfX("save file is not from Enter Electro");
+		}
+#endif
 		else
 		{
 			// @FIXME - bro wtf
@@ -138,7 +152,7 @@ void Card_SetHeader(void)
 	{
 		Head.Title[i] = 0;
 	}
-	strcpy(Head.Title, "SPIDRMAN.DAT");
+	strcpy(Head.Title, CARD_FILE_NAME);
 
 	for (i32 j = 0; j < sizeof(Head.reserve); j++)
 	{
@@ -262,7 +276,7 @@ i32 Card_Write(void)
 			i32 backupSize = buMakeBackupFileImage(pBackfupFile, &backupFile);
 			SDCCardTime v17 = *DCCard_CurTime();
 
-			if (buSaveFile(gFirstCard, "SPIDRMAN.DAT", pBackfupFile, backupSize, &v17))
+			if (buSaveFile(gFirstCard, CARD_FILE_NAME, pBackfupFile, backupSize, &v17))
 			{
 				DebugPrintfX("Save Failed");
 			}

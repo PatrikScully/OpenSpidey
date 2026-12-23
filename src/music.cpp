@@ -237,7 +237,7 @@ void Music_MusicUpdate(void)
 	// every id not listed here (and every id inside a listed range) falls
 	// through and does nothing
 	i32 useFightMusic = 0;
-	i32 levelId = Trig_GetLevelId();
+	i32 levelId = Trig_GetFirstGameLevelId();
 
 	switch (levelId)
 	{

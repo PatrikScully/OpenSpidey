@@ -3,6 +3,9 @@
 #include "../platform/plat.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_movie.h"
+
+#include "../platform/sm2_game.h"
+#include <cstdlib>
 #endif
 
 // #define BOOT_GAME
@@ -1030,6 +1033,11 @@ void SpideyMain(void)
 	CPlayer *pPlayer;
 	char *pNextLevelName;
 	i32 endCode;
+#ifdef SPIDEY_STANDALONE
+	const char* startLevel;
+	i32 startLevelUsed = 0;
+	i32 rollingCredits = 0;
+#endif
 
 	Init_AtStart(1);
 	PCTex_LoadPcIcons();
@@ -1073,6 +1081,18 @@ outerLoop:
 	M3d_FadeColour = 0xFFFFFF;
 	M3dInit_SetFoggingParams(0, 6000, 2048);
 
+#ifdef SPIDEY_STANDALONE
+	// SPIDEY_LEVEL=<name>_t starts one level without the menus, for tests
+	startLevel = getenv("SPIDEY_LEVEL");
+	if (startLevel && startLevel[0] && !startLevelUsed)
+	{
+		startLevelUsed = 1;
+		*gShellMenuAbort = 0;   // the shell normally clears it
+		Utils_CopyString(const_cast<char*>(startLevel), G_SAVE_GAME.field_4, 9);
+		G_SAVE_GAME.mRestartPointName[0] = 0;
+	}
+	else
+#endif
 	if (!(gRenderTest & 4) && *gStartLevelIndex == -1)
 	{
 		// normal path: hand control to the shell module and take the level
@@ -1193,6 +1213,30 @@ innerLoop:
 		}
 #endif
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			// 0x80031F30 of the PS1 program: e6m4 continues with e6m5, which
+			// has no files. The credits are a level of their own instead.
+			if (rollingCredits)
+			{
+				rollingCredits = 0;
+				goto outerLoop;
+			}
+			if (Trig_GetLevelId() == 0x605)
+			{
+				levelIndex = Front_GetLevelIndex("e6m4_t");
+				if (levelIndex != -1 && G_SAVE_GAME.field_56[levelIndex] < 0xFF)
+					G_SAVE_GAME.field_56[levelIndex]++;
+				PShell_MaybeUnlockStuff();
+				Utils_CopyString("cred_t", G_SAVE_GAME.field_4, 9);
+				G_SAVE_GAME.mRestartPointName[0] = 0;
+				rollingCredits = 1;
+				goto levelEntry;
+			}
+		}
+#endif
+
 		if (Utils_CompareStrings(G_SAVE_GAME.field_4, "l8a7_t"))
 		{
 			// the last area of level 8 counts as l8a6_t. No -1 check on the
@@ -1216,7 +1260,7 @@ innerLoop:
 		{
 			levelIndex--;
 
-			print_if_false(levelIndex >= 0 && levelIndex < 34, "Bad LevelIndex");
+			print_if_false(levelIndex >= 0 && levelIndex < FRONT_NUM_STORY_LEVELS, "Bad LevelIndex");
 
 			if (G_SAVE_GAME.field_56[levelIndex] < 0xFF)
 				G_SAVE_GAME.field_56[levelIndex]++;

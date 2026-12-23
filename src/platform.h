@@ -39,6 +39,15 @@ class CPlatform : public CBaddy
 
 		CVector field_344;
 		CVector field_350;
+
+#ifdef SPIDEY_STANDALONE
+		// Enter Electro: script commands 0x430F and 0x4312
+		u16 mSm2Wait;
+		i32 mSm2Fading;
+		i32 mSm2FadeTime;
+		i32 mSm2FadeLeft;
+		i32 mSm2FadeLevel;
+#endif
 };
 
 void validate_CPlatform(void);

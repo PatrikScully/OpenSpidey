@@ -24,6 +24,11 @@
 #include "simby.h"
 #include "spidey.h"
 #include "smoke.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_script.h"
+#include "../platform/sm2_training.h"
+#endif
 
 // @Ok
 // @Matching
@@ -1248,7 +1253,7 @@ static i32 * const gCompassFlashTimer = (i32*)0x0060F768;
 // player script has read its last command.
 static bool WaitForPlayerScript(CBaddy* pBaddy)
 {
-	if (pBaddy->mNode != 208 || Trig_GetLevelId() != 0x501 || *gSubmarinerDieRelated)
+	if (pBaddy->mNode != 208 || Trig_GetFirstGameLevelId() != 0x501 || *gSubmarinerDieRelated)
 		return false;
 
 	CPlayer* pPlayer = G_MECHLIST_PLAYER;
@@ -2406,6 +2411,14 @@ static i32 gsub_4C9180(CPlayer *pMech, i32 x, i32 z)
 // comment above for the full opcode map.
 int CBaddy::ExecuteCommand(u16 cmd)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		i32 sm2Result = Sm2_RunBaddyCommand(this, cmd);
+		if (sm2Result >= 0)
+			return sm2Result;
+	}
+#endif
 	switch (cmd)
 	{
 		case 0x4101: // C_GOTO
@@ -3477,6 +3490,11 @@ void CBaddy::SetVariable(u16 a2)
 // @Matching
 i16 CBaddy::GetVariable(u16 a2)
 {
+#ifdef SPIDEY_STANDALONE
+	i16 sm2Value;
+	if (PLAT_IS_SM2 && Sm2_GetScriptVariable(a2, &sm2Value))
+		return sm2Value;
+#endif
 	switch (a2)
 	{
 		case 0x2139:

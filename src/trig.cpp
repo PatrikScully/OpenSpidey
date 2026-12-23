@@ -55,10 +55,19 @@
 #include "wire.h"
 #include "switch.h"
 #include "powerup.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 
 #include <cstdarg>
 #include <cstdio>
 #include <string.h>
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_game.h"
+#include "../platform/sm2_objects.h"
+#include "../platform/sm2_script.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 i32 gRunCinemaRelated;
@@ -77,6 +86,10 @@ extern i32 gLevelStatus;
 // Returns (level << 8) | area. Demo levels (field_4[0]=='d'/'D') use 0x99.
 i32 Trig_GetLevelId(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		return Sm2_LevelIdFromName(G_SAVE_GAME.field_4);
+#endif
 	i32 level = G_SAVE_GAME.field_4[1];
 	if (G_SAVE_GAME.field_4[0] == 'd' || G_SAVE_GAME.field_4[0] == 'D')
 	{
@@ -93,6 +106,14 @@ i32 Trig_GetLevelId(void)
 	}
 	return (level << 8) | ((char)G_SAVE_GAME.field_4[3] - 48);
 }
+
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+i32 Trig_GetFirstGameLevelId(void)
+{
+	return PLAT_IS_SM2 ? -1 : Trig_GetLevelId();
+}
+#endif
 
 #ifndef SPIDEY_STANDALONE
 EXPORT u16* TrigFile;
@@ -227,6 +248,19 @@ void trigLog(const char* fmt, ...)
 	va_end(lst);
 	printf("trigLog! %s\n", buffer);
 
+#elif defined(SPIDEY_STANDALONE)
+	static i32 trace = -1;
+	if (trace < 0)
+		trace = getenv("SPIDEY_TRACE_TRIG") ? 1 : 0;
+	if (trace)
+	{
+		va_list lst;
+		va_start(lst, fmt);
+		fprintf(stderr, "TRIG ");
+		vfprintf(stderr, fmt, lst);
+		fprintf(stderr, "\n");
+		va_end(lst);
+	}
 #endif
 }
 
@@ -404,6 +438,11 @@ void KillInList(i32 Node, CBody* pList, i32 How)
 				case 0:
 					cur->Die();
 					break;
+#ifdef SPIDEY_STANDALONE
+				case 2:
+					Sm2_KillWithFlash(cur);
+					break;
+#endif
 				case 1:
 					SHitInfo hitInfo;
 					hitInfo.field_8 = cur->mHealth;
@@ -652,8 +691,17 @@ CBody* Trig_CreateObject(i32 NodeIndex)
 
 		u32 outPtr;
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2_CreateObject(objType, pData, NodeIndex, &result))
+			objType = -1;
+#endif
+
 		switch (objType)
 		{
+#ifdef SPIDEY_STANDALONE
+			case -1:
+				break;
+#endif
 			case 322:
 				Chopper_CreateSearchlight(stack1, &outPtr);
 				result = reinterpret_cast<CBody*>(outPtr);
@@ -1570,6 +1618,14 @@ static u16* SkipCommand(u16* pCommands)
 			break;
 
 		default:
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				u16* pNext = Sm2_SkipTriggerCommand(command, pCommands);
+				if (pNext)
+					return pNext;
+			}
+#endif
 			print_if_false(0, "Unknown command, need to update SkipCommand");
 			break;
 	}
@@ -2680,6 +2736,15 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 
 				trigLog("\t\tOLD MESSAGE: %s\r\n", pMessage);
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					Mess_SimpleMessage(Sm2_KeyNamesInText(pMessage),
+							messageArg0, messageArg1, messageArg2);
+					break;
+				}
+#endif
+
 				i32 substIndex = 0;
 				while (substIndex < 9)
 				{
@@ -3049,6 +3114,18 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 
 			// The original only steps over the command word here.
 			default:
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+				{
+					u16* pNext = Sm2_RunTriggerCommand(command, p, Node, pCommandPoint);
+					if (pNext)
+					{
+						p = pNext;
+						break;
+					}
+					Sm2_LogMissingCommand(command);
+				}
+#endif
 				print_if_false(0, "Unknown command\n ");
 				break;
 		}
@@ -3249,6 +3326,11 @@ void* Trig_GetLinkInfoList(
 // or'd". See trig.attempts.md.
 int Trig_GetLevelID(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// every caller asks for a level of the first game
+	if (PLAT_IS_SM2)
+		return -1;
+#endif
 	char levelPrefix = G_SAVE_GAME.field_4[0];
 	i32 areaCode = static_cast<i8>(G_SAVE_GAME.field_4[1]);
 

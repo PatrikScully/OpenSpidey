@@ -14,6 +14,11 @@
 #include "front.h"
 #include "ps2redbook.h"
 #include "ps2lowsfx.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#include "../platform/sm2_script.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 CBody* PowerUpList;
@@ -348,7 +353,11 @@ CPowerUp::CPowerUp(
 
 			// for mType==18 the snap only happens when close to the ground;
 			// for every other mType reaching here it always happens.
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 || this->mType != 18 || (i32)abs((this->mPos.vy - height) >> 12) < 0x40)
+#else
 			if (this->mType != 18 || (i32)abs((this->mPos.vy - height) >> 12) < 0x40)
+#endif
 			{
 				i32 snapped = height + (i32)0xFFFC0000;
 				this->field_110.vy = snapped;
@@ -360,9 +369,39 @@ CPowerUp::CPowerUp(
 	this->mRMinor = 0x80;
 	this->mShadowThreshold = 0x12C;
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro (0x80021058): the comic numbers start at 1 and the new
+	// types have a model file each
+	i32 sm2Type = 0;
+	if (PLAT_IS_SM2 && this->mType >= 18)
+	{
+		static const char* const models[5] =
+			{ "trpow", "tzrweb", "iceweb", "tdart", "costume" };
+		sm2Type = this->mType;
+		if (sm2Type <= 22)
+		{
+			this->mIs3d = 1;
+			this->InitItem(models[sm2Type - 18]);
+		}
+		if (sm2Type == 18 && this->mLifetime != 0xFFFF)
+		{
+			this->mHealth = this->mLifetime;
+			this->mLifetime = 0xFFFF;
+		}
+		else if (sm2Type == 21)
+			this->mHealth = 3;
+		else if (sm2Type == 22)
+			this->mHealth = 1;
+	}
+	else
+		this->InitItem("items");
+
+	switch (sm2Type ? 0 : this->mType)
+#else
 	this->InitItem("items");
 
 	switch (this->mType)
+#endif
 	{
 		case 8:
 			this->mHealth = 0x1000;
@@ -375,6 +414,10 @@ CPowerUp::CPowerUp(
 			this->mModel = (u16)Spool_GetModel(0xA092D785, *gCostumeId);
 			print_if_false(this->mLifetime < 0x20, "Comic cover out of range");
 			this->mHealth = this->mLifetime;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				this->mHealth--;
+#endif
 			this->mLifetime = 0xFFFF;
 			break;
 
@@ -433,6 +476,11 @@ CPowerUp::CPowerUp(
 	{
 		this->mFlags |= 1;
 	}
+
+#ifdef SPIDEY_STANDALONE
+	if (sm2Type == 22 && (G_SAVE_GAME.field_80 & 0x100))
+		this->Die();
+#endif
 
 	if (this->mType == 10)
 	{
@@ -529,6 +577,14 @@ void CPowerUp::SetNode(i32 NodeIndex)
 	this->mNodeIndex = NodeIndex;
 }
 
+// The voice line for a pickup that is not needed: file and channel. Enter
+// Electro has other ones (0x800218F8).
+#ifdef SPIDEY_STANDALONE
+#define XA_LINE(sm1, sm2) (PLAT_IS_SM2 ? 0x26 : 0x20), (PLAT_IS_SM2 ? (sm2) : (sm1))
+#else
+#define XA_LINE(sm1, sm2) 0x20, (sm1)
+#endif
+
 // @Ok
 // 0x0046B860. Applies a picked up power up to the player. mHealth is the
 // amount (health percent, webbing, comic index...). The switch is on the
@@ -546,6 +602,44 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 	u8 taken = 0;
 	i32 sfx;
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro (0x800218F8). Its voice lines are in file 0x26.
+	if (PLAT_IS_SM2 && this->mType >= 18)
+	{
+		switch (this->mType)
+		{
+			case 18:
+				taken = 1;
+				break;
+			// Taser and ice web: only the web type is stored so far, the
+			// webs of the code module "specweb" are not there.
+			case 19:
+			case 20:
+				pPlayer->mWebbing = 0x1000;
+				Sm2_SetSpecialWeb(this->mType - 17);
+				taken = 1;
+				Sm2_LogMissingObject(this->mType);
+				break;
+			case 21:
+				taken = 1;
+				Sm2_LogMissingObject(this->mType);
+				break;
+			case 22:
+				G_SAVE_GAME.field_80 |= 0x100;
+				taken = 1;
+				break;
+			default:
+				break;
+		}
+		if (taken)
+		{
+			this->Die();
+			SFX_Play(0x1E, 0x2000, 0);
+		}
+		return taken;
+	}
+#endif
+
 	switch (this->mType)
 	{
 		case 14:
@@ -556,7 +650,7 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			if (!taken && !G_REDBOOK_BUSY
 					&& static_cast<u32>(G_TIMER_RELATED - this->mLastXATime) > 300)
 			{
-				Redbook_XAPlay(0x20, 4, 0);
+				Redbook_XAPlay(XA_LINE(4, 10), 0);
 				this->mLastXATime = G_TIMER_RELATED;
 			}
 			break;
@@ -567,18 +661,21 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			if (!taken && !G_REDBOOK_BUSY
 					&& static_cast<u32>(G_TIMER_RELATED - this->mLastXATime) > 300)
 			{
-				Redbook_XAPlay(0x20, Rnd(3) + 12, 0);
+				Redbook_XAPlay(XA_LINE(Rnd(3) + 12, 8), 0);
 				this->mLastXATime = G_TIMER_RELATED;
 			}
 			break;
 
 		case 12:
 			taken = pPlayer->SetFireWebbing();
+#ifdef SPIDEY_STANDALONE
+			Sm2_SetSpecialWeb(1);
+#endif
 			sfx = 0x1E;
 			break;
 
 		case 13:
-			if (Trig_GetLevelId() == 0x1601)
+			if (Trig_GetFirstGameLevelId() == 0x1601)
 			{
 				G_SAVE_GAME.field_80 |= 0x200;
 				taken = 1;
@@ -589,7 +686,7 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 				if (taken && !G_REDBOOK_BUSY
 						&& static_cast<u32>(G_TIMER_RELATED - this->mLastXATime) > 300)
 				{
-					Redbook_XAPlay(0x20, Rnd(2), 0);
+					Redbook_XAPlay(XA_LINE(Rnd(2), 9), 0);
 					this->mLastXATime = G_TIMER_RELATED;
 				}
 			}
@@ -609,7 +706,7 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			if (!G_REDBOOK_BUSY
 					&& static_cast<u32>(G_TIMER_RELATED - this->mLastXATime) > 300)
 			{
-				Redbook_XAPlay(0x20, 6, 0);
+				Redbook_XAPlay(XA_LINE(6, 0xE), 0);
 			}
 			break;
 

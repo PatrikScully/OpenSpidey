@@ -4,11 +4,12 @@
 //
 //   spider [game-dir]      (or SPIDEY_GAME_DIR=...)
 //   SPIDEY_EXE=path        SpideyPC.exe used to seed the exe data block,
-//                          default <game-dir>/SpideyPC.exe
+//                          default <base-dir>/SpideyPC.exe, see game_id.h
 
 #include "exemem.h"
 #include "plat.h"
 #include "launcher.h"
+#include "game_id.h"
 
 #include "../src/SpideyDX.h"
 #include "../src/DXinit.h"
@@ -62,8 +63,12 @@ int main(int argc, char** argv)
 	}
 
 	const char* exe = getenv("SPIDEY_EXE");
+	char basePath[1100];
 	if (!exe)
-		exe = "SpideyPC.exe";
+	{
+		snprintf(basePath, sizeof(basePath), "%sSpideyPC.exe", Plat_BaseDir());
+		exe = basePath;
+	}
 
 	// normally already done by exemem.cpp's early constructor
 	if (!ExeMem_Init(exe))
