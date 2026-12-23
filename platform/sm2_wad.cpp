@@ -388,6 +388,61 @@ static u8* wadMenuFile(const char* name, u32* size)
 	return 0;
 }
 
+// On the PS1 only the key colour (magenta) of a palette is a hole. The colour 0
+// is solid black there (Pal_ProcessPalette, 0x8006D8D0). The PC code makes a
+// hole of the colour 0 too. That cut a line over the windows, and it made whole
+// walls, roofs and lawns see-through polys. Those have no depth, so others were
+// painted over them. Files of the first game keep the PC rule.
+// @Bogus
+static void wadSolidBlack(u8* data, u32 size)
+{
+	if (size < 16)
+		return;
+	u32 table = 12 + 36 * wadU32(data + 8);
+	u32 p = wadU32(data + 4);
+	if (table > size - 4 || p > size)
+		return;
+	u32 models = wadU32(data + table);
+	while (size - p >= 8 && wadU32(data + p) != 0xFFFFFFFF)
+	{
+		u32 length = wadU32(data + p + 4);
+		if (length > size - p - 8)
+			return;
+		p += 8 + length;
+	}
+	// the end mark, a name for each model, then the names of the textures
+	if (size - p < 8 || models > (size - p - 8) / 4)
+		return;
+	p += 4 + 4 * models;
+	u32 textures = wadU32(data + p);
+	if (textures > (size - p - 4) / 4)
+		return;
+	p += 4 + 4 * textures;
+	for (u32 colours = 16; colours <= 256; colours += 240)
+	{
+		if (size - p < 4)
+			return;
+		u32 count = wadU32(data + p), step = 4 + 2 * colours;
+		p += 4;
+		if (count > (size - p) / step)
+			return;
+		for (u32 i = 0; i < count; i++, p += step)
+		{
+			for (u32 c = 0; c < colours; c++)
+			{
+				u8* colour = data + p + 4 + 2 * c;
+				u32 value = colour[0] | (colour[1] << 8);
+				if ((value & 0x7FFF) == 0x7C1F)
+					value = 0;
+				else
+					value |= 0x8000;
+				colour[0] = static_cast<u8>(value);
+				colour[1] = static_cast<u8>(value >> 8);
+			}
+		}
+	}
+}
+
 // @Bogus
 u8* Sm2_LoadGameFile(const char* name, u32* size)
 {
@@ -395,7 +450,10 @@ u8* Sm2_LoadGameFile(const char* name, u32* size)
 		return 0;
 	u8* menu = wadMenuFile(name, size);
 	if (menu)
+	{
+		wadSolidBlack(menu, *size);
 		return menu;
+	}
 	if (wadUseFirstGame(name))
 		return 0;
 	u8* data = Sm2_WadLoad(name, size);
@@ -408,5 +466,8 @@ u8* Sm2_LoadGameFile(const char* name, u32* size)
 	}
 	if (wadSameName(name, "spidey.psx"))
 		Sm2_CostumeAdapt(data, *size);
+	size_t length = strlen(name);
+	if (length > 4 && wadSameName(name + length - 4, ".psx"))
+		wadSolidBlack(data, *size);
 	return data;
 }
