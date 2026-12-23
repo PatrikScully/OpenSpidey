@@ -13,6 +13,9 @@ struct SShiny
 	f32 shine;	// 0..1
 };
 
+// How strong all the reflections are together.
+static const f32 SHINY_STRENGTH = 0.65f;
+
 static const SShiny SHINY[] = {
 	// polished wood and stone tiles, offices
 	{ 0xe0b9c462, 0.55f }, { 0x1f13a6fb, 0.55f }, { 0xdda47cfb, 0.55f }, { 0x3ac188c6, 0.55f },
@@ -37,7 +40,7 @@ static f32 Shiny_Find(u32 checksum)
 {
 	for (u32 i = 0; i < sizeof(SHINY) / sizeof(SHINY[0]); i++)
 		if (SHINY[i].checksum == checksum)
-			return SHINY[i].shine;
+			return SHINY[i].shine * SHINY_STRENGTH;
 	return 0.0f;
 }
 
