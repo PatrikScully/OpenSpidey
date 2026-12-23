@@ -2,6 +2,7 @@
 #include "ps2funcs.h"
 #include "db.h"
 #include "PCGfx.h"
+#include "PCTex.h"
 #include "m3dinit.h"
 #include "SpideyDX.h"
 #include "spool.h"
@@ -3909,6 +3910,100 @@ void RenderSuperItem(CItem *pItem, bool a2)
 	if ((pSuper->mExtraFlags & 8) != 0)
 		*gM3dWaterNormalPad = savedWaterNormalPad;
 }
+
+#ifdef SPIDEY_STANDALONE
+static u32 worldKey(u32 key, const void* data, i32 bytes)
+{
+	const u8* p = static_cast<const u8*>(data);
+	for (i32 i = 0; i < bytes; i++)
+		key = (key ^ p[i]) * 16777619u;
+	return key;
+}
+
+static bool worldItem(CItem* pItem)
+{
+	return (pItem->mFlags & 0x1003) == 0 && G_PSXREGION[pItem->mRegion].Usable != 0
+		&& gM3dRegionModelData[pItem->mRegion] != 0
+		&& (G_PSXREGION[pItem->mRegion].ppModels[pItem->mModel]->Flags & 0x20) == 0;
+}
+
+// @Bogus
+void M3d_SendWorld(CItem* pList)
+{
+	// 0x00AC12D8 is gGlobalTextures, see PCTex.cpp
+	SPCTexture* textures = reinterpret_cast<SPCTexture*>(0x00AC12D8);
+	if (!Plat_GfxHasWorldShadows() || *gM3dNoDcModelData != 0)
+		return;
+	u32 key = 2166136261u;
+	CItem* pItem;
+	for (pItem = pList; pItem; pItem = pItem->mNextItem)
+	{
+		if (!worldItem(pItem))
+			continue;
+		key = worldKey(key, &pItem, sizeof(pItem));
+		key = worldKey(key, &pItem->mPos, sizeof(pItem->mPos));
+		key = worldKey(key, &pItem->mAngles, 6);
+		key = worldKey(key, &pItem->mModel, sizeof(pItem->mModel));
+	}
+	if (!Plat_GfxWorldChanged(key))
+		return;
+
+	Plat_GfxWorldBegin();
+	for (pItem = pList; pItem; pItem = pItem->mNextItem)
+	{
+		if (!worldItem(pItem))
+			continue;
+		DCModelData* pData = reinterpret_cast<DCModelData*>(gM3dRegionModelData[pItem->mRegion] + 36 * pItem->mModel);
+		if ((pData->mFlags & 0x4110) != 0 || !pData->pVertices || !pData->pFaces)
+			continue;
+		// the same angles and scale as in M3d_Render
+		f32 toRadians = 3.1415927f / 2048.0f;
+		f32 sinX = sinf(pItem->mAngles.vx * toRadians), cosX = cosf(pItem->mAngles.vx * toRadians);
+		f32 sinY = sinf(pItem->mAngles.vy * toRadians), cosY = cosf(pItem->mAngles.vy * toRadians);
+		f32 sinZ = sinf(pItem->mAngles.vz * toRadians), cosZ = cosf(pItem->mAngles.vz * toRadians);
+		f32 rows[3][3] = {
+			{ sinZ * sinY * sinX + cosZ * cosY, sinZ * cosX, sinZ * cosY * sinX - cosZ * sinY },
+			{ cosZ * sinY * sinX - sinZ * cosY, cosZ * cosX, cosZ * cosY * sinX + sinZ * sinY },
+			{ sinY * cosX, -sinX, cosY * cosX } };
+		f32 scale[3] = { 1.0f, 1.0f, 1.0f };
+		if ((pItem->mFlags & 0x200) != 0)
+		{
+			scale[0] = pItem->mScale.vx / 4096.0f;
+			scale[1] = pItem->mScale.vy / 4096.0f;
+			scale[2] = pItem->mScale.vz / 4096.0f;
+		}
+		f32 place[3] = { pItem->mPos.vx / 4096.0f, pItem->mPos.vy / 4096.0f, pItem->mPos.vz / 4096.0f };
+		for (i32 f = 0; f < pData->mNumFaces; f++)
+		{
+			const DCFace* pFace = &pData->pFaces[f];
+			// only faces that are drawn and not see-through
+			if ((pFace->mFlags & 0xC0) == 0 || (pFace->mFlags & 0x40) != 0 || (pFace->field_34[0] & 2) != 0)
+				continue;
+			SPlatWorldPoint corners[4];
+			bool plain = true;
+			for (i32 c = 0; c < 4; c++)
+			{
+				const DCVert* pVert = &pData->pVertices[pFace->mVertIndex[c]];
+				plain = plain && (pVert->mFlags & 0x12) == 0;
+				f32 at[3] = { pVert->x * scale[0], pVert->y * scale[1], pVert->z * scale[2] };
+				f32 out[3];
+				for (i32 n = 0; n < 3; n++)
+					out[n] = at[0] * rows[0][n] + at[1] * rows[1][n] + at[2] * rows[2][n] + place[n];
+				corners[c].x = out[0];
+				corners[c].y = out[1];
+				corners[c].z = out[2];
+				corners[c].u = pFace->mU[c];
+				corners[c].v = pFace->mV[c];
+			}
+			PlatTexture* texture = (pFace->mFlags & 1) != 0
+				? reinterpret_cast<PlatTexture*>(textures[pFace->mTexIndex].mD3DTex) : 0;
+			if (plain)
+				Plat_GfxWorldFace(texture, corners);
+		}
+	}
+	Plat_GfxWorldEnd(key);
+}
+#endif
 
 void validate_matrix4x4(void)
 {

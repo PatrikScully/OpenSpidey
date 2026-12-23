@@ -1478,6 +1478,7 @@ scannedHard:
 				printf("TEXDUMP id=%d %dx%d name=%s format=%d v14=%d container=%d flags=%x a8=%x\n", a1,
 						width, height, G_GLOBAL_TEXTURES[a1].field_28, format, v14, v19, a4, a8);
 			PlatTexture* pTex = Plat_TexCreate(width, height, fmt);
+			Plat_TexSetChecksum(pTex, static_cast<u32>(a8));
 			Plat_TexUpload(pTex, pixels, v20);
 			free(pixels);
 			G_GLOBAL_TEXTURES[a1].mD3DTex = reinterpret_cast<IDirectDrawSurface7*>(pTex);

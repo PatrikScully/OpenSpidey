@@ -7,9 +7,14 @@
 //   haze              far buildings take on the color of the sky near the
 //                     horizon, and the sky gets smooth color steps
 //   glow              bright areas shine a little, added before the panel
+//   level shadows     towers, ledges and tanks throw a shadow outdoors
+//   lights            fire, explosions and energy light up what is near them
+//   reflections       shiny floors and water mirror what is in the picture
 //
 // SPIDEY_EFFECTS=0 turns off the contact shadows and the glow,
-// SPIDEY_SMOOTH_LIGHT=0 the smooth light, SPIDEY_SHADOWS=0 the cast shadows, SPIDEY_HAZE=0 the haze and
+// SPIDEY_SMOOTH_LIGHT=0 the smooth light, SPIDEY_SHADOWS=0 the cast shadows,
+// SPIDEY_WORLD_SHADOWS=0 the level shadows, SPIDEY_LIGHTS=0 the lights,
+// SPIDEY_REFLECTIONS=0 the reflections, SPIDEY_HAZE=0 the haze and
 // SPIDEY_SOFT_SMOKE=0 the soft smoke.
 
 #include "effects.h"
@@ -45,6 +50,7 @@ typedef void (APIENTRY *FMultiTexCoord4f)(GLenum, GLfloat, GLfloat, GLfloat, GLf
 	X(PFNGLUNIFORM2FPROC, glUniform2f) \
 	X(PFNGLUNIFORM4FPROC, glUniform4f) \
 	X(PFNGLUNIFORM3FVPROC, glUniform3fv) \
+	X(PFNGLUNIFORM4FVPROC, glUniform4fv) \
 	X(FMultiTexCoord4f, glMultiTexCoord4f) \
 	X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
 	X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
@@ -216,14 +222,14 @@ static const char* const HAZE =
 	"varying vec2 uv;\n"
 	SKY
 	NOISE
-	"uniform sampler2D horizonTex;\n"
+	"uniform sampler2D extraTex;\n"
 	"uniform vec2 texel;\n"
 	"void main() {\n"
 	"	float n = noise(gl_FragCoord.xy);\n"
 	"	float z = depth(uv);\n"
 	"	if (z <= 400000.0) {\n"
 	"		float far = max(z - 2500.0, 0.0) / 11000.0;\n"
-	"		gl_FragColor = vec4(texture2D(horizonTex, vec2(0.5)).rgb, 0.6 * (1.0 - exp(-far)) + (n - 0.5) / 255.0);\n"
+	"		gl_FragColor = vec4(texture2D(extraTex, vec2(0.5)).rgb, 0.6 * (1.0 - exp(-far)) + (n - 0.5) / 255.0);\n"
 	"		return;\n"
 	"	}\n"
 	"	vec3 c = texture2D(tex, uv).rgb, sum = c;\n"
@@ -350,6 +356,143 @@ static const char* const SMOOTH_LIT =
 	"	finish(2.0 * pow(light, vec3(power.x)));\n"
 	"}\n";
 
+// Shadows of the level. Like CAST, but the surface itself is in the map too,
+// so a point needs some distance to what is above it.
+static const char* const WORLD_CAST =
+	"#version 120\n"
+	"varying vec3 place;\n"
+	"uniform sampler2D tex;\n"
+	"uniform vec4 lightX, lightY, lightZ, size;\n"
+	NOISE
+	"void main() {\n"
+	"	vec3 c = vec3(place.xy, 1.0) / place.z;\n"
+	"	vec3 n = normalize(cross(dFdx(c), dFdy(c)));\n"
+	"	if (dot(n, c) > 0.0) n = -n;\n"
+	"	float slope = -dot(n, lightZ.xyz);\n"
+	"	float facing = smoothstep(0.15, 0.5, slope);\n"
+	"	vec3 p = vec3(dot(c, lightX.xyz) - lightX.w, dot(c, lightY.xyz) - lightY.w, dot(c, lightZ.xyz) - lightZ.w);\n"
+	"	vec2 m = p.xy / size.x;\n"
+	"	vec2 side = abs(m - 0.5) * 2.0;\n"
+	"	float inside = 1.0 - smoothstep(0.8, 0.98, max(side.x, side.y));\n"
+	"	gl_FragColor = vec4(1.0);\n"
+	"	if (facing * inside <= 0.0) return;\n"
+	"	float turn = 6.2832 * noise(gl_FragCoord.xy), sum = 0.0;\n"
+	"	float soft = 14.0, bias = 14.0 + soft / max(slope, 0.2);\n"
+	"	for (int i = 0; i < 16; i++) {\n"
+	"		float a = turn + float(i) * 2.39996;\n"
+	"		vec2 q = m + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 16.0) * soft / size.x;\n"
+	"		float s = texture2D(tex, q).r;\n"
+	"		if (s < 1.0) sum += smoothstep(bias, bias + 16.0, p.z - s * size.y);\n"
+	"	}\n"
+	"	gl_FragColor = vec4(vec3(1.0 - size.z * sum / 16.0 * facing * inside), 1.0);\n"
+	"}\n";
+
+// places.w is 1 / reach of the light
+static const char* const LIGHTS =
+	"#version 120\n"
+	"varying vec2 uv;\n"
+	"uniform sampler2D depthTex, tex;\n"
+	"uniform vec4 camera, places[12];\n"
+	"uniform vec3 colors[12];\n"
+	NOISE
+	"vec3 at(vec2 p) {\n"
+	"	float z = camera.x + texture2D(depthTex, p).r * camera.y;\n"
+	"	return vec3((p - 0.5) * camera.zw * z, z);\n"
+	"}\n"
+	"void main() {\n"
+	"	vec3 c = at(uv);\n"
+	"	gl_FragColor = vec4(0.0);\n"
+	"	if (c.z > 16000.0) return;\n"
+	"	vec2 px = vec2(dFdx(uv.x), dFdy(uv.y)) * 2.0;\n"
+	"	vec3 l = c - at(uv - vec2(px.x, 0.0)), r = at(uv + vec2(px.x, 0.0)) - c;\n"
+	"	vec3 d = c - at(uv - vec2(0.0, px.y)), u = at(uv + vec2(0.0, px.y)) - c;\n"
+	"	vec3 across = abs(l.z - r.z) < 0.004 * c.z ? l + r : abs(l.z) < abs(r.z) ? l : r;\n"
+	"	vec3 along = abs(d.z - u.z) < 0.004 * c.z ? d + u : abs(d.z) < abs(u.z) ? d : u;\n"
+	"	vec3 n = normalize(cross(across, along));\n"
+	"	if (n.z > 0.0) n = -n;\n"
+	"	vec3 sum = vec3(0.0);\n"
+	"	for (int i = 0; i < 12; i++) {\n"
+	"		vec3 to = places[i].xyz - c;\n"
+	"		float away = min(dot(to, to) * places[i].w * places[i].w, 1.0);\n"
+	"		float fall = (1.0 - away) * (1.0 - away);\n"
+	"		sum += colors[i] * fall * (0.3 + 0.7 * max(dot(n, normalize(to)), 0.0));\n"
+	"	}\n"
+	// many lights together do not get much brighter than one
+	"	sum *= 0.55 / (0.55 + max(sum.r, max(sum.g, sum.b)));\n"
+	// dark surfaces take light too, black ones do not
+	"	vec3 s = texture2D(tex, uv).rgb;\n"
+	"	s /= max(s.r, max(s.g, s.b)) * 0.75 + 0.25;\n"
+	"	gl_FragColor = vec4(sum * s + (noise(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);\n"
+	"}\n";
+
+static const char* const MIRROR_VERTEX =
+	"#version 120\n"
+	"varying vec4 place;\n"
+	"void main() { place = gl_MultiTexCoord0; gl_Position = ftransform(); }\n";
+
+// The real distance of the characters, the game draws them nearer.
+static const char* const DISTANCE =
+	"#version 120\n"
+	"varying vec4 place;\n"
+	"void main() { gl_FragColor = vec4(1.0 / place.z); }\n";
+
+// place.w is shine / distance. Walks along the mirrored ray until it is behind
+// something in the picture.
+static const char* const MIRROR =
+	"#version 120\n"
+	"varying vec4 place;\n"
+	"uniform sampler2D depthTex, tex, extraTex;\n"
+	"uniform vec4 camera, down;\n"
+	"uniform vec2 texel;\n"
+	NOISE
+	"vec2 seen(vec3 p) { return p.xy / (camera.zw * p.z) + 0.5; }\n"
+	"float depth(vec2 p) {\n"
+	"	float model = texture2D(extraTex, p).r;\n"
+	"	return model > 0.0 ? model : camera.x + texture2D(depthTex, p).r * camera.y;\n"
+	"}\n"
+	"void main() {\n"
+	"	vec3 c = vec3(place.xy, 1.0) / place.z;\n"
+	"	vec3 n = normalize(cross(dFdx(c), dFdy(c)));\n"
+	"	if (dot(n, c) > 0.0) n = -n;\n"
+	"	vec3 v = normalize(c), d = reflect(v, n);\n"
+	"	gl_FragColor = vec4(0.0);\n"
+	"	float rnd = noise(gl_FragCoord.xy), step = 12.0, t = 10.0 + 10.0 * rnd, last = 0.0;\n"
+	"	bool hit = false;\n"
+	"	for (int i = 0; i < 44; i++) {\n"
+	"		vec3 p = c + d * t;\n"
+	"		vec2 q = seen(p);\n"
+	"		if (p.z < camera.x || q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) break;\n"
+	"		float behind = p.z - depth(q);\n"
+	"		if (behind > 0.0 && behind < step * 2.0 + 30.0) { hit = true; break; }\n"
+	"		last = t;\n"
+	"		t += step;\n"
+	"		step *= 1.09;\n"
+	"	}\n"
+	"	if (!hit) return;\n"
+	"	float low = last, high = t;\n"
+	"	for (int i = 0; i < 6; i++) {\n"
+	"		float mid = 0.5 * (low + high);\n"
+	"		vec3 p = c + d * mid;\n"
+	"		if (p.z > depth(seen(p))) high = mid; else low = mid;\n"
+	"	}\n"
+	"	vec2 q = seen(c + d * high);\n"
+	// what is further away from the surface gets softer
+	"	vec2 soft = texel * min(1.0 + high * 1200.0 / c.z / 60.0, 9.0);\n"
+	"	vec3 sum = vec3(0.0);\n"
+	"	for (int i = 0; i < 10; i++) {\n"
+	"		float a = 6.2832 * rnd + float(i) * 2.39996;\n"
+	"		sum += texture2D(tex, q + vec2(cos(a), sin(a)) * soft * sqrt((float(i) + 0.5) / 10.0)).rgb;\n"
+	"	}\n"
+	"	vec2 side = smoothstep(0.0, 0.12, q) * smoothstep(0.0, 0.12, 1.0 - q);\n"
+	"	float edge = 1.0 - max(-dot(v, n), 0.0);\n"
+	"	float amount = place.w / place.z * mix(0.25, 1.0, smoothstep(0.6, 0.95, abs(dot(n, down.xyz)))) * (0.3 + 0.7 * edge * edge) * side.x * side.y * (1.0 - smoothstep(900.0, 3000.0, high));\n"
+	"	gl_FragColor = vec4(sum / 10.0, amount);\n"
+	"}\n";
+
+static bool gWorldShadows, gLights, gReflections;
+static GLuint gDistanceProgram, gDistanceTexture;
+static GLuint gWorldProgram, gLightsProgram, gMirrorProgram, gWorldFramebuffer, gWorldTexture;
+
 static bool gSmoothLight;
 static GLuint gQuadProgram, gLitProgram, gSmoothBound;
 
@@ -357,7 +500,7 @@ static bool gLighting, gHaze, gSoftSmoke, gCastShadows;
 
 static SShadowPoint gCasters[60000], gReceivers[180000];
 static i32 gCasterCount, gReceiverCount;
-static const i32 CAST_SIZE = 2048;
+static const i32 CAST_SIZE = 2048, WORLD_SIZE = 4096;
 
 static bool enabled(const char* name)
 {
@@ -394,6 +537,18 @@ static GLuint buildProgram(const char* fragment, const char* vertex = VERTEX)
 
 static void allocate(GLuint texture, GLint format, GLenum layout, GLenum type, i32 width, i32 height, GLint filter);
 
+static bool shadowMap(GLuint* texture, GLuint* framebuffer, i32 size)
+{
+	glGenTextures(1, texture);
+	allocate(*texture, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, size, size, GL_NEAREST);
+	p_glGenFramebuffers(1, framebuffer);
+	p_glBindFramebuffer(GL_FRAMEBUFFER, *framebuffer);
+	p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, *texture, 0);
+	glDrawBuffer(GL_NONE);
+	glReadBuffer(GL_NONE);
+	return p_glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+}
+
 void Effects_Init(i32 glMajor)
 {
 	gReady = 0;
@@ -402,7 +557,10 @@ void Effects_Init(i32 glMajor)
 	gHaze = enabled("SPIDEY_HAZE");
 	gSoftSmoke = enabled("SPIDEY_SOFT_SMOKE");
 	gCastShadows = enabled("SPIDEY_SHADOWS");
-	if ((!gSmoothLight && !gLighting && !gHaze && !gSoftSmoke && !gCastShadows) || glMajor < 3)
+	gWorldShadows = enabled("SPIDEY_WORLD_SHADOWS");
+	gLights = enabled("SPIDEY_LIGHTS");
+	gReflections = enabled("SPIDEY_REFLECTIONS");
+	if ((!gSmoothLight && !gLighting && !gHaze && !gSoftSmoke && !gCastShadows && !gWorldShadows && !gLights && !gReflections) || glMajor < 3)
 	{
 		printf("Effects: off\n");
 		return;
@@ -424,7 +582,12 @@ void Effects_Init(i32 glMajor)
 	gCastProgram = buildProgram(CAST, CAST_VERTEX);
 	gQuadProgram = buildProgram(SMOOTH_QUAD, SMOOTH_VERTEX);
 	gLitProgram = buildProgram(SMOOTH_LIT, SMOOTH_VERTEX);
-	if (!gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	gWorldProgram = buildProgram(WORLD_CAST, CAST_VERTEX);
+	gLightsProgram = buildProgram(LIGHTS);
+	gMirrorProgram = buildProgram(MIRROR, MIRROR_VERTEX);
+	gDistanceProgram = buildProgram(DISTANCE, MIRROR_VERTEX);
+	glGenTextures(1, &gDistanceTexture);
+	if (!gDistanceProgram || !gWorldProgram || !gLightsProgram || !gMirrorProgram || !gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
 	GLuint textures[7];
@@ -438,20 +601,14 @@ void Effects_Init(i32 glMajor)
 	gSolidTexture = textures[6];
 	gTextureW = gTextureH = 0;
 
-	// the characters as seen from the light, only depth
-	glGenTextures(1, &gCastTexture);
-	allocate(gCastTexture, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, CAST_SIZE, CAST_SIZE, GL_NEAREST);
-	p_glGenFramebuffers(1, &gCastFramebuffer);
-	p_glBindFramebuffer(GL_FRAMEBUFFER, gCastFramebuffer);
-	p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, gCastTexture, 0);
-	glDrawBuffer(GL_NONE);
-	glReadBuffer(GL_NONE);
-	if (p_glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-		gCastShadows = false;
+	// the characters and the level as seen from the light, only depth
+	gCastShadows = shadowMap(&gCastTexture, &gCastFramebuffer, CAST_SIZE) && gCastShadows;
+	gWorldShadows = shadowMap(&gWorldTexture, &gWorldFramebuffer, WORLD_SIZE) && gWorldShadows;
 	p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	gReady = 1;
-	printf("Effects: smooth light %d, lighting %d, shadows %d, haze %d, soft smoke %d\n", gSmoothLight, gLighting, gCastShadows, gHaze, gSoftSmoke);
+	printf("Effects: smooth light %d, lighting %d, shadows %d, haze %d, soft smoke %d, level shadows %d, lights %d, reflections %d\n",
+		gSmoothLight, gLighting, gCastShadows, gHaze, gSoftSmoke, gWorldShadows, gLights, gReflections);
 }
 
 void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height)
@@ -501,6 +658,8 @@ static void begin(void)
 		allocate(gShadowTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(gW), half(gH), GL_LINEAR);
 		for (i32 i = 0; i < 2; i++)
 			allocate(gGlowTexture[i], GL_RGBA16F, GL_RGBA, GL_FLOAT, half(half(gW)), half(half(gH)), GL_LINEAR);
+		if (gReflections)
+			allocate(gDistanceTexture, GL_R32F, GL_RED, GL_FLOAT, gW, gH, GL_NEAREST);
 		allocate(gHorizonTexture, GL_RGBA16F, GL_RGBA, GL_FLOAT, 1, 1, GL_NEAREST);
 	}
 }
@@ -643,9 +802,26 @@ void Effects_AddShadowPoint(const SShadowPoint& point, bool caster)
 
 static f32 dot(const f32* a, const f32* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-static void setAxis(const char* name, const f32* axis, f32 start)
+static void setAxis(GLuint program, const char* name, const f32* axis, f32 start)
 {
-	p_glUniform4f(p_glGetUniformLocation(gCastProgram, name), axis[0], axis[1], axis[2], start);
+	p_glUniform4f(p_glGetUniformLocation(program, name), axis[0], axis[1], axis[2], start);
+}
+
+// axes of the light: x and y across, z along the light
+static bool lightAxes(f32 (*axis)[3], const f32* light)
+{
+	f32 len = (f32)sqrt(dot(light, light));
+	if (!(len > 0.0f))
+		return false;
+	for (i32 i = 0; i < 3; i++) axis[2][i] = light[i] / len;
+	i32 pick = fabs(axis[2][0]) < 0.7 ? 0 : 1;
+	f32 along = axis[2][pick];
+	for (i32 i = 0; i < 3; i++) axis[0][i] = (i == pick ? 1.0f : 0.0f) - along * axis[2][i];
+	len = (f32)sqrt(dot(axis[0], axis[0]));
+	for (i32 i = 0; i < 3; i++) axis[0][i] /= len;
+	for (i32 i = 0; i < 3; i++)
+		axis[1][i] = axis[2][(i + 1) % 3] * axis[0][(i + 2) % 3] - axis[2][(i + 2) % 3] * axis[0][(i + 1) % 3];
+	return true;
 }
 
 // Spider-Man stands this far above the ground.
@@ -654,23 +830,12 @@ static const f32 PLAYER_GAP = 4.0f;
 void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* down)
 {
 	i32 count = gCasterCount / 3 * 3, receivers = gReceiverCount / 3 * 3;
-	gCasterCount = gReceiverCount = 0;
 	if (!count || !receivers || !gReady || !gCastShadows || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
 		return;
 
-	// axes of the light: x and y across, z along the light
-	f32 axis[3][3] = { { 0 }, { 0 }, { light[0], light[1], light[2] } };
-	f32 len = (f32)sqrt(dot(axis[2], axis[2]));
-	if (!(len > 0.0f))
+	f32 axis[3][3];
+	if (!lightAxes(axis, light))
 		return;
-	for (i32 i = 0; i < 3; i++) axis[2][i] /= len;
-	i32 pick = fabs(axis[2][0]) < 0.7 ? 0 : 1;
-	f32 along = axis[2][pick];
-	for (i32 i = 0; i < 3; i++) axis[0][i] = (i == pick ? 1.0f : 0.0f) - along * axis[2][i];
-	len = (f32)sqrt(dot(axis[0], axis[0]));
-	for (i32 i = 0; i < 3; i++) axis[0][i] /= len;
-	for (i32 i = 0; i < 3; i++)
-		axis[1][i] = axis[2][(i + 1) % 3] * axis[0][(i + 2) % 3] - axis[2][(i + 2) % 3] * axis[0][(i + 1) % 3];
 
 	// from the picture to light space, far characters are left out
 	static f32 map[sizeof(gCasters) / sizeof(gCasters[0])][3];
@@ -733,9 +898,9 @@ void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* d
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
 	p_glUseProgram(gCastProgram);
 	p_glUniform1i(p_glGetUniformLocation(gCastProgram, "tex"), 0);
-	setAxis("lightX", axis[0], low[0]);
-	setAxis("lightY", axis[1], low[1]);
-	setAxis("lightZ", axis[2], low[2]);
+	setAxis(gCastProgram, "lightX", axis[0], low[0]);
+	setAxis(gCastProgram, "lightY", axis[1], low[1]);
+	setAxis(gCastProgram, "lightZ", axis[2], low[2]);
 	p_glUniform4f(p_glGetUniformLocation(gCastProgram, "size"), size, depth, 0.0f, 0.0f);
 	glBindTexture(GL_TEXTURE_2D, gCastTexture);
 	glEnable(GL_DEPTH_TEST);
@@ -814,7 +979,7 @@ static void useScene(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
 	p_glUseProgram(program);
 	p_glUniform1i(p_glGetUniformLocation(program, "depthTex"), 0);
 	p_glUniform1i(p_glGetUniformLocation(program, "tex"), 1);
-	p_glUniform1i(p_glGetUniformLocation(program, "horizonTex"), 2);
+	p_glUniform1i(p_glGetUniformLocation(program, "extraTex"), 2);
 	setCamera(program, nearPlane, depthRange, focal);
 }
 
@@ -936,5 +1101,429 @@ void Plat_GfxGlow(void)
 		glBlendFunc(GL_ONE, GL_ONE);
 		drawAll();
 	}
+	end();
+}
+
+bool Effects_WantPoints(void)
+{
+	return gReady && (gCastShadows || gWorldShadows || gReflections);
+}
+
+bool Plat_GfxHasWorldShadows(void)
+{
+	return gReady && gWorldShadows;
+}
+
+bool Plat_GfxHasLights(void)
+{
+	return gReady && gLights && gPlatWideScene;
+}
+
+void Plat_GfxSolidDone(void)
+{
+	gCasterCount = gReceiverCount = 0;
+}
+
+struct SDrawPoint
+{
+	f32 at[4];		// view x, view y, 1 / distance, shine / distance
+	f32 x, y, depth;
+};
+static SDrawPoint gDrawPoints[sizeof(gReceivers) / sizeof(gReceivers[0]) + sizeof(gCasters) / sizeof(gCasters[0])];
+
+static i32 addDrawPoint(i32 count, const SShadowPoint& in, f32 scaleX, f32 scaleY, f32 rhwScale)
+{
+	f32 near1 = in.rhw / rhwScale;
+	SDrawPoint out = { { in.viewX * scaleX, in.viewY * scaleY, near1, in.shine * near1 }, in.x, in.y, in.depth };
+	gDrawPoints[count] = out;
+	return count + 1;
+}
+
+// Draws solid polys once more over themselves, only the pixels that are seen.
+static void drawPoints(i32 count, GLenum depthFunc = GL_EQUAL)
+{
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(depthFunc);
+	glDepthMask(GL_FALSE);
+	glDisable(GL_CULL_FACE);
+	glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+	glEnableClientState(GL_VERTEX_ARRAY);
+	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+	glTexCoordPointer(4, GL_FLOAT, sizeof(SDrawPoint), gDrawPoints[0].at);
+	glVertexPointer(3, GL_FLOAT, sizeof(SDrawPoint), &gDrawPoints[0].x);
+	glDrawArrays(GL_TRIANGLES, 0, count);
+	glPopClientAttrib();
+}
+
+// ---------------------------------------------------------- level shadows
+
+struct SWorldPoint
+{
+	f32 u, v;
+	f32 at[3];
+};
+struct SWorldBatch
+{
+	GLuint texture;	// 0 when it has no holes
+	i32 start, count;
+};
+static SWorldPoint* gWorldPoints;
+static i32 gWorldCount, gWorldSpace;
+static SWorldBatch gWorldBatches[4096];
+static i32 gWorldBatchCount;
+static u32 gWorldKey;
+static bool gWorldReady, gWorldDrawn;
+
+void Effects_TexturesChanged(void)
+{
+	gWorldReady = false;
+}
+
+bool Plat_GfxWorldChanged(u32 key)
+{
+	return !gWorldReady || key != gWorldKey;
+}
+
+void Plat_GfxWorldBegin(void)
+{
+	gWorldCount = gWorldBatchCount = 0;
+}
+
+void Effects_AddWorldFace(u32 texture, const SPlatWorldPoint* corners)
+{
+	if (gWorldCount + 6 > gWorldSpace)
+	{
+		i32 space = gWorldSpace ? gWorldSpace * 2 : 60000;
+		SWorldPoint* points = static_cast<SWorldPoint*>(realloc(gWorldPoints, space * sizeof(SWorldPoint)));
+		if (!points)
+			return;
+		gWorldPoints = points;
+		gWorldSpace = space;
+	}
+	if (!gWorldBatchCount || gWorldBatches[gWorldBatchCount - 1].texture != texture)
+	{
+		if (gWorldBatchCount == (i32)(sizeof(gWorldBatches) / sizeof(gWorldBatches[0])))
+			return;
+		SWorldBatch batch = { texture, gWorldCount, 0 };
+		gWorldBatches[gWorldBatchCount++] = batch;
+	}
+	static const i32 order[6] = { 0, 1, 2, 2, 1, 3 };
+	for (i32 i = 0; i < 6; i++)
+	{
+		const SPlatWorldPoint& in = corners[order[i]];
+		SWorldPoint out = { in.u, in.v, { in.x, in.y, in.z } };
+		gWorldPoints[gWorldCount++] = out;
+	}
+	gWorldBatches[gWorldBatchCount - 1].count += 6;
+}
+
+void Plat_GfxWorldEnd(u32 key)
+{
+	gWorldKey = key;
+	gWorldReady = true;
+	gWorldDrawn = false;
+}
+
+void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* axes)
+{
+	i32 receivers = gReceiverCount / 3 * 3, casters = gCasterCount / 3 * 3;
+	if (!gReady || !gWorldShadows || !gWorldReady || !gWorldCount || !receivers || !gPlatWideScene
+		|| gW <= 0 || gH <= 0 || !(focal > 1.0f))
+		return;
+	f32 axis[3][3];
+	if (!lightAxes(axis, light))
+		return;
+
+	// The map covers a square around a point in front of the camera. It moves
+	// in big steps, so it is drawn again only now and then.
+	const f32 SIDE = 9000.0f, GRID = 700.0f;
+	f32 middle[3];
+	for (i32 i = 0; i < 3; i++)
+		middle[i] = -(axes[12] * axes[i * 4] + axes[13] * axes[i * 4 + 1] + axes[14] * axes[i * 4 + 2]) + axes[i * 4 + 2] * 2200.0f;
+	static f32 low[3], depth;
+	f32 wanted[2];
+	for (i32 n = 0; n < 2; n++)
+		wanted[n] = (f32)floor(dot(middle, axis[n]) / GRID + 0.5f) * GRID - SIDE * 0.5f;
+	if (!gWorldDrawn || wanted[0] != low[0] || wanted[1] != low[1])
+	{
+		f32 first = 1e12f, last = -1e12f;
+		for (i32 i = 0; i < gWorldCount; i++)
+		{
+			f32 at = dot(gWorldPoints[i].at, axis[2]);
+			if (at < first) first = at;
+			if (at > last) last = at;
+		}
+		low[0] = wanted[0];
+		low[1] = wanted[1];
+		low[2] = first - 10.0f;
+		depth = last + 10.0f - low[2];
+		begin();
+		p_glBindFramebuffer(GL_FRAMEBUFFER, gWorldFramebuffer);
+		glViewport(0, 0, WORLD_SIZE, WORLD_SIZE);
+		// world to map, by columns
+		GLfloat matrix[16];
+		for (i32 row = 0; row < 3; row++)
+		{
+			f32 size = row < 2 ? SIDE : depth;
+			for (i32 i = 0; i < 3; i++)
+				matrix[i * 4 + row] = axis[row][i] * 2.0f / size;
+			matrix[12 + row] = -low[row] * 2.0f / size - 1.0f;
+		}
+		matrix[3] = matrix[7] = matrix[11] = 0.0f;
+		matrix[15] = 1.0f;
+		glLoadMatrixf(matrix);
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LEQUAL);
+		glDepthRange(0.0, 1.0);
+		glDepthMask(GL_TRUE);
+		glClearDepth(1.0);
+		glClear(GL_DEPTH_BUFFER_BIT);
+		glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+		glAlphaFunc(GL_GREATER, 0.5f);
+		glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+		glEnableClientState(GL_VERTEX_ARRAY);
+		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+		glTexCoordPointer(2, GL_FLOAT, sizeof(SWorldPoint), &gWorldPoints[0].u);
+		glVertexPointer(3, GL_FLOAT, sizeof(SWorldPoint), gWorldPoints[0].at);
+		for (i32 i = 0; i < gWorldBatchCount; i++)
+		{
+			const SWorldBatch& batch = gWorldBatches[i];
+			if (batch.texture)
+			{
+				glEnable(GL_TEXTURE_2D);
+				glEnable(GL_ALPHA_TEST);
+				glBindTexture(GL_TEXTURE_2D, batch.texture);
+			}
+			else
+			{
+				glDisable(GL_TEXTURE_2D);
+				glDisable(GL_ALPHA_TEST);
+			}
+			glDrawArrays(GL_TRIANGLES, batch.start, batch.count);
+		}
+		glPopClientAttrib();
+		p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		end();
+		gWorldDrawn = true;
+	}
+
+	// the axes as the camera sees them, y points up there
+	f32 seen[3][3], start[3];
+	for (i32 n = 0; n < 3; n++)
+	{
+		for (i32 k = 0; k < 3; k++)
+			seen[n][k] = axis[n][0] * axes[k] + axis[n][1] * axes[4 + k] + axis[n][2] * axes[8 + k];
+		start[n] = low[n] + axes[12] * seen[n][0] + axes[13] * seen[n][1] + axes[14] * seen[n][2];
+		seen[n][1] = -seen[n][1];
+	}
+	f32 scaleX = 640.0f * gPlatWideScale / focal, scaleY = 480.0f / focal;
+	i32 count = 0;
+	for (i32 i = 0; i < receivers; i++)
+		count = addDrawPoint(count, gReceivers[i], scaleX, scaleY, rhwScale);
+	for (i32 i = 0; i < casters; i++)
+		count = addDrawPoint(count, gCasters[i], scaleX, scaleY, rhwScale);
+
+	Effects_EndSmooth();
+	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	p_glUseProgram(gWorldProgram);
+	p_glUniform1i(p_glGetUniformLocation(gWorldProgram, "tex"), 0);
+	setAxis(gWorldProgram, "lightX", seen[0], start[0]);
+	setAxis(gWorldProgram, "lightY", seen[1], start[1]);
+	setAxis(gWorldProgram, "lightZ", seen[2], start[2]);
+	p_glUniform4f(p_glGetUniformLocation(gWorldProgram, "size"), SIDE, depth, 0.4f, 0.0f);
+	glBindTexture(GL_TEXTURE_2D, gWorldTexture);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+	drawPoints(count);
+	p_glUseProgram(0);
+	glPopAttrib();
+}
+
+// ------------------------------------------------------------ reflections
+
+// depth in texture unit 0, colors in unit 1
+static void copyPicture(void)
+{
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	p_glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, gColorTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	p_glActiveTexture(GL_TEXTURE0);
+}
+
+void Plat_GfxReflections(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* down)
+{
+	if (!gReady || !gReflections || !gPlatWideScene || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+		return;
+	f32 scaleX = 640.0f * gPlatWideScale / focal, scaleY = 480.0f / focal;
+	i32 count = 0;
+	bool any = false;
+	for (i32 i = 0; i < gReceiverCount && !any; i++)
+		any = gReceivers[i].shine > 0.0f;
+	if (!any)
+		return;
+	begin();
+	copyPicture();
+	end();
+
+	// The copy of the depth is not exact with multisampling, so the characters
+	// get a small offset.
+	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	for (i32 i = 0; i < gCasterCount / 3 * 3; i++)
+		count = addDrawPoint(count, gCasters[i], scaleX, scaleY, rhwScale);
+	if (drawTo(gDistanceTexture, gW, gH))
+	{
+		p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, gDepthTexture, 0);
+		glDisable(GL_SCISSOR_TEST);
+		glDisable(GL_BLEND);
+		glDisable(GL_ALPHA_TEST);
+		glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		p_glUseProgram(gDistanceProgram);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(-2.0f, -4.0f);
+		if (count)
+			drawPoints(count, GL_LEQUAL);
+		p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+	}
+	p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glPopAttrib();
+
+	count = 0;
+	for (i32 i = 0; i + 2 < gReceiverCount; i += 3)
+		for (i32 k = 0; gReceivers[i].shine > 0.0f && k < 3; k++)
+			count = addDrawPoint(count, gReceivers[i + k], scaleX, scaleY, rhwScale);
+	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	useScene(gMirrorProgram, nearPlane, depthRange, focal);
+	p_glUniform2f(p_glGetUniformLocation(gMirrorProgram, "texel"), gH / 1080.0f / gW, 1.0f / 1080.0f);
+	p_glUniform4f(p_glGetUniformLocation(gMirrorProgram, "down"), down[0], down[1], down[2], 0.0f);
+	glBindTexture(GL_TEXTURE_2D, gDepthTexture);
+	p_glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, gColorTexture);
+	p_glActiveTexture(GL_TEXTURE2);
+	glBindTexture(GL_TEXTURE_2D, gDistanceTexture);
+	p_glActiveTexture(GL_TEXTURE0);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	drawPoints(count);
+	p_glUseProgram(0);
+	glPopAttrib();
+}
+
+// ----------------------------------------------------------------- lights
+
+struct SLight
+{
+	f32 at[3], color[3];	// both times the power
+	f32 power;
+};
+static SLight gLightList[64];
+static i32 gLightCount;
+static const i32 LIGHTS_DRAWN = 12;
+
+void Effects_AddLight(const SShadowPoint* points, i32 count, const f32* color, f32 rhwScale, f32 focal)
+{
+	f32 view[8][3], at[3] = { 0.0f, 0.0f, 0.0f };
+	for (i32 i = 0; i < count; i++)
+	{
+		if (!(points[i].rhw > 0.0f))
+			return;
+		f32 z = rhwScale / points[i].rhw;
+		view[i][0] = points[i].viewX * 640.0f * gPlatWideScale / focal * z;
+		view[i][1] = points[i].viewY * 480.0f / focal * z;
+		view[i][2] = z;
+		for (i32 n = 0; n < 3; n++)
+			at[n] += view[i][n] / count;
+	}
+	f32 area = 0.0f;
+	for (i32 i = 2; i < count; i++)
+	{
+		f32 a[3], b[3], sum = 0.0f;
+		for (i32 n = 0; n < 3; n++)
+		{
+			a[n] = view[i - 1][n] - view[0][n];
+			b[n] = view[i][n] - view[0][n];
+		}
+		for (i32 n = 0; n < 3; n++)
+		{
+			f32 side = a[(n + 1) % 3] * b[(n + 2) % 3] - a[(n + 2) % 3] * b[(n + 1) % 3];
+			sum += side * side;
+		}
+		area += 0.5f * (f32)sqrt(sum);
+	}
+	f32 power = area * (color[0] + color[1] + color[2]) / 3.0f;
+	if (!(power > 1.0f) || at[2] > 12000.0f)
+		return;
+	SLight* pick = 0;
+	for (i32 i = 0; i < gLightCount && !pick; i++)
+	{
+		f32 away = 0.0f;
+		for (i32 n = 0; n < 3; n++)
+			away += (at[n] - gLightList[i].at[n] / gLightList[i].power) * (at[n] - gLightList[i].at[n] / gLightList[i].power);
+		if (away < 220.0f * 220.0f)
+			pick = &gLightList[i];
+	}
+	if (!pick)
+	{
+		if (gLightCount == (i32)(sizeof(gLightList) / sizeof(gLightList[0])))
+			return;
+		pick = &gLightList[gLightCount++];
+		memset(pick, 0, sizeof(*pick));
+	}
+	for (i32 n = 0; n < 3; n++)
+	{
+		pick->at[n] += at[n] * power;
+		pick->color[n] += color[n] * area / 3.0f;
+	}
+	pick->power += power;
+}
+
+void Plat_GfxLights(f32 nearPlane, f32 depthRange, f32 focal)
+{
+	i32 count = gLightCount;
+	gLightCount = 0;
+	if (!count || !Plat_GfxHasLights() || gW <= 0 || gH <= 0 || !(focal > 1.0f))
+		return;
+	f32 places[LIGHTS_DRAWN][4], colors[LIGHTS_DRAWN][3];
+	memset(colors, 0, sizeof(colors));
+	memset(places, 0, sizeof(places));
+	static bool trace = getenv("SPIDEY_TRACE_LIGHTS") != 0;
+	for (i32 i = 0; i < LIGHTS_DRAWN && i < count; i++)
+	{
+		i32 best = i;
+		for (i32 k = i + 1; k < count; k++)
+			if (gLightList[k].power > gLightList[best].power)
+				best = k;
+		SLight light = gLightList[best];
+		gLightList[best] = gLightList[i];
+		f32 size = (f32)sqrt(light.power);
+		f32 reach = 150.0f + size * 9.0f;
+		if (reach > 1300.0f) reach = 1300.0f;
+		f32 strength = size / 110.0f;
+		if (strength > 0.75f) strength = 0.75f;
+		f32 most = 0.0001f;
+		for (i32 n = 0; n < 3; n++)
+			if (light.color[n] > most) most = light.color[n];
+		for (i32 n = 0; n < 3; n++)
+		{
+			places[i][n] = light.at[n] / light.power;
+			colors[i][n] = light.color[n] / most * strength;
+		}
+		places[i][3] = 1.0f / reach;
+		if (trace)
+			printf("LIGHT t=%u %d/%d at=(%.0f,%.0f,%.0f) power=%.0f reach=%.0f color=(%.2f,%.2f,%.2f)\n", (u32)SDL_GetTicks(), i, count,
+				places[i][0], places[i][1], places[i][2], light.power, reach, colors[i][0], colors[i][1], colors[i][2]);
+	}
+	begin();
+	copyPicture();
+	useScene(gLightsProgram, nearPlane, depthRange, focal);
+	p_glUniform4fv(p_glGetUniformLocation(gLightsProgram, "places"), LIGHTS_DRAWN, &places[0][0]);
+	p_glUniform3fv(p_glGetUniformLocation(gLightsProgram, "colors"), LIGHTS_DRAWN, &colors[0][0]);
+	drawTo(0, 0, 0);
+	glEnable(GL_BLEND);
+	// bright surfaces take less, so nothing burns out
+	glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE);
+	drawAll();
 	end();
 }

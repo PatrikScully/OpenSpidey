@@ -60,6 +60,8 @@ PlatTexture* Plat_TexCreate(i32 width, i32 height, PlatTexFormat format);
 // pitch in bytes. Uploads the whole image.
 void Plat_TexUpload(PlatTexture*, const void* pixels, i32 pitch);
 void Plat_TexDestroy(PlatTexture*);
+// The checksum of the texture in the level file. It says if a surface is shiny.
+void Plat_TexSetChecksum(PlatTexture*, u32 checksum);
 
 // Frame
 void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth);
@@ -90,7 +92,9 @@ enum EPlatPolyMark
 	PLAT_POLY_PANEL_RIGHT = 2,	// moves to the right edge
 	PLAT_POLY_SMOKE = 3,		// fades where it touches a surface
 	PLAT_POLY_CASTER = 4,		// a character, throws a shadow
-	PLAT_POLY_CASTER_PLAYER = 5	// the same for Spider-Man, who floats a bit
+	PLAT_POLY_CASTER_PLAYER = 5,	// the same for Spider-Man, who floats a bit
+	PLAT_POLY_WORLD = 6,		// the level itself
+	PLAT_POLY_SIGN = 7			// a pointer for the player, gives no light
 };
 extern i32 gPlatPolyMark;
 // The game draws characters a bit nearer to the camera than they are. This is
@@ -136,6 +140,29 @@ struct PlatMarkPolys
 // ground, one unit long. rhwScale / rhw is the distance of a vertex.
 void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* down);
 bool Plat_GfxHasCastShadows(void);
+// Shadows of the level itself. The level is sent once with Begin, Face and End,
+// and again when something in it changed. Then every frame asks for the
+// shadows. axes is the world to camera matrix of the game (rows of four, y
+// points down), light is the direction in the world.
+struct SPlatWorldPoint
+{
+	f32 x, y, z, u, v;
+};
+bool Plat_GfxHasWorldShadows(void);
+bool Plat_GfxWorldChanged(u32 key);
+void Plat_GfxWorldBegin(void);
+void Plat_GfxWorldFace(PlatTexture* texture, const SPlatWorldPoint* corners);	// four, like the game sends a quad
+void Plat_GfxWorldEnd(u32 key);
+void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* axes);
+// Shiny floors and water mirror what is in the picture. down as above.
+void Plat_GfxReflections(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* down);
+// Fire, explosions and energy light up what is near them. AddLight takes a
+// see-through poly that adds light, Lights draws them all.
+bool Plat_GfxHasLights(void);
+void Plat_GfxAddLight(const SDXPolyField* verts, i32 count, PlatTexture* texture, f32 rhwScale, f32 focal);
+void Plat_GfxLights(f32 nearPlane, f32 depthRange, f32 focal);
+// All effects that need the solid polys of this frame are done.
+void Plat_GfxSolidDone(void);
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
 // Outdoor levels only. up is the world's up direction seen from the camera
 // (x right, y up, z forward).

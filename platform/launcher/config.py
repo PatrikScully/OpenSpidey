@@ -15,6 +15,7 @@ DEFAULTS = {
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
     "anisotropy": 8, "mipmaps": True, "vsync": True,
     "widescreen": True, "wide_panel": True, "smooth_light": True, "effects": True, "shadows": True, "haze": True, "soft_smoke": True,
+    "world_shadows": True, "lights": True, "reflections": True,
     "master_volume": 100, "music_volume": 100, "sfx_volume": 100,
     "modern_controls": True, "mouse_sensitivity": 3.0, "invert_mouse_y": False,
     "skip_movies": False, "show_setup": False,
@@ -48,7 +49,7 @@ def normalise_settings(values):
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
             result[key] = values[key]
-    for key in ("mipmaps", "vsync", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
+    for key in ("mipmaps", "vsync", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
         if type(values.get(key)) is bool:
             result[key] = values[key]
     for key in ("master_volume", "music_volume", "sfx_volume"):
@@ -108,6 +109,9 @@ def game_environment(values, binary, environ=None):
               "SPIDEY_SMOOTH_LIGHT": int(values["smooth_light"]),
               "SPIDEY_SHADOWS": int(values["shadows"]), "SPIDEY_HAZE": int(values["haze"]),
               "SPIDEY_SOFT_SMOKE": int(values["soft_smoke"]),
+              "SPIDEY_WORLD_SHADOWS": int(values["world_shadows"]),
+              "SPIDEY_LIGHTS": int(values["lights"]),
+              "SPIDEY_REFLECTIONS": int(values["reflections"]),
               "SPIDEY_MASTER_VOLUME": values["master_volume"],
               "SPIDEY_MUSIC_VOLUME": values["music_volume"], "SPIDEY_SFX_VOLUME": values["sfx_volume"],
               "SPIDEY_MODERN_CONTROLS": int(values["modern_controls"]),

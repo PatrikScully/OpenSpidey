@@ -675,18 +675,34 @@ void Display(void)
 		M3d_PreprocessPulsingColours(*gFireDomeRegion);
 	}
 
-	Screen_DrawTarget();
-	Screen_DrawArrow();
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_SIGN);
+#endif
+		Screen_DrawTarget();
+		Screen_DrawArrow();
+	}
 	Mess_Display();
 
 	if (*gTrainingActive)
 		PShell_EndTrainingDisplay();
 
 	if (gRenderListFlags[0])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_WORLD);
+		M3d_SendWorld(EnviroList);
+#endif
 		M3d_Render(EnviroList);
+	}
 
 	if (gRenderListFlags[1])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_WORLD);
+#endif
 		M3d_Render(G_ENVIRONMENTAL_OBJECT_LIST);
+	}
 
 	Music_MusicUpdate();
 
