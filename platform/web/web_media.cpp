@@ -1,17 +1,23 @@
 // Movies and voices. Browsers have no Bink, so prepare_assets.py converts the
 // files before, and the page plays them. The name of a converted file is its
-// place in the original archive.
+// place in the original archive. The movies of Enter Electro keep their names,
+// its voices have the number of the track.
 
 #include "web.h"
 #include "../plat.h"
 #include "../sdl3/audio_settings.h"
+#include "../game_id.h"
+#include "../sm2_audio.h"
 
+#include <cctype>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 i32 gPlatPlayAnyMovie;
 
 static i32 gMovie, gVoice;	// numbers of the last ones, 0 = none yet
-static bool gMovieOn;
+static bool gMovieOn, gHoldLast, gHolding;
 
 static bool plays(i32 number, i32 done)
 {
@@ -19,15 +25,31 @@ static bool plays(i32 number, i32 done)
 }
 
 // @Bogus
-i32 Plat_MovieOpen(const char*, u32 offset, u32 bytes)
+i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 {
 	Plat_MovieStop();
 	if (!gPlatPlayAnyMovie && getenv("SPIDEY_SKIP_MOVIES") && atoi(getenv("SPIDEY_SKIP_MOVIES")))
 		return 0;
-	if (!bytes)
-		return 0;
+	char file[64];
+	if (PLAT_IS_SM2)
+	{
+		// CINEMAS/E1M0.STR is media/e1m0.webm. HL_E1M0 is in the table of the
+		// program, but not on the disc.
+		const char* name = strrchr(path, '/');
+		if (!name || !strcmp(name, "/HL_E1M0.STR"))
+			return 0;
+		i32 length = snprintf(file, sizeof(file), "sm2/media%.*s.webm", (i32)strcspn(name, "."), name);
+		for (i32 i = 0; i < length; i++)
+			file[i] = tolower(file[i]);
+	}
+	else
+	{
+		if (!bytes)
+			return 0;
+		snprintf(file, sizeof(file), "media/movie-%u.webm", offset);
+	}
 	gMovieOn = true;
-	spidey_tell("movie", ++gMovie, offset, Plat_AudioGain(0));
+	spidey_play("movie", ++gMovie, file, Plat_AudioGain(0), 1.0, 1.0);
 	return 1;
 }
 
@@ -36,21 +58,30 @@ i32 Plat_MovieNextFrame(void)
 {
 	if (!gMovieOn)
 		return 0;
-	if (!Plat_Yield() || !plays(gMovie, WEB_MOVIE_DONE))
+	bool ended = !plays(gMovie, WEB_MOVIE_DONE);
+	// the page keeps showing the last frame
+	gHolding = ended && gHoldLast && Web_Get(WEB_MOVIE_FAILED) != gMovie;
+	if (!Plat_Yield() || (ended && !gHolding))
 	{
 		Plat_MovieStop();
 		return 0;
 	}
-	Plat_Sleep(5);
+	Plat_Sleep(gHolding ? 15 : 5);
 	return 1;
 }
+
+// @Bogus
+void Plat_MovieHoldLast(void) { gHoldLast = true; }
+
+// @Bogus
+i32 Plat_MovieHolding(void) { return gHolding; }
 
 // @Bogus
 void Plat_MovieStop(void)
 {
 	if (gMovieOn)
 		spidey_tell("movie stop", gMovie, 0, 0.0);
-	gMovieOn = false;
+	gMovieOn = gHoldLast = gHolding = false;
 }
 
 // @Bogus
@@ -68,7 +99,23 @@ i32 Plat_MusicOpen(const char*, u32 offset, u32 bytes)
 	Plat_MusicStop();
 	if (!bytes)
 		return 0;
-	spidey_tell("voice", ++gVoice, offset, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"));
+	char file[64];
+	snprintf(file, sizeof(file), "media/voice-%u.mp3", offset);
+	spidey_play("voice", ++gVoice, file, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"), 1.0, 1.0);
+	return 1;
+}
+
+// @Bogus
+i32 Plat_MusicOpenXa(i32 track)
+{
+	Plat_MusicStop();
+	if (!Sm2_XaExists(track >> 4, track & 15))
+		return 0;
+	char file[64];
+	snprintf(file, sizeof(file), "sm2/media/voice-%d.mp3", track);
+	i32 left, right;
+	Sm2_XaGetMix(&left, &right);
+	spidey_play("voice", ++gVoice, file, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"), left / 4096.0, right / 4096.0);
 	return 1;
 }
 

@@ -1,7 +1,9 @@
-// Start of the browser version: gets data.pkr, then runs the normal main().
+// Start of the browser version: gets the big game files, then runs the normal
+// main().
 // Saves go to the page, where the player can download them.
 
 #include "web.h"
+#include "../game_id.h"
 
 #include <emscripten.h>
 #include <emscripten/threading.h>
@@ -25,15 +27,23 @@ void Web_Wait(i32 index, i32 old, f64 ms)
 int SpideyMain_Standalone(int argc, char** argv);	// main_standalone.cpp
 
 // @Bogus
-static void ready(i32)
+static void createFile(const char* path, i32 which)
 {
 	backend_t backend = wasmfs_create_jsimpl_backend();
-	spidey_register_backend(backend);
-	i32 file = wasmfs_create_file("/data.pkr", 0777, backend);
+	spidey_register_backend(backend, which);
+	i32 file = wasmfs_create_file(path, 0777, backend);
 	if (file < 0)
-		printf("Plat(web): cannot create data.pkr\n");
+		printf("Plat(web): cannot create %s\n", path);
 	else
 		close(file);
+}
+
+// @Bogus
+static void ready(void)
+{
+	createFile("/data.pkr", 0);
+	if (PLAT_IS_SM2)
+		createFile("/CD.WAD", 1);
 	spidey_tell("started", 0, 0, 0.0);
 	static char name[] = "spider";
 	static char* arguments[] = { name, 0 };
@@ -43,7 +53,7 @@ static void ready(i32)
 // @Bogus
 int main(void)
 {
-	spidey_prepare_files(ready);
+	spidey_prepare_files(PLAT_IS_SM2, ready);
 	emscripten_exit_with_live_runtime();
 	return 0;
 }
@@ -56,19 +66,19 @@ extern "C" void __wrap_exit(int code)
 	emscripten_exit_with_live_runtime();
 }
 
-// The two files that belong to the player. The linker sends all fopen and
+// The files that belong to the player. Each game has its own save. The linker sends all fopen and
 // fclose calls here (--wrap).
 extern "C" FILE* __real_fopen(const char* path, const char* mode);
 extern "C" int __real_fclose(FILE* file);
 
-static struct { FILE* file; const char* path; } gWritten[2] = {
-	{ 0, "save/SPIDRMAN.DAT" }, { 0, "Spidey.cfg" }
+static struct { FILE* file; const char* path; } gWritten[3] = {
+	{ 0, "save/SPIDRMAN.DAT" }, { 0, "save/SPIDRMN2.DAT" }, { 0, "Spidey.cfg" }
 };
 
 extern "C" FILE* __wrap_fopen(const char* path, const char* mode)
 {
 	FILE* file = __real_fopen(path, mode);
-	for (i32 i = 0; file && i < 2; i++)
+	for (i32 i = 0; file && i < 3; i++)
 		if (strchr(mode, 'w') && !strcasecmp(path, gWritten[i].path))
 			gWritten[i].file = file;
 	return file;
@@ -77,7 +87,7 @@ extern "C" FILE* __wrap_fopen(const char* path, const char* mode)
 extern "C" int __wrap_fclose(FILE* file)
 {
 	i32 which = -1;
-	for (i32 i = 0; file && i < 2; i++)
+	for (i32 i = 0; file && i < 3; i++)
 		if (gWritten[i].file == file)
 			which = i;
 	int result = __real_fclose(file);

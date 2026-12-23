@@ -264,6 +264,13 @@ void Sm2_XaSetMix(i32 left, i32 right)
 	gXaMix[1] = right;
 }
 
+// @Bogus
+void Sm2_XaGetMix(i32* left, i32* right)
+{
+	*left = gXaMix[0];
+	*right = gXaMix[1];
+}
+
 // Reads the next sector of the channel into pcm.
 // @Bogus
 static i32 xaNextSector(Sm2XaStream* xa)

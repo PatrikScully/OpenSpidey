@@ -81,6 +81,7 @@ i32 Sm2_XaTrack(i32 track, u32* first, u32* end);
 i32 Sm2_XaExists(i32 group, i32 channel);
 // Volume of the next track for voices with a position, 0x1000 = full.
 void Sm2_XaSetMix(i32 left, i32 right);
+void Sm2_XaGetMix(i32* left, i32* right);
 
 // ------------------------------------------------------------ sound effects
 
