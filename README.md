@@ -91,9 +91,9 @@ In automated runs, 34 levels ran for 38 seconds each without a crash, and
 again with a memory checker that found no errors. That shows that the levels
 load and run. It does not show that every mission can be completed.
 
-The source has 2,936 game functions and none of them are empty stubs. 2,442
+The source has 2,936 game functions and none of them are empty stubs. 2,439
 are marked as equivalent to the original, and 906 are marked as compiling to
-the same instructions with the original compiler. The other 494 are written
+the same instructions with the original compiler. The other 497 are written
 but still differ from the original in some way. Run `python tools/progress.py` for the current
 numbers.
 
