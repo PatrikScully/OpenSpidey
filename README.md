@@ -1,4 +1,4 @@
-<p align="center"><img src="packaging/icon/openspidey.png" width="112" alt="OpenSpidey icon"></p>
+<p align="center"><img src="platform/web/site/logo.svg" width="560" alt="OpenSpidey logo"></p>
 
 # OpenSpidey
 
@@ -14,6 +14,7 @@ and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
 · [Build it yourself](docs/BUILDING.md)
 · [Play it in the browser](https://openspidey.com)
 · [Host the browser version](docs/WEB_PORT.md)
+· [Put it on a server](docs/DEPLOYING.md)
 · [How the decompilation works](docs/DECOMPILING.md)
 · [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues/new/choose)
 

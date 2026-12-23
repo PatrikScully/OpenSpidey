@@ -44,6 +44,7 @@ FROM caddy:2.11-alpine
 COPY platform/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=assets /assets /srv/assets
 COPY --from=assets /site /srv
+LABEL org.openspidey.web=1
 RUN adduser -D -u 1000 web && chown -R web:web /data /config
 USER web
 EXPOSE 8080

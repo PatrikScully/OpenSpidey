@@ -4,6 +4,8 @@
 
 # SITE_ADDRESS=game.example.com turns on HTTPS with a free certificate.
 {$SITE_ADDRESS::8080} {
+	# more rules of this server, for example a password
+	import /etc/caddy/extra/*.caddy
 	root * /srv
 	header {
 		# threads in the browser need these two

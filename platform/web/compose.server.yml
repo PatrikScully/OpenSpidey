@@ -1,0 +1,14 @@
+# On top of compose.yml, for a server with a domain. deploy.sh uses it.
+services:
+  web:
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the domain}
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - certificates:/data
+      - ${EXTRA_DIR:?Set EXTRA_DIR to a folder, it can be empty}:/etc/caddy/extra:ro
+volumes:
+  certificates:

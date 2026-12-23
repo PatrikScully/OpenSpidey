@@ -1,0 +1,53 @@
+name: web
+
+# Tells the server to build and start a new version. docs/DEPLOYING.md has the
+# setup. The game files are only on the server, never on GitHub.
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tag to put on the server, such as v0.0.5"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: web
+
+jobs:
+
+  deploy:
+    # off in forks, and until the server is set up
+    if: github.repository == 'PatrikScully/OpenSpidey' && vars.WEB_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: web
+      url: https://openspidey.com
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+      HOST: ${{ vars.WEB_HOST }}
+    steps:
+      - name: Deploy
+        env:
+          KEY: ${{ secrets.WEB_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.WEB_KNOWN_HOSTS }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]
+          umask 077
+          printf '%s\n' "$KEY" > key
+          printf '%s\n' "$KNOWN_HOSTS" > known_hosts
+          ssh -i key -o IdentitiesOnly=yes -o UserKnownHostsFile=known_hosts \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "deploy@$HOST" "$VERSION"
+      - name: Check the site
+        run: |
+          # 401 is fine, the site can have a password
+          code=$(curl -sS -o page.html -w '%{http_code}' --retry 5 --retry-all-errors https://openspidey.com/)
+          echo "The site answers with $code"
+          [[ "$code" == 401 ]] || { [[ "$code" == 200 ]] && grep -qF ">$VERSION<" page.html; }
+      - name: Remove the key
+        if: always()
+        run: rm -f key known_hosts

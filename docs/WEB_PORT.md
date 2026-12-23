@@ -34,6 +34,9 @@ points to your server, the container gets a certificate by itself:
     docker run -d --restart unless-stopped -p 80:80 -p 443:443 \
       -e SITE_ADDRESS=game.example.com -v openspidey-certificates:/data openspidey-web
 
+[DEPLOYING.md](DEPLOYING.md) has the whole way to a public server, with updates
+from GitHub.
+
 Behind your own HTTPS proxy, keep port 8080. The proxy must not remove these
 two headers, or the game does not start:
 
