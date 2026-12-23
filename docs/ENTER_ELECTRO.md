@@ -45,3 +45,31 @@ looked up in `CD.WAD` first, then in the first game's `data.pkr`.
 The first game must behave exactly as before when `SPIDEY_GAME` is not set.
 Code for the second game checks `PLAT_IS_SM2` (`platform/game_id.h`) inside
 `#ifdef SPIDEY_STANDALONE`.
+
+## Levels, saves and tests
+
+The level table, the course table and the new object types, trigger commands
+and script commands are in `platform/sm2_*.cpp`. Addresses in the comments are
+from the PS1 program. Each level names the next one in its `.trg` file. After
+`e6m4` the game shows the credits level `cred` and goes back to the menu.
+
+Saves are in `save/SPIDRMN2.DAT`, the first game uses `SPIDRMAN.DAT`.
+
+| Variable | Meaning |
+| --- | --- |
+| `SPIDEY_LEVEL=e1m0_t` | start this level without the menus |
+| `SPIDEY_TRACE_TRIG=1` | print the trigger commands to stderr |
+
+The log has one `SM2:` line for each code module, object type or command that
+is not implemented. These are still missing:
+
+- bosses: Shocker, Sandman (e3m3, e5m6), Hammerhead, Lizard, Electro and Hyper
+  Electro, and the samurai of e6m1
+- the bomb of e2m1, the plane of e2m3, the chase bar of e3m0, the searchlights
+  of e3m1
+- sentries, terminals, smoke, the thermostat and the water pumps of the e5 and
+  e6 levels
+- the taser and ice webs
+- the list of records for the challenges
+
+The story cannot be played past `e1m4` until the Shocker is done.
