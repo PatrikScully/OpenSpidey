@@ -198,6 +198,8 @@ void Plat_GfxDrawFan(const SDXPolyField*, i32)
 	gFanCount++;
 }
 
+void Plat_GfxCastShadows(f32, f32, const f32*, const f32*) {}
+bool Plat_GfxHasCastShadows(void) { return false; }
 void Plat_GfxContactShadows(f32, f32, f32) {}
 void Plat_GfxHaze(f32, f32, f32, f32, f32, f32) {}
 void Plat_GfxGlow(void) {}

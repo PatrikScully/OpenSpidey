@@ -875,6 +875,23 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	bool panel = widePanel && (gDrawMark == PLAT_POLY_PANEL_LEFT || gDrawMark == PLAT_POLY_PANEL_RIGHT);
 	if (panel)
 		panelShift = gDrawMark == PLAT_POLY_PANEL_LEFT ? -gWideMargin : gWideMargin;
+	GLboolean solid = GL_FALSE;
+	glGetBooleanv(GL_DEPTH_WRITEMASK, &solid);
+	if (solid && gPlatWideScene && Plat_GfxHasCastShadows() && glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_BLEND))
+	{
+		bool player = gDrawMark == PLAT_POLY_CASTER_PLAYER;
+		for (i32 i = 2; i < count; i++)
+		{
+			const SDXPolyField* corner[3] = { &v[0], &v[i - 1], &v[i] };
+			for (i32 k = 0; k < 3; k++)
+			{
+				SShadowPoint point = { corner[k]->field_0, corner[k]->field_4, corner[k]->field_8, corner[k]->field_C,
+					(corner[k]->field_0 + 0.5f + gWideMargin) / (gWidth + 2.0f * gWideMargin) - 0.5f,
+					0.5f - (corner[k]->field_4 + 0.5f) / gHeight, player };
+				Effects_AddShadowPoint(point, player || gDrawMark == PLAT_POLY_CASTER);
+			}
+		}
+	}
 	GLboolean depthTest = GL_FALSE;
 	bool smoke = gDrawMark == PLAT_POLY_SMOKE && glIsEnabled(GL_BLEND)
 		&& Effects_BeginSmoke(gBoundTex != 0, gTexAlphaModulate != 0);

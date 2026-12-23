@@ -373,6 +373,7 @@ class SetupWindow:
         self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Distance haze and smoother sky", variable=self.vars["haze"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="Soft smoke and fire", variable=self.vars["soft_smoke"]).grid(row=15, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Character shadows", variable=self.vars["shadows"]).grid(row=16, column=0, columnspan=2, sticky="w", pady=p(3))
 
     def build_sound(self):
         p = self.pixels

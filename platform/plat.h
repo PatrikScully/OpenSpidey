@@ -88,7 +88,9 @@ enum EPlatPolyMark
 	PLAT_POLY_NORMAL = 0,
 	PLAT_POLY_PANEL_LEFT = 1,	// moves to the left edge of a wide picture
 	PLAT_POLY_PANEL_RIGHT = 2,	// moves to the right edge
-	PLAT_POLY_SMOKE = 3			// fades where it touches a surface
+	PLAT_POLY_SMOKE = 3,		// fades where it touches a surface
+	PLAT_POLY_CASTER = 4,		// a character, throws a shadow
+	PLAT_POLY_CASTER_PLAYER = 5	// the same for Spider-Man, who floats a bit
 };
 extern i32 gPlatPolyMark;
 void Plat_GfxSetPolyMark(i32 mark);
@@ -104,6 +106,11 @@ struct PlatMarkPolys
 
 // Extra lighting for levels. Shadows go after the solid polys, the glow goes
 // before the panel. focal is the focal length in pixels of the 640x480 picture.
+// Shadows of the PLAT_POLY_CASTER polys drawn since the last call. The light
+// direction is in camera space: x right, y up, z into the picture. down is the way to the
+// ground, one unit long. rhwScale / rhw is the distance of a vertex.
+void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* down);
+bool Plat_GfxHasCastShadows(void);
 void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
 // Outdoor levels only. up is the world's up direction seen from the camera
 // (x right, y up, z forward).

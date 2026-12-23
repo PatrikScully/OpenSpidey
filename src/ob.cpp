@@ -1,4 +1,7 @@
 #include "ob.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#endif
 #include "mem.h"
 #include "spool.h"
 #include <cstring>
@@ -341,6 +344,12 @@ void CBody::UpdateShadow(void)
 			trans = 0;
 		}
 
+#ifdef SPIDEY_STANDALONE
+		// the real shadow does most of the work, the round one still shows
+		// where a jump lands
+		if (Plat_GfxHasCastShadows())
+			trans /= 3;
+#endif
 		this->mpShadow->SetTransparency(trans);
 
 	}

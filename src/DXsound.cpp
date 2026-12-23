@@ -3173,6 +3173,23 @@ void renderScene(void)
 	{
 		// 0x56E570 is the projection M3d_RenderSetup builds
 		extern f32 gRenderInitTwo[2];
+		// 0x56E778 is the world to camera matrix, y points down. The light
+		// comes from above and a little from the side.
+		{
+			const f32* axes = reinterpret_cast<const f32*>(0x0056E778);
+			const f32 light[3] = { 0.35f, 1.0f, 0.25f };
+			f32 dir[3] = { 0.0f, 0.0f, 0.0f };
+			for (i32 i = 0; i < 3; i++)
+				for (i32 k = 0; k < 3; k++)
+					dir[k] += light[i] * axes[i * 4 + k];
+			dir[1] = -dir[1];
+			f32 length = (f32)sqrt(axes[4] * axes[4] + axes[5] * axes[5] + axes[6] * axes[6]);
+			if (length > 0.0f)
+			{
+				const f32 down[3] = { axes[4] / length, -axes[5] / length, axes[6] / length };
+				Plat_GfxCastShadows(gRenderInitOne[2], *reinterpret_cast<f32*>(0x0056E570), dir, down);
+			}
+		}
 		Plat_GfxContactShadows(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570));
 		// Indoor levels use the fog of the game, outdoor levels switch it off
 		// with a far distance.

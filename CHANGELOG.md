@@ -8,6 +8,8 @@
   corners of the screen. You can turn this off in setup.
 - Smoke and fire fade where they touch a wall or the ground. You can turn this
   off in setup.
+- Spider-Man and the enemies throw a shadow with their real shape on the ground
+  and on walls. You can turn this off in setup.
 - Distant fences and railings shimmer less.
 - After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
   through the hole and no longer into the wall. The original game has this bug.

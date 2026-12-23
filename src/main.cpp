@@ -692,13 +692,23 @@ void Display(void)
 	Music_MusicUpdate();
 
 	if (gRenderListFlags[2])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER_PLAYER);
+#endif
 		M3d_Render(G_MECHLIST_PLAYER);
+	}
 
 	if (*gM3dSuperScaleEnabled)
 		*gDCUseFixedScale = 1;
 
 	if (gRenderListFlags[3])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER_PLAYER);
+#endif
 		M3d_Render(SpideyAdditionalBodyPartsList);
+	}
 
 	*gDCUseFixedScale = 0;
 
@@ -708,7 +718,12 @@ void Display(void)
 		M3d_Render(MiscellaneousRenderingList);
 
 	if (gRenderListFlags[6])
+	{
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER);
+#endif
 		M3d_Render(BaddyList);
+	}
 
 	// The two loops below go through CBody vtable slot 5 (offset 0x14) and
 	// CBaddy vtable slot 17 (offset 0x44) in the original. Slot 5 is modelled
@@ -781,6 +796,9 @@ void Display(void)
 			continue;
 		}
 
+#ifdef SPIDEY_STANDALONE
+		PlatMarkPolys mark(PLAT_POLY_CASTER);
+#endif
 		if (type == 308)
 			static_cast<CDocOc*>(pBaddy)->RenderClaws();
 		else if (type == 309)
