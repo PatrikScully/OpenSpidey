@@ -2656,6 +2656,12 @@ u8 CPlayer::CheckJumpingSmashKick(void)
 	// field at 0x54D (byte) and 0xEAC (held CSwinger*) live in PADDING regions;
 	// access them by raw offset to keep the CPlayer layout unchanged.
 	CSwinger **swingerSlot = reinterpret_cast<CSwinger**>(reinterpret_cast<u8*>(this) + 0xEAC);
+#ifdef SPIDEY_STANDALONE
+	// 0xEAC is a misread, the program has the swinger at 0xE64 (0x4C1EB0).
+	// The first game keeps the old path here.
+	if (PLAT_IS_SM2)
+		swingerSlot = reinterpret_cast<CSwinger**>(&this->field_E64);
+#endif
 	CSwinger *swinger = *swingerSlot;
 	this->field_54C = 0;
 	G_CAMERA_LIST->field_12C = -1;
@@ -4703,6 +4709,12 @@ void CPlayer::EnterLookaroundMode(void)
 {
 	if (this->field_CE4)
 		return;
+
+#ifdef SPIDEY_STANDALONE
+	// 0x800587B8: not from the camera modes 4 to 6 of the scripts
+	if (PLAT_IS_SM2 && G_CAMERA_LIST->mCameraMode >= 4 && G_CAMERA_LIST->mCameraMode <= 6)
+		return;
+#endif
 
 	this->field_D0C = this->field_C84 * 0x80;
 

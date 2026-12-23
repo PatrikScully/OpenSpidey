@@ -1967,6 +1967,9 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 
 			if (lastAnim == 0xAA || lastAnim == 0xBB || lastAnim == 0xB5
+#ifdef SPIDEY_STANDALONE
+				|| (PLAT_IS_SM2 && lastAnim == 0xA5)
+#endif
 				|| lastAnim == 0x11D)
 			{
 				// 0x4B6597
@@ -2273,6 +2276,11 @@ void SpideyAI0(CPlayer *pPlayer)
 					hookLine.StartCoords.vy - (pPlayer->field_C6C.vy << 8);
 				hookLine.EndCoords.vz =
 					hookLine.StartCoords.vz - (pPlayer->field_C6C.vz << 8);
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro looks 64 units ahead, not 256
+				if (PLAT_IS_SM2)
+					hookLine.EndCoords = hookLine.StartCoords - (pPlayer->field_C6C * 64);
+#endif
 
 				M3dColij_InitLineInfo(&hookLine);
 				M3dZone_LineToItem(&hookLine, 1);
@@ -2809,6 +2817,12 @@ void SpideyAI0(CPlayer *pPlayer)
 					{
 						// vtable slot 10 (offset 0x28) on the target
 						CVector dest = pPlayer->mPos - (pPlayer->field_C6C * 0x20);
+#ifdef SPIDEY_STANDALONE
+						// 0x80047DE4: the big thug of Enter Electro stands further away
+						if (PLAT_IS_SM2)
+							dest = pPlayer->mPos - (pPlayer->field_C6C
+								* (pTarget->mType == 0x138 ? 0x38 : 0x24));
+#endif
 
 						if (static_cast<CBaddy*>(pTarget)->Grab(&dest) != 0)
 						{
@@ -2826,6 +2840,16 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pTarget = reinterpret_cast<CBody*>(Mem_RecoverPointer(&pPlayer->field_DD8));
 
+#ifdef SPIDEY_STANDALONE
+			// a target that is gone was harmless on the PS1, but not here
+			if (PLAT_IS_SM2 && pTarget == 0)
+			{
+				pPlayer->PlaySingleAnim(0x7A, 0, -1);
+				pPlayer->field_DD8.pWhatever = 0;
+				break;
+			}
+#endif
+
 			if (pPlayer->CheckJump() != 0)
 			{
 				PLR_I32(pTarget, 0x2A8) &= ~0x40;
@@ -2842,6 +2866,11 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			{
 				u16 targetType = pTarget->mType;
+#ifdef SPIDEY_STANDALONE
+				// type 0x13A is no special case in Enter Electro
+				if (PLAT_IS_SM2)
+					targetType = 0;
+#endif
 				i32 holdTime = (targetType == 0x13A)
 					? Utils_GetValueFromDifficultyLevel(0x1A4, 0x78, 0x78, 0x3C)
 					: 0x12C;
@@ -3563,6 +3592,10 @@ void SpideyAI0(CPlayer *pPlayer)
 
 				// 0x4B52D9
 				if ((pPlayer->field_504 & 0x40000) != 0
+#ifdef SPIDEY_STANDALONE
+					// a hit does not end the zip line in Enter Electro
+					&& !PLAT_IS_SM2
+#endif
 					&& (u32)(G_TIMER_RELATED - (i32)pPlayer->field_500) < 6)
 				{
 					pPlayer->PlaySingleAnim(0xAF, 0, -1);
@@ -4243,7 +4276,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			// Original defect, kept: mHealth is read straight after the
 			// print_if_false above without acting on a null target, so a lost
 			// target faults here.
-			if (pTarget->mHealth > 0
+			if (
+#ifdef SPIDEY_STANDALONE
+				pTarget != 0 &&
+#endif
+				pTarget->mHealth > 0
 				&& (u32)(G_TIMER_RELATED - pPlayer->field_DE0) <= 0x12C
 				&& reinterpret_cast<u8*>(pPlayer->field_E0C)[0x101] == 0)
 			{
@@ -4287,9 +4324,19 @@ void SpideyAI0(CPlayer *pPlayer)
 				pPlayer->field_E1C = 4;
 				pPlayer->PlaySingleAnim(0x7F, 0, -1);
 
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro does not throw him back into a wall
+				if (PLAT_IS_SM2 && Sm2_WallBehind(pPlayer, 0x80))
+				{
+					pPlayer->mVel.vy += -0x40000;
+				}
+				else
+#endif
+				{
 				pPlayer->mVel.vx += pPlayer->field_C6C.vx * 24;
 				pPlayer->mVel.vy += -0x40000;
 				pPlayer->mVel.vz += pPlayer->field_C6C.vz * 24;
+				}
 				pPlayer->field_DD8.pWhatever = 0;
 			}
 
@@ -5080,6 +5127,15 @@ void SpideyAI0(CPlayer *pPlayer)
 					{
 						i32 kind = (i32)pHit->mType - 304;
 
+#ifdef SPIDEY_STANDALONE
+						// the enemies of Enter Electro he can kick from the air
+						if (PLAT_IS_SM2 && kind != 1 && kind != 11)
+						{
+							if (!Sm2_DiveKickHits(pHit->mType))
+								break;
+							kind = 0;
+						}
+#endif
 						if ((u32)kind > 0x14)
 						{
 							break;

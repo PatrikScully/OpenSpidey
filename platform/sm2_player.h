@@ -67,6 +67,9 @@ void Sm2_StepToSwitch(CPlayer* player);
 i32 Sm2_SlidesWhenHit(CBody* body);
 // The player goes back from the others.
 void Sm2_PushedBack(CPlayer* player, CBody* body);
+// The enemies a kick from the air hits, and room behind him to jump off.
+i32 Sm2_DiveKickHits(i32 type);
+i32 Sm2_WallBehind(CPlayer* player, i32 distance);
 // A web pull at the wall or object the player looks at, command 236.
 i32 Sm2_PlayerForcedSwing(CPlayer* player);
 // The electric footstep, or the burnt print of a charged player.

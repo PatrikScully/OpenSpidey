@@ -918,3 +918,34 @@ void Sm2_FistEffects(CPlayer* player, const CVector* left, const CVector* right)
 			Sm2_SpecialWebSparkle(type, hand ? right : left);
 	}
 }
+
+// @Ok
+// The jump table 0x800A0470 of the player AI (0x80045C0C). The types 0x131 and 0x13B
+// are passed through and not in the list.
+i32 Sm2_DiveKickHits(i32 type)
+{
+	switch (type)
+	{
+		case 0x130: case 0x138: case 0x13D: case 0x145:
+		case 0x14A: case 0x14B: case 0x14C: case 0x14E: case 0x14F:
+		case 0x151: case 0x152: case 0x153: case 0x154:
+		case 0x156: case 0x157: case 0x158: case 0x159: case 0x15A:
+		case 0x15F:
+			return 1;
+		default:
+			return 0;
+	}
+}
+
+// @Ok
+// The player AI, state 0x8000000: the line before he jumps off a thug.
+i32 Sm2_WallBehind(CPlayer* player, i32 distance)
+{
+	SLineInfo line;
+	memset(&line, 0, sizeof(line));
+	line.StartCoords = player->mPos;
+	line.EndCoords = player->mPos + player->field_C6C * distance;
+	M3dColij_InitLineInfo(&line);
+	M3dZone_LineToItem(&line, 1);
+	return line.pItem != 0;
+}
