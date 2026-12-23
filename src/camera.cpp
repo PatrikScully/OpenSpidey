@@ -15,6 +15,7 @@
 #include "baddy.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE
@@ -2150,6 +2151,9 @@ void CCamera::AI(void)
 	}
 
 	this->LoadIntoMikeCamera();
+#ifdef SPIDEY_STANDALONE
+	Interp_FollowCamera(this, *gCameraOffset);
+#endif
 }
 
 // @Ok

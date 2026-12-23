@@ -3244,8 +3244,17 @@ void Shell_DrawKiddy(SAnimFrame* pAnim, i32 x, i32 y, i32 kidMode, i32 scale)
 	{
 		POLY_FT4* p = (POLY_FT4*)Panel_DrawTexturedPoly(&pAnim[3], x - 0xC, y + 0x11, 0);
 		DCPanel_DrawTexturedPoly(2.0f, p, &pAnim[3], x - 0xC, y + 0x11, 0x14, 0x12, 0, 0);
-		p = (POLY_FT4*)Panel_DrawTexturedPoly(&pAnim[4], x - 0x22, y + 0xD, 0);
-		DCPanel_DrawTexturedPoly(2.0f, p, &pAnim[4], x - 0x22, y + 0xD, 0x16, 0xC, 0, 0);
+#ifdef SPIDEY_STANDALONE
+		// The original puts the web splat 2 pixels too low, so its tail does
+		// not meet the strand that comes out of the hand.
+		const i32 splatX = x - 0x21;
+		const i32 splatY = y + 0xB;
+#else
+		const i32 splatX = x - 0x22;
+		const i32 splatY = y + 0xD;
+#endif
+		p = (POLY_FT4*)Panel_DrawTexturedPoly(&pAnim[4], splatX, splatY, 0);
+		DCPanel_DrawTexturedPoly(2.0f, p, &pAnim[4], splatX, splatY, 0x16, 0xC, 0, 0);
 	}
 	else
 	{

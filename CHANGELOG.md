@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.5, OpenSpidey
 
 - The game runs in the browser. One Docker image, built with your own game
   files, serves it. Players keep their save and settings in one file that they
@@ -32,11 +32,20 @@
 - The game clock is even now. Before, one picture stayed too long about twice
   a second, which looked like a small stutter.
 - Building shadows no longer shake when the camera moves.
+- Floor reflections are softer and weaker, so a polished floor no longer looks
+  like a mirror.
+- Building shadows stay outdoors. They made some rooms too dark, for example
+  the Scorpion fight, and showed the single polygons of the characters.
+- The web of the little Spider-Man in the Kid Mode menus is joined to his hand.
+  The original game has a gap there.
 - F3 shows and hides an FPS counter.
 - The Windows DLL no longer asks for the game disc.
 - Distant fences and railings shimmer less.
 - After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out
   through the hole and no longer into the wall. The original game has this bug.
+- The picture no longer shakes when the camera moves slowly. The game rounds the
+  camera to whole units, which is several pixels on a big display.
+- Roofs and floors have no dark stripes where two flat pieces meet.
 
 ## v0.0.4, OpenSpidey
 
