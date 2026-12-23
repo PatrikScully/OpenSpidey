@@ -7,7 +7,12 @@
 
 EXPORT i32 gPalRelated;
 
+#ifdef SPIDEY_STANDALONE
+// The menus of Enter Electro need more, and there is no VRAM to fit.
+const i32 PAL_ARRAY_SIZE = 1024;
+#else
 const i32 PAL_ARRAY_SIZE = 260;
+#endif
 EXPORT tag_S_Pal gPalArrayData[PAL_ARRAY_SIZE];
 EXPORT tag_S_Pal* gPalArray = &gPalArrayData[0];
 
@@ -151,10 +156,15 @@ tag_S_Pal* Pal_LoadPalette(
 			reinterpret_cast<u16*>(pData),
 			bpp);
 
+#ifdef SPIDEY_STANDALONE
+	// The slots are places in the VRAM of a PS1, nothing reads them here.
+	result->slot = 0;
+#else
 	if (bpp == 16)
 		result->slot = GetFree16Slot();
 	else
 		result->slot = GetFree256Slot();
+#endif
 
 	result->Clut = 0;
 

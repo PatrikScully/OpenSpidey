@@ -1,5 +1,8 @@
 #include "sm2_training.h"
+#include "sm2_exe.h"
 #include "sm2_game.h"
+#include "sm2_records.h"
+#include "sm2_save.h"
 
 #include <cstdio>
 #include <cstring>
@@ -31,6 +34,8 @@ enum
 
 enum { VAR_WON = 0x2502, VAR_LOST = 0x2503 };
 
+const u32 EXE_COURSES = 0x800B326C;       // {title, level}: city, 7, 7
+const u32 EXE_COURSE_ORDER = 0x805F4A18;
 const i32 NO_SCORE = -1000;
 const i32 MAX_THUGS = 900;
 
@@ -116,9 +121,24 @@ static void endScreen(void)
 	PShell_EndTrainingInit();
 }
 
+// @Ok
+// From 0x80700278. Bit 1 is for the first lesson in the menu and opens the
+// second one. The byte of kid mode gets
+// the bit in both modes.
+static void lessonWon(void)
+{
+	const u8* order = Sm2_ExeData(EXE_COURSE_ORDER, 7);
+	for (i32 i = 0; order && i < 7; i++)
+	{
+		if (order[i] != gLevel - LESSON_FIRST)
+			continue;
+		SM2_TRAINING_DONE[0] |= 2 << i;
+		SM2_TRAINING_DONE[SM2_TRAINING_KID ? 0 : 1] |= 2 << i;
+	}
+}
+
 // @NotOk
-// 0x80700278. The PS1 code also marks the finished lesson in the menu, and
-// slot 0x2504 gets the kind of the last attack of the player.
+// 0x80700278. Slot 0x2504 gets the kind of the last attack of the player.
 void Sm2_TrainingMonitor(void)
 {
 	CPlayer* player = G_MECHLIST_PLAYER;
@@ -137,7 +157,10 @@ void Sm2_TrainingMonitor(void)
 	if (gLevel >= LESSON_FIRST && gLevel <= LESSON_LAST)
 	{
 		if (gFinish == VAR_WON)
+		{
+			lessonWon();
 			G_LEVEL_STATUS = 10;
+		}
 		else if (gFinish == VAR_LOST || (dead && gLevel == LESSON_FIRST))
 			endScreen();
 		return;
@@ -220,23 +243,45 @@ i32 Sm2_GetScriptVariable(u16 variable, i16* value)
 }
 
 // @Bogus
-void Sm2_TrainingDrawResult(void)
+static i32 isChallenge(void)
 {
-	i32 challenge = gLevel - COUNT_THUGS;
+	return gLevel >= COUNT_THUGS && gLevel <= COURSE_LAST;
+}
+
+// @Ok
+// From 0x8007ACC0
+i32 Sm2_TrainingRecordRow(i32* score)
+{
+	if (!isChallenge() || !Sm2_ExeReady())
+		return -1;
+	Sm2_RecordsPrepare();
+	*score = gScore;
+	return Sm2_RecordRow(gLevel - COUNT_THUGS);
+}
+
+// @Ok
+i32 Sm2_TrainingDrawResult(void)
+{
+	i32 row = isChallenge() ? 8 + gLevel - COUNT_THUGS : 1 + gLevel - LESSON_FIRST;
 	const char* title = "training";
-	for (i32 g = 0; g < SM2_NUM_COURSE_GROUPS; g++)
-		for (i32 i = 0; i < SM2_COURSES_PER_GROUP; i++)
-			if (Sm2_LevelIdFromName(gSm2Courses[g][i].mLevel) == gLevel)
-				title = gSm2Courses[g][i].mTitle;
-	Mess_DrawText(256, 29, title, 0, 0x1000);
-	if (challenge < 0)
+	if (gLevel >= LESSON_FIRST && gLevel <= COURSE_LAST && Sm2_ExeReady())
+		title = Sm2_ExeTextAt(EXE_COURSES + 8 * row);
+	Mess_DrawText(0x100, 0x1D, title, 0, 0x1000);
+	return isChallenge() && Sm2_ExeReady();
+}
+
+// @Ok
+// From 0x8007B3C4
+void Sm2_TrainingMenu(CMenu* menu)
+{
+	if (!Sm2_ExeReady())
+	{
+		menu->AddEntry("retry");
+		menu->AddEntry("quit to training");
+		menu->AddEntry("quit to main menu");
 		return;
-	char text[32];
-	if (gScore == NO_SCORE)
-		strcpy(text, "failed");
-	else if (gLevel == COUNT_THUGS || gLevel == TARGETS)
-		sprintf(text, "score: %d", gScore);
-	else
-		sprintf(text, "time: %d:%02d.%02d", gScore / 3600, gScore / 60 % 60, gScore % 60 * 100 / 60);
-	Mess_DrawText(256, 120, text, 0, 0x1000);
+	}
+	menu->AddEntry(Sm2_ExeTextAt(0x800A3CB0));
+	menu->AddEntry(Sm2_ExeTextAt(isChallenge() ? 0x800A3CB8 : 0x800A3CB4));
+	menu->AddEntry(Sm2_ExeTextAt(0x800A3CBC));
 }

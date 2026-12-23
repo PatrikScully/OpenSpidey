@@ -14,5 +14,10 @@ void Sm2_TrainingPlayerDied(void);
 // Returns 1 when the script variable is one of ours.
 i32 Sm2_GetScriptVariable(u16 variable, i16* value);
 
-// Title and result for the end screen. The list of records is not kept yet.
-void Sm2_TrainingDrawResult(void);
+// Row of the played challenge in the records and its score. -1 for a lesson.
+i32 Sm2_TrainingRecordRow(i32* score);
+// Title of the end screen. Returns 0 for a lesson, that has no records.
+i32 Sm2_TrainingDrawResult(void);
+class CMenu;
+// The lines of the end menu
+void Sm2_TrainingMenu(CMenu* menu);

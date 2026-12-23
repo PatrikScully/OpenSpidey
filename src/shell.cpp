@@ -7947,6 +7947,29 @@ void CRecordBox::Update(void)
 			mLetterIndex = 0;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// Up and down change the letter, like on a PS1 (0x80079CD8), so a
+	// gamepad can write a name.
+	if (PLAT_IS_SM2 && static_cast<u8>(mLetterIndex) < 3)
+	{
+		static i32 held;
+		i32 step = PCSHELL_CheckTriggers(4097, 0, 0) ? 1 : PCSHELL_CheckTriggers(8194, 0, 0) ? -1 : 0;
+		if (!step)
+			held = 0;
+		else if (held++ && held < 6)
+			step = 0;
+		if (step)
+		{
+			u8* letter = &reinterpret_cast<u8*>(&pScores[field_39])[mLetterIndex];
+			i32 value = (*letter | 0x20) - 'a' + step;
+			if (value < -1 || value > 26)
+				value = 0;
+			*letter = static_cast<u8>('a' + (value + 26) % 26);
+			SFX_Play(0x29, 0x2000, 0);
+		}
+	}
+#endif
+
 	if (PCSHELL_CheckTriggers(0x50010, 1, 1))
 	{
 		reinterpret_cast<u8*>(&gGlobalRecords)[0] = reinterpret_cast<u8*>(&pScores[field_39])[0];

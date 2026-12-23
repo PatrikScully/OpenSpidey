@@ -47,6 +47,8 @@ static i32 gAllLevels;
 
 // ---------------------------------------------------------------- the texts
 
+const i32 BIO_WIDTH = 0xA7;
+
 // A text of charbio.dat. The file is a list of {1, name, lines}. Null when
 // there is none.
 class CSm2Bios
@@ -70,11 +72,13 @@ class CSm2Bios
 		void Draw(void);
 
 	private:
+		void fit(void);
 		// @Ok
 		void start(const u8* text)
 		{
 			mText = text;
 			mLines = 0;
+			mScale = 0x100;
 			mWait = 2;
 			mWhite = 2;
 		}
@@ -84,7 +88,7 @@ class CSm2Bios
 		const u8* mText;
 		u32 mAt;
 		CExpandingBox* mBox;
-		i32 mBoxDelay, mLines, mWait, mWhite;
+		i32 mBoxDelay, mLines, mWait, mWhite, mScale;
 };
 
 // @Ok
@@ -98,17 +102,44 @@ void CSm2Bios::Pick(const char* name)
 		if (mData[i] != 1 || !memchr(at, 0, mSize - i - 1) || !Utils_CompareStrings(at, name))
 			continue;
 		start(mData + i + 1 + strlen(at) + 1);
+		fit();
 		return;
 	}
 }
 
+// @Bogus
+// The font is a bit wider than the one on a PS1. A text with a line that is
+// too long for the box gets smaller.
+void CSm2Bios::fit(void)
+{
+	i32 widest = BIO_WIDTH;
+	const u8* end = mData + mSize;
+	Shell_VerySmallFont();
+	for (const u8* p = mText; p < end && *p != 1 && *p != 0xFF; )
+	{
+		if (*p == 2)
+		{
+			p += 4;
+			continue;
+		}
+		const u8* next = static_cast<const u8*>(memchr(p, 0, end - p));
+		if (!next)
+			break;
+		i32 width = Mess_TextWidth(reinterpret_cast<const char*>(p));
+		if (width > widest)
+			widest = width;
+		p = next + 1;
+	}
+	mScale = 0x100 * BIO_WIDTH / widest;
+}
+
 // @Ok
-// The box on the right. A line comes every second frame, the new one is
+// The box on the right, 16 wider than on a PS1. A line comes every second frame, the new one is
 // white.
 void CSm2Bios::Draw(void)
 {
 	if (mBoxDelay && --mBoxDelay == 0)
-		mBox = new CExpandingBox(0x14A, 0x3A, 0xA0, 0x75, 0, 0, 0x1E, 0xF, 0);
+		mBox = new CExpandingBox(0x14A, 0x3A, 0xB0, 0x75, 0, 0, 0x1E, 0xF, 0);
 	if (!mBox)
 		return;
 	if (mBox->field_30 && mText)
@@ -142,7 +173,9 @@ void CSm2Bios::Draw(void)
 				break;
 			if (mWhite && line == mLines - 1)
 				Mess_SetRGB(0xFF, 0xFF, 0xFF, 0);
+			Mess_SetScale(mScale);
 			Mess_DrawText(0x14F, y, reinterpret_cast<const char*>(p), 0, 0x1000);
+			Mess_SetScale(0x100);
 			y += 10;
 			line++;
 			p = next + 1;
@@ -529,6 +562,8 @@ void Sm2_CreateSpider(void)
 	i32 i;
 	for (i = 0; i < 4; i++)
 		menu->AddEntry(Sm2_ExeTextAt(0x800A3D48 + 4 * i));
+	menu->AddEntry("");   // room for the last power
+	menu->AdjustWidth(0xA5);
 	menu->Zoom(1);
 
 	SOrbit orbit = { 0x1C6, 300, 800, 10 };
@@ -598,7 +633,10 @@ void Sm2_CreateSpider(void)
 		else
 		{
 			PShell_SmallFont();
+			i32 old = menu->mLine;
 			menu->Update();
+			if (menu->mLine > 3)
+				menu->SetLine(static_cast<char>(old == 3 ? 0 : 3));
 			if (Sm2Shell_Picked(menu))
 			{
 				SFX_Play(0x1F, 0x2000, 0);

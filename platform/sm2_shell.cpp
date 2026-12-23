@@ -120,7 +120,13 @@ void Sm2Shell_End(i32 vblanks)
 // @Bogus
 void Sm2Shell_Title(i32 x, const char* title)
 {
-	Shell_DrawTitleBar(x, 0x26, title, 1, 0, 0x96, -21, 0x1D);
+	// the big font has no hyphen
+	char text[48];
+	i32 i;
+	for (i = 0; title[i] && i < 47; i++)
+		text[i] = title[i] == '-' ? ' ' : title[i];
+	text[i] = 0;
+	Shell_DrawTitleBar(x, 0x26, text, 1, 0, 0x96, -21, 0x1D);
 }
 
 // @Bogus
