@@ -1,12 +1,13 @@
 // One file with the save of the game, its own settings (keys and volumes) and
 // the settings of the page. The browser and the server keep nothing, the
-// player downloads this file and uploads it the next time.
+// player downloads this file and uploads it the next time. Each game has its
+// own file. A file without a game in it is from the first one.
 
 import * as settings from './settings.js';
+import { games } from './games.js';
 
 const FORMAT = 'openspidey-save';
-const GAME = 'save/SPIDRMAN.DAT';
-const FILES = [GAME, 'Spidey.cfg'];
+const CONFIG = 'Spidey.cfg';
 const MOST = 1 << 18;
 
 const encode = (data) => {
@@ -16,12 +17,10 @@ const encode = (data) => {
 };
 const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-export const isGame = (path) => path === GAME;
-
-export function pack(save) {
+export function pack(game, save) {
 	const files = {};
-	for (const path of FILES) if (save.files[path]) files[path] = encode(save.files[path]);
-	return new Blob([JSON.stringify({ format: FORMAT, version: 1, settings: save.settings, files }, null, '\t')],
+	for (const path of [games[game].save, CONFIG]) if (save.files[path]) files[path] = encode(save.files[path]);
+	return new Blob([JSON.stringify({ format: FORMAT, version: 1, game, settings: save.settings, files }, null, '\t')],
 		{ type: 'application/json' });
 }
 
@@ -31,11 +30,18 @@ const checkGame = (data) => {
 	return data;
 };
 
-export async function unpack(file, current) {
+// slots has what the page holds for each game. Returns the game of the file,
+// with its settings and files.
+export async function unpack(file, slots) {
 	if (file.size > MOST * 4) throw new Error('This file is too big for a save.');
 	// a save of the desktop version has no settings, keep the ones on the page
-	if (/\.dat$/i.test(file.name))
-		return { settings: current, files: { [GAME]: checkGame(new Uint8Array(await file.arrayBuffer())) } };
+	if (/\.dat$/i.test(file.name)) {
+		const data = checkGame(new Uint8Array(await file.arrayBuffer()));
+		// the title in the head of the save is the name of its file
+		const head = String.fromCharCode(...data.subarray(0, 512));
+		const game = head.includes('SPIDRMN2') ? 'sm2' : 'sm1';
+		return { game, settings: slots[game].settings, files: { [games[game].save]: data } };
+	}
 	let content;
 	try {
 		content = JSON.parse(await file.text());
@@ -44,8 +50,10 @@ export async function unpack(file, current) {
 	}
 	if (content?.format !== FORMAT) throw new Error('This is not an OpenSpidey save.');
 	if (content.version !== 1) throw new Error('This save is from a newer version of OpenSpidey.');
+	const game = content.game ?? 'sm1';
+	if (!Object.hasOwn(games, game)) throw new Error('This save is from a newer version of OpenSpidey.');
 	const files = {};
-	for (const path of FILES) {
+	for (const path of [games[game].save, CONFIG]) {
 		const data = content.files?.[path];
 		if (data === undefined) continue;
 		try {
@@ -53,8 +61,8 @@ export async function unpack(file, current) {
 		} catch {
 			throw new Error('The save in this file is damaged.');
 		}
-		if (path === GAME) checkGame(files[path]);
+		if (path !== CONFIG) checkGame(files[path]);
 		else if (files[path].length > MOST) throw new Error('The save in this file is damaged.');
 	}
-	return { settings: settings.clean(content.settings), files };
+	return { game, settings: settings.clean(content.settings), files };
 }

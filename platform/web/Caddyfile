@@ -27,11 +27,18 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
+	header /assets/sm2/media/* {
+		Cache-Control "public, max-age=604800"
+		defer
+	}
 	# the hero only changes with the game files
 	header /assets/hero.png {
 		Cache-Control "public, max-age=86400"
 		defer
 	}
+	# the page asks if the second game is there, see site/index.html
+	templates /
+	encode / zstd gzip
 	file_server {
 		precompressed br gzip
 	}
