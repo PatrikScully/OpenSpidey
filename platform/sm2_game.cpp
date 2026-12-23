@@ -195,8 +195,8 @@ void Sm2_LogMissingObject(i32 type)
 // @Bogus
 void Sm2_LogMissingModule(const char* name)
 {
-	// this one is in sm2_xmen.cpp, its objects come from sm2_objects.cpp
-	if (!strcmp(name, "xmen"))
+	// these are built in: sm2_xmen.cpp and sm2_credits.cpp
+	if (!strcmp(name, "xmen") || !strcmp(name, "credits"))
 		return;
 	fprintf(stderr, "SM2: code module %s is not implemented (level %s)\n", name,
 			G_SAVE_GAME.field_4);

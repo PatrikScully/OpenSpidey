@@ -1,4 +1,5 @@
 #include "sm2_script.h"
+#include "sm2_credits.h"
 #include "sm2_game.h"
 #include "sm2_objects.h"
 #include "game_id.h"
@@ -240,6 +241,10 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 				point->NumPulses--;
 			break;
 		}
+
+		case 247:
+			Sm2_StartCredits();
+			break;
 
 		case 248:
 		{
