@@ -7,6 +7,12 @@
 
 #include <cstring>
 
+#ifdef SPIDEY_STANDALONE
+#include "utils.h"
+#include "../platform/plat.h"
+#include "../platform/game_id.h"
+#include "../platform/sm2_audio.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 EXPORT i32 gADXT;
@@ -159,6 +165,15 @@ void Redbook_XASetVol(i32 vol)
 	print_if_false(G_ADXT_INITIALIZED, "ADXT not initialized.");
 	print_if_false(vol >= 0 && vol <= 0xFF, "Strange XA Volume.");
 
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro gives the volume to the CD mixer, 0x80 is 1.0 (0x800311e4)
+	if (PLAT_IS_SM2)
+	{
+		Plat_MusicSetVolume(vol << 8);
+		return;
+	}
+#endif
+
 	if (vol == 0)
 	{
 		ADXT_SetOutVol(G_ADXT, -999);
@@ -185,6 +200,18 @@ EXPORT i32 gRedbookVblanks;
 // @Matching
 u8 Redbook_XAPlayPos(i32 a1, i32 a2, CVector* a3, i32 a4)
 {
+#ifdef SPIDEY_STANDALONE
+	// 0x80030e6c: the voice gets quieter with the distance, between 0x400
+	// and 0x2000
+	if (PLAT_IS_SM2)
+	{
+		u32 mix = Utils_CalculateSpatialAttenuation(a3, 0x400, 0x2000);
+		Sm2_XaSetMix(mix & 0xFFF, (mix >> 16) & 0xFFF);
+		u8 playing = Redbook_XAPlay(a1, a2, a4);
+		Sm2_XaSetMix(0x1000, 0x1000);
+		return playing;
+	}
+#endif
 	if (Redbook_XAPlay(a1, a2, a4) )
 	{
 		gPlayPosOne = a1;
@@ -239,11 +266,22 @@ void Redbook_XAStop(void)
 // not chasing byte-match per current session goal (functional parity).
 u8 Redbook_XAPlay(int a1, int a2, int a3)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has its own track table
+	if (PLAT_IS_SM2)
+	{
+		if (!Sm2_XaExists(a1, a2))
+			return 0;
+	}
+	else
+#endif
+	{
 	if (a1 >= 0x4F)
 		return 0;
 
 	if (G_XA_TRACK_IDS[a1 * 16 + a2] == -1)
 		return 0;
+	}
 
 	if (a3 <= G_REDBOOK_XA_CURRENT_PRIORITY)
 		return 0;

@@ -3,12 +3,12 @@
 // @Bogus
 i32 Plat_MusicAudio(PlatMusicAudioOp op, const void*, i32 value)
 {
-	static i32 queued, active, started, paused;
+	static i32 queued, active, started, paused, rate;
 	static u32 last;
 	u32 now = Plat_Ticks();
 	if (active && started && !paused)
 	{
-		u32 used = (u32)(now - last) * 176400 / 1000;
+		u32 used = (u32)(now - last) * rate / 250;
 		queued = used < (u32)queued ? queued - used : 0;
 	}
 	last = now;
@@ -16,6 +16,7 @@ i32 Plat_MusicAudio(PlatMusicAudioOp op, const void*, i32 value)
 	{
 		case PLAT_MUSIC_AUDIO_OPEN:
 			active = 1;
+			rate = value ? value : 44100;
 			queued = started = paused = 0;
 			return 1;
 		case PLAT_MUSIC_AUDIO_CLOSE:

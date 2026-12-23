@@ -138,3 +138,21 @@ limit), 30 in the menus and in gameplay, and about 60 vblanks.
 
 The game opens its pause menu when the window loses the focus during
 gameplay (`SPIDEY_PAUSE_ON_FOCUS_LOSS=0` turns this off).
+
+The Enter Electro sound test makes its own VAB, XA and program files. It
+needs no game assets, no SDL and no audio device:
+
+```sh
+g++ -m32 -std=c++98 -w -fpermissive -ffunction-sections -fdata-sections \
+  -DSPIDEY_STANDALONE tests/platform/sm2_audio.cpp -Wl,--gc-sections -no-pie \
+  -o sm2_audio && ./sm2_audio
+```
+
+`sm2_audio_disc.cpp` runs the same code over a real import. Build it the same
+way and run it inside `games/sm2` with the `.vab` names as arguments. It
+prints length, peak and noise numbers for every sound and XA track.
+`-d <folder>` also writes the decoded samples and their source, to compare
+them with another decoder. Keep that folder out of the repository.
+
+`SPIDEY_TRACE_SFX=1` prints every Enter Electro bank and sound the game
+starts, `SPIDEY_TRACE_MUSIC=1` the state of the music stream.

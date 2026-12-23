@@ -182,6 +182,8 @@ void Plat_MovieDrawFrame(const u8* bgra, i32 width, i32 height);
 
 // Bink voice playback is independent of FMV and sound effect channels.
 i32 Plat_MusicOpen(const char* path, u32 offset, u32 bytes);
+// Enter Electro: a track of COMPILED.XA, numbered group * 16 + channel.
+i32 Plat_MusicOpenXa(i32 track);
 i32 Plat_MusicIsPlaying(void);
 void Plat_MusicStop(void);
 void Plat_MusicPause(i32 paused);
@@ -189,7 +191,7 @@ void Plat_MusicSetVolume(i32 volume); // Bink scale, 32768 is full volume.
 
 enum PlatMusicAudioOp
 {
-	PLAT_MUSIC_AUDIO_OPEN,
+	PLAT_MUSIC_AUDIO_OPEN,     // value: sample rate, 0 is 44100
 	PLAT_MUSIC_AUDIO_CLOSE,
 	PLAT_MUSIC_AUDIO_QUEUE,
 	PLAT_MUSIC_AUDIO_QUEUED,

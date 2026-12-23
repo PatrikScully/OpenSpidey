@@ -58,6 +58,10 @@ jobs:
           -DSPIDEY_STANDALONE tests/platform/sfx_bank.cpp \
           -Wl,--gc-sections -no-pie -o out/sfx-bank
         ./out/sfx-bank
+        g++ -m32 -std=c++98 -fpermissive -ffunction-sections -fdata-sections \
+          -DSPIDEY_STANDALONE tests/platform/sm2_audio.cpp \
+          -Wl,--gc-sections -no-pie -o out/sm2-audio
+        ./out/sm2-audio
 
   build-apps:
     needs: validate-repo
