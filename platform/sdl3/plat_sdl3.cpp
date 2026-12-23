@@ -1105,6 +1105,24 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	for (i32 i = 1; flatShape && i < count; i++)
 		flatShape = v[i].field_8 == v[0].field_8;
 	bool tiled = false;
+	const u32 addrU = gAddrU, addrV = gAddrV;
+	if (gBoundTex && gBlend && gFilter && gDepthTest)
+	{
+		// A cut-out picture that is shown once, like a piece of the far city.
+		// With repeat on, the filter mixes the last row into the first one and
+		// a thin line hangs in the sky.
+		static i32 once = VideoSetting("SPIDEY_CLEAN_EDGES", 1, 0, 1);
+		bool onceU = once != 0, onceV = onceU;
+		for (i32 i = 0; i < count; i++)
+		{
+			onceU = onceU && v[i].field_14 >= -0.001f && v[i].field_14 <= 1.001f;
+			onceV = onceV && v[i].field_18 >= -0.001f && v[i].field_18 <= 1.001f;
+		}
+		if (onceU)
+			gAddrU = 3;
+		if (onceV)
+			gAddrV = 3;
+	}
 	if (gBoundTex && gGenerateMipmap && gFilter && gAddrU == 1 && gAddrV == 1 && gDepthTest)
 	{
 		// Atlas UVs can carry whole-period offsets. Only a span larger than a
@@ -1135,6 +1153,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	if (hazy)
 		gTexAlphaModulate = 1;
 	applyTextureState(tiled);
+	gAddrU = addrU;
+	gAddrV = addrV;
 	gDbgSinceClear++;
 	if (gDbgLogFrom >= 0 && gDbgClears > 0 && gDbgClears <= 4 && (i32)SDL_GetTicks() >= gDbgLogFrom && gDbgSinceClear <= (getenv("SPIDEY_GLDEBUG_N") ? atoi(getenv("SPIDEY_GLDEBUG_N")) : 60))
 	{
