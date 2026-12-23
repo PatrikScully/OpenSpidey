@@ -149,7 +149,7 @@ void CGrenade::AI(void)
 			if (this->mVel.vy > -61440 && G_LINE_INFO.Normal.vy < -3500)
 			{
 				this->mSettled = 1;
-				if (Trig_GetLevelId() == 0x1101)
+				if (Trig_GetFirstGameLevelId() == 0x1101)
 				{
 					i32 height = Utils_GetGroundHeight(&this->mPos, 50, 50, 0);
 					this->mVel.vz = this->mVel.vy = this->mVel.vx = 0;
@@ -249,7 +249,7 @@ void CGrenade::CommonInit(CBody** targets, i32 radius, u32 checksum, u8 explodeO
 	}
 	this->field_108 = ALWAYS_TWENTY_NINE;
 	this->mStartTime = G_TIMER_RELATED;
-	if (Trig_GetLevelId() == 0x1101)
+	if (Trig_GetFirstGameLevelId() == 0x1101)
 		this->mStartTime += Rnd(480) + 120;
 	this->mExplodeOnContact = explodeOnContact;
 	i32 type = (targets != reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER)) + 63;

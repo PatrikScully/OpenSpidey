@@ -158,7 +158,7 @@ static i32 wadUseFirstGame(const char* name)
 	{
 		"sp_fnt00.fnt", "sp_fnt01.fnt", "sp_fnt02.fnt", "sp_fnt03.fnt",
 		"font_big.fnt", "bits.psx", "shell.psx", "icons.psx", "control.psx",
-		"menu.sfx", "fire.psx", 0
+		"menu.sfx", "fire.psx", "charbio.dat", 0
 	};
 	for (i32 i = 0; names[i]; i++)
 	{

@@ -174,6 +174,13 @@ EXPORT void PrintPaused(void);
 EXPORT extern CMenu* pYesNoMenu;
 EXPORT extern CMenu* gPausedMenu;
 const i32 FRONT_NUM_LEVELS = 41;
+// Story levels at the start of Levels
+#ifdef SPIDEY_STANDALONE
+i32 Front_NumStoryLevels(void);
+#define FRONT_NUM_STORY_LEVELS (Front_NumStoryLevels())
+#else
+#define FRONT_NUM_STORY_LEVELS 34
+#endif
 EXPORT extern SLevel Levels[FRONT_NUM_LEVELS];
 
 void validate_SLevel(void);

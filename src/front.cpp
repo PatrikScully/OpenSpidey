@@ -20,6 +20,10 @@
 #include "flash.h"
 #include "post.h"
 #include "ps2card.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 
 #ifndef SPIDEY_STANDALONE
 CMenu* pYesNoMenu;
@@ -529,6 +533,14 @@ void Front_GetButtons(i32 *pActivated, i32 *pGoBack, i32 *pAnyButton, i32 *pStar
 	if (*pActivated)
 		*pGoBack = 0;
 }
+
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+i32 Front_NumStoryLevels(void)
+{
+	return PLAT_IS_SM2 ? SM2_NUM_LEVELS : 34;
+}
+#endif
 
 // @Ok
 i32 Front_GetLevelIndex(char* pTRGName)

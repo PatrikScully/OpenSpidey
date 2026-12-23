@@ -1248,7 +1248,7 @@ static i32 * const gCompassFlashTimer = (i32*)0x0060F768;
 // player script has read its last command.
 static bool WaitForPlayerScript(CBaddy* pBaddy)
 {
-	if (pBaddy->mNode != 208 || Trig_GetLevelId() != 0x501 || *gSubmarinerDieRelated)
+	if (pBaddy->mNode != 208 || Trig_GetFirstGameLevelId() != 0x501 || *gSubmarinerDieRelated)
 		return false;
 
 	CPlayer* pPlayer = G_MECHLIST_PLAYER;

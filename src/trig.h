@@ -32,6 +32,13 @@ EXPORT extern i32 NumNodes;
 #define G_NUMNODES (*reinterpret_cast<i32*>(0x006B4670))
 
 EXPORT i32 Trig_GetLevelId(void);
+// For code that is tied to one level of the first game. Enter Electro uses
+// the same numbers for other levels, so it gets -1 here.
+#ifdef SPIDEY_STANDALONE
+i32 Trig_GetFirstGameLevelId(void);
+#else
+#define Trig_GetFirstGameLevelId Trig_GetLevelId
+#endif
 
 class CBody;
 

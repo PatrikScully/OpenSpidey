@@ -3314,7 +3314,7 @@ i32 Shell_Difficulty(i32 a1)
 				i32 v7 = 0;
 				while (G_SAVE_GAME.field_56[v7] == 0)
 				{
-					if (++v7 >= 34)
+					if (++v7 >= FRONT_NUM_STORY_LEVELS)
 						goto label36;
 				}
 				Mess_SetTextJustify(1);
@@ -3754,7 +3754,11 @@ void Shell_DoShell(const u32 *a1,u32 *)
 			case 1:  // new game
 				if (Shell_Difficulty(1) == 0)
 					continue;  // retry menu
+#ifdef SPIDEY_STANDALONE
+				Utils_CopyString(Levels[0].mName, G_SAVE_GAME.field_4, 9);
+#else
 				Utils_CopyString("l1a1_t", G_SAVE_GAME.field_4, 9);
+#endif
 				Utils_CopyString("Re_Start_death", G_SAVE_GAME.mRestartPointName, 50);
 				Utils_CopyString(gDoShellLevelCodeStr, (char*)&G_SAVE_GAME.field_3F, 9);
 				*(i32*)((u8*)&G_SAVE_GAME + 0x4C) = *gDoShellSaveB;
@@ -4884,7 +4888,7 @@ i32 Shell_LevelSelect(void)
 
 	// find the lowest completion byte among the 34 levels
 	i32 v2 = 1000000;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if ((u8)G_SAVE_GAME.field_56[i] < v2)
 			v2 = (u8)G_SAVE_GAME.field_56[i];
@@ -4894,12 +4898,12 @@ i32 Shell_LevelSelect(void)
 	i32 v5 = 0;
 	while ((u8)G_SAVE_GAME.field_56[v5] != v2)
 	{
-		if (++v5 >= 34)
+		if (++v5 >= FRONT_NUM_STORY_LEVELS)
 			break;
 	}
 	v4 = v5;
 
-	for (i32 v6 = 0; v6 < 34; v6++)
+	for (i32 v6 = 0; v6 < FRONT_NUM_STORY_LEVELS; v6++)
 	{
 		print_if_false(*Levels[v6].mDisplayName != 0, "Bad level name");
 		if (*gShowAllLevels != 0 || G_SAVE_GAME.field_56[v6] != 0 || v6 == v4)
@@ -4981,7 +4985,7 @@ i32 Shell_LevelSelect(void)
 	if (*Levels[0].mDisplayName != 0)
 	{
 		i32 idx = -1;
-		for (i32 li = 0; li < 34; li++)
+		for (i32 li = 0; li < FRONT_NUM_STORY_LEVELS; li++)
 		{
 			if (Utils_CompareStrings(v14, Levels[li].mDisplayName))
 			{
@@ -5444,7 +5448,7 @@ i32 Shell_MainMenu(EShellResult a1)
 	// Min completion value across the 34 level slots, and the first slot that
 	// holds it (the level "continue" would resume from).
 	i32 minComplete = 1000000;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if ((u8)G_SAVE_GAME.field_56[i] < minComplete)
 			minComplete = (u8)G_SAVE_GAME.field_56[i];
@@ -5452,14 +5456,14 @@ i32 Shell_MainMenu(EShellResult a1)
 	i32 continueLevel = 0;
 	while ((u8)G_SAVE_GAME.field_56[continueLevel] != minComplete)
 	{
-		if (++continueLevel >= 34)
+		if (++continueLevel >= FRONT_NUM_STORY_LEVELS)
 			break;
 	}
 	Utils_CopyString(Levels[continueLevel].mName, G_SAVE_GAME.field_4, 9);
 
 	// allComplete is 1 only when no level slot is still 0.
 	i32 allComplete = 1;
-	for (i32 j = 0; j < 34; j++)
+	for (i32 j = 0; j < FRONT_NUM_STORY_LEVELS; j++)
 	{
 		if (G_SAVE_GAME.field_56[j] == 0)
 			allComplete = 0;
@@ -8052,7 +8056,7 @@ i32 Shell_Special(EShellResult a1)
 	pMenu->AddEntry("view credits");
 	pMenu->AddEntry("cheats");
 	i32 v4 = *gShowAllLevels;
-	for (i32 i = 0; i < 34; i++)
+	for (i32 i = 0; i < FRONT_NUM_STORY_LEVELS; i++)
 	{
 		if (G_SAVE_GAME.field_56[i] != 0)
 		{

@@ -55,6 +55,10 @@
 #include "wire.h"
 #include "switch.h"
 #include "powerup.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 
 #include <cstdarg>
 #include <cstdio>
@@ -77,6 +81,10 @@ extern i32 gLevelStatus;
 // Returns (level << 8) | area. Demo levels (field_4[0]=='d'/'D') use 0x99.
 i32 Trig_GetLevelId(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		return Sm2_LevelIdFromName(G_SAVE_GAME.field_4);
+#endif
 	i32 level = G_SAVE_GAME.field_4[1];
 	if (G_SAVE_GAME.field_4[0] == 'd' || G_SAVE_GAME.field_4[0] == 'D')
 	{
@@ -93,6 +101,14 @@ i32 Trig_GetLevelId(void)
 	}
 	return (level << 8) | ((char)G_SAVE_GAME.field_4[3] - 48);
 }
+
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+i32 Trig_GetFirstGameLevelId(void)
+{
+	return PLAT_IS_SM2 ? -1 : Trig_GetLevelId();
+}
+#endif
 
 #ifndef SPIDEY_STANDALONE
 EXPORT u16* TrigFile;

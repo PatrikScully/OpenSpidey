@@ -20,6 +20,10 @@
 #include <cstring>
 
 #include "validate.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_game.h"
+#endif
 
 EXPORT i32 JoelJewCheatCode;
 
@@ -1184,6 +1188,13 @@ void PShell_MaybeSaveGame(void)
 // @Matching
 void PShell_MaybeUnlockStuff(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_MaybeUnlockStuff();
+		return;
+	}
+#endif
 	i32 unlocked = -1;
 
 	i32 i;

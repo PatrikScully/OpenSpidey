@@ -1,6 +1,7 @@
 #include "exemem.h"
 #include "launcher.h"
 #include "game_id.h"
+#include "sm2_game.h"
 #include "../src/FontTools.h"
 #include "../src/dcmodel.h"
 #include "../src/dcmemcard.h"
@@ -222,6 +223,9 @@ i32 ExeMem_Init(const char* exePath)
 	// non-zero initializer in the repo. Their definitions are compiled out in
 	// the standalone build (see exemem_syms.ld), so the value is set here.
 	*reinterpret_cast<u8*>(0x006B2F08) = 1;   // gSpoolLogFailedTextureAccess (spool.cpp)
+
+	if (PLAT_IS_SM2)
+		Sm2_ApplyExeData();
 
 	return 1;
 }

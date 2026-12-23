@@ -1234,7 +1234,7 @@ static i32 * const gBombTimerLastMinute = (i32*)0x0060F780;
 // 504 mnemonic diffs against 0x461D00.
 void Panel_DisplayTimer(void)
 {
-	i32 LevelId = Trig_GetLevelId();
+	i32 LevelId = Trig_GetFirstGameLevelId();
 	switch (LevelId)
 	{
 	case 513:

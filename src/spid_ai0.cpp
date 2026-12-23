@@ -1299,7 +1299,7 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pPad = reinterpret_cast<u8*>(pPlayer->field_E0C);
 			if (pPad[0x100] == 0
-				&& (DifficultyLevel != 0 || Trig_GetLevelId() != 0x705))
+				&& (DifficultyLevel != 0 || Trig_GetFirstGameLevelId() != 0x705))
 			{
 				pPlayer->field_E88 = 0;
 			}

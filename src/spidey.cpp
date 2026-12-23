@@ -1104,7 +1104,7 @@ CPlayer::CPlayer(void)
 	this->field_8F9 = 7;
 	this->field_EC0 = 0;
 
-	switch (Trig_GetLevelId())
+	switch (Trig_GetFirstGameLevelId())
 	{
 		case 0x202:
 		case 0x401:
@@ -1179,7 +1179,7 @@ CPlayer::CPlayer(void)
 	this->field_AD6 = 1;
 	this->gCamAngleLock = 0;
 
-	this->field_DFC = (Trig_GetLevelId() == 0x806) ? 2 : 1;
+	this->field_DFC = (Trig_GetFirstGameLevelId() == 0x806) ? 2 : 1;
 
 	this->AttachTo(reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER));
 
@@ -1238,7 +1238,7 @@ CPlayer::CPlayer(void)
 		this->mWebbing = 4096;
 	}
 
-	if (((u32)Trig_GetLevelId() & 0xFFFFFF00) > 0x800)
+	if (((u32)Trig_GetFirstGameLevelId() & 0xFFFFFF00) > 0x800)
 	{
 		this->field_5D8 = 2;
 	}
@@ -4964,7 +4964,7 @@ INLINE i32* CPlayer::GetNewCommandBlock(u32 a1)
 // stripped binary, placeholders used here.
 i32 CPlayer::GetPerpendicularisationRadius(void)
 {
-	i32 level = Trig_GetLevelId();
+	i32 level = Trig_GetFirstGameLevelId();
 
 	if (level == 1797)
 	{
@@ -8563,7 +8563,7 @@ void CPlayer::SynthesizeAnalogueInput(void)
 		// 31706104/33895154/4915200 are plain fixed-point world-space
 		// constants (IDA mislabeled them unk_1E3CBF8/unk_20532F2/
 		// loc_4B0000 because they happen to look like valid addresses).
-		if (Trig_GetLevelId() != 1795 || !G_MECHLIST
+		if (Trig_GetFirstGameLevelId() != 1795 || !G_MECHLIST
 				|| my_abs(31706104 + G_MECHLIST->mPos.vx) >= 4915200
 				|| my_abs(G_MECHLIST->mPos.vz - 33895154) >= 4915200)
 		{

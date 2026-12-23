@@ -578,7 +578,7 @@ u8 CPowerUp::TakeEffect(CPlayer* pPlayer)
 			break;
 
 		case 13:
-			if (Trig_GetLevelId() == 0x1601)
+			if (Trig_GetFirstGameLevelId() == 0x1601)
 			{
 				G_SAVE_GAME.field_80 |= 0x200;
 				taken = 1;
