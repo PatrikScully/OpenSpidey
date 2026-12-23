@@ -1,4 +1,5 @@
 #include "sm2_script.h"
+#include "sm2_thug.h"
 #include "sm2_credits.h"
 #include "sm2_game.h"
 #include "sm2_objects.h"
@@ -178,8 +179,21 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 
 	switch (command)
 	{
+		case 225:
+			Sm2_SetLauncherFlag(node, args[0]);
+			break;
+		case 226:
+			Sm2_SetTurretPair(node, args[0]);
+			break;
 		case 227:
 			Sm2_SwitchTripWire(firstLink(node), args[0]);
+			break;
+
+		// A movie for when the player dies (0x800536B4). E1M4, the only level
+		// with it, gives 13. That is not the number of a movie (they start at
+		// 0x100 and 0x200), so nothing plays; the headline for a lost boss
+		// fight comes from Sm2Movie_LevelFailed.
+		case 306:
 			break;
 
 		// 0x80052B80
@@ -380,14 +394,14 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			Sm2_LogMissingCommand(command);
 			return 1;
 
-		// thugs: two flags of the new thug states, nothing reads them yet
+		// thugs: the body stays on the ground (0x806E9058)
 		case 0x4720:
 			baddy->field_218 |= 0x100000;
-			Sm2_LogMissingCommand(command);
 			return 1;
+		// thugs: moves the shadow in the drawing order of the PS1 (0x806EC5E4),
+		// which nothing here needs
 		case 0x4722:
 			baddy->field_218 |= 0x200000;
-			Sm2_LogMissingCommand(command);
 			return 1;
 
 		default:
