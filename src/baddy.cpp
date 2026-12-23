@@ -27,6 +27,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
 #include "../platform/sm2_script.h"
+#include "../platform/sm2_training.h"
 #endif
 
 // @Ok
@@ -3489,6 +3490,11 @@ void CBaddy::SetVariable(u16 a2)
 // @Matching
 i16 CBaddy::GetVariable(u16 a2)
 {
+#ifdef SPIDEY_STANDALONE
+	i16 sm2Value;
+	if (PLAT_IS_SM2 && Sm2_GetScriptVariable(a2, &sm2Value))
+		return sm2Value;
+#endif
 	switch (a2)
 	{
 		case 0x2139:

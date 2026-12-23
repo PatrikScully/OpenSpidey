@@ -3,6 +3,9 @@
 
 #include "psx_types.h"
 #include "panel.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 #include "pshell.h"
 #include "spool.h"
 #include "l1a3bomb.h"
@@ -597,6 +600,12 @@ void Panel_Display(void)
 		else
 			decay = (static_cast<u32>(G_TIMER_RELATED - gBombDieTimerRelated) * gBombRelated) >> 12;
 
+#ifdef SPIDEY_STANDALONE
+		// the clock of the Enter Electro courses counts up
+		if (PLAT_IS_SM2 && static_cast<i32>(gBombRelated) < 0)
+			gBombAIRelated += G_TIMER_RELATED - gBombDieTimerRelated;
+		else
+#endif
 		if (gBombAIRelated <= decay)
 			gBombAIRelated = 0;
 		else
