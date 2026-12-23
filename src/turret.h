@@ -116,6 +116,9 @@ class CTurretLaser : public CNonRenderedBit
 		PADDING(3);
 
 		CVector mLastHit; // 0x58
+#ifdef SPIDEY_STANDALONE
+		SHandle mOwner; // Enter Electro, the turret that fires it
+#endif
 };
 
 void validate_CTurret(void);

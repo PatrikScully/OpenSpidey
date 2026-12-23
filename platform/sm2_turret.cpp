@@ -410,6 +410,7 @@ void CSm2Turret::FireLaser(void)
 	if (!laser)
 	{
 		laser = new CTurretLaser();
+		laser->mOwner = Mem_MakeHandle(this);
 		this->mLaser = Mem_MakeHandle(laser);
 		if (!this->mSound)
 			this->mSound = SFX_PlayPos(0x8014, &this->mPos, 0);

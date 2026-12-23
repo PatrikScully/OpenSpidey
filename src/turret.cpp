@@ -13,6 +13,10 @@
 #include "ob.h"
 #include "ps2m3d.h"
 #include "exp.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include <cstring>
+#endif
 
 // pose with the gun joint, in the exe data
 static i16 * const gTurretPose = reinterpret_cast<i16*>(0x00559870);
@@ -396,6 +400,18 @@ i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
 	sphere.vy = 0;
 	sphere.vz = 0;
 
+#ifdef SPIDEY_STANDALONE
+	// PS1 0x80720368: the beam destroys another big turret in its way
+	CBody *pTurret = 0;
+	if (PLAT_IS_SM2)
+	{
+		pTurret = M3dColij_LineToSphere(pPos, &end, &sphere, reinterpret_cast<CBody*>(G_BADDY_LIST), 0, 0x1000);
+		if (pTurret && (pTurret->mType != 351 || pTurret == Mem_RecoverPointer(&this->mOwner)))
+			pTurret = 0;
+		if (pTurret)
+			end = sphere;
+	}
+#endif
 	CBody *pBody = M3dColij_LineToSphere(pPos, &end, &sphere, G_MECHLIST_PLAYER, 0, 0x1000);
 	if (pBody)
 	{
@@ -414,9 +430,25 @@ i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
 			info.field_C.vz = 0;
 			info.field_0 = 6;
 			info.field_4 = 27;
+#ifdef SPIDEY_STANDALONE
+			// 27 is the steady damage of the heat there, it never kills
+			if (PLAT_IS_SM2)
+				info.field_4 = 25;
+#endif
 			pBody->Hit(&info);
 		}
 	}
+#ifdef SPIDEY_STANDALONE
+	else if (pTurret)
+	{
+		SHitInfo info;
+		memset(static_cast<void*>(&info), 0, sizeof(info));
+		info.field_0 = 6;
+		info.field_4 = 25;
+		info.field_8 = 0x400;
+		pTurret->Hit(&info);
+	}
+#endif
 	else if (hitWorld)
 	{
 		CVector spot;
