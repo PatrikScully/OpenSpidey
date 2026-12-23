@@ -1292,6 +1292,73 @@ static i32 * const gDCEnvMapTableA  = (i32*)0x00614F88;
 static i32 * const gDCEnvMapTableB  = (i32*)0x00614F98;
 static u16 * const gDCEnvMapTableC  = (u16*)0x00615018;
 
+#ifdef SPIDEY_STANDALONE
+// Normals of the model that is drawn now, for light on every pixel. They are
+// turned to world space, so parts that share vertices fit together.
+static const i32 MODEL_SLOTS = 8192;
+static f32 gModelNormals[MODEL_SLOTS][3];	// for every vertex slot
+static f32 gVertexNormals[256][3];			// for every vertex of the model
+static f32 gStitchNormals[1024][3];			// same index as gDCStitchColorIndexTable
+f32 (*gPlatModelNormals)[3];
+
+static void turnToWorld(f32* out, const f32* in, const f32 (*axes)[3])
+{
+	for (i32 n = 0; n < 3; n++)
+		out[n] = in[0] * axes[0][n] + in[1] * axes[1][n] + in[2] * axes[2][n];
+}
+
+static void keepModelNormals(const DCVert *pVerts, const DCNormal *pNormals, i32 count, matrix4x4 const *pTransform)
+{
+	f32 axes[3][3];
+	for (i32 i = 0; i < 3; i++)
+	{
+		const f32* row = pTransform->field_0[i].field_0;
+		f32 length = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
+		for (i32 n = 0; n < 3; n++)
+			axes[i][n] = length > 0.0f ? row[n] / length : 0.0f;
+	}
+	// vertices with bit 0 are stored for other parts, see the light loop
+	i32 stored = 0;
+	for (i32 i = 0; i < count; i++)
+		stored += (pVerts[i].mFlags & 3) == 1;
+	i32 next = ((i32)*gDCLitColorOutCursor - 0x0064F5D8) / 12 - stored;
+	for (i32 i = 0; i < count && i < 256; i++)
+	{
+		if ((pVerts[i].mFlags & 2) != 0)
+		{
+			i32 from = (u16)((u32)pVerts[i].mFlags >> 16);
+			memcpy(gVertexNormals[i], gStitchNormals[from < 1024 ? from : 0], sizeof(gVertexNormals[i]));
+			continue;
+		}
+		turnToWorld(gVertexNormals[i], &pNormals[i].x, axes);
+		if ((pVerts[i].mFlags & 1) != 0)
+		{
+			if (next >= 0 && next < 1024)
+				memcpy(gStitchNormals[next], gVertexNormals[i], sizeof(gVertexNormals[i]));
+			next++;
+		}
+	}
+	i32 lights = *gDCLightCount;
+	for (i32 li = 0; li < 3; li++)
+	{
+		f32 direction[3] = { 0.0f, 0.0f, 0.0f };
+		if (li < lights)
+		{
+			direction[0] = GDC_LIGHT_VECTOR_TABLE_X(li);
+			direction[1] = GDC_LIGHT_VECTOR_TABLE_Y(li);
+			direction[2] = GDC_LIGHT_VECTOR_TABLE_Z(li);
+		}
+		turnToWorld(gPlatSmooth.light[li], direction, axes);
+		gPlatSmooth.color[li][0] = li < lights ? GDC_LIGHT_COLOR_TABLE_X(li) : 0.0f;
+		gPlatSmooth.color[li][1] = li < lights ? GDC_LIGHT_COLOR_TABLE_Y(li) : 0.0f;
+		gPlatSmooth.color[li][2] = li < lights ? GDC_LIGHT_COLOR_TABLE_Z(li) : 0.0f;
+	}
+	gPlatSmooth.ambient[0] = *(f32*)gDCTexAnimColorC;
+	gPlatSmooth.ambient[1] = *(f32*)gDCTexAnimColorB;
+	gPlatSmooth.ambient[2] = *(f32*)gDCTexAnimColorA;
+}
+#endif
+
 // @NotOk
 // 1209 mnemonic diffs.
 // (0x00476D00, ~5.2KB.) The real DC-format model renderer: reads every
@@ -1605,6 +1672,13 @@ fogScanDone:
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	bool smooth = *gDCTexAnimFlag != 0 && Plat_GfxHasSmoothLight();
+	if (smooth)
+		keepModelNormals(pVerts, pData->pNormals, numVertsOrig, pTransform);
+	gPlatModelNormals = smooth ? gModelNormals : 0;
+#endif
+
 	// Main per-face OT-build/texture-batching loop.
 	// mSortBiasNormal (index 7) / mSortBiasLowGraphics (index 8), selected
 	// with the ORIGINAL's raw (not boolified) `a2[dword_6B78F8 + 7]`
@@ -1789,6 +1863,12 @@ fogScanDone:
 					}
 					pScratchBase[slot].field_18 = alphaMask | (u32)bi | (((u32)gi | ((u32)ri << 8)) << 8);
 					pScratchBase[slot].field_1C = 0;
+#ifdef SPIDEY_STANDALONE
+					if (smooth && slot < MODEL_SLOTS)
+						memcpy(gModelNormals[slot], gVertexNormals[origVertIdx], sizeof(gModelNormals[slot]));
+					else
+						gPlatModelNormals = 0;
+#endif
 				}
 			}
 			else if ((packedFaceFlags & 0x800) != 0)
@@ -1976,6 +2056,9 @@ afterFaceLoop:
 		*gDCFaceSortKey = 0;
 		*gDCFaceSortKeyExtra = 0;
 	}
+#ifdef SPIDEY_STANDALONE
+	gPlatModelNormals = 0;
+#endif
 }
 
 // Debug/validity flag tested (and sometimes cleared) right after the vertex

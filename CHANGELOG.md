@@ -10,6 +10,9 @@
   off in setup.
 - Spider-Man and the enemies throw a shadow with their real shape in place of
   the round one. You can turn this off in setup.
+- The light on walls and characters is smoother. You can turn this off in setup.
+- Corners, ledges and big objects have softer and wider contact shadows.
+- Sparks, energy and other light effects glow more than plain bright walls.
 - The Windows DLL no longer asks for the game disc.
 - Distant fences and railings shimmer less.
 - After Venom breaks out of the building in "Catch Venom", Spider-Man jumps out

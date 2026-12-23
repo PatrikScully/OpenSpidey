@@ -1,4 +1,6 @@
 // Extra lighting for levels, the original game has none of this:
+//   smooth light      the light of a wall spreads over the whole quad, and the
+//                     characters get their light on every pixel
 //   contact shadows   darker corners and ground under objects, worked out from
 //                     the depth buffer after the solid polys
 //   cast shadows      the shape of the characters on the ground and walls
@@ -7,7 +9,7 @@
 //   glow              bright areas shine a little, added before the panel
 //
 // SPIDEY_EFFECTS=0 turns off the contact shadows and the glow,
-// SPIDEY_SHADOWS=0 the cast shadows, SPIDEY_HAZE=0 the haze and
+// SPIDEY_SMOOTH_LIGHT=0 the smooth light, SPIDEY_SHADOWS=0 the cast shadows, SPIDEY_HAZE=0 the haze and
 // SPIDEY_SOFT_SMOKE=0 the soft smoke.
 
 #include "effects.h"
@@ -18,9 +20,13 @@
 #include <SDL3/SDL_opengl_glext.h>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+
+// not in every version of the SDL header
+typedef void (APIENTRY *FMultiTexCoord4f)(GLenum, GLfloat, GLfloat, GLfloat, GLfloat);
 
 #define GL_FUNCTIONS(X) \
 	X(PFNGLCREATESHADERPROC, glCreateShader) \
@@ -38,6 +44,8 @@
 	X(PFNGLUNIFORM1IPROC, glUniform1i) \
 	X(PFNGLUNIFORM2FPROC, glUniform2f) \
 	X(PFNGLUNIFORM4FPROC, glUniform4f) \
+	X(PFNGLUNIFORM3FVPROC, glUniform3fv) \
+	X(FMultiTexCoord4f, glMultiTexCoord4f) \
 	X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
 	X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
 	X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
@@ -54,7 +62,7 @@ static GLuint gShadowProgram, gShadowBlurProgram, gBrightProgram, gBlurProgram, 
 static GLuint gHorizonProgram, gHazeProgram, gSmokeProgram, gCastProgram;
 // distance per depth step of the copy in gDepthTexture, 0 when there is none
 static f32 gSmokeRange;
-static GLuint gDepthTexture, gColorTexture, gShadowTexture, gGlowTexture[2], gHorizonTexture;
+static GLuint gDepthTexture, gColorTexture, gSolidTexture, gShadowTexture, gGlowTexture[2], gHorizonTexture;
 static GLuint gFramebuffer, gCastFramebuffer, gCastTexture;
 static i32 gTextureW, gTextureH;
 
@@ -77,10 +85,14 @@ static const char* const SHADOW =
 	"	vec3 c = at(uv);\n"
 	"	gl_FragColor = vec4(1.0);\n"
 	"	if (c.z < camera.x * 1.5 || c.z > 16000.0) return;\n"
-	"	vec2 px = vec2(dFdx(uv.x), dFdy(uv.y));\n"
+	// Some pixels apart, because the depth has small steps. Both sides together
+	// when they are on the same surface.
+	"	vec2 px = vec2(dFdx(uv.x), dFdy(uv.y)) * 3.0;\n"
 	"	vec3 l = c - at(uv - vec2(px.x, 0.0)), r = at(uv + vec2(px.x, 0.0)) - c;\n"
 	"	vec3 d = c - at(uv - vec2(0.0, px.y)), u = at(uv + vec2(0.0, px.y)) - c;\n"
-	"	vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));\n"
+	"	vec3 across = abs(l.z - r.z) < 0.004 * c.z ? l + r : abs(l.z) < abs(r.z) ? l : r;\n"
+	"	vec3 along = abs(d.z - u.z) < 0.004 * c.z ? d + u : abs(d.z) < abs(u.z) ? d : u;\n"
+	"	vec3 n = normalize(cross(across, along));\n"
 	"	if (n.z > 0.0) n = -n;\n"
 	"	float radius = 70.0;\n"
 	"	vec2 reach = min(radius / (camera.zw * c.z), vec2(0.12));\n"
@@ -93,7 +105,19 @@ static const char* const SHADOW =
 	"		float len = length(v) + 0.001;\n"
 	"		sum += max(dot(v / len, n) - 0.12, 0.0) * max(1.0 - len / (radius * 1.5), 0.0);\n"
 	"	}\n"
-	"	float dark = min(sum / 14.0 * 2.4, 0.6) * (1.0 - smoothstep(9000.0, 16000.0, c.z));\n"
+	// The same again, wider and weaker, for rooms, ledges and big objects. The
+	// game moves the depth of some floor polys, so close steps do not count.
+	"	float wide = 0.0;\n"
+	"	radius = 330.0;\n"
+	"	reach = min(radius / (camera.zw * c.z), vec2(0.22));\n"
+	"	for (int i = 0; i < 14; i++) {\n"
+	"		float a = turn + 1.2 + float(i) * 2.39996;\n"
+	"		vec3 v = at(uv + vec2(cos(a), sin(a)) * reach * sqrt((float(i) + 0.5) / 14.0)) - c;\n"
+	"		float len = length(v) + 0.001;\n"
+	"		wide += max(dot(v / len, n) - 0.16, 0.0) * smoothstep(40.0, 130.0, len) * max(1.0 - len / (radius * 1.5), 0.0);\n"
+	"	}\n"
+	"	float light = (1.0 - min(sum / 14.0 * 2.4, 0.6)) * (1.0 - min(wide / 14.0 * 2.0, 0.4));\n"
+	"	float dark = (1.0 - light) * (1.0 - smoothstep(9000.0, 16000.0, c.z));\n"
 	"	gl_FragColor = vec4(vec3(1.0 - dark), 1.0);\n"
 	"}\n";
 
@@ -119,13 +143,19 @@ static const char* const SHADOW_BLUR =
 static const char* const BRIGHT =
 	"#version 120\n"
 	"varying vec2 uv;\n"
-	"uniform sampler2D tex;\n"
+	"uniform sampler2D tex, solidTex;\n"
 	"uniform vec2 texel;\n"
+	"vec3 four(sampler2D t) {\n"
+	"	return 0.25 * (texture2D(t, uv + texel).rgb + texture2D(t, uv - texel).rgb\n"
+	"		+ texture2D(t, uv + vec2(texel.x, -texel.y)).rgb + texture2D(t, uv + vec2(-texel.x, texel.y)).rgb);\n"
+	"}\n"
 	"void main() {\n"
-	"	vec3 c = 0.25 * (texture2D(tex, uv + texel).rgb + texture2D(tex, uv - texel).rgb\n"
-	"		+ texture2D(tex, uv + vec2(texel.x, -texel.y)).rgb + texture2D(tex, uv + vec2(-texel.x, texel.y)).rgb);\n"
-	"	float light = max(c.r, max(c.g, c.b));\n"
-	"	gl_FragColor = vec4(c * smoothstep(0.6, 1.0, light), 1.0);\n"
+	"	vec3 c = four(tex), added = max(c - four(solidTex), 0.0);\n"
+	"	float light = max(c.r, max(c.g, c.b)), color = light - min(c.r, min(c.g, c.b));\n"
+	"	float more = max(added.r, max(added.g, added.b));\n"
+	// a lamp or a sign has a strong color, a white wall or the sky does not
+	"	vec3 bright = c * smoothstep(0.6, 1.0, light) * mix(0.12, 0.3, color);\n"
+	"	gl_FragColor = vec4(bright + added * smoothstep(0.1, 0.5, more) * 0.55, 1.0);\n"
 	"}\n";
 
 static const char* const BLUR =
@@ -150,7 +180,7 @@ static const char* const COPY =
 	"uniform sampler2D tex;\n"
 	NOISE
 	"void main() {\n"
-	"	vec3 c = texture2D(tex, uv).rgb * 0.18;\n"
+	"	vec3 c = texture2D(tex, uv).rgb;\n"
 	"	gl_FragColor = vec4(c + noise(gl_FragCoord.xy) / 255.0 - 0.5 / 255.0, 1.0);\n"
 	"}\n";
 
@@ -264,6 +294,65 @@ static const char* const SMOKE =
 	"	gl_FragColor = c;\n"
 	"}\n";
 
+// All that is linear on the poly is multiplied with 1 / distance here and
+// divided again for the pixel. The corners are the same for the whole poly.
+static const char* const SMOOTH_VERTEX =
+	"#version 120\n"
+	"varying vec4 at, cornerA, cornerB, cornerC;\n"
+	"void main() {\n"
+	"	gl_FrontColor = gl_BackColor = gl_Color;\n"
+	"	gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+	"	at = gl_MultiTexCoord1;\n"
+	"	cornerA = gl_MultiTexCoord2;\n"
+	"	cornerB = gl_MultiTexCoord3;\n"
+	"	cornerC = gl_MultiTexCoord4;\n"
+	"	gl_Position = ftransform();\n"
+	"}\n";
+
+// options.x textured, .y vertex alpha counts
+#define SMOOTH_END \
+	NOISE \
+	"uniform sampler2D tex;\n" \
+	"uniform vec4 options;\n" \
+	"void finish(vec3 light) {\n" \
+	"	vec4 c = vec4(clamp(light, 0.0, 1.0), gl_Color.a);\n" \
+	"	if (options.x > 0.5) {\n" \
+	"		vec4 t = texture2DProj(tex, gl_TexCoord[0]);\n" \
+	"		c = vec4(c.rgb * t.rgb, options.y > 0.5 ? c.a * t.a : t.a);\n" \
+	"	}\n" \
+	"	gl_FragColor = vec4(c.rgb + (noise(gl_FragCoord.xy) - 0.5) / 255.0, c.a);\n" \
+	"}\n"
+
+static const char* const SMOOTH_QUAD =
+	"#version 120\n"
+	"varying vec4 at, cornerA, cornerB, cornerC;\n"
+	SMOOTH_END
+	"void main() {\n"
+	"	vec2 p = clamp(at.xy / gl_TexCoord[0].q, 0.0, 1.0);\n"
+	"	vec3 a = cornerA.rgb, b = vec3(cornerA.a, cornerB.rg), c = vec3(cornerB.ba, cornerC.r), d = cornerC.gba;\n"
+	"	finish(mix(mix(a, b, p.x), mix(c, d, p.x), p.y));\n"
+	"}\n";
+
+// The steps after the lights are the ones that PCGfx.cpp does with a vertex.
+static const char* const SMOOTH_LIT =
+	"#version 120\n"
+	"varying vec4 at;\n"
+	SMOOTH_END
+	"uniform vec3 lights[3], colors[3], ambient, fogColor;\n"
+	"uniform vec4 power;\n"
+	"void main() {\n"
+	"	vec4 v = at / gl_TexCoord[0].q;\n"
+	"	vec3 n = v.xyz / max(length(v.xyz), 0.0001);\n"
+	"	vec3 light = ambient;\n"
+	"	for (int i = 0; i < 3; i++) light += colors[i] * max(dot(lights[i], n), 0.0);\n"
+	"	light = clamp(light, 0.0, 1.0) * 0.5 + 15.0 / 255.0;\n"
+	"	light = mix(light, fogColor, clamp(v.w, 0.0, 1.0));\n"
+	"	finish(2.0 * pow(light, vec3(power.x)));\n"
+	"}\n";
+
+static bool gSmoothLight;
+static GLuint gQuadProgram, gLitProgram, gSmoothBound;
+
 static bool gLighting, gHaze, gSoftSmoke, gCastShadows;
 
 static SShadowPoint gCasters[60000], gReceivers[180000];
@@ -309,10 +398,11 @@ void Effects_Init(i32 glMajor)
 {
 	gReady = 0;
 	gLighting = enabled("SPIDEY_EFFECTS");
+	gSmoothLight = enabled("SPIDEY_SMOOTH_LIGHT");
 	gHaze = enabled("SPIDEY_HAZE");
 	gSoftSmoke = enabled("SPIDEY_SOFT_SMOKE");
 	gCastShadows = enabled("SPIDEY_SHADOWS");
-	if ((!gLighting && !gHaze && !gSoftSmoke && !gCastShadows) || glMajor < 3)
+	if ((!gSmoothLight && !gLighting && !gHaze && !gSoftSmoke && !gCastShadows) || glMajor < 3)
 	{
 		printf("Effects: off\n");
 		return;
@@ -332,17 +422,20 @@ void Effects_Init(i32 glMajor)
 	gHazeProgram = buildProgram(HAZE);
 	gSmokeProgram = buildProgram(SMOKE, SMOKE_VERTEX);
 	gCastProgram = buildProgram(CAST, CAST_VERTEX);
-	if (!gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
+	gQuadProgram = buildProgram(SMOOTH_QUAD, SMOOTH_VERTEX);
+	gLitProgram = buildProgram(SMOOTH_LIT, SMOOTH_VERTEX);
+	if (!gQuadProgram || !gLitProgram || !gCastProgram || !gSmokeProgram || !gHorizonProgram || !gHazeProgram || !gShadowProgram || !gShadowBlurProgram || !gBrightProgram || !gBlurProgram || !gCopyProgram)
 		return;
 	p_glGenFramebuffers(1, &gFramebuffer);
-	GLuint textures[6];
-	glGenTextures(6, textures);
+	GLuint textures[7];
+	glGenTextures(7, textures);
 	gDepthTexture = textures[0];
 	gColorTexture = textures[1];
 	gShadowTexture = textures[2];
 	gGlowTexture[0] = textures[3];
 	gGlowTexture[1] = textures[4];
 	gHorizonTexture = textures[5];
+	gSolidTexture = textures[6];
 	gTextureW = gTextureH = 0;
 
 	// the characters as seen from the light, only depth
@@ -358,7 +451,7 @@ void Effects_Init(i32 glMajor)
 	p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	gReady = 1;
-	printf("Effects: lighting %d, shadows %d, haze %d, soft smoke %d\n", gLighting, gCastShadows, gHaze, gSoftSmoke);
+	printf("Effects: smooth light %d, lighting %d, shadows %d, haze %d, soft smoke %d\n", gSmoothLight, gLighting, gCastShadows, gHaze, gSoftSmoke);
 }
 
 void Effects_SetViewport(i32 x, i32 y, i32 width, i32 height)
@@ -383,6 +476,7 @@ static i32 half(i32 size) { return size > 1 ? size / 2 : 1; }
 
 static void begin(void)
 {
+	Effects_EndSmooth();
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
 	glMatrixMode(GL_PROJECTION);
 	glPushMatrix();
@@ -403,6 +497,7 @@ static void begin(void)
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 		allocate(gDepthTexture, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, gW, gH, GL_NEAREST);
 		allocate(gColorTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
+		allocate(gSolidTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, gW, gH, GL_LINEAR);
 		allocate(gShadowTexture, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, half(gW), half(gH), GL_LINEAR);
 		for (i32 i = 0; i < 2; i++)
 			allocate(gGlowTexture[i], GL_RGBA16F, GL_RGBA, GL_FLOAT, half(half(gW)), half(half(gH)), GL_LINEAR);
@@ -456,6 +551,81 @@ static void setCamera(GLuint program, f32 nearPlane, f32 depthRange, f32 focal)
 {
 	p_glUniform4f(p_glGetUniformLocation(program, "camera"), nearPlane, depthRange,
 		640.0f * gPlatWideScale / focal, 480.0f / focal);
+}
+
+bool Plat_GfxHasSmoothLight(void)
+{
+	return gReady && gSmoothLight && gPlatWideScene;
+}
+
+bool Effects_BeginSmooth(bool textured, bool modulate)
+{
+	if (!gReady || !gSmoothLight || gPlatSmooth.kind == PLAT_SMOOTH_NONE)
+	{
+		Effects_EndSmooth();
+		return false;
+	}
+	bool lit = gPlatSmooth.kind == PLAT_SMOOTH_LIT;
+	GLuint program = lit ? gLitProgram : gQuadProgram;
+	static GLint options[2], lights, colors, ambient, fogColor, power;
+	static i32 lastOptions[2] = { -1, -1 };
+	if (gSmoothBound != program)
+	{
+		p_glUseProgram(program);
+		gSmoothBound = program;
+		if (lastOptions[lit] < 0)
+		{
+			p_glUniform1i(p_glGetUniformLocation(program, "tex"), 0);
+			options[lit] = p_glGetUniformLocation(program, "options");
+			if (lit)
+			{
+				lights = p_glGetUniformLocation(program, "lights");
+				colors = p_glGetUniformLocation(program, "colors");
+				ambient = p_glGetUniformLocation(program, "ambient");
+				fogColor = p_glGetUniformLocation(program, "fogColor");
+				power = p_glGetUniformLocation(program, "power");
+			}
+		}
+	}
+	i32 wanted = textured + 2 * modulate;
+	if (lastOptions[lit] != wanted)
+	{
+		p_glUniform4f(options[lit], textured, modulate, 0.0f, 0.0f);
+		lastOptions[lit] = wanted;
+	}
+	if (lit)
+	{
+		// only when another model starts
+		static SPlatSmooth last;
+		if (memcmp(last.light, gPlatSmooth.light, sizeof(SPlatSmooth) - offsetof(SPlatSmooth, light)))
+		{
+			last = gPlatSmooth;
+			p_glUniform3fv(lights, 3, &last.light[0][0]);
+			p_glUniform3fv(colors, 3, &last.color[0][0]);
+			p_glUniform3fv(ambient, 1, last.ambient);
+			p_glUniform3fv(fogColor, 1, last.fogColor);
+			p_glUniform4f(power, last.power, 0.0f, 0.0f, 0.0f);
+		}
+		return true;
+	}
+	const f32 (*c)[3] = gPlatSmooth.corner;
+	p_glMultiTexCoord4f(GL_TEXTURE2, c[0][0], c[0][1], c[0][2], c[1][0]);
+	p_glMultiTexCoord4f(GL_TEXTURE3, c[1][1], c[1][2], c[2][0], c[2][1]);
+	p_glMultiTexCoord4f(GL_TEXTURE4, c[2][2], c[3][0], c[3][1], c[3][2]);
+	return true;
+}
+
+void Effects_SmoothVertex(i32 index, f32 rhw)
+{
+	const f32* at = gPlatSmooth.at[index];
+	p_glMultiTexCoord4f(GL_TEXTURE1, at[0] * rhw, at[1] * rhw, at[2] * rhw, at[3] * rhw);
+}
+
+void Effects_EndSmooth(void)
+{
+	if (gSmoothBound)
+		p_glUseProgram(0);
+	gSmoothBound = 0;
 }
 
 bool Plat_GfxHasCastShadows(void)
@@ -710,9 +880,23 @@ void Effects_EndSmoke(void)
 	p_glUseProgram(0);
 }
 
+static bool gGlowStarted;
+
+void Plat_GfxGlowStart(void)
+{
+	gGlowStarted = false;
+	if (!gReady || !gLighting || !gPlatWideScene || gW <= 0 || gH <= 0)
+		return;
+	begin();
+	glBindTexture(GL_TEXTURE_2D, gSolidTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	end();
+	gGlowStarted = true;
+}
+
 void Plat_GfxGlow(void)
 {
-	if (!gReady || !gLighting || !gPlatWideScene || gW <= 0 || gH <= 0)
+	if (!gReady || !gGlowStarted || !gLighting || !gPlatWideScene || gW <= 0 || gH <= 0)
 		return;
 	begin();
 	glBindTexture(GL_TEXTURE_2D, gColorTexture);
@@ -724,6 +908,10 @@ void Plat_GfxGlow(void)
 		p_glUseProgram(gBrightProgram);
 		p_glUniform1i(p_glGetUniformLocation(gBrightProgram, "tex"), 0);
 		p_glUniform2f(p_glGetUniformLocation(gBrightProgram, "texel"), 1.0f / gW, 1.0f / gH);
+		p_glUniform1i(p_glGetUniformLocation(gBrightProgram, "solidTex"), 1);
+		p_glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, gSolidTexture);
+		p_glActiveTexture(GL_TEXTURE0);
 		drawAll();
 
 		p_glUseProgram(gBlurProgram);

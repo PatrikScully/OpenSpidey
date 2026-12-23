@@ -63,6 +63,7 @@ static i32 gQuit;
 i32 gPlatWideScene;
 f32 gPlatWideScale = 1.0f;
 i32 gPlatPolyMark;
+SPlatSmooth gPlatSmooth;
 f32 gPlatPolyNearScale = 1.0f;
 static i32 gDrawMark;
 // extra game pixels on each side of the 640x480 picture
@@ -639,6 +640,7 @@ void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth)
 
 void Plat_GfxEndScene(void)
 {
+	Effects_EndSmooth();
 }
 
 // The title and legal screens flip in a loop without any wait of their own,
@@ -896,6 +898,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		}
 	}
 	GLboolean depthTest = GL_FALSE;
+	if (gPlatSmooth.kind == PLAT_SMOOTH_NONE)
+		Effects_EndSmooth();
 	bool smoke = gDrawMark == PLAT_POLY_SMOKE && glIsEnabled(GL_BLEND)
 		&& Effects_BeginSmoke(gBoundTex != 0, gTexAlphaModulate != 0);
 	if (smoke)
@@ -904,6 +908,9 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		depthTest = glIsEnabled(GL_DEPTH_TEST);
 		glDisable(GL_DEPTH_TEST);
 	}
+
+	bool smooth = !smoke && solid && count <= 4 && gPlatWideScene
+		&& Effects_BeginSmooth(gBoundTex != 0, gTexAlphaModulate != 0);
 
 	glBegin(GL_TRIANGLE_FAN);
 	for (i32 i = 0; i < count; i++)
@@ -914,6 +921,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 		// Projective texture coordinates preserve it with our screen-space vertices.
 		f32 rhw = v[i].field_C;
 		glTexCoord4f(v[i].field_14 * rhw, v[i].field_18 * rhw, 0.0f, rhw);
+		if (smooth)
+			Effects_SmoothVertex(i, rhw);
 		f32 x = v[i].field_0, y = v[i].field_4;
 		if (flatShape)
 			x -= 0.5f;

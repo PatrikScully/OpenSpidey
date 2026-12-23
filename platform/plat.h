@@ -98,6 +98,28 @@ extern i32 gPlatPolyMark;
 extern f32 gPlatPolyNearScale;
 void Plat_GfxSetPolyMark(i32 mark);
 
+// Smoother light for the next fan. Set by PCGfx_ClipSendIndexedVertList for
+// the solid polys of models, kind goes back to 0 after the fan.
+enum EPlatSmooth
+{
+	PLAT_SMOOTH_NONE = 0,
+	PLAT_SMOOTH_QUAD = 1,	// the light of four corners spread over a quad
+	PLAT_SMOOTH_LIT = 2		// lights worked out for every pixel
+};
+struct SPlatSmooth
+{
+	i32 kind;
+	f32 at[4][4];			// for every vertex. QUAD: place in the quad, LIT: normal, fog
+	f32 corner[4][3];		// QUAD: colors
+	f32 light[3][3];		// LIT: directions, in the space of the normals
+	f32 color[3][3];		// LIT: r, g, b for every light
+	f32 ambient[3];
+	f32 fogColor[3];
+	f32 power;				// LIT: brightness setting, an exponent
+};
+extern SPlatSmooth gPlatSmooth;
+bool Plat_GfxHasSmoothLight(void);
+
 #ifdef SPIDEY_STANDALONE
 struct PlatMarkPolys
 {
@@ -118,6 +140,9 @@ void Plat_GfxContactShadows(f32 nearPlane, f32 depthRange, f32 focal);
 // Outdoor levels only. up is the world's up direction seen from the camera
 // (x right, y up, z forward).
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 focal, f32 upX, f32 upY, f32 upZ);
+// The glow is the light that the see-through polys add between these two calls,
+// and a little of everything that is bright.
+void Plat_GfxGlowStart(void);
 void Plat_GfxGlow(void);
 
 // Size of the picture on the screen, in real pixels.

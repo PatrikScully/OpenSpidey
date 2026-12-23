@@ -3203,14 +3203,18 @@ void renderScene(void)
 				Plat_GfxHaze(gRenderInitOne[0], gRenderInitTwo[0], *reinterpret_cast<f32*>(0x0056E570),
 						-row[0] / length, row[1] / length, -row[2] / length);
 		}
+		Plat_GfxGlowStart();
 	}
 
+	bool glowDone = false;
 	for (i32 i = 4096; i >= 0; i--)
 	{
 		DXPOLY* pPoly = gSceneBuffer[i];
 		if (gDxPolyRelated && gHudOffset > 0 && i == gHudOffset)
 		{
-			Plat_GfxGlow();
+			if (!glowDone)
+				Plat_GfxGlow();
+			glowDone = true;
 			Plat_GfxSetDepthTest(0);
 		}
 
@@ -3218,6 +3222,13 @@ void renderScene(void)
 		{
 			if (dumping)
 				dumpPoly(pPoly, i);
+			// the web counter and other parts of the panel come a bit earlier
+			i32 mark = pPoly->field_A >> 12;
+			if (gDxPolyRelated && !glowDone && (mark == PLAT_POLY_PANEL_LEFT || mark == PLAT_POLY_PANEL_RIGHT))
+			{
+				Plat_GfxGlow();
+				glowDone = true;
+			}
 			DXPOLY_SetTexture(pPoly->field_4);
 			DXPOLY_SetBlendMode(pPoly->mBlendMode);
 			DXPOLY_SetAddressUAndV(

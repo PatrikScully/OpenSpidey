@@ -74,7 +74,7 @@ turn off Modern controls in setup.
 - Any window size, borderless fullscreen and fullscreen
 - Widescreen levels, up to 21:9
 - Antialiasing, texture filtering and VSync
-- Character shadows, contact shadows, glow, distance haze and soft smoke, all optional
+- Smoother light, character shadows, contact shadows, glow, distance haze and soft smoke, all optional
 - Distant buildings stay visible
 - Mouse look and WASD, gamepad camera control
 - The game pauses when its window loses focus

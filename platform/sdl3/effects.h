@@ -27,4 +27,10 @@ void Effects_AddShadowPoint(const SShadowPoint& point, bool caster);
 bool Effects_BeginSmoke(bool textured, bool modulate);
 void Effects_EndSmoke(void);
 
+// Smoother light from gPlatSmooth. Begin returns false when there is none, and
+// puts the normal drawing back after a fan that had it.
+bool Effects_BeginSmooth(bool textured, bool modulate);
+void Effects_SmoothVertex(i32 index, f32 rhw);
+void Effects_EndSmooth(void);
+
 #endif
