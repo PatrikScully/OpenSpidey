@@ -12,7 +12,8 @@ and Windows with SDL3 and OpenGL. You need your own copy of the PC game.
 [Download](https://github.com/PatrikScully/OpenSpidey/releases)
 · [Changelog](CHANGELOG.md)
 · [Build it yourself](docs/BUILDING.md)
-· [Play it in the browser](docs/WEB_PORT.md)
+· [Play it in the browser](https://openspidey.com)
+· [Host the browser version](docs/WEB_PORT.md)
 · [How the decompilation works](docs/DECOMPILING.md)
 · [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues/new/choose)
 
@@ -35,6 +36,15 @@ To change something later, open `OpenSpidey-Settings` on Linux or
 
 Only the original PC executable is supported for now. Setup tells you if yours
 is a different version. BIN/CUE disc images have to be converted to ISO first.
+
+### In the browser
+
+Open [openspidey.com](https://openspidey.com) in a current Chrome, Edge or
+Firefox on a computer and press **Play**. The site does not store your
+progress. Download your save after you play, and upload it the next time.
+
+You can also [run the browser version yourself](docs/WEB_PORT.md) with Docker
+and your own game files.
 
 ### What you need
 
