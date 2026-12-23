@@ -28,6 +28,10 @@
 - The game clock is even now. Before, one picture stayed too long about twice
   a second, which looked like a small stutter.
 - Building shadows no longer shake when the camera moves.
+- Floor reflections are softer and weaker, so a polished floor no longer looks
+  like a mirror.
+- Building shadows stay outdoors. They made some rooms too dark, for example
+  the Scorpion fight, and showed the single polygons of the characters.
 - F3 shows and hides an FPS counter.
 - The Windows DLL no longer asks for the game disc.
 - Distant fences and railings shimmer less.
