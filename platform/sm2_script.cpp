@@ -3,6 +3,7 @@
 #include "sm2_credits.h"
 #include "sm2_game.h"
 #include "sm2_objects.h"
+#include "sm2_ring.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -379,11 +380,16 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			Sm2_LogMissingCommand(command);
 			return 1;
 
-		// a coloured flash effect
+		// a coloured ring that grows and fades, the two words are r and gb
 		case 0x4721:
+		{
+			u8 r = static_cast<u8>(baddy->field_24C[0]);
+			u16 gb = baddy->field_24C[1];
 			baddy->field_24C += 2;
-			Sm2_LogMissingCommand(command);
+			new CSm2Ring(&baddy->mPos, 0x40, r, static_cast<u8>(gb >> 8),
+					static_cast<u8>(gb), 10, 4);
 			return 1;
+		}
 
 		// thugs: two flags of the new thug states, nothing reads them yet
 		case 0x4720:
