@@ -717,6 +717,9 @@ EXPORT extern CBit* GPolyLineList;
 
 EXPORT i32 Bit_MakeSpriteRing(CVector*, i32, i32, i32, i32, i32, i32, i32);
 EXPORT void MoveList(CBit *);
+#ifdef SPIDEY_STANDALONE
+void Bit_RefreshGfxMatrix(void);
+#endif
 EXPORT void Bit_SetSparkRGB(u8, u8, u8);
 EXPORT void Bit_SetSparkFadeRGB(u8, u8, u8);
 EXPORT void Bit_SetSparkTrajectory(const CSVector *);

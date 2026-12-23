@@ -73,6 +73,18 @@ struct SComboPart
 	u8 *mInput;
 };
 
+// The first game ties the powers to the costume number, Enter Electro to a
+// table (platform/sm2_player.cpp).
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_player.h"
+#define SUIT_RULE(rule, power) (PLAT_IS_SM2 ? Sm2_PlayerHasPower(power) != 0 : (rule))
+#define DOME_COST (PLAT_IS_SM2 ? 4000 : 0xC00)
+#else
+#define DOME_COST 0xC00
+#define SUIT_RULE(rule, power) (rule)
+#endif
+
 class CPlayer : public CSuper 
 {
 	public:

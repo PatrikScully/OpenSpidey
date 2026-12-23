@@ -19,6 +19,11 @@
 #include "reloc.h"
 #include "simby.h"
 #include "dcmodel.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_specweb.h"
+#include "trig.h"
+#endif
 
 #include "validate.h"
 
@@ -602,6 +607,11 @@ void CDome::AI(void)
 
 				u32 args[2] = { reinterpret_cast<u32>(&emberPos), 256 };
 				u32 result;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					Sm2_SpecialWebSparkle(SM2_WEB_FIRE, &emberPos);
+				else
+#endif
 				Reloc_CallUserFunction("simby", 5, args, &result);
 				break;
 			}
@@ -1010,6 +1020,11 @@ CTrapWebEffect::CTrapWebEffect(CSuper *pSuper, i32 Type)
 // (0x4F8860) turns that index triple into the quad's corners every frame.
 void CTrapWebEffect::AddAnotherStrand(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && Sm2_TrapWebAddStrand(this))
+		return;
+
+#endif
 	print_if_false(this->field_44->mNumSegs <= 80, "Bad mNumSegs");
 
 	if (this->field_44->mNumSegs == 80)
@@ -1168,6 +1183,11 @@ void CTrapWebEffect::Move(void)
 		u32 *pSeg = reinterpret_cast<u32*>(&pLine->mSegs[Rnd(pLine->mNumSegs)]);
 		u32 Args[2] = { reinterpret_cast<u32>(pSeg), 0x100 };
 		u32 Result;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_SpecialWebSparkle(SM2_WEB_FIRE, reinterpret_cast<CVector*>(pSeg));
+		else
+#endif
 		Reloc_CallUserFunction("simby", 5, Args, &Result);
 
 		// Every strand quad spans its three hooks and is tinted warm.
@@ -1267,6 +1287,11 @@ void CTrapWebEffect::Move(void)
 //    prints "Bad CTrapWebEffect type", matching the original's assert.
 void CTrapWebEffect::Burst(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && Sm2_TrapWebBurst(this))
+		return;
+
+#endif
 	CSuper *pSuper = reinterpret_cast<CSuper*>(Mem_RecoverPointer(&this->field_3C));
 	print_if_false(pSuper != NULL, "pSuper NULL??");
 
@@ -2259,6 +2284,13 @@ void CWeb::Fire(
 
 		CKnottedWebSplat *pSplat = new CKnottedWebSplat(&Target, &SplatNormal);
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && this->field_F8 == SM2_WEB_TASER)
+			pSplat->SetTint(0xFA, 0xFA, 0x32);
+		else if (PLAT_IS_SM2 && this->field_F8 == SM2_WEB_ICE)
+			pSplat->SetTint(0x96, 0x96, 0xFA);
+		else
+#endif
 		if (this->field_F8 != 0)
 			pSplat->SetTint(0xFF, 0x7B, 0);
 		else
@@ -2292,6 +2324,15 @@ void CWeb::Fire(
 		}
 
 		this->field_12C->field_74 = this->field_F8;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			// only the first special web burns
+			this->field_12C->field_74 = this->field_F8 == SM2_WEB_FIRE;
+			if (pTarget || this->field_F8 != SM2_WEB_TASER)
+				Sm2_StyleWebLine(this->field_12C, this->field_F8);
+		}
+#endif
 
 		print_if_false(G_MECHLIST != 0, "No spidey?");
 
@@ -2308,7 +2349,12 @@ void CWeb::Fire(
 		}
 		else if (WebShot == 2)
 		{
+#ifdef SPIDEY_STANDALONE
+			// Enter Electro also pulls objects, they get no trap web
+			if (pTarget != 0 && (!PLAT_IS_SM2 || (pTarget->mFlags & 2)))
+#else
 			if (pTarget != 0)
+#endif
 			{
 				CSuper *pSuper = reinterpret_cast<CSuper*>(pTarget);
 
@@ -2323,7 +2369,13 @@ void CWeb::Fire(
 				print_if_false(Mem_RecoverPointer(&pSuper->field_10C) == 0,
 						"mhYankWebContact not gone?");
 
-				CTrapWebEffect *pEffect = new CTrapWebEffect(pSuper, 1);
+				CTrapWebEffect *pEffect = 0;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					pEffect = Sm2_NewTrapWeb(pSuper, 1, this->field_F8);
+				if (pEffect == 0)
+#endif
+				pEffect = new CTrapWebEffect(pSuper, 1);
 
 				for (i32 j = 16; j != 0; j--)
 					pEffect->AddAnotherStrand();
@@ -2358,6 +2410,11 @@ void Web_Trap(CSuper *pSuper, i32 a2)
 
 	if (pEffect == 0)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			pEffect = Sm2_NewTrapWeb(pSuper, 0, a2);
+		if (pEffect == 0)
+#endif
 		pEffect = new CTrapWebEffect(pSuper, 0);
 		pEffect->field_418 = (u8)a2;
 
@@ -2479,6 +2536,17 @@ void CImpactWeb::Move(void)
     this->mPos.vz += elapsed * this->mVel.vz;
     CVector impact = previous;
     i32 mode = 0;
+#ifdef SPIDEY_STANDALONE
+    // PS1 0x800298E0: in the lab of this level a web sets off trigger zones
+    if (PLAT_IS_SM2 && Trig_GetLevelId() == 0x203)
+    {
+        G_LINE_INFO.StartCoords = this->mPos;
+        G_LINE_INFO.EndCoords = previous;
+        M3dColij_InitLineInfo(&G_LINE_INFO);
+        G_LINE_INFO.RecordTriggerZoneHits = 1;
+        M3dZone_LineToItem(&G_LINE_INFO, 0);
+    }
+#endif
     SHitInfo hit;
     CBody *body = Utils_CheckObjectCollision(&previous, &this->mPos, G_BADDY_LIST, 0);
     if (body)
@@ -2535,6 +2603,10 @@ void CImpactWeb::Move(void)
     }
     if (mode)
     {
+#ifdef SPIDEY_STANDALONE
+        if (PLAT_IS_SM2)
+            Sm2_AlertBaddies(&this->mPos, 0x6A4);
+#endif
         new CImpactRing(impact, 200, 210, 255, 3216, 316);
         if (mode == 2)
         {

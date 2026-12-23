@@ -1285,6 +1285,14 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 			if (pPlayer->CheckJumpingR2ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				Sm2_PlayerAirShot(pPlayer, 2);
+				if (pPlayer->mAnimFinished != 0 && pPlayer->mAnim == 0xF2)
+					pPlayer->PlaySingleAnim(0xF3, 0, -1);
+			}
+#endif
 			if (pPlayer->mAnimFinished != 0)
 			{
 				if (pPlayer->mAnim == 0xE7)
@@ -1351,6 +1359,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 			if (pPlayer->CheckJumpingR2ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_PlayerAirShot(pPlayer, 4);
+
+#endif
 			// fallen out of the world for long enough
 			if (PLR_U16(pPlayer, 0xE8E) > 0x1E0)
 			{
@@ -1390,6 +1403,15 @@ void SpideyAI0(CPlayer *pPlayer)
 			{
 				retarget = (pPlayer->field_54D != 0 && velY > 0);
 			}
+#ifdef SPIDEY_STANDALONE
+			// the web shots in the air
+			if (PLAT_IS_SM2 && anim >= 0xF2 && anim <= 0xF4)
+			{
+				retarget = false;
+				if (anim == 0xF2 && pPlayer->mAnimFinished != 0)
+					pPlayer->PlaySingleAnim(0xF3, 0, -1);
+			}
+#endif
 
 			if (retarget)
 			{
@@ -1500,9 +1522,17 @@ void SpideyAI0(CPlayer *pPlayer)
 				}
 			}
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				pPlayer->field_E80 += gSm2Player.mJumpVelocity + 0x3C000;
+#endif
 			pPlayer->PlaySingleAnim(0xDF, 0, -1);
 
 			e84 = pPlayer->field_E84;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				pPlayer->field_E84 = e84 += 0x10000;
+#endif
 			pPlayer->field_E8D = 0;
 			pPlayer->field_E1C = 0x40;
 			pPlayer->field_E88 = (e84 >> 1) + e84;
@@ -1649,7 +1679,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			else if (anim == 0xDF)
 			{
 				if (pPlayer->mAnimFinished == 0) break;
+#ifdef SPIDEY_STANDALONE
+				pPlayer->PlaySingleAnim(!PLAT_IS_SM2 && Rnd(2) != 0 ? 0xE7 : 0xE0, 0, -1);
+#else
 				pPlayer->PlaySingleAnim(Rnd(2) != 0 ? 0xE7 : 0xE0, 0, -1);
+#endif
 			}
 			else
 			{
@@ -1664,6 +1698,14 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 			pPlayer->field_E1C = 2;
 			pPlayer->field_E88 = 0xA8000;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				pPlayer->field_E80 += gSm2Player.mJumpVelocity + 0x3C000;
+				pPlayer->field_E84 = 0x80000;
+				pPlayer->field_E88 = 0xC0000;
+			}
+#endif
 			break;
 		}
 
@@ -1703,6 +1745,10 @@ void SpideyAI0(CPlayer *pPlayer)
 			{
 				pPlayer->field_E80 = pPlayer->field_DBC->mVel.vy - 0x3C000;
 			}
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				pPlayer->field_E80 += gSm2Player.mJumpVelocity + 0x3C000;
+#endif
 
 			pPlayer->field_E1C = 0x200;
 			pPlayer->field_E20 = 0;
@@ -1710,6 +1756,13 @@ void SpideyAI0(CPlayer *pPlayer)
 
 			pPlayer->field_E84 = 0x70000;
 			pPlayer->field_E88 = 0xA8000;
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				pPlayer->field_E84 = 0x80000;
+				pPlayer->field_E88 = 0xC0000;
+			}
+#endif
 			pPlayer->field_A8.vx = 0;
 			pPlayer->field_A8.vy = (i16)0xF000;
 			pPlayer->field_A8.vz = 0;
@@ -2086,6 +2139,11 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->CheckJumpingSmashKick() != 0) break;
 			if (pPlayer->CheckJumpingR1ZipWeb() != 0) break;
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_PlayerAirShot(pPlayer, 0x400);
+
+#endif
 			pSwinger = reinterpret_cast<CBody*>(pPlayer->field_E64);
 
 			if (pSwinger != 0)
@@ -2144,6 +2202,14 @@ void SpideyAI0(CPlayer *pPlayer)
 							->SetSpideyAnimFrame(frames - 1);
 
 						pPlayer->field_D60 = 0;
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2 && gSm2Player.mHasThirdSwing)
+						{
+							gSm2Player.mHasThirdSwing = 0;
+							pPlayer->field_D70 = gSm2Player.mThirdSwing;
+							pPlayer->field_D60 = 1;
+						}
+#endif
 						SFX_PlayPos(0x19, &pPlayer->mPos, 0);
 					}
 					else
@@ -2869,6 +2935,13 @@ void SpideyAI0(CPlayer *pPlayer)
 			}
 
 			// 0x4B452A
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && gSm2Player.mDartShots > 0)
+			{
+				Sm2_PlayerDart(pPlayer);
+				break;
+			}
+#endif
 			if (pPlayer->mFrame >= 5)
 			{
 				plainWeb = 1;
@@ -2947,7 +3020,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						{
 							plainWeb = 1;
 						}
-						else if (pPlayer->DecreaseWebbing(0xC00) == 0)
+						else if (pPlayer->DecreaseWebbing(DOME_COST) == 0)
 						{
 							plainWeb = 1;
 						}
@@ -3265,6 +3338,14 @@ void SpideyAI0(CPlayer *pPlayer)
 				// 0x4B4282
 				if (pPlayer->mAnimFinished == 0) break;
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && anim == 0xFC)
+				{
+					CBody *pObject = reinterpret_cast<CBody*>(Mem_RecoverPointer(&pPlayer->field_E4C));
+					if (pObject != 0)
+						pPlayer->field_DCC = pObject;
+				}
+#endif
 				if (pPlayer->field_DCC != 0 && pPlayer->field_DCC->mType == 0x197)
 				{
 					pPlayer->field_DCC = 0;

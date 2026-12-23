@@ -418,6 +418,8 @@ extern void * gSpideyHeadModel;
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_specweb.h"
+#include "message.h"
 #endif
 // @Bogus
 void CPlayer::nullsub_one(i32)
@@ -752,7 +754,11 @@ void CPlayer::BuildOffscreenSpideySenseIndicatorList(void)
 		{
 			if (b->mRMinor > 0 && (b->mCBodyFlags & 0x200))
 			{
+#ifdef SPIDEY_STANDALONE
+				if ((b->field_2A8 & 0x20) || (PLAT_IS_SM2 && b->mPlayerDist < 0x800))
+#else
 				if (b->field_2A8 & 0x20)
+#endif
 				{
 					u32 dist = b->mPlayerDist;
 
@@ -1219,7 +1225,7 @@ CPlayer::CPlayer(void)
 			break;
 	}
 
-	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+	if (SUIT_RULE(G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10, SM2_PLAYER_TWO_CARTRIDGES))
 	{
 		this->field_5D8 = 2;
 	}
@@ -1230,7 +1236,7 @@ CPlayer::CPlayer(void)
 		this->mWebbing = *reinterpret_cast<i32*>(gSaveGameBytes + 0x48);
 		this->field_5D8 = *reinterpret_cast<i32*>(gSaveGameBytes + 0x4C);
 
-		if ((G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+		if ((SUIT_RULE(G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10, SM2_PLAYER_TWO_CARTRIDGES))
 				&& this->field_5D8 > 2)
 		{
 			this->field_5D8 = 2;
@@ -1276,6 +1282,11 @@ CPlayer::CPlayer(void)
 	this->mRMinor = 100;
 	this->field_E14 = 1;
 	this->field_158 = 0;
+
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_PlayerInit(this);
+#endif
 
 	this->SwitchToStandMode();
 
@@ -1357,7 +1368,7 @@ CPlayer::CPlayer(void)
 		print_if_false(this->field_5EC > 0, "Error");
 	}
 
-	if (gSaveGameBytes[0x7A] != 0 && G_CURRENTSUIT == 5)
+	if (gSaveGameBytes[0x7A] != 0 && SUIT_RULE(G_CURRENTSUIT == 5, SM2_PLAYER_STEALTH))
 	{
 		this->field_57C = 1;
 	}
@@ -1545,6 +1556,10 @@ u8 CPlayer::CheckCeilingJumpingSmashPunch(void)
 	}
 
 	// @FIXME
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->field_DCC->mType == 407)
+		return 0;
+#endif
 	u8 *v3 = reinterpret_cast<u8*>(this->field_E0C);
 	if (!v3[289] && !v3[305])
 	{
@@ -1575,7 +1590,11 @@ u8 CPlayer::CheckCeilingJumpingSmashPunch(void)
 	this->field_8D8 = 0;
 
 	// @FIXME
+#ifdef SPIDEY_STANDALONE
+	if (!PLAT_IS_SM2 && reinterpret_cast<u8*>(this->field_E0C)[289])
+#else
 	if (reinterpret_cast<u8*>(this->field_E0C)[289])
+#endif
 		this->PlaySingleAnim(133, 0, -1);
 	else
 		this->PlaySingleAnim(129, 0, -1);
@@ -1833,6 +1852,19 @@ i32 CPlayer::CheckFenceSurfaceTransition(void)
 // @Ok
 i32 CPlayer::CheckForwards(bool bAllowStart)
 {
+#ifdef SPIDEY_STANDALONE
+	// A flick straight back turns the player around (PS1 0x800549DC): the
+	// stick is held there for 4 frames before the turn starts.
+	i32 forcedTurn = 0;
+	if (PLAT_IS_SM2 && gSm2Player.mTurnWait && ++gSm2Player.mTurnWait > 4)
+	{
+		this->field_E2D = 0x7F;
+		this->field_E2E = 0;
+		this->field_E32 = (i16)((this->field_E34 + 0x800) & 0xFFF);
+		gSm2Player.mTurnWait = 0;
+		forcedTurn = 1;
+	}
+#endif
 	if (reinterpret_cast<u8*>(this->field_E0C)[64] != 0 && (this->field_E1C & 1) != 0)
 		return 0;
 
@@ -1847,6 +1879,10 @@ i32 CPlayer::CheckForwards(bool bAllowStart)
 	u16 anim = this->mAnim;
 	if (anim == 234 || anim == 227 || anim == 281)
 		return 0;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && anim == 0xF5)
+		return 0;
+#endif
 
 	u8 onSurface = this->field_8E8;
 	this->field_EA6 = 0;
@@ -1859,6 +1895,14 @@ i32 CPlayer::CheckForwards(bool bAllowStart)
 
 	i32 delta = (wanted - (u16)this->GetEffectiveHeading()) & 0xFFF;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && !forcedTurn && delta >= 0x79D && delta <= 0x863)
+	{
+		if (!gSm2Player.mTurnWait)
+			gSm2Player.mTurnWait = 1;
+		return 0;
+	}
+#endif
 	if (delta > 0x600 && delta < 2560)
 	{
 		u16 cur = this->mAnim;
@@ -2168,6 +2212,10 @@ i32 CPlayer::CheckJump(void)
 			else
 				this->field_E80 = 2 * groundVel - 245760;
 		}
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			this->field_E80 += gSm2Player.mJumpVelocity + 245760;
+#endif
 
 		u8 flags = (u8)this->field_E1C;
 		this->field_AE6 = 0;
@@ -2569,6 +2617,10 @@ u8 CPlayer::CheckJumpingSmashKick(void)
 	if (this->field_8EA)
 		return 0;
 	i16 mType = held->mType;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && mType == 407)
+		return 0;
+#endif
 	if (mType == 412)
 		return 0;
 	if (mType == 329)
@@ -2604,7 +2656,11 @@ u8 CPlayer::CheckJumpingSmashKick(void)
 	this->field_8C8 = saved;
 	this->field_8C4 = G_TIMER_RELATED;
 	this->field_8D8 = 0;
+#ifdef SPIDEY_STANDALONE
+	if (!PLAT_IS_SM2 && pad[289])
+#else
 	if (pad[289])
+#endif
 	{
 		i32 *entry = G_SPIDEY_SFX_ENTRY[133];
 		this->field_350 = entry;
@@ -2640,6 +2696,13 @@ u8 CPlayer::CheckJumpingSmashKick(void)
 	return 1;
 }
 
+// How far the swing web reaches, a costume power doubles it in Enter Electro.
+#ifdef SPIDEY_STANDALONE
+#define SWING_REACH (PLAT_IS_SM2 ? gSm2Player.mWebReach : 4096)
+#else
+#define SWING_REACH 4096
+#endif
+
 // @Ok
 // verified against the IDA disasm of 0x4C18A0 (1533 bytes). Returns 1 when
 // a swing web was started, 0 if not, so the header's void return was wrong
@@ -2672,6 +2735,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 
 	u8 *pInput = reinterpret_cast<u8*>(this->field_E0C);
 
+#ifdef SPIDEY_STANDALONE
+	// lessons without the swing web (PS1 0x80056544)
+	if (PLAT_IS_SM2 && (gSm2Player.mLevel == 0x8803 || gSm2Player.mLevel == 0x880A))
+		return 0;
+#endif
 	if (pInput[0x70] == 0 || (*gPracticeDifficultyFlag != 0 && this->field_1AC == 0))
 	{
 		// no button, but practice mode can still fire the swing for you
@@ -2701,7 +2769,7 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 
 	SLineInfo lineInfo;
 
-	i32 one = 4096;
+	i32 one = SWING_REACH;
 	CVector probe = this->mPos - (this->field_C6C * one);
 
 	lineInfo.StartCoords.vx = this->mPos.vx;
@@ -2751,11 +2819,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 		i32 c = G_RCOSSIN_TBL[angle & 0xFFF].cos;
 
 		lineInfo.EndCoords.vx = this->mPos.vx
-			+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+			+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * SWING_REACH);
 		lineInfo.EndCoords.vy = this->mPos.vy
-			+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+			+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) * SWING_REACH) - 0x40000);
 		lineInfo.EndCoords.vz = this->mPos.vz
-			+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+			+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * SWING_REACH);
 
 		M3dColij_InitLineInfo(&lineInfo);
 		M3dZone_LineToItem(&lineInfo, 1);
@@ -2776,11 +2844,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 				c = G_RCOSSIN_TBL[angle & 0xFFF].cos;
 
 				lineInfo.EndCoords.vx = this->mPos.vx
-					+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+					+ ((((this->field_C84.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * SWING_REACH);
 				lineInfo.EndCoords.vy = this->mPos.vy
-					+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+					+ (((((this->field_C84.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) * SWING_REACH) - 0x40000);
 				lineInfo.EndCoords.vz = this->mPos.vz
-					+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+					+ ((((this->field_C84.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * SWING_REACH);
 
 				M3dColij_InitLineInfo(&lineInfo);
 				M3dZone_LineToItem(&lineInfo, 1);
@@ -2813,11 +2881,11 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 			c = G_RCOSSIN_TBL[narrowAngle & 0xFFF].cos;
 
 			lineInfo.EndCoords.vx = this->mPos.vx
-				+ ((((this->field_C78.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) << 12);
+				+ ((((this->field_C78.vx * s) >> 12) - ((this->field_C6C.vx * c) >> 12)) * SWING_REACH);
 			lineInfo.EndCoords.vy = this->mPos.vy
-				+ (((((this->field_C78.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) - 64) << 12);
+				+ (((((this->field_C78.vy * s) >> 12) - ((this->field_C6C.vy * c) >> 12)) * SWING_REACH) - 0x40000);
 			lineInfo.EndCoords.vz = this->mPos.vz
-				+ ((((this->field_C78.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) << 12);
+				+ ((((this->field_C78.vz * s) >> 12) - ((this->field_C6C.vz * c) >> 12)) * SWING_REACH);
 
 			M3dColij_InitLineInfo(&lineInfo);
 			M3dZone_LineToItem(&lineInfo, 1);
@@ -2954,7 +3022,12 @@ i32 CPlayer::CheckKick(void)
 			if (dist < bestDist)
 			{
 				u16 type = (u16)pBaddy->mType;
+#ifdef SPIDEY_STANDALONE
+				if (type != 305 && (PLAT_IS_SM2
+						? type != 0x13B && type != 0x1A3 && type != 0x1AA : type != 316))
+#else
 				if (type != 305 && type != 316)
+#endif
 				{
 					bFoundBaddy = true;
 					bestDist = dist;
@@ -2978,7 +3051,11 @@ i32 CPlayer::CheckKick(void)
 			CBody *pObject = G_ENVIRONMENTAL_OBJECT_LIST;
 			while (pObject != 0)
 			{
-				if (pObject->mType == 401 && (i32)Utils_CrapDist(this->mPos, pObject->mPos) < 768)
+				if (pObject->mType == 401
+#ifdef SPIDEY_STANDALONE
+						&& !(PLAT_IS_SM2 && (static_cast<CManipOb*>(pObject)->field_10C & 0x40))
+#endif
+						&& (i32)Utils_CrapDist(this->mPos, pObject->mPos) < 768)
 				{
 					i32 facing = ((this->mPos.vx - pObject->mPos.vx) >> 12) * this->field_C6C.vx
 						+ ((this->mPos.vy - pObject->mPos.vy) >> 12) * this->field_C6C.vy
@@ -3051,6 +3128,10 @@ i32 CPlayer::CheckKick(void)
 				}
 			}
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+				Sm2_StepToSwitch(this);
+#endif
 			this->RunAnim(37, 0, -1);
 
 			this->field_E1C = (i32)0x80000000;
@@ -3094,6 +3175,14 @@ i32 CPlayer::CheckLanded(void)
 	if ((this->mCollision & 2) == 0)
 		return 0;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_ChargedFootstep(this);
+		Sm2_FootstepSound(this, 1);
+	}
+	else
+#endif
 	if (this->field_34C != 0)
 		SFX_PlayPos((Rnd(4) + 0x50) | 0x8000, &this->mPos, 0);
 	else
@@ -3158,8 +3247,15 @@ i32 CPlayer::CheckLanded(void)
 			RunAnimWithSFX(this, 0xE5);
 		}
 	}
+#ifdef SPIDEY_STANDALONE
+	else if (PLAT_IS_SM2 ? ((this->field_E8C != 0 && (anim == 0xE2 || anim == 0xE4 || anim == 0xF4))
+			|| anim == 0xE9 || anim == 0xEB)
+		: (this->field_E8C != 0
+			&& (anim == 0xE2 || anim == 0xE4 || anim == 0xE9 || anim == 0xEB)))
+#else
 	else if (this->field_E8C != 0
 		&& (anim == 0xE2 || anim == 0xE4 || anim == 0xE9 || anim == 0xEB))
+#endif
 	{
 		if (this->field_E2D == 0 && this->field_E2E == 0)
 		{
@@ -3270,6 +3366,11 @@ i32 CPlayer::CheckStickToCeiling(void)
 	this->mPos.vy += this->field_A8.vy * this->field_EA8;
 	this->mPos.vz += this->field_A8.vz * this->field_EA8;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->mAnim == 0xF3)
+		this->PlaySingleAnim(0xF5, 0, -1);
+	else
+#endif
 	if ( this->mAnim == 232 )
 		this->PlaySingleAnim(234, 0, -1);
 	else
@@ -3356,6 +3457,14 @@ i32 CPlayer::CheckStickToWall(void)
 		p = G_SPIDEY_SFX_ENTRY[0xE3];
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->mAnim == 0xF3)
+	{
+		anim = 0xF5;
+		p = G_SPIDEY_SFX_ENTRY[0xF5];
+	}
+#endif
+
 	this->field_350 = p;
 
 	if (p)
@@ -3389,7 +3498,12 @@ u8 CPlayer::CheckSwingWebAvailability(SLineInfo *pLineInfo)
 
 	i32 distance = pLineInfo->Distance;
 
-	if (distance <= 512 || distance >= 4096
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && (gSm2Player.mLevel == 0x8804 || gSm2Player.mLevel == 0x880B))
+		return 0;
+#endif
+
+	if (distance <= 512 || distance >= SWING_REACH
 			|| (pLineInfo->pFace[3] & 0x40000) != 0
 			|| this->field_8E9 != 0
 			|| (this->field_E1C & 0x4000F) == 0)
@@ -3414,6 +3528,12 @@ u8 CPlayer::CheckSwingWebAvailability(SLineInfo *pLineInfo)
 		adjustedPos += dir * 320;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	// below a roof the web hangs lower (PS1 0x8005826C)
+	if (PLAT_IS_SM2 && !this->field_8EA && normalY < -2600
+			&& adjustedPos.vy < this->field_DC0.vy)
+		this->field_DC0.vy -= 0x244000;
+#endif
 	CVector toLine = this->field_DC0 - adjustedPos;
 
 	if (normalY >= -2600 && normalY <= 3400)
@@ -3451,6 +3571,23 @@ u8 CPlayer::CheckSwingWebAvailability(SLineInfo *pLineInfo)
 	{
 		halfLen *= 2;
 
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			// up to 3 webs, the third one with the longer reach of a costume
+			if (halfLen > 0x1000)
+				halfLen = 0x1000;
+			i32 count = ((distance / 6) >> 9) + 1;
+			CVector drop = this->field_DA0 * halfLen;
+			CVector step = toLine * 2;
+			this->field_D64 = adjustedPos + toLine / count + drop;
+			this->field_D70 = this->field_D64 + step / count;
+			gSm2Player.mThirdSwing = this->field_D70 + step / count;
+			gSm2Player.mHasThirdSwing = count > 2;
+			this->field_D60 = 1;
+			return 1;
+		}
+#endif
 		CVector scaled = this->field_DA0 * halfLen;
 		CVector halfway = adjustedPos + toLine / 2;
 
@@ -3522,6 +3659,11 @@ u8 CPlayer::CheckSwitchToGrabbedMode(CVector const *pPos, CVector *pNormal)
 // The last two both need at least 30 ticks since the previous shot.
 i32 CPlayer::CheckWebShot(void)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		return Sm2_CheckWebShot(this);
+
+#endif
 	u8 bWasDown = this->field_8E0;
 
 	u8 *pInput = reinterpret_cast<u8*>(this->field_E0C);
@@ -3743,6 +3885,14 @@ void CPlayer::CreateCombatImpactEffect(CVector *pPos, i32 a3)
 
 	i32 v6 = 0;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		v6 = a3 ? 12 : 6;
+		Sm2_CombatImpactRings(this, pPos, a3);
+	}
+	else
+#endif
 	if (a3 == 0)
 	{
 		v6 = 6;
@@ -4598,6 +4748,14 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 
 	if (held != 0 && held->mType == 407)
 		pSwitchTarget = reinterpret_cast<CSwitch*>(held);
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		if (pSwitchTarget && (pSwitchTarget->mMode & 0x14) && (pSwitchTarget->mMode & 0xC))
+			pSwitchTarget = 0;
+		this->field_E4C = Mem_MakeHandle(0);
+	}
+#endif
 
 	if (!bUseHeldTarget)
 	{
@@ -4617,6 +4775,12 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 
 		CVector rayEnd;
 
+#ifdef SPIDEY_STANDALONE
+		CVector *pObject = PLAT_IS_SM2 && !pAutoAim ? Sm2_SelectTargetObject(this) : 0;
+		if (pObject)
+			rayEnd = *pObject;
+		else
+#endif
 		if (pAutoAim != 0)
 		{
 			CVector aimPoint(pAutoAim->vx, pAutoAim->vy, pAutoAim->vz);
@@ -4724,7 +4888,11 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 			}
 		}
 
+#ifdef SPIDEY_STANDALONE
+		if (pSwitchTarget != 0 && !(PLAT_IS_SM2 && (pSwitchTarget->mMode & 0x14)))
+#else
 		if (pSwitchTarget != 0)
+#endif
 		{
 			result = 4;
 			pSwitchTarget->Flick();
@@ -4734,6 +4902,32 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 		}
 
 		CBody *pHit = this->field_DCC;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && pHit)
+		{
+			if (pHit->mType == 407)
+				pHit = 0;
+			else if (this->field_8F8 == 1 && !(pHit->mFlags & 2))
+				return result;
+			else if (this->field_8F8 == 2 && (pHit->mType == 401 || pWeb->field_F8 == 3))
+			{
+				i32 tugged = 0;
+				if (pWeb->field_F8 == 3)
+					new CMessage(0, static_cast<CBaddy*>(pHit), 0xF, 0);
+				else
+					tugged = static_cast<CManipOb*>(pHit)->field_10C & 0x80;
+				if (tugged)
+				{
+					SFX_PlayPos(21, &this->mPos, 0);
+					return 2;
+				}
+				pWeb->SwitchToBlob();
+				this->field_E6C = 0;
+				SFX_Play(22, 0x2000, 0);
+				return 8;
+			}
+		}
+#endif
 
 		if (pHit != 0)
 		{
@@ -4803,6 +4997,13 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&hand), this, 0);
 	M3dUtils_GetHookPosition(reinterpret_cast<VECTOR*>(&otherHand), this, 1);
 
+#ifdef SPIDEY_STANDALONE
+	// the hand that is free during a swing
+	if (PLAT_IS_SM2 && this->mAnim == 0x113)
+		hand = otherHand;
+	else if (PLAT_IS_SM2 && this->mAnim == 0x118)
+		otherHand = hand;
+#endif
 	i32 half = 1;
 	hand += (otherHand - hand) >> half;
 
@@ -4813,6 +5014,15 @@ i32 CPlayer::FireWeb(bool bUseHeldTarget, i32 cost, CVector *pTarget, bool bHitS
 
 	Utils_CalcAim(&ang, &hand, &aim);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->field_5E8 != 0)
+	{
+		Sm2_FireSpecialWeb(this->field_5E8, &hand, &ang, 50);
+		if (this->field_5E8 == SM2_WEB_ICE)
+			SFX_PlayPos(21, &this->mPos, 0);
+		return result;
+	}
+#endif
 	if (this->field_5E8 == 0)
 	{
 		if (bShortShot)
@@ -4891,7 +5101,7 @@ void CPlayer::GetComboPartsInfoPointer(u16)
 // @Matching
 i32 CPlayer::GetDamageInflictedFromDifficulty(i32 a2)
 {
-	if (G_CURRENTSUIT == 2 || G_CURRENTSUIT == 3 || G_CURRENTSUIT == 4)
+	if (SUIT_RULE(G_CURRENTSUIT == 2 || G_CURRENTSUIT == 3 || G_CURRENTSUIT == 4, SM2_PLAYER_STRENGTH))
 	{
 		a2 *= 2;
 	}
@@ -5234,7 +5444,7 @@ i32 CPlayer::Hit(SHitInfo *a2)
 	// "armour active" flag (both also read back by CPlayer::CPlayer).
 	static u8 * const gSaveGameBytes = (u8*)0x00682858;
 
-	if (G_CURRENTSUIT == 4)
+	if (SUIT_RULE(G_CURRENTSUIT == 4, SM2_PLAYER_INVULNERABLE))
 		return 0;
 
 	if (*gSymbioteRelated != 0)
@@ -6078,9 +6288,18 @@ void CPlayer::ParseFightData(void)
 		pData += 2;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_PatchFightData();
+#endif
+
 	memset(gComboMoves, 0, 32 * sizeof(u8*));
 
 	u8 *pMove = gComboMoveData;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		pMove = Sm2_GetComboMoves();
+#endif
 
 	for (;;)
 	{
@@ -6166,6 +6385,14 @@ i32 CPlayer::ProcessSFXArray(void)
 		case 0xC0:
 		case 0xC6:
 		{
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				Sm2_ChargedFootstep(this);
+				Sm2_FootstepSound(this, 0);
+				break;
+			}
+#endif
 			i32 sfx;
 			do
 			{
@@ -6369,6 +6596,15 @@ u8 CPlayer::SelectAutoAimTarget(void)
 // disqualify a baddy; mPlayerDist >= maxDist does too.
 CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight, i32 coneWeight)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		CBody* locked = static_cast<CBody*>(Mem_RecoverPointer(&gSm2Player.mTarget));
+		if (locked)
+			return locked;
+	}
+
+#endif
 	CBody *best = 0;
 	i32 bestScore = 0;
 
@@ -6376,6 +6612,10 @@ CBody *CPlayer::SelectTargetBaddy(i32 maxDist, i32 coneThreshold, i32 distWeight
 	{
 		if (baddy->mRMinor == 0 || (baddy->mCBodyFlags & 0x40) || !(baddy->mCBodyFlags & 0x10))
 			continue;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && baddy->mType == 0x1A3)
+			continue;
+#endif
 		i32 dist = baddy->mPlayerDist;
 		if (dist >= maxDist)
 			continue;
@@ -8742,6 +8982,13 @@ void CPlayer::SynthesizeAnalogueInput(void)
 // that clash with names spidey.cpp already uses.
 EXPORT void M3d_BuildTransform(CSuper*);
 
+// How big a target is for a fist.
+#ifdef SPIDEY_STANDALONE
+#define COMBO_REACH (PLAT_IS_SM2 ? 0x2000 : 0x1800)
+#else
+#define COMBO_REACH 0x1800
+#endif
+
 // @Ok
 // verified against the IDA disasm of 0x4C7120 (4839 bytes, 1337
 // instructions) with the Hex-Rays output as a cross-check. Runs one tick of
@@ -9377,7 +9624,11 @@ i32 CPlayer::UpdateAndTrackCombo(void)
 
 	while (pBody != 0)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 || ((pBody->mFlags & 2) != 0 && pBody->mType != 316))
+#else
 		if ((pBody->mFlags & 2) != 0 && pBody->mType != 316)
+#endif
 		{
 			u8 alreadyHit = 0;
 			i32 hitCount = this->field_A7C;
@@ -9414,7 +9665,7 @@ i32 CPlayer::UpdateAndTrackCombo(void)
 					sweepEnd += this->field_43C[part];
 
 					if (Web_CollideWithSuper(pBody, &this->field_43C[part],
-							&sweepEnd, &hook, 0x1800) != 0)
+							&sweepEnd, &hook, COMBO_REACH) != 0)
 					{
 						CVector impactPos;
 
@@ -9463,6 +9714,12 @@ i32 CPlayer::UpdateAndTrackCombo(void)
 
 						pMove = gComboMoves[move];
 
+#ifdef SPIDEY_STANDALONE
+						if (PLAT_IS_SM2 && *reinterpret_cast<u16*>(pMove + 0x1A) != 0
+								&& !Sm2_SlidesWhenHit(pBody))
+							Sm2_PushedBack(this, pBody);
+						else
+#endif
 						if (*reinterpret_cast<u16*>(pMove + 0x1A) != 0)
 						{
 							hitInfo.field_0 = (u8)(hitInfo.field_0 | 0x10);
@@ -10521,7 +10778,7 @@ u8 CPlayer::IncreaseWebbing(i32 amount)
 		return 0;
 
 	i32 v3 = 10;
-	if (G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10)
+	if (SUIT_RULE(G_CURRENTSUIT == 6 || G_CURRENTSUIT == 9 || G_CURRENTSUIT == 10, SM2_PLAYER_TWO_CARTRIDGES))
 		v3 = 2;
 
 	if ( (this->mWebbing >= 4096 || this->field_5E8) && this->field_5D8 >= v3)
@@ -10841,8 +11098,7 @@ char CPlayer::DecreaseWebbing(i32 a2)
 {
 	if (!this->field_1AC &&
 			!*gWebbingDecreaseDisabled &&
-			G_CURRENTSUIT != 3 &&
-			G_CURRENTSUIT != 4)
+			!SUIT_RULE(G_CURRENTSUIT == 3 || G_CURRENTSUIT == 4, SM2_PLAYER_WEBBING))
 	{
 		int v3;
 		int v4;
@@ -10884,6 +11140,11 @@ char CPlayer::DecreaseWebbing(i32 a2)
 		{
 			if (!*gRedbookXaPlayingMaybe)
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					Redbook_XAPlay(0x26, Rnd(1) ? 0xD : 0xF, 0);
+				else
+#endif
 				Redbook_XAPlay(33, Rnd(3) + 2, 0);
 			}
 

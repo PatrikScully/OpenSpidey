@@ -22,6 +22,8 @@
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
 //                        hittype:t:dmg:kind hit every baddy of a type
+//                        web:type:darts    fill the web, with a special type
+//                        state             print what the player does
 //                        list              print baddies and their state
 //                        key:code          press a DirectInput key
 // Warping can put the player in places normal play cannot, so check anything
@@ -199,6 +201,16 @@ static void scriptRun(CPlayer* player, const char* command)
 	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
+	else if (!strcmp(name, "web"))
+	{
+		// the rest of the values as after a pick up
+		player->field_5E8 = static_cast<char>(a);
+		player->mWebbing = 0x1000;
+		gSm2Player.mDartShots = b;
+	}
+	else if (!strcmp(name, "state"))
+		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d\n", player->field_E1C, player->mAnim, player->mFrame,
+			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12, player->mWebbing, player->mHealth);
 	else if (!strncmp(command, "goto:", 5))
 	{
 		// restart into another level, the same way a level restart does
