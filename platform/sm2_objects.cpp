@@ -3,6 +3,7 @@
 #include "sm2_turret.h"
 #include "sm2_electro.h"
 #include "sm2_electroline.h"
+#include "sm2_selectro.h"
 #include "sm2_samurai.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
@@ -659,6 +660,9 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			return 1;
 		case 342:
 			*result = Sm2_CreateElectro(pData, node);
+			return 1;
+		case 343:
+			*result = Sm2_CreateSuperElectro(pData, node);
 			return 1;
 		case 424:
 			Sm2_CreateElectroStrike(node);

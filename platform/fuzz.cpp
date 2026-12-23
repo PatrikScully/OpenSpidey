@@ -12,6 +12,7 @@
 //                        pulse:node        send a pulse to a trigger node
 //                        touch:node        fire a command point as if touched
 //                        warp:node         move the player to a node
+//                        place:x:y:z       move the player to a position
 //                        near:node         move the player next to a baddy
 //                        on:node           drop the player onto an object
 //                        tread:node        tell a platform it is stood on
@@ -188,6 +189,14 @@ static void scriptRun(CPlayer* player, const char* command)
 	{
 		CVector pos;
 		Trig_GetPosition(&pos, a);
+		scriptMove(player, pos);
+	}
+	else if (!strcmp(name, "place"))
+	{
+		CVector pos;
+		pos.vx = a << 12;
+		pos.vy = b << 12;
+		pos.vz = c << 12;
 		scriptMove(player, pos);
 	}
 	else if (!strcmp(name, "die"))

@@ -197,7 +197,8 @@ void Sm2_LogMissingObject(i32 type)
 void Sm2_LogMissingModule(const char* name)
 {
 	// these are built in: sm2_xmen.cpp, sm2_credits.cpp and so on
-	if (!strcmp(name, "xmen") || !strcmp(name, "credits") || !strcmp(name, "electro"))
+	if (!strcmp(name, "xmen") || !strcmp(name, "credits") || !strcmp(name, "electro")
+		|| !strcmp(name, "selectro"))
 		return;
 	if (!strcmp(name, "samurai"))
 	{

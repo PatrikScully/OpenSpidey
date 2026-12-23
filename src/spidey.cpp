@@ -8589,6 +8589,16 @@ void CPlayer::SynthesizeAnalogueInput(void)
 				target.vy = block[3];
 				target.vz = block[4];
 
+#ifdef SPIDEY_STANDALONE
+				// Enter Electro (0x800518F4) also ends the flight when the next
+				// step would pass the target, and puts the player on it
+				if (PLAT_IS_SM2)
+				{
+					i32 left = Utils_Dist(target, this->mPos);
+					if (left >= 64 && left < block[5] * this->field_80)
+						this->mPos = target;
+				}
+#endif
 				if (Utils_Dist(target, this->mPos) < 64)
 				{
 					block = this->KillCommandBlock(block);

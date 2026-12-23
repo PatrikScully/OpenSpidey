@@ -317,6 +317,12 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 				skipToEndif(baddy);
 			return 1;
 
+		// IF this is not the "what if" game
+		case 0x4122:
+			if (gWhatIf)
+				skipToEndif(baddy);
+			return 1;
+
 		// the disc numbers the animations of some models in another way
 		case 0x4201:
 		{
@@ -328,6 +334,18 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 		case 0x4202:
 			baddy->RunAnim(Sm2_FromDiscAnim(baddy->mRegion, readWord(baddy)), 0, -1);
 			return 1;
+
+		// explosion of kind 5, a flash with its size in the script
+		case 0x42A6:
+		{
+			if (*baddy->field_24C != 5)
+				return -1;
+			baddy->field_24C++;
+			i32 size = readWord(baddy);
+			new CGlowFlash(&baddy->mPos, 6, 255, 255, 255, 0, 255, 128, 0, 0, 7, 0, 1,
+					size, 0x20, size * 3 >> 2, 0x10, 1, 1);
+			return 1;
+		}
 
 		// sets the state of the linked switches
 		case 0x42BB:
