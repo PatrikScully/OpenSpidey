@@ -3,6 +3,8 @@
 #include "../platform/game_id.h"
 #include "../platform/sm2_game.h"
 #include "../platform/sm2_picture.h"
+#include "../platform/sm2_exe.h"
+#include "../platform/sm2_shell.h"
 #endif
 #include "ps2m3d.h"
 #include "utils.h"
@@ -3708,6 +3710,14 @@ static i32 DoShell_FindBioDesc(const char *pName)
 // 658 mnemonic diffs against 0x4A1A80.
 void Shell_DoShell(const u32 *a1,u32 *)
 {
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has its own title, main menu and gallery
+	if (PLAT_IS_SM2 && Sm2_ExeReady())
+	{
+		Sm2_DoShell(reinterpret_cast<const i32*>(a1));
+		return;
+	}
+#endif
 	// The original takes a single pointer param which points to an array of
 	// two flags: *a1 = fromGame, *(a1+1) = rollCredits. The repo stub uses
 	// (const u32*,u32*) for the function table; we read the two flags from

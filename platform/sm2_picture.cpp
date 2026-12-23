@@ -203,16 +203,18 @@ void Sm2_PictureDraw(i32 id, i32 tint)
 	PCGfx_UseTexture(id, DCGfx_BlendingMode_0);
 	const f32 half = 0.5f / 1024.0f;
 	pictureQuad(0.0f, 512.0f, half, 1.0f - half, tint);
-	// On wide screens the empty sides get the mirrored edge of the picture,
-	// fading to black.
+	// On wide screens the empty sides get the outer edge of the picture,
+	// drawn out and fading to black.
 	f32 margin = pictureMargin();
 	const i32 steps = 16;
+	const f32 edge = 5.0f / 512.0f;
 	for (i32 i = 0; margin > 0.5f && i < steps; i++)
 	{
 		f32 a = margin * i / steps, b = margin * (i + 1) / steps;
-		i32 shade = tint * (steps - i) / (steps * 3);
-		pictureQuad(-b, b - a, b / 512.0f, a / 512.0f + (i ? 0.0f : half), shade);
-		pictureQuad(512.0f + a, b - a, 1.0f - a / 512.0f - (i ? 0.0f : half), 1.0f - b / 512.0f, shade);
+		f32 u0 = half + edge * i / steps, u1 = half + edge * (i + 1) / steps;
+		i32 shade = tint * (steps - i) / (steps * 2);
+		pictureQuad(-b, b - a, u1, u0, shade);
+		pictureQuad(512.0f + a, b - a, 1.0f - u0, 1.0f - u1, shade);
 	}
 }
 
