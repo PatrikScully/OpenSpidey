@@ -11,7 +11,11 @@
 #include "sm2_sentry.h"
 #include "sm2_terminal.h"
 #include "sm2_thermo.h"
+#include "sm2_lizard.h"
+#include "sm2_sandman2.h"
+#include "sm2_smoke.h"
 #include "sm2_turret.h"
+#include "sm2_waterpump.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
 #include "game_id.h"
@@ -483,11 +487,12 @@ void CSm2FadingObject::AI(void)
 class CSm2SmokeBit : public CFlatBit
 {
 	public:
-		CSm2SmokeBit(const CVector* pos, const CVector* vel, u32 colour);
+		CSm2SmokeBit(const CVector* pos, const CVector* vel, u32 colour, i32 life, i32 scale);
 		virtual ~CSm2SmokeBit(void);
 		virtual void Move(void);
 
 		u32 mColour;
+		i32 mFirstScale;
 };
 
 const i32 SMOKE_LIFE = 30;
@@ -495,14 +500,16 @@ const i32 SMOKE_SCALE = 0x300;
 
 // @Ok
 // 0x800173B4
-CSm2SmokeBit::CSm2SmokeBit(const CVector* pos, const CVector* vel, u32 colour)
+CSm2SmokeBit::CSm2SmokeBit(const CVector* pos, const CVector* vel, u32 colour, i32 life, i32 scale)
 {
 	this->mPos = *pos;
 	this->mVel = *vel;
 	this->SetAnim(1);
 	this->SetSemiTransparent();
 	this->SetAnimSpeed(0x80);
-	this->SetScale(SMOKE_SCALE);
+	this->SetScale(static_cast<u16>(scale));
+	this->mFirstScale = scale;
+	this->mLifetime = static_cast<u16>(life);
 	this->mAngle = static_cast<i16>(Rnd(0x1000));
 	this->mColour = colour;
 }
@@ -531,16 +538,23 @@ void CSm2SmokeBit::Move(void)
 	}
 	this->mPos += this->mVel;
 	this->mVel.vy -= 0x400;
-	if (++this->mAge > SMOKE_LIFE)
+	const i32 life = this->mLifetime;
+	if (++this->mAge > life)
 	{
 		this->Die();
 		return;
 	}
-	this->SetScale(static_cast<u16>(SMOKE_SCALE + Rnd(8) + this->mAge * 8));
-	i32 left = SMOKE_LIFE - this->mAge;
-	this->SetTint(static_cast<u8>((this->mColour & 0xFF) * left / SMOKE_LIFE),
-			static_cast<u8>(((this->mColour >> 8) & 0xFF) * left / SMOKE_LIFE),
-			static_cast<u8>(((this->mColour >> 16) & 0xFF) * left / SMOKE_LIFE));
+	this->SetScale(static_cast<u16>(this->mFirstScale + Rnd(8) + this->mAge * 8));
+	i32 left = life - this->mAge;
+	this->SetTint(static_cast<u8>((this->mColour & 0xFF) * left / life),
+			static_cast<u8>(((this->mColour >> 8) & 0xFF) * left / life),
+			static_cast<u8>(((this->mColour >> 16) & 0xFF) * left / life));
+}
+
+// @Ok
+void Sm2_MakeSmokePuff(const CVector* pos, const CVector* vel, u32 colour, i32 life, i32 scale)
+{
+	new CSm2SmokeBit(pos, vel, colour, life, scale);
 }
 
 // @Ok
@@ -551,13 +565,13 @@ void Sm2_MakeSmoke(const CVector* pos, u32 colour)
 	vel.vx = Sine(angle) * 2;
 	vel.vy = -0x8000;
 	vel.vz = Cosine(angle) * 2;
-	Sm2_MakeMovingSmoke(pos, &vel, colour);
+	Sm2_MakeSmokePuff(pos, &vel, colour, SMOKE_LIFE, SMOKE_SCALE);
 }
 
 // @Ok
 void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour)
 {
-	new CSm2SmokeBit(pos, vel, colour);
+	Sm2_MakeSmokePuff(pos, vel, colour, SMOKE_LIFE, SMOKE_SCALE);
 }
 
 class CSm2SmokePlace : public CBody
@@ -659,6 +673,18 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 			*result = new CSwitch(pData, node, SWITCH_MODE_FROM_DATA);
 			return 1;
 
+		case 338:
+			*result = Sm2_CreateLizard(pData, node);
+			return 1;
+		case 340:
+			*result = Sm2_CreateSandman2(pData, node);
+			return 1;
+		case 341:
+			*result = Sm2_CreateWaterPump(pData, node);
+			return 1;
+		case 417:
+			*result = Sm2_CreateSpray(pData, node);
+			return 1;
 		case 348:
 		case 349:
 		case 350:

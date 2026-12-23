@@ -12,7 +12,8 @@
 //                        pulse:node        send a pulse to a trigger node
 //                        touch:node        fire a command point as if touched
 //                        warp:node         move the player to a node
-//                        near:node         move the player next to a baddy
+//                        near:node:dx      move the player next to a baddy, dx is
+//                                          150 when left out
 //                        on:node           drop the player onto an object
 //                        tread:node        tell a platform it is stood on
 //                        diff:n            set the difficulty, 0 is kid mode
@@ -33,12 +34,18 @@
 //                        button:mask       press the key of a pad button
 //                        terminal          press the buttons that solve the
 //                                          Enter Electro terminal in use
+//                        hold:actions:ms   keep the keys of a mask of actions down
+//                        shots:n:ms        save n pictures, one every ms
+//                        special:n         kind of web in Enter Electro, 21
+//                                          for antidote
 // Warping can put the player in places normal play cannot, so check anything
 // it turns up against normal play.
 
 #include "plat.h"
 #include "interp.h"
 #include "sm2_terminal.h"
+#include "game_id.h"
+#include "sm2_specweb.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -56,6 +63,19 @@
 #include <cstring>
 
 static u32 gFuzzState;
+static int gShots, gShotEvery;
+
+// @Bogus
+// True when the script wants a picture of this frame.
+int Plat_ScriptShot(u32 nowMs)
+{
+	static u32 next;
+	if (gShots <= 0 || nowMs < next)
+		return 0;
+	gShots--;
+	next = nowMs + gShotEvery;
+	return 1;
+}
 
 // @Bogus
 static u32 fuzzRand(u32 n)
@@ -211,6 +231,15 @@ static void scriptRun(CPlayer* player, const char* command)
 		player->Hit(&hit);
 		printf("SCRIPT die hp now %d\n", player->mHealth);
 	}
+	else if (!strcmp(name, "special") && PLAT_IS_SM2)
+	{
+		if (a > 3)
+			Sm2_TakeSpecWeb(player, 21, 3);
+		else
+			player->field_5E8 = static_cast<char>(a);
+		player->mWebbing = 0x1000;
+		printf("SCRIPT special %d\n", a);
+	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
 	else if (!strncmp(command, "goto:", 5))
@@ -293,7 +322,7 @@ static void scriptRun(CPlayer* player, const char* command)
 		else if (name[0] == 'n')
 		{
 			CVector pos = p->mPos;
-			pos.vx += 150 << 12;
+			pos.vx += (b ? b : 150) * 4096;
 			pos.vy -= 50 << 12;
 			scriptMove(player, pos);
 		}
@@ -355,7 +384,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 {
 	static const char* next;
 	static int parsed, waiting, solving;
-	static u32 last, waited, keyUntil, key, nextSkip;
+	static u32 last, waited, keyUntil, key, nextSkip, holdUntil, holdAction;
 	static char level[16];
 
 	if (!parsed)
@@ -377,6 +406,11 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		dikState[key] = 0x80;
 	if (solving && !gPausedMenu && Sm2_TerminalHint())
 		pressAction(dikState, static_cast<u32>(Sm2_TerminalHint()));
+
+	if (nowMs < holdUntil)
+		for (u32 bit = 1; bit; bit <<= 1)
+			if (holdAction & bit)
+				pressAction(dikState, bit);
 
 	u32 elapsed = nowMs - last;
 	last = nowMs;
@@ -454,6 +488,18 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 			key = code;
 			keyUntil = nowMs + 120;
 		}
+		printf("SCRIPT %s\n", command);
+		return;
+	}
+	int ms;
+	if (sscanf(command, "shots:%d:%d", &gShots, &gShotEvery) == 2)
+	{
+		printf("SCRIPT t=%u %s\n", nowMs, command);
+		return;
+	}
+	if (sscanf(command, "hold:%i:%d", reinterpret_cast<int*>(&holdAction), &ms) == 2)
+	{
+		holdUntil = nowMs + ms;
 		printf("SCRIPT %s\n", command);
 		return;
 	}

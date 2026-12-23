@@ -1,4 +1,5 @@
 #include "sm2_searchlight.h"
+#include "sm2_smoke.h"
 #include "sm2_script.h"
 #include "sm2_thug.h"
 #include "sm2_credits.h"
@@ -286,18 +287,17 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 	return next;
 }
 
-static i32 gSpecialWeb;
-
 // @Ok
 void Sm2_SetSpecialWeb(i32 type)
 {
-	gSpecialWeb = type;
+	if (G_MECHLIST_PLAYER)
+		G_MECHLIST_PLAYER->field_5E8 = static_cast<char>(type);
 }
 
 // @Ok
 i32 Sm2_GetSpecialWeb(void)
 {
-	return gSpecialWeb;
+	return G_MECHLIST_PLAYER ? G_MECHLIST_PLAYER->field_5E8 : 0;
 }
 
 // @Bogus
@@ -336,7 +336,7 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 	{
 		// IF the player has the taser web
 		case 0x4121:
-			if (gSpecialWeb != 2)
+			if (Sm2_GetSpecialWeb() != 2)
 				skipToEndif(baddy);
 			return 1;
 		// IF this is not the "what if" game
@@ -395,8 +395,8 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			Sm2_LogMissingCommand(command);
 			return 1;
 		case 0x4718:
+			Sm2_MakeDriftingSmoke(&baddy->mPos, reinterpret_cast<const u16*>(baddy->field_24C));
 			baddy->field_24C += 5;
-			Sm2_LogMissingCommand(command);
 			return 1;
 		// the player starts to use the terminal of the level
 		case 0x4719:

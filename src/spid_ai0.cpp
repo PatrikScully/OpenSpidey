@@ -30,6 +30,11 @@
 #include "utils.h"
 #include "vector.h"
 #include "web.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_smoke.h"
+#include "../platform/sm2_specweb.h"
+#endif
 
 // ---------------------------------------------------------------------------
 // CPlayer fields this file needs that spidey.h does not name yet. They all sit
@@ -2868,6 +2873,14 @@ void SpideyAI0(CPlayer *pPlayer)
 				break;
 			}
 
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_AntidoteCount() > 0)
+			{
+				Sm2_AntidoteShot(pPlayer);
+				break;
+			}
+#endif
+
 			// 0x4B452A
 			if (pPlayer->mFrame >= 5)
 			{
@@ -2925,6 +2938,11 @@ void SpideyAI0(CPlayer *pPlayer)
 				else
 				{
 					char leanY = pPlayer->field_E2E;
+					i32 domeCost = 0xC00;
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2)
+						domeCost = 4000;
+#endif
 
 					if (leanY < 0)
 					{
@@ -2947,7 +2965,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						{
 							plainWeb = 1;
 						}
-						else if (pPlayer->DecreaseWebbing(0xC00) == 0)
+						else if (pPlayer->DecreaseWebbing(domeCost) == 0)
 						{
 							plainWeb = 1;
 						}
@@ -5396,6 +5414,11 @@ void SpideyAI0(CPlayer *pPlayer)
 						u32 blue = pFist->mRGB & 0xFF;
 
 						pFist->mFlags |= 0x400;
+#ifdef SPIDEY_STANDALONE
+						if (Sm2_IsSpecWeb(pPlayer->field_5E8))
+							pFist->mRGB = Sm2_SpecWebFistColour(pPlayer->field_5E8, pFist->mRGB);
+						else
+#endif
 						pFist->mRGB = (u32)((Rnd((i32)blue) / 2) << 8) | blue;
 					}
 				}
@@ -5403,6 +5426,13 @@ void SpideyAI0(CPlayer *pPlayer)
 		}
 
 		// --- the flaming-fists effect, 0x4B826A ---
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_PlayerWater(pPlayer);
+		if (Sm2_IsSpecWeb(pPlayer->field_5E8))
+			Sm2_SpecWebHands(pPlayer, &hookA, &hookB);
+		else
+#endif
 		if (pPlayer->field_5E8 != 0 && pPlayer->field_5AC != 0)
 		{
 			u16 anim = pPlayer->mAnim;

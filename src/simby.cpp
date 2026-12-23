@@ -41,6 +41,9 @@ static SStateFlags gSimbyFlags;
 // CSymBurn functions that touch it are left out of patch_simby().
 extern CBody *MiscList;
 #include "camera.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#endif
 
 // guess: counts constructed CSimby instances, gates the one-time MakeVertexWibbler call.
 // sits right after gShellMysterioRelated (0x682C58) in idb_globals.txt, before gSimbyAttackData (0x682C60).
@@ -2612,6 +2615,11 @@ CEmber::CEmber(const CVector* a2, i32 a3)
 	this->field_78.vy = Rnd(4096);
 	this->field_78.vz = Rnd(4096);
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		this->SetTexture(0x28001F00u);
+	else
+#endif
 	this->SetTexture(*(Texture **)(*reinterpret_cast<i32*>(0x56EA9C) + 44));
 
 	this->mScale = Rnd(200) + 350;

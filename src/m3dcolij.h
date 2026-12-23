@@ -138,4 +138,8 @@ EXPORT extern i16 gUnkPose[74];
 
 void patch_m3dcolij(void);
 
+#ifdef SPIDEY_STANDALONE
+extern i32 gSm2ImpactTriggers;
+#endif
+
 #endif

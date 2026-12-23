@@ -314,6 +314,11 @@ void SendKillFromNode(i32 Node, i32 How)
 					KillInList(nodeIndex, BaddyList, How);
 					KillInList(nodeIndex, ControlBaddyList, How);
 					KillInList(nodeIndex, G_ENVIRONMENTAL_OBJECT_LIST, How);
+#ifdef SPIDEY_STANDALONE
+					// 0x80066160: the water sprays are in this list
+					if (PLAT_IS_SM2)
+						KillInList(nodeIndex, MiscList, How);
+#endif
 				}
 				break;
 			case 2:

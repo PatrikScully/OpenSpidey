@@ -1560,7 +1560,7 @@ void DXPOLY_Flip(void)
 			shotNext++;
 			DXPOLY_SaveScreen();
 		}
-		else if (Interp_ShotWanted())
+		else if (Interp_ShotWanted() || Plat_ScriptShot(Plat_Ticks()))
 			DXPOLY_SaveScreen();
 	}
 	Plat_GfxFlip();

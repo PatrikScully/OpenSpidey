@@ -27,8 +27,8 @@ i32 Sm2_PlayerTouches(CPlatform* platform);
 // One puff of the smoke of types 415 and 418, also used by turret wrecks.
 void Sm2_MakeSmoke(const CVector* pos, u32 colour);
 void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour);
-
-void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour);
+// The same with everything the PS1 constructor takes (0x800173B4).
+void Sm2_MakeSmokePuff(const CVector* pos, const CVector* vel, u32 colour, i32 life, i32 scale);
 
 // Model file of a thug or hostage type in the current level.
 const char* Sm2_ThugModel(i32 nodeType);
