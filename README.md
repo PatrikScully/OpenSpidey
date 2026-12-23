@@ -62,6 +62,7 @@ who want to run the decompiled code inside the original game.
 | Pause, skip a movie or scene | Escape |
 | Switch between window and fullscreen | Alt+Enter |
 | Release or capture the mouse | F1 |
+| Show or hide the FPS counter | F3 |
 | Save a screenshot | F9 |
 | Quit | F12 |
 

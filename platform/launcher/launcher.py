@@ -404,7 +404,7 @@ class SetupWindow:
         keys = self.ttk.Frame(page)
         keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
         keys.columnconfigure(1, weight=1)
-        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
+        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F3", "Show or hide the FPS counter"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
             self.ttk.Label(keys, text=key, font=self.fonts["eyebrow"]).grid(row=row, column=0, sticky="nw", padx=(0, p(24)), pady=p(4))
             label = self.ttk.Label(keys, text=action, style="Hint.TLabel", wraplength=p(380))
             label.grid(row=row, column=1, sticky="w", pady=p(4))

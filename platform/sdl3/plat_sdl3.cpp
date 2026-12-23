@@ -51,6 +51,7 @@ static i32 gDbgSinceClear = 0;
 // ---------------------------------------------------------------- window
 
 static SDL_Window* gWindow;
+static bool gShowFps;	// F3
 static SDL_GLContext gGL;
 // Zero means the current context has no anisotropic filtering support.
 static GLfloat gTextureAnisotropy;
@@ -411,6 +412,8 @@ i32 Plat_Yield(void)
 			gQuit = 1;
 		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F1)
 			SDL_SetWindowRelativeMouseMode(gWindow, !SDL_GetWindowRelativeMouseMode(gWindow));
+		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F3)
+			gShowFps = !gShowFps;
 		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.mod & SDL_KMOD_ALT) &&
 			(e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER))
 		{
@@ -782,9 +785,68 @@ f32 Plat_GfxSyncRate(void)
 	return mode ? mode->refresh_rate : 0.0f;
 }
 
+// The picture counter in the bottom left corner, F3 shows and hides it. Drawn
+// with small clears, so it needs no texture, shader or matrix.
+static void drawFps(void)
+{
+	static Uint64 since;
+	static u32 pictures, shown;
+	pictures++;
+	Uint64 now = SDL_GetTicksNS();
+	if (now - since >= SDL_MS_TO_NS(500))
+	{
+		shown = (u32)((pictures * 1000000000.0) / (now - since) + 0.5);
+		since = now;
+		pictures = 0;
+	}
+	if (!gShowFps)
+		return;
+
+	// 5 x 7 points per letter, one byte per row, the left point is bit 4
+	static const char letters[] = "0123456789FPS";
+	static const u8 font[][7] = {
+		{ 14, 17, 19, 21, 25, 17, 14 }, { 4, 12, 4, 4, 4, 4, 14 }, { 14, 17, 1, 2, 4, 8, 31 },
+		{ 31, 2, 4, 2, 1, 17, 14 }, { 2, 6, 10, 18, 31, 2, 2 }, { 31, 16, 30, 1, 1, 17, 14 },
+		{ 6, 8, 16, 30, 17, 17, 14 }, { 31, 1, 2, 4, 8, 8, 8 }, { 14, 17, 17, 14, 17, 17, 14 },
+		{ 14, 17, 17, 15, 1, 2, 12 }, { 31, 16, 16, 30, 16, 16, 16 }, { 30, 17, 17, 30, 16, 16, 16 },
+		{ 15, 16, 16, 14, 1, 1, 30 },
+	};
+	char text[16];
+	snprintf(text, sizeof(text), "%u FPS", shown > 9999 ? 9999 : shown);
+
+	i32 width = 0, height = 0;
+	SDL_GetWindowSizeInPixels(gWindow, &width, &height);
+	i32 dot = height / 360 > 1 ? height / 360 : 1;
+	i32 left = dot * 6, bottom = dot * 6;
+
+	Effects_EndSmooth();
+	glPushAttrib(GL_COLOR_BUFFER_BIT | GL_SCISSOR_BIT);
+	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	glEnable(GL_SCISSOR_TEST);
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glScissor(left - dot * 2, bottom - dot * 2, dot * ((i32)strlen(text) * 6 + 3), dot * 11);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glClearColor(1.0f, 0.85f, 0.2f, 1.0f);
+	for (const char* c = text; *c; c++, left += dot * 6)
+	{
+		const char* at = strchr(letters, *c);
+		if (!at)
+			continue;
+		for (i32 y = 0; y < 7; y++)
+			for (i32 x = 0; x < 5; x++)
+				if (font[at - letters][y] >> (4 - x) & 1)
+				{
+					glScissor(left + x * dot, bottom + (6 - y) * dot, dot, dot);
+					glClear(GL_COLOR_BUFFER_BIT);
+				}
+	}
+	glPopAttrib();
+}
+
 void Plat_GfxFlip(void)
 {
 	Plat_GfxFlushPolys();
+	drawFps();
 	limitFrameRate();
 	SDL_GL_SwapWindow(gWindow);
 
