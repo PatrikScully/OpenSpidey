@@ -22,6 +22,11 @@
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
 //                        hittype:t:dmg:kind hit every baddy of a type
+//                        act:bits:ms       hold game actions, 1 up, 2 down,
+//                                          4 left, 8 right, 0x10 to 0x2000
+//                                          the buttons (PCInput.cpp)
+//                        shot              save a picture now
+//                        face:node         turn the player to an object
 //                        web:type:darts    fill the web, with a special type
 //                        state             print what the player does
 //                        list              print baddies and their state
@@ -30,6 +35,7 @@
 // it turns up against normal play.
 
 #include "plat.h"
+#include "../src/DXsound.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -201,12 +207,31 @@ static void scriptRun(CPlayer* player, const char* command)
 	}
 	else if (!strcmp(name, "diff"))
 		G_DIFFICULTY_LEVEL = a;
+	else if (!strcmp(name, "face"))
+	{
+		CBody* p = scriptFindNode(a);
+		if (p)
+		{
+			CSVector aim;
+			Utils_CalcAim(&aim, &player->mPos, &p->mPos);
+			CVector zero(0, 0, 0);
+			player->field_548 = (aim.vy + 0x800 - player->GetEffectiveHeading()) & 0xFFF;
+			player->OrientToNormal(false, &zero);
+			player->field_548 = 0;
+			player->PutCameraBehind(10);
+		}
+	}
+	else if (!strcmp(name, "shot"))
+	{
+		// saved at the next flip, like SPIDEY_SHOTS
+		DXPOLY_SaveScreen();
+	}
 	else if (!strcmp(name, "web"))
 	{
 		// the rest of the values as after a pick up
 		player->field_5E8 = static_cast<char>(a);
 		player->mWebbing = 0x1000;
-		gSm2Player.mDartShots = b;
+		gSm2Player.mDartShots = b > 0 ? b : 0;
 	}
 	else if (!strcmp(name, "state"))
 		printf("SCRIPT state %x anim %x:%d pos %d,%d,%d web %d hp %d\n", player->field_E1C, player->mAnim, player->mFrame,
@@ -320,7 +345,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 {
 	static const char* next;
 	static int parsed, waiting;
-	static u32 last, waited, keyUntil, key, nextSkip;
+	static u32 last, waited, keyUntil, key, nextSkip, actions, actionsUntil;
 	static char level[16];
 
 	if (!parsed)
@@ -331,6 +356,13 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	}
 	if (!next)
 		return;
+	// the end of the log must survive when the run is stopped
+	static u32 nextFlush;
+	if (nowMs >= nextFlush)
+	{
+		nextFlush = nowMs + 200;
+		fflush(stdout);
+	}
 
 	if (strncmp(level, G_SAVE_GAME.field_4, sizeof(level) - 1))
 	{
@@ -340,12 +372,19 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 
 	if (nowMs < keyUntil)
 		dikState[key] = 0x80;
+	for (u32 bit = 1; nowMs < actionsUntil && bit <= 0x2000; bit <<= 1)
+		if (actions & bit)
+			pressAction(dikState, bit);
 
 	u32 elapsed = nowMs - last;
 	last = nowMs;
 	CPlayer* player = G_MECHLIST_PLAYER;
+	static u32 skipWait = 1000;
 	if (gPausedMenu)
 	{
+		// this scene can not be skipped here, let it run for longer
+		if (skipWait < 6000)
+			skipWait = 6000;
 		// esc did not skip a scene and paused instead: continue
 		if (nowMs >= nextSkip)
 		{
@@ -374,7 +413,7 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		// scripted scene: skip it with esc
 		if (nowMs >= nextSkip)
 		{
-			nextSkip = nowMs + 1000;
+			nextSkip = nowMs + skipWait;
 			keyUntil = nowMs + 120;
 			key = 0x01;
 		}
@@ -402,6 +441,14 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		return;
 	}
 
+	if (!strncmp(command, "act:", 4))
+	{
+		char* end;
+		actions = static_cast<u32>(strtol(command + 4, &end, 0));
+		actionsUntil = nowMs + (*end ? atoi(end + 1) : 200);
+		printf("SCRIPT %s\n", command);
+		return;
+	}
 	if (!strncmp(command, "key:", 4))
 	{
 		key = static_cast<u32>(strtol(command + 4, 0, 0)) & 0xFF;

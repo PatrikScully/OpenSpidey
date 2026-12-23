@@ -401,6 +401,10 @@ void CDomeShockWave::HitBaddies(CBody* pList, i32 bFlash)
 		info.field_C.vz = 0;
 		info.field_0 = 30;
 		info.field_4 = (this->field_90 != 0) + 21;
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && this->field_90 > SM2_WEB_FIRE)
+			info.field_4 = this->field_90 == SM2_WEB_TASER ? 0x20 : 0x21;
+#endif
 		info.field_18 = 0x200;
 		info.field_1A = 15;
 
@@ -454,6 +458,11 @@ CDomePiece::CDomePiece(
 	this->mPos = *a2;
 	this->field_F8 = a4;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && a5 > SM2_WEB_FIRE)
+		this->InitItem(a5 == SM2_WEB_TASER ? "tzrdome" : "frzdome");
+	else
+#endif
 	if (a5)
 		this->InitItem("firedome");
 	else
@@ -498,6 +507,11 @@ void CDomePiece::AI(void)
 	this->mRGB = grey | ((grey | (grey << 8)) << 8);
 }
 
+#ifdef SPIDEY_STANDALONE
+// Enter Electro: the sound of the taser dome, there is only one dome.
+static u32 gTaserDomeSound;
+#endif
+
 // @Ok
 CDome::CDome(
 		CPlayer* pSpidey,
@@ -511,6 +525,16 @@ CDome::CDome(
 	this->mPos.vy += pSpidey->field_EA8 << 12;
 	this->field_104 = a3;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && a3 > SM2_WEB_FIRE)
+	{
+		this->InitItem(a3 == SM2_WEB_TASER ? "tzrdome" : "frzdome");
+		this->mModel = 1;
+		if (a3 == SM2_WEB_TASER)
+			gTaserDomeSound = SFX_Play(0x82A0, 0x2000, 0);
+	}
+	else
+#endif
 	if ( a3 )
 	{
 		this->InitItem("firedome");
@@ -541,7 +565,16 @@ CDome::~CDome(void)
 	delete this->field_114;
 	delete this->field_118;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->field_104 == SM2_WEB_TASER && gTaserDomeSound)
+	{
+		SFX_Stop(gTaserDomeSound);
+		gTaserDomeSound = 0;
+	}
+	if (this->field_104 && !(PLAT_IS_SM2 && this->field_104 > SM2_WEB_FIRE))
+#else
 	if (this->field_104)
+#endif
 		G_FIRE_DOMES--;
 	G_NUM_DOMES--;
 }
@@ -571,11 +604,11 @@ void CDome::AI(void)
 			case 0:
 				if (pSpidey && pSpidey->mFrame >= 4)
 				{
-					this->field_108 = new CDomePiece(&this->mPos, 0, 0, 1);
+					this->field_108 = new CDomePiece(&this->mPos, 0, 0, this->field_104);
 					this->field_108->mCBodyFlags |= 0x20;
-					this->field_10C = new CDomePiece(&this->mPos, 2, 2, 1);
+					this->field_10C = new CDomePiece(&this->mPos, 2, 2, this->field_104);
 					this->field_10C->mCBodyFlags |= 0x20;
-					this->field_110 = new CDomePiece(&this->mPos, 3, 4, 1);
+					this->field_110 = new CDomePiece(&this->mPos, 3, 4, this->field_104);
 					this->field_110->mCBodyFlags |= 0x20;
 					this->field_100 = 1;
 				}
@@ -583,6 +616,13 @@ void CDome::AI(void)
 
 			case 1:
 			{
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && this->field_104 > SM2_WEB_FIRE)
+				{
+					this->mFlags &= ~1;
+					break;
+				}
+#endif
 				this->mScale.vy += 600;
 				this->mFlags &= ~1;
 				if (this->mScale.vy > 4096)
@@ -693,6 +733,11 @@ CDomeRing::CDomeRing(const CVector *pPos, i32 bFire)
 
 	this->field_10C = bFire;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && bFire > SM2_WEB_FIRE)
+		this->InitItem(bFire == SM2_WEB_TASER ? "tzrring" : "frzring");
+	else
+#endif
 	if (bFire != 0)
 		this->InitItem("firering");
 	else
@@ -2749,6 +2794,14 @@ void CDome::Burst(void)
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		if (this->field_104 == SM2_WEB_ICE)
+			SFX_PlayPos(0x82B9, &this->mPos, 0);
+		Sm2_AlertBaddies(&this->mPos, 0x1000);
+	}
+#endif
 	this->field_100 = 3;
 
 	new CDomeShockWave(this->field_104);
