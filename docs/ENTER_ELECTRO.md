@@ -97,31 +97,12 @@ still does the options, difficulty, level select and the save screens.
 - A costume is a set of textures put into `spidey.psx` in memory
   (`sm2_costume.cpp`). Its powers, or the three of create a spider, are in
   `gSm2Power`.
-- `Sm2_MaybeUnlockStuff` has the unlock rules. `gSm2BombBonus` (e2m1) and
-  `gSm2LizardBonus` (e5m4) have to be set by the bomb and the Lizard.
+- `Sm2_MaybeUnlockStuff` has the unlock rules. The bomb sets `gSm2BombBonus`
+  (e2m1), the Lizard sets `gSm2LizardBonus` (e5m4).
 - Lessons and the records of the challenges are in the save (`sm2_save.h`,
   `sm2_records.cpp`).
 - The first headline in the list is not on the disc, so picking it does
   nothing.
-
-## Chapter 6
-
-| Object type | Code | PS1 module |
-| --- | --- | --- |
-| 346 samurai, 347 their machine | `sm2_samurai.cpp` | `samurai`, 0x80540000 |
-| 425 bolt that jumps to Spider-Man | `sm2_electroline.cpp` | main program |
-| 409 bolts between linked nodes | `sm2_electroline.cpp` | main program |
-| 342 Electro, 424 bolt between nodes | `sm2_electro.cpp` | `electro`, 0x80480000 |
-| 343 Super Electro | `sm2_selectro.cpp` | `selectro`, 0x805A0000 |
-
-- `e6m2` uses its own camera. It stays in the middle of the tower and Spidey
-  runs around it (camera mode 0x14).
-- `e6m4`: the two generators of a metal hub have to be broken first. Then a
-  bolt that hits the hub makes Super Electro weak. Below half of his health he
-  goes to the machine and recharges, until all four generators there are
-  broken.
-- After `e6m4` the level name is `E6M5_T`. It has no files: the end movie plays
-  and the credits (`cred_t`) start.
 
 ## Sound
 
@@ -141,110 +122,6 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
 - Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
   paused sound moves on at 100 samples per second instead of standing still.
 
-## Chapter 5: drones, terminals, heat and beams
-
-- `platform/sm2_sentry.cpp`: the flying drone (339), the rolling drone (344),
-  the scout (345) and the sentry items (412), module `sentry`.
-- `platform/sm2_terminal.cpp`: the computers of `e5m1` and `e5m2` (420), module
-  `terminal`. The texts come from `SLES_036.23`.
-- `platform/sm2_thermo.cpp`: the heat of the reactor room (416), module `thermo`.
-- `platform/sm2_beams.cpp`: the search laser (421) and the arcs (507).
-- Not done: the terminal of `e5m4`, and the Paddle Duel game that the "what if"
-  mode has on the terminal of `e5m1`. It shows the laser grid there.
-- Taser web has no class of its own yet. The drones and turrets ask the player
-  which web he has.
-## Chapters 3 and 4
-
-| Object or command | Code |
-| --- | --- |
-| 318 chopper | `platform/sm2_chopper.cpp` |
-| 335 Sandman, 429 and 430 sand walls | `platform/sm2_sandman.cpp` |
-| 337 Hammerhead | `platform/sm2_hammerhead.cpp` |
-| 352 signal bar of E3M0 | `platform/sm2_e3m0hud.cpp` |
-| 315 hostages | `src/hostage.cpp`, the second game has small changes |
-| trigger command 237 (one shot at the player) | `platform/sm2_searchlight.cpp` |
-| baddy command 0x4721 (coloured ring) | `platform/sm2_ring.cpp` |
-
-`sm2_boss.cpp` has the boss bar and the hit kinds that several bosses share.
-
-- No level places a searchlight (322) or a sniper (323), so both are not done.
-- Trigger commands 225 (E3M0) and 241 (E3M1) are not done here.
-- E4M1 counts the hostages with one signal flag, as on the PS1. Two hostages
-  freed in the same frame count as one.
-
-For test scripts: a warp skips the command points that show and hide areas.
-Touch them in the order a player would, or he falls through a hidden floor and
-the level restarts. Look for a second `Executing AUTOEXEC` in the trace.
-## Chapters 1 and 2
-
-- Shocker: `platform/sm2_shocker.cpp`. The bomb of `E2M1` with its four keys:
-  `platform/sm2_e2m1bomb.cpp`. The plane of `E2M3`: `platform/sm2_plane.cpp`.
-- Thugs are the class of the first game. What the second game adds is in
-  `platform/sm2_thug.cpp`: how far they notice the player, the rocket launcher
-  (command 225), the thug who runs to a machine gun (command 226) and the keys.
-- An object that is pulled with a web sends a signal to its links. `E1M1` needs
-  this for the hydrant, one of the three steps before the level can end.
-- Command 306 is read and ignored, its only value names no movie.
-- `CheckPoint_01` in `E1M2` is set by node 298, but no node starts that one.
-  All eight levels restart at their beginning.
-- Two changes on purpose. A key is also taken by a player who lands on top of
-  it. A last node that runs twice in one tick no longer turns a finished level
-  into a lost one.
-- Not done: thug parameters 15 and 16 (how long a thug warns the others).
-## Levels, saves and tests
-
-The level table, the course table and the new object types, trigger commands
-and script commands are in `platform/sm2_*.cpp`. Addresses in the comments are
-from the PS1 program. Each level names the next one in its `.trg` file. After
-`e6m4` the game shows the credits level `cred` and goes back to the menu.
-
-Saves are in `save/SPIDRMN2.DAT`, the first game uses `SPIDRMAN.DAT`.
-
-| Variable | Meaning |
-| --- | --- |
-| `SPIDEY_LEVEL=e1m0_t` | start this level without the menus |
-| `SPIDEY_TRACE_TRIG=1` | print the trigger commands to stderr |
-
-The game stops with a message when `CD.HED`, `CD.WAD` or the first game's
-`data.pkr` is missing, or when the index does not fit the archive.
-
-The log has one `SM2:` line for each code module, object type or command that
-is not implemented. These are still missing:
-
-- bosses: Shocker, Sandman (e3m3, e5m6), Hammerhead, Lizard, Electro and Hyper
-  Electro, and the samurai of e6m1
-- the bomb of e2m1, the plane of e2m3, the chase bar of e3m0, the searchlights
-  of e3m1
-- sentries, terminals, smoke, the thermostat and the water pumps of the e5 and
-  e6 levels
-- the taser and ice webs
-- object 421 of e5m5, the laser that follows the player
-- trigger commands 225, 226, 237, 240, 241, 242 and 306, they are only stepped
-  over
-- the costume names of the second game, the costume list still shows the ones
-  of the first game
-- the list of records for the challenges
-
-The story cannot be played past `e1m4` until the Shocker is done.
-## Special webs and the bosses of chapter 5
-
-Everything here was translated from the PS1 code modules. The address of each
-function is in its comment.
-
-- `platform/sm2_specweb.cpp`: taser, ice and antidote webs (module `specweb`).
-  Only levels that load the models have the power ups: ice in e2m2 and e3m2,
-  taser in e5m1, e5m2, e5m3 and e6m1, antidote in e5m4.
-- `platform/sm2_lizard.cpp`: the Lizard of e5m4. Only an antidote hit opens his
-  armour for a short time, other hits do nothing before that. After 15 antidote
-  hits and one minute without other damage he gives up too.
-- `platform/sm2_sandman2.cpp`, `sm2_waterpump.cpp`, `sm2_smoke.cpp`: the second
-  Sandman of e5m6, the water pump and its sprays. Only a wet Sandman can be
-  hurt.
-- Trigger faces with bit 0x20000000 react only to impact webs and are never a
-  wall (`gSm2ImpactTriggers` in `src/m3dcolij.cpp`).
-- Not done: the light on flying pieces of ice, the web shots to the side out of
-  a swing, the colours of a fire web hit, and the unlock flag that the Lizard
-  sets.
 ## Player, webs and thugs
 
 Read from `SLES_036.23` and its code modules. The PS1 address is in the comment
@@ -268,3 +145,124 @@ of each function.
   put where the skipped scene puts him.
 - Not done: the script commands 224, 230, 231, 232, 238, 239 and 244. No level
   on the disc uses them.
+
+## Chapters 1 and 2
+
+- Shocker: `platform/sm2_shocker.cpp`. The bomb of `E2M1` with its four keys:
+  `platform/sm2_e2m1bomb.cpp`. The plane of `E2M3`: `platform/sm2_plane.cpp`.
+- Thugs are the class of the first game. What the second game adds is in
+  `platform/sm2_thug.cpp`: how far they notice the player, the rocket launcher
+  (command 225), the thug who runs to a machine gun (command 226) and the keys.
+- An object that is pulled with a web sends a signal to its links. `E1M1` needs
+  this for the hydrant, one of the three steps before the level can end.
+- Command 306 is read and ignored, its only value names no movie.
+- `CheckPoint_01` in `E1M2` is set by node 298, but no node starts that one.
+  All eight levels restart at their beginning.
+- Two changes on purpose. A key is also taken by a player who lands on top of
+  it. A last node that runs twice in one tick no longer turns a finished level
+  into a lost one.
+- A thug warns the next one a while after he was hit, trapped or alarmed (thug
+  parameters 15 and 16).
+
+## Chapters 3 and 4
+
+| Object or command | Code |
+| --- | --- |
+| 318 chopper | `platform/sm2_chopper.cpp` |
+| 335 Sandman, 429 and 430 sand walls | `platform/sm2_sandman.cpp` |
+| 337 Hammerhead | `platform/sm2_hammerhead.cpp` |
+| 352 signal bar of E3M0 | `platform/sm2_e3m0hud.cpp` |
+| 315 hostages | `src/hostage.cpp`, the second game has small changes |
+| trigger command 237 (one shot at the player) | `platform/sm2_searchlight.cpp` |
+| baddy command 0x4721 (coloured ring) | `platform/sm2_ring.cpp` |
+
+`sm2_boss.cpp` has the boss bar and the hit kinds that several bosses share.
+
+- No level places a searchlight (322) or a sniper (323), so both are not done.
+- E4M1 counts the hostages with one signal flag, as on the PS1. Two hostages
+  freed in the same frame count as one.
+
+For test scripts: a warp skips the command points that show and hide areas.
+Touch them in the order a player would, or he falls through a hidden floor and
+the level restarts. Look for a second `Executing AUTOEXEC` in the trace.
+
+## Chapter 5: drones, terminals, heat and beams
+
+- `platform/sm2_sentry.cpp`: the flying drone (339), the rolling drone (344),
+  the scout (345) and the sentry items (412), module `sentry`.
+- `platform/sm2_terminal.cpp`: the computers of `e5m1`, `e5m2` and `e5m4` (420),
+  module `terminal`. The texts come from `SLES_036.23`. The one in `e5m4` makes
+  the antidote.
+- `platform/sm2_thermo.cpp`: the heat of the reactor room (416), module `thermo`.
+- `platform/sm2_beams.cpp`: the search laser (421) and the arcs (507).
+- Not done: the Paddle Duel game that the "what if" mode has on the terminal of
+  `e5m1`. It shows the laser grid there.
+
+## Special webs and the bosses of chapter 5
+
+Everything here was translated from the PS1 code modules. The address of each
+function is in its comment.
+
+- `platform/sm2_specweb.cpp`: taser, ice and antidote webs (module `specweb`).
+  Only levels that load the models have the power ups: ice in e2m2 and e3m2,
+  taser in e5m1, e5m2, e5m3 and e6m1, antidote in e5m4.
+- `platform/sm2_lizard.cpp`: the Lizard of e5m4. Only an antidote hit opens his
+  armour for a short time, other hits do nothing before that. After 15 antidote
+  hits and one minute without other damage he gives up too.
+- `platform/sm2_sandman2.cpp`, `sm2_waterpump.cpp`, `sm2_smoke.cpp`: the second
+  Sandman of e5m6, the water pump and its sprays. Only a wet Sandman can be
+  hurt.
+- Trigger faces with bit 0x20000000 react only to impact webs and are never a
+  wall (`gSm2ImpactTriggers` in `src/m3dcolij.cpp`).
+- When the Lizard throws Spider-Man through the glass door, the trigger zone in
+  the door gives the camera back.
+- Not done: the light on flying pieces of ice and the web shots to the side out
+  of a swing.
+
+## Chapter 6
+
+| Object type | Code | PS1 module |
+| --- | --- | --- |
+| 346 samurai, 347 their machine | `sm2_samurai.cpp` | `samurai`, 0x80540000 |
+| 425 bolt that jumps to Spider-Man | `sm2_electroline.cpp` | main program |
+| 409 bolts between linked nodes | `sm2_electroline.cpp` | main program |
+| 342 Electro, 424 bolt between nodes | `sm2_electro.cpp` | `electro`, 0x80480000 |
+| 343 Super Electro | `sm2_selectro.cpp` | `selectro`, 0x805A0000 |
+
+- `e6m2` uses its own camera. It stays in the middle of the tower and Spidey
+  runs around it (camera mode 0x14).
+- `e6m4`: the two generators of a metal hub have to be broken first. Then a
+  bolt that hits the hub makes Super Electro weak. Below half of his health he
+  goes to the machine and recharges, until all four generators there are
+  broken.
+- After `e6m4` the level name is `E6M5_T`. It has no files: the end movie plays
+  and the credits (`cred_t`) start.
+
+## Levels, saves and tests
+
+The level table, the course table and the new object types, trigger commands
+and script commands are in `platform/sm2_*.cpp`. Addresses in the comments are
+from the PS1 program. Each level names the next one in its `.trg` file. After
+`e6m4` the game shows the credits level `cred` and goes back to the menu.
+
+Saves are in `save/SPIDRMN2.DAT`, the first game uses `SPIDRMAN.DAT`.
+
+| Variable | Meaning |
+| --- | --- |
+| `SPIDEY_LEVEL=e1m0_t` | start this level without the menus |
+| `SPIDEY_TRACE_TRIG=1` | print the trigger commands to stderr |
+
+The game stops with a message when `CD.HED`, `CD.WAD` or the first game's
+`data.pkr` is missing, or when the index does not fit the archive.
+
+The log has one `SM2:` line for each code module, object type or command that
+is not implemented. No story, training or challenge level prints one. The demo
+level `dem4`, which no menu starts, has the object types 313 and 317.
+
+## Tests without a player
+
+`SPIDEY_SCRIPT` is a list of `<ms>:<command>` steps, see `platform/fuzz.cpp`.
+Each story level was finished once this way: the script hits the enemies, pulls
+the switches and warps to the places that a player has to reach, and the level
+then ends by its own script. This does not show that a level is fun or fair to
+play by hand.

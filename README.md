@@ -39,7 +39,8 @@ to ISO first.
 ### Enter Electro (experimental)
 
 OpenSpidey is learning to run the second game, Spider-Man 2: Enter Electro for
-PlayStation. This is an early experiment. Expect crashes and missing parts.
+PlayStation. All levels are in, but it was mostly tested by scripts. Expect
+bugs.
 
 1. You need the first game too, because Enter Electro uses files from it. Setup
    can prepare both in one go.
