@@ -71,8 +71,10 @@ function open(name) {
 	const has = name in settings.groups;
 	settings.show($('settings'), name, save.settings);
 	$('settings').hidden = $('reset').hidden = !has;
-	$('keys-list').hidden = name !== 'keys' || touchOnly;
-	$('touch-list').hidden = name !== 'keys' || !touchOnly;
+	const keys = name === 'keys' || name === 'controls';
+	$('keys-list').hidden = !keys || touchOnly;
+	$('touch-list').hidden = !keys || !touchOnly;
+	showLayout();
 	$('save').hidden = name !== 'upload';
 	$('legal').hidden = name !== 'about';
 	document.querySelector('footer').hidden = name !== '';
@@ -85,6 +87,12 @@ function open(name) {
 	} else (last === 'about' ? $('about') : marked).focus({ preventScroll: true });
 	showSave();
 }
+
+// the keys are different without modern controls
+function showLayout() {
+	$('keys-list').classList.toggle('old', !save.settings.modern_controls);
+}
+$('settings').addEventListener('click', showLayout);
 
 function showSave() {
 	const there = Object.keys(save.files).some(saves.isGame);
@@ -159,6 +167,7 @@ $('reset').onclick = () => {
 	const values = settings.defaults();
 	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
 	settings.show($('settings'), screen, save.settings);
+	showLayout();
 };
 
 function progress(part) {

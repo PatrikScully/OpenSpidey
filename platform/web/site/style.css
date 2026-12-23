@@ -61,8 +61,14 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 .row div:has(input) { flex: 1 1 260px; }
 .row input { flex: 1; min-width: 0; height: 44px; accent-color: var(--red-light); }
 .row input + output { min-width: 60px; text-align: right; }
-#keys-list, #touch-list { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px 24px; padding-block: 20px; }
-#keys-list dd, #touch-list dd, #save-info { color: #fff; }
+#touch-list { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px 24px; padding-block: 20px; }
+#keys-list { width: 100%; border-spacing: 20px 0; padding: 12px 0; text-align: left; }
+#keys-list th, #keys-list td { padding: 5px 0; font-weight: inherit; }
+#keys-list thead th { color: #fff; opacity: .7; font-size: .8em; }
+#keys-list td, #touch-list dd, #save-info { color: #fff; }
+#keys-list .classic, #keys-list.old .modern { display: none; }
+#keys-list.old .classic { display: inline; }
+#keys-list:not([hidden]) ~ #settings:not([hidden]), #touch-list:not([hidden]) ~ #settings:not([hidden]) { border-top: 2px solid rgb(185 175 242 / .4); }
 #save { display: grid; gap: 18px; padding-block: 26px; justify-items: start; }
 .primary, #back, #bar button { min-height: 48px; padding: 0 26px; background: var(--red); color: #fff; }
 .primary:hover, #bar button:hover { background: var(--red-light); }
