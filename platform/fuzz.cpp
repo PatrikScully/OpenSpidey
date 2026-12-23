@@ -25,7 +25,7 @@
 //                        hittype:t:dmg:kind hit every baddy of a type
 //                        list              print baddies and their state
 //                        key:code          press a DirectInput key
-//                        hold:action:ms    keep the key of an action down
+//                        hold:actions:ms   keep the keys of a mask of actions down
 //                        shots:n:ms        save n pictures, one every ms
 //                        web:n             kind of web in Enter Electro, 21
 //                                          for antidote
@@ -360,7 +360,9 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 		dikState[key] = 0x80;
 
 	if (nowMs < holdUntil)
-		pressAction(dikState, holdAction);
+		for (u32 bit = 1; bit; bit <<= 1)
+			if (holdAction & bit)
+				pressAction(dikState, bit);
 
 	u32 elapsed = nowMs - last;
 	last = nowMs;
