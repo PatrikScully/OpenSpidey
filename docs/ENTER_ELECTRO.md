@@ -60,6 +60,9 @@ Saves are in `save/SPIDRMN2.DAT`, the first game uses `SPIDRMAN.DAT`.
 | `SPIDEY_LEVEL=e1m0_t` | start this level without the menus |
 | `SPIDEY_TRACE_TRIG=1` | print the trigger commands to stderr |
 
+The game stops with a message when `CD.HED`, `CD.WAD` or the first game's
+`data.pkr` is missing, or when the index does not fit the archive.
+
 The log has one `SM2:` line for each code module, object type or command that
 is not implemented. These are still missing:
 
@@ -70,6 +73,11 @@ is not implemented. These are still missing:
 - sentries, terminals, smoke, the thermostat and the water pumps of the e5 and
   e6 levels
 - the taser and ice webs
+- object 421 of e5m5, the laser that follows the player
+- trigger commands 225, 226, 237, 240, 241, 242 and 306, they are only stepped
+  over
+- the costume names of the second game, the costume list still shows the ones
+  of the first game
 - the list of records for the challenges
 
 The story cannot be played past `e1m4` until the Shocker is done.
