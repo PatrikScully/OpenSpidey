@@ -22,6 +22,7 @@
 #include "../src/spidey.h"
 #include "../src/switch.h"
 #include "../src/trig.h"
+#include "../src/utils.h"
 #include "../src/DXsound.h"
 #include "../src/PCInput.h"
 
@@ -339,6 +340,7 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			if (Sm2_GetSpecialWeb() != 2)
 				skipToEndif(baddy);
 			return 1;
+
 		// IF this is not the "what if" game
 		case 0x4122:
 			if (gWhatIf)
@@ -356,6 +358,18 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 		case 0x4202:
 			baddy->RunAnim(Sm2_FromDiscAnim(baddy->mRegion, readWord(baddy)), 0, -1);
 			return 1;
+
+		// explosion of kind 5, a flash with its size in the script
+		case 0x42A6:
+		{
+			if (*baddy->field_24C != 5)
+				return -1;
+			baddy->field_24C++;
+			i32 size = readWord(baddy);
+			new CGlowFlash(&baddy->mPos, 6, 255, 255, 255, 0, 255, 128, 0, 0, 7, 0, 1,
+					size, 0x20, size * 3 >> 2, 0x10, 1, 1);
+			return 1;
+		}
 
 		// sets the state of the linked switches
 		case 0x42BB:
@@ -490,4 +504,25 @@ i32 Sm2_RunPlatformCommand(CPlatform* platform, u16 command)
 		default:
 			return -1;
 	}
+}
+
+// @Ok
+// 0x80065E14
+void Sm2_PulseOneLink(const u16* links, i32 kind)
+{
+	i32 best = -1;
+	u32 bestDist = 0;
+	for (i32 i = 1; i <= links[0]; i++)
+	{
+		CVector pos;
+		Trig_GetPosition(&pos, links[i]);
+		u32 dist = Utils_CrapDist(pos, G_MECHLIST_PLAYER->mPos);
+		if (best < 0 || (kind == SM2_PULSE_FARTHEST ? dist > bestDist : dist < bestDist))
+		{
+			best = links[i];
+			bestDist = dist;
+		}
+	}
+	if (best >= 0)
+		Trig_SendPulseToNode(best);
 }

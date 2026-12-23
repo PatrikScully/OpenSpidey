@@ -1339,6 +1339,64 @@ void CCamera::CM_FixedFocus(void)
 	this->field_236 = (-1024 - ratan2(back.vz, back.vx)) & 0xFFF;
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Ok
+// 0x8007ED24 of Enter Electro. Like CM_Boss3 below, but the camera looks up or
+// down at a boss on another height, and it lets go of the boss while the
+// player is on a wall or in the air.
+void CCamera::Sm2_BossCamera(CBody* pBoss)
+{
+	i32 xz = G_CAM_XZ_DIST;
+	i32 y = -G_CAM_Y_DIST;
+	*gCameraDistance = M3dMaths_SquareRoot0(y * y + xz * xz);
+	*gCameraLookAngle = ratan2(y, xz);
+
+	CPlayer* player = G_MECHLIST_PLAYER;
+	i32 mode = this->mCameraMode;
+	i32 letGo = 0;
+	if (player && mode == CAMERAMODE_LOOKAROUND)
+		letGo = player->field_8E8 || player->field_8E9 || player->field_540;
+	else if (player && (mode == CAMERAMODE_BOSSBEAST || mode == CAMERAMODE_LOOSE))
+		letGo = player->field_540;
+	if (!pBoss || letGo)
+	{
+		this->field_13C = this->mTripod;
+		this->CM_Normal();
+		return;
+	}
+
+	this->field_13C = pBoss;
+	gCameraOffset->vx = 0;
+	gCameraOffset->vz = 0;
+	if (mode != CAMERAMODE_USER)
+		this->SetCamYOffset(-0x40, 0);
+
+	CSVector aim(0, 0, 0);
+	Utils_CalcAim(&aim, &this->field_104, &pBoss->mPos);
+	if (Utils_CrapDist(this->field_104, pBoss->mPos) > static_cast<u32>(this->field_2A8))
+	{
+		i32 turn = CalcTheta(this->field_236, aim.vy);
+		if (turn < -8 || turn > 8)
+		{
+			if (turn < -this->field_2A4)
+				turn = -this->field_2A4;
+			if (turn > this->field_2A4)
+				turn = this->field_2A4;
+			this->field_236 += turn;
+		}
+	}
+	this->field_236 &= 0xFFF;
+
+	i32 above = (this->field_104.vy - pBoss->mPos.vy) >> 12;
+	if (above > 0x100)
+		above = 0x100;
+	if (above < -0x100)
+		above = -0x100;
+	*gCameraLookAngle = (aim.vx & 0xFFF) + above;
+	this->CM_Normal();
+}
+#endif
+
 // @Ok
 // 0x4192F0 (310 bytes). Boss camera: with no boss (gBossRelated == 0) it is
 // plain CM_Normal focused on the tripod. With a boss it focuses on the boss,
@@ -1351,6 +1409,13 @@ void CCamera::CM_FixedFocus(void)
 void CCamera::CM_Boss3(void)
 {
 	CBody* pBoss = reinterpret_cast<CBody*>(gBossRelated);
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		this->Sm2_BossCamera(pBoss);
+		return;
+	}
+#endif
 	if (!pBoss)
 	{
 		this->field_13C = this->mTripod;
@@ -2097,6 +2162,22 @@ void CCamera::AI(void)
 		case CAMERAMODE_UPSIDETEST:
 			if (PLAT_IS_SM2)
 				Sm2_CameraSandman(this);
+			break;
+		case CAMERAMODE_BOSSBEAST:
+			if (PLAT_IS_SM2)
+				this->CM_Boss3();
+			break;
+		case CAMERAMODE_BOSSWAR:
+			// 0x8007E67C: stays at its place but follows the height
+			if (PLAT_IS_SM2)
+			{
+				this->field_24C.vy = this->field_144.vy;
+				this->field_2BC = 0;
+				CVector offset = *gCameraOffset;
+				*gCameraOffset = CVector(0, 0, 0);
+				this->CM_FixedPos();
+				*gCameraOffset = offset;
+			}
 			break;
 #endif
 		default:

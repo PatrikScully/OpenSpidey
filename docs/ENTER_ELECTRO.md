@@ -83,6 +83,25 @@ movie of a pair is skipped, the second one does not play.
 headline number. Size, length and speed come from the STR sector headers. The
 shown headlines are kept in `gSm2HeadlinesSeen`, which is not saved yet.
 
+## Chapter 6
+
+| Object type | Code | PS1 module |
+| --- | --- | --- |
+| 346 samurai, 347 their machine | `sm2_samurai.cpp` | `samurai`, 0x80540000 |
+| 425 bolt that jumps to Spider-Man | `sm2_electroline.cpp` | main program |
+| 409 bolts between linked nodes | `sm2_electroline.cpp` | main program |
+| 342 Electro, 424 bolt between nodes | `sm2_electro.cpp` | `electro`, 0x80480000 |
+| 343 Super Electro | `sm2_selectro.cpp` | `selectro`, 0x805A0000 |
+
+- `e6m2` uses its own camera. It stays in the middle of the tower and Spidey
+  runs around it (camera mode 0x14).
+- `e6m4`: the two generators of a metal hub have to be broken first. Then a
+  bolt that hits the hub makes Super Electro weak. Below half of his health he
+  goes to the machine and recharges, until all four generators there are
+  broken.
+- After `e6m4` the level name is `E6M5_T`. It has no files: the end movie plays
+  and the credits (`cred_t`) start.
+
 ## Sound
 
 Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.

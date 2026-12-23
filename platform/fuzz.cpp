@@ -14,6 +14,7 @@
 //                        warp:node         move the player to a node
 //                        near:node:dx      move the player next to a baddy, dx is
 //                                          150 when left out
+//                        place:x:y:z       move the player to a position
 //                        on:node           drop the player onto an object
 //                        tread:node        tell a platform it is stood on
 //                        diff:n            set the difficulty, 0 is kid mode
@@ -218,6 +219,14 @@ static void scriptRun(CPlayer* player, const char* command)
 	{
 		CVector pos;
 		Trig_GetPosition(&pos, a);
+		scriptMove(player, pos);
+	}
+	else if (!strcmp(name, "place"))
+	{
+		CVector pos;
+		pos.vx = a << 12;
+		pos.vy = b << 12;
+		pos.vz = c << 12;
 		scriptMove(player, pos);
 	}
 	else if (!strcmp(name, "die"))

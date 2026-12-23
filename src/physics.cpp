@@ -31,6 +31,10 @@
 #include "m3dcolij.h"
 #include "m3dzone.h"
 #include "platform.h"
+#ifdef SPIDEY_STANDALONE
+#include "camera.h"
+#include "../platform/game_id.h"
+#endif
 #include "ps2funcs.h"
 #include "baddy.h"
 #include "utils.h"
@@ -751,6 +755,27 @@ void CPlayer::DoPhysics(void)
 		move = this->mVel + (this->mVel >> 1) * (this->field_80 - 2);
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2 && this->field_EF4 != 0)
+	{
+		// 0x8003B83C: around the camera. The signs are turned round compared
+		// with the first game, this presses the player against the outer wall.
+		dx = G_CAMERA_LIST->mPos.vx - this->mPos.vx;
+		dz = G_CAMERA_LIST->mPos.vz - this->mPos.vz;
+		radial.vx = dx + move.vx;
+		radial.vy = 0;
+		radial.vz = dz + move.vz;
+		if (radial.Length() > this->field_EF8)
+		{
+			radial >>= 8;
+			VectorNormal(reinterpret_cast<VECTOR *>(&radial), reinterpret_cast<VECTOR *>(&radial));
+			radial *= this->field_EF8;
+			move.vx = radial.vx - dx;
+			move.vz = radial.vz - dz;
+		}
+	}
+	else
+#endif
 	if (this->field_EF4 != 0)
 	{
 		// boss arena: bend the movement so the player stays on a circle of

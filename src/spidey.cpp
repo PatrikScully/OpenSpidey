@@ -5196,6 +5196,20 @@ u8 CPlayer::GrabUpdate(CVector *out, i16 *outAngle)
 					this->mPos += this->field_C6C * 32;
 					break;
 				}
+#ifdef SPIDEY_STANDALONE
+				case 346:
+				{
+					SHook hook;
+					hook.Part.vx = 0;
+					hook.Part.vy = 0;
+					hook.Part.vz = 0;
+					hook.Offset = 0x11;
+					M3dUtils_GetDynamicHookPosition(reinterpret_cast<VECTOR*>(&this->mPos), reinterpret_cast<CSuper*>(target), &hook);
+					this->mPos -= this->field_C84 * 55;
+					this->mPos += this->field_C6C * 22;
+					break;
+				}
+#endif
 				default:
 					print_if_false(0, "Unknown target");
 					break;
@@ -5206,6 +5220,13 @@ u8 CPlayer::GrabUpdate(CVector *out, i16 *outAngle)
 	{
 		*out = this->mPos - this->field_C6C * 58;
 	}
+#ifdef SPIDEY_STANDALONE
+	// the samurai (0x8005100C)
+	else if (target && PLAT_IS_SM2 && target->mType == 346)
+	{
+		*out = this->mPos - this->field_C6C * 36;
+	}
+#endif
 	else
 	{
 		*out = this->mPos - this->field_C6C * 32;

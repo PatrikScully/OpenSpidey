@@ -1,5 +1,6 @@
 #include "sm2_game.h"
 #include "sm2_training.h"
+#include "sm2_samurai.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -210,10 +211,15 @@ void Sm2_LogMissingModule(const char* name)
 	// these are built in, see platform/sm2_<name>.cpp
 	static const char* const builtIn[] = { "xmen", "credits", "shocker", "e2m1bomb", "plane",
 			"e3m0hud", "srchlght", "sandman", "hamhead", "sentry", "terminal", "thermo", "lizard", "sandman2",
-			"waterpmp", "smoke", "specweb" };
+			"waterpmp", "smoke", "specweb", "electro", "selectro" };
 	for (u32 i = 0; i < sizeof(builtIn) / sizeof(builtIn[0]); i++)
 		if (!strcmp(name, builtIn[i]))
 			return;
+	if (!strcmp(name, "samurai"))
+	{
+		Sm2_SamuraiModuleLoaded();
+		return;
+	}
 	fprintf(stderr, "SM2: code module %s is not implemented (level %s)\n", name,
 			G_SAVE_GAME.field_4);
 }
