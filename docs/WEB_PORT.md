@@ -9,9 +9,12 @@ You need Docker and your own copy of the PC game: a folder with
 `SpideyPC.exe`, `data.pkr`, `media.pkr` and `texture.dat`, or a folder with
 one ISO image of the disc. From the root of the repository:
 
-    GAME_DIR=/path/to/game docker compose -f platform/web/compose.yml up -d --build
+    VERSION=$(git describe --tags) GAME_DIR=/path/to/game \
+      docker compose -f platform/web/compose.yml up -d --build
 
-Then open http://localhost:8080. `PORT=9000` in front changes the port.
+Then open http://localhost:8080. `PORT=9000` in front changes the port. `VERSION`
+is shown at the bottom of the page. `CONTACT=mailto:name@example.com` sets who
+rights holders write to, without it the page links to the GitHub issues.
 
 The same without compose:
 
@@ -19,7 +22,9 @@ The same without compose:
     docker run --rm -p 8080:8080 openspidey-web
 
 **The image contains the game. Do not push it to a public registry.** The game
-still belongs to its owners, so think about who can open your server.
+still belongs to its owners. The page says so under "About and legal", but that is
+not a permission. A public server shares the game with everybody, and the owners
+can have it taken down.
 
 ## Other computers need HTTPS
 

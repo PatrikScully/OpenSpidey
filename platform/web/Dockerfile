@@ -3,7 +3,8 @@
 # The browser version of OpenSpidey with your own game files, ready to serve.
 # From the root of the repository:
 #
-#   docker build -f platform/web/Dockerfile --build-context game=/path/to/game -t openspidey-web .
+#   docker build -f platform/web/Dockerfile --build-context game=/path/to/game \
+#     --build-arg VERSION=$(git describe --tags) -t openspidey-web .
 #   docker run --rm -p 8080:8080 openspidey-web
 #
 # The game folder has SpideyPC.exe, data.pkr, media.pkr and texture.dat, or one
@@ -32,6 +33,11 @@ COPY platform/web/prepare_assets.py platform/web/hero-mask.png /tools/web/
 RUN --mount=type=bind,from=game,target=/game \
     python3 /tools/web/prepare_assets.py /game /assets
 COPY --from=build /site /site
+# VERSION=$(git describe --tags), CONTACT is a web address or mailto:name@example.com
+ARG VERSION=
+ARG CONTACT=
+COPY platform/launcher/config.py platform/web/brand.py /tools/web/
+RUN python3 /tools/web/brand.py /site/index.html "$VERSION" "$CONTACT"
 RUN cd /site && for f in *.js *.css *.html *.svg *.wasm; do brotli -q 11 -k "$f" && gzip -9 -k "$f"; done
 
 FROM caddy:2.11-alpine

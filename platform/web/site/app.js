@@ -59,6 +59,7 @@ function mark(button) {
 }
 
 function open(name) {
+	const last = screen;
 	screen = name;
 	$('home').hidden = name !== '';
 	$('screen').hidden = name === '';
@@ -69,12 +70,15 @@ function open(name) {
 	$('settings').hidden = $('reset').hidden = !has;
 	$('keys-list').hidden = name !== 'keys';
 	$('save').hidden = name !== 'upload';
+	$('legal').hidden = name !== 'about';
+	document.querySelector('footer').hidden = name !== '';
 	$('progress').hidden = name !== 'play';
 	$('buttons').hidden = name === 'play';
 	if (name) {
 		$('title').textContent = $(name).textContent;
 		$('title').focus();
-	} else marked.focus({ preventScroll: true });
+		scrollTo(0, 0);
+	} else (last === 'about' ? $('about') : marked).focus({ preventScroll: true });
 	showSave();
 }
 
@@ -91,6 +95,7 @@ for (const button of menu) {
 		open(button.id);
 	};
 }
+$('about').onclick = () => open('about');
 $('back').onclick = () => {
 	say(why || reminder());
 	open('');
@@ -111,6 +116,7 @@ addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
 		return;
 	}
+	if (document.activeElement.closest('footer')) return;
 	const at = menu.indexOf(marked), side = at & 4, row = at & 3;
 	const to = { ArrowUp: side | (row + 3 & 3), ArrowDown: side | (row + 1 & 3), ArrowLeft: row, ArrowRight: 4 | row }[event.key];
 	if (to === undefined) return;

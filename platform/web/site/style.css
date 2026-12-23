@@ -39,7 +39,11 @@ nav button.on { color: #fff; }
 #hero.emblem { width: 100%; }
 #icon { width: 58%; fill: none; stroke: #fff; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 #icon path:first-child { stroke: var(--ink); stroke-width: 11; }
-#status, #hint { max-width: 820px; padding: 0 20px 28px; text-align: center; font-size: 17px; }
+#status, #hint { max-width: 820px; padding: 0 20px 8px; text-align: center; font-size: 17px; }
+footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 24px; padding: 0 20px 6px; font-size: 13px; }
+footer a, footer button { display: inline-flex; align-items: center; min-height: 32px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+a { color: inherit; }
+a:hover, footer button:hover { color: #fff; }
 #status { color: #fff; }
 #status:empty, #status:not(:empty) + #hint { display: none; }
 
@@ -65,6 +69,9 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 .primary:hover, #bar button:hover { background: var(--red-light); }
 #back { background: var(--night); border: 2px solid #b9aff2; }
 #back:hover { background: var(--panel); }
+#legal { display: grid; gap: 14px; padding-block: 24px; font: 500 16px/1.55 system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none; color: #e6e1ff; }
+#legal h3 { margin: 8px 0 -8px; font: italic 800 18px Archivo, sans-serif; text-transform: uppercase; color: #fff; }
+#legal blockquote { margin: 0; padding: 12px 16px; background: var(--night); }
 #progress { padding-block: 32px; }
 #progress > div { height: 26px; background: var(--night); border: 3px solid var(--ink); }
 #progress div div { height: 100%; width: 0; background: var(--red-light); }
@@ -72,8 +79,9 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 #reset { min-height: 48px; }
 #reset:hover { color: #fff; }
 
-@media (max-width: 1259px), (max-height: 789px) { #start { --size: .84; } }
-@media (max-width: 1059px), (max-height: 679px) { #start { --size: .7; } }
+@media (max-width: 1259px), (max-height: 799px) { #start { --size: .84; } }
+@media (max-width: 1059px), (max-height: 689px) { #start { --size: .7; } }
+@media (max-height: 589px) { #start { --size: .58; } }
 @media (max-width: 879px) {
 	#start { --size: 1; justify-content: start; }
 	#home { width: 100%; height: auto; padding: 14px 16px; grid-template-columns: 1fr; gap: 4px; }
