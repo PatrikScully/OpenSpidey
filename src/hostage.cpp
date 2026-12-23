@@ -9,8 +9,18 @@
 #include "spidey.h"
 #include "trig.h"
 #include "ps2m3d.h"
+#include "ps2lowsfx.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+
+// The module "hostage" of the second game (0x804C0000) is the first one with
+// small changes. Both hostages use the male animations there.
+#define HOSTAGE_IS_FEMALE(type) ((type) == 315 && !PLAT_IS_SM2)
+
+// 0x804C0F08
+static const i32 gSm2HostageThanks[6] = { 6, 7, 6, 7, 6, 7 };
+#else
+#define HOSTAGE_IS_FEMALE(type) ((type) == 315)
 #endif
 
 // guess: random XA speech sub-id table, picked with Rnd(5) when the player
@@ -157,7 +167,7 @@ void CHostage::DieHostage(void)
 			this->mFlags |= 0x400;
 			this->field_328 = 0;
 
-			this->RunAnim(this->mType == 315 ? 10 : 3, 0, -1);
+			this->RunAnim(HOSTAGE_IS_FEMALE(this->mType) ? 10 : 3, 0, -1);
 			this->StopMyXA();
 			this->dumbAssPad++;
 		case 1:
@@ -203,6 +213,21 @@ void CHostage::FollowWaypoints(void)
 	moveInfo.field_0.vy = 0;
 	moveInfo.field_0.vz = 0;
 
+#ifdef SPIDEY_STANDALONE
+	// 0x804C04DC: everyone thanks the player, with or without words
+	if (PLAT_IS_SM2)
+	{
+		if (!(this->field_218 & 2) && this->DistanceToPlayer(10) < 0x200)
+		{
+			this->field_218 |= 2;
+			if (this->field_218 & 1)
+				Redbook_XAPlayPos(0x30, gSm2HostageThanks[Rnd(6)], &this->mPos, 100);
+			else
+				SFX_PlayPos((Rnd(2) + 0x276) | 0x8000, &this->mPos, 0);
+		}
+	}
+	else
+#endif
 	if ((this->field_218 & 1) && !(this->field_218 & 2))
 	{
 		if (this->DistanceToPlayer(10) < 0x200)
@@ -283,6 +308,13 @@ void CHostage::SetHostageType(i32 a2)
 			this->field_21E = 100;
 			this->field_294.Int = gFemaleHostageOne[0];
 			this->field_298.Int = gFemaleHostageOne[1];
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2)
+			{
+				this->field_294.Int = gMaleHostageOne[0];
+				this->field_298.Int = gMaleHostageOne[1];
+			}
+#endif
 			break;
 		default:
 			print_if_false(0, "Unknown hostage type!");
@@ -339,8 +371,13 @@ void CHostage::BegMotherfucker(void)
 				this->field_230 = 65;
 			}
 
-			this->CycleAnim((this->mType == 315) + 5, 1);
+			this->CycleAnim(HOSTAGE_IS_FEMALE(this->mType) + 5, 1);
 			this->dumbAssPad++;
+#ifdef SPIDEY_STANDALONE
+			// no words in 0x804C07EC
+			if (PLAT_IS_SM2)
+				break;
+#endif
 			this->HostageXAPlay(7, Rnd(3) + 9, 50);
 
 			break;
@@ -402,6 +439,10 @@ INLINE void CHostage::CheckIfFreed(void)
 {
 	if (Utils_CrapDist(G_MECHLIST_PLAYER->mPos, this->mPos) < 0xC8 || this->mInputFlags & 1)
 	{
+#ifdef SPIDEY_STANDALONE
+		// GetUp decides about the words in the second game
+		if (!PLAT_IS_SM2)
+#endif
 		if (G_DIFFICULTY_LEVEL == 1 || G_DIFFICULTY_LEVEL == 0)
 			this->field_218 |= 1;
 		this->Baddy_SendSignal();
@@ -491,6 +532,12 @@ void INLINE CHostage::GetUp(void)
 			{
 				if (this->GetNextWaypoint())
 				{
+#ifdef SPIDEY_STANDALONE
+					// 0x804C03F4
+					if (PLAT_IS_SM2 && Rnd(2)
+						&& Utils_LineOfSight(&this->mPos, &G_MECHLIST_PLAYER->mPos, 0, 0))
+						this->field_218 |= 1;
+#endif
 					this->field_324 = 2;
 					this->dumbAssPad = 0;
 				}
