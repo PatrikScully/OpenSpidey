@@ -1,7 +1,8 @@
-// Stream the original Bink files through ffmpeg. Pipes and the audio queue
+// Stream the original Bink and PlayStation STR files through ffmpeg. Pipes and the audio queue
 // bound decoded memory to one video frame and 250 ms of sound.
 #include "plat.h"
 #include "decoder_process.h"
+#include "sm2_movie.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -18,6 +19,7 @@ struct MovieState
 	u32 width, height, fps, fpsDen, frames;
 	u32 frame, filled, frameBytes, startedAt, openedAt, lastDataAt, traceAt;
 	i32 started, audioEnded, audioEnabled, videoEnded, trace;
+	i32 holdLast, holding;
 };
 
 static MovieState gMovie;
@@ -60,6 +62,46 @@ void Plat_MovieStop(void)
 #endif
 }
 
+// Start the decoders for the file in gMovie.path (a private copy) or path.
+// @Bogus
+static i32 startMovie(const char* name, const char* path, i32 audio)
+{
+	gMovie.frameBytes = gMovie.width * gMovie.height * 4;
+	gMovie.pixels = (u8*)malloc(gMovie.frameBytes);
+	gMovie.audioEnded = !audio;
+	gMovie.trace = getenv("SPIDEY_TRACE_MOVIES") != 0;
+	if (!gMovie.pixels || !startDecoder(&gMovie.video, path, 0))
+	{
+		Plat_MovieStop();
+		return 0;
+	}
+	if (audio)
+	{
+		gMovie.audioEnabled = Plat_MovieAudio(PLAT_MOVIE_AUDIO_OPEN, 0, 0);
+		if (!startDecoder(&gMovie.audio, path, 1))
+		{
+			Plat_MovieStop();
+			return 0;
+		}
+	}
+	gMovie.openedAt = gMovie.lastDataAt = Plat_Ticks();
+	fprintf(stderr, "Movie: %s, %ux%u, %u/%u fps, %u frames\n",
+		name, gMovie.width, gMovie.height, gMovie.fps, gMovie.fpsDen, gMovie.frames);
+	return 1;
+}
+
+// @Bogus
+void Plat_MovieHoldLast(void)
+{
+	gMovie.holdLast = 1;
+}
+
+// @Bogus
+i32 Plat_MovieHolding(void)
+{
+	return gMovie.holding;
+}
+
 // @Bogus
 i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 {
@@ -82,6 +124,24 @@ i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 			return 0;
 		}
 		bytes = (u32)size;
+	}
+	StrInfo str;
+	i32 isStr = offset ? 0 : Str_Probe(source, bytes, &str);
+	if (isStr)
+	{
+		fclose(source);
+		if (isStr < 0)
+		{
+			fprintf(stderr, "Movie: %s is damaged or has no raw 2352 byte sectors\n", path);
+			return 0;
+		}
+		gMovie.width = str.width;
+		gMovie.height = str.height;
+		gMovie.fps = str.fps;
+		gMovie.fpsDen = str.fpsDen;
+		gMovie.frames = str.frames;
+		// A loose file, ffmpeg can read it in place.
+		return startMovie(path, path, str.audio);
 	}
 	u32 header[11];
 	if (fseek(source, offset, SEEK_SET) != 0 || bytes < sizeof(header) ||
@@ -123,28 +183,7 @@ i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 	gMovie.fps = header[7];
 	gMovie.fpsDen = header[8];
 	gMovie.frames = header[2];
-	gMovie.frameBytes = gMovie.width * gMovie.height * 4;
-	gMovie.pixels = (u8*)malloc(gMovie.frameBytes);
-	gMovie.audioEnded = header[10] == 0;
-	gMovie.trace = getenv("SPIDEY_TRACE_MOVIES") != 0;
-	if (!gMovie.pixels || !startDecoder(&gMovie.video, gMovie.path, 0))
-	{
-		Plat_MovieStop();
-		return 0;
-	}
-	if (header[10])
-	{
-		gMovie.audioEnabled = Plat_MovieAudio(PLAT_MOVIE_AUDIO_OPEN, 0, 0);
-		if (!startDecoder(&gMovie.audio, gMovie.path, 1))
-		{
-			Plat_MovieStop();
-			return 0;
-		}
-	}
-	gMovie.openedAt = gMovie.lastDataAt = Plat_Ticks();
-	fprintf(stderr, "Movie: %s, %ux%u, %u/%u fps, %u frames\n",
-		path, gMovie.width, gMovie.height, gMovie.fps, gMovie.fpsDen, gMovie.frames);
-	return 1;
+	return startMovie(path, gMovie.path, header[10] != 0);
 }
 
 // @Bogus
@@ -184,6 +223,12 @@ i32 Plat_MovieNextFrame(void)
 		return 0;
 	}
 	feedMovieAudio();
+	if (gMovie.holding)
+	{
+		Plat_MovieDrawFrame(gMovie.pixels, gMovie.width, gMovie.height);
+		Plat_Sleep(15);
+		return 1;
+	}
 	u32 now = Plat_Ticks();
 	while (gMovie.filled < gMovie.frameBytes && !gMovie.videoEnded)
 	{
@@ -236,6 +281,11 @@ i32 Plat_MovieNextFrame(void)
 	{
 		if (gMovie.frame != gMovie.frames)
 			fprintf(stderr, "Movie: decoder stopped at frame %u of %u\n", gMovie.frame, gMovie.frames);
+		else if (gMovie.holdLast)
+		{
+			gMovie.holding = 1;
+			return 1;
+		}
 		Plat_MovieStop();
 		return 0;
 	}

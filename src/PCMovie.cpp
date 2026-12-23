@@ -1,6 +1,7 @@
 #include "PCMovie.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
 #endif
 #include "pkr.h"
 #include "non_win32.h"
@@ -429,6 +430,9 @@ u8 PCMOVIE_Play(char *a1, i32 a2)
 {
 #ifdef SPIDEY_STANDALONE
 	PCMOVIE_Stop();
+	// Enter Electro has loose STR files, not media.pkr
+	if (PLAT_IS_SM2)
+		return Plat_MovieOpen(a1, 0, 0) != 0;
 	if (!G_MEDIA_PKR)
 	{
 		const char* mediaPath = "media.pkr";

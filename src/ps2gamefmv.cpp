@@ -8,6 +8,8 @@
 #include "tweak.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/game_id.h"
+#include "../platform/sm2_movie.h"
 #endif
 
 #include "validate.h"
@@ -87,6 +89,22 @@ u8 GameFMV_PlayMovie(
 		f32 a4)
 {
 	Redbook_XAStop();
+#ifdef SPIDEY_STANDALONE
+	char* movieName;
+	i32 headline = 0;
+	if (PLAT_IS_SM2)
+	{
+		movieName = const_cast<char*>(Sm2Movie_Path(a1));
+		if (!movieName)
+			return 0;
+		headline = a1 & SM2_MOVIE_HEADLINE;
+	}
+	else
+		movieName = movieDetails[a1].name;
+	if (headline)
+		gSm2HeadlinesSeen |= 1 << (a1 - SM2_MOVIE_HEADLINE);
+	else
+#endif
 	G_SAVE_GAME.field_88 |= 1 << a1;
 	if (G_MECHLIST_PLAYER)
 		G_MECHLIST_PLAYER->StopAlertMusic();
@@ -95,8 +113,17 @@ u8 GameFMV_PlayMovie(
 
 	gGameFmvPad = 0;
 
+#ifdef SPIDEY_STANDALONE
+	if (PCMOVIE_Play(movieName, a3))
+#else
 	if (PCMOVIE_Play(movieDetails[a1].name, a3))
+#endif
 	{
+#ifdef SPIDEY_STANDALONE
+		// The front page stays up until a button is pressed.
+		if (headline)
+			Plat_MovieHoldLast();
+#endif
 		G_GAME_FMV_ACTIVE = 1;
 		Front_ClearScreen();
 
@@ -114,6 +141,14 @@ u8 GameFMV_PlayMovie(
 		while (PCMOVIE_NextFrame())
 		{
 #ifdef SPIDEY_STANDALONE
+			// Buttons only count once the front page is up.
+			if (headline && !Plat_MovieHolding())
+			{
+				Pad_Update();
+				PCSHELL_CheckTriggers(0x7000000, 1, 1);
+				Pad_ClearTriggers(G_SCONTROL);
+				continue;
+			}
 			Plat_InputPollKeyboard(keys);
 			if (!(keys[1] & 0x80))
 				skipReady = true;
@@ -121,6 +156,7 @@ u8 GameFMV_PlayMovie(
 			{
 				// Consume the skip edge before gameplay polls this held key again.
 				Pad_Update();
+				gSm2MovieSkipped = !headline;
 				break;
 			}
 #endif
@@ -131,6 +167,9 @@ u8 GameFMV_PlayMovie(
 					PCSHELL_CheckTriggers(0x7000000, 1, 1))
 			{
 				G_SCONTROL[0].Start.Triggered = 0;
+#ifdef SPIDEY_STANDALONE
+				gSm2MovieSkipped = !headline;
+#endif
 				break;
 			}
 		}

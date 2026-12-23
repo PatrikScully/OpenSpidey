@@ -7,6 +7,10 @@
 #include "PCShell.h"
 #include "ps2pad.h"
 #include "utils.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_movie.h"
+#endif
 
 
 EXPORT i32 gComicBookRun = 1;
@@ -61,6 +65,13 @@ void Cinema_Run(u32 a1)
 void Cinema_ComicBookRun(u32 a1)
 {
 	Front_GaugeOff();
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2Movie_RunCinema(a1);
+		return;
+	}
+#endif
 	switch ( a1 )
 	{
 		case 0xBu:
