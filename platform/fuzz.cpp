@@ -12,7 +12,8 @@
 //                        pulse:node        send a pulse to a trigger node
 //                        touch:node        fire a command point as if touched
 //                        warp:node         move the player to a node
-//                        near:node         move the player next to a baddy
+//                        near:node:dx      move the player next to a baddy, dx is
+//                                          150 when left out
 //                        on:node           drop the player onto an object
 //                        tread:node        tell a platform it is stood on
 //                        diff:n            set the difficulty, 0 is kid mode
@@ -295,7 +296,7 @@ static void scriptRun(CPlayer* player, const char* command)
 		else if (name[0] == 'n')
 		{
 			CVector pos = p->mPos;
-			pos.vx += 150 << 12;
+			pos.vx += (b ? b : 150) * 4096;
 			pos.vy -= 50 << 12;
 			scriptMove(player, pos);
 		}
