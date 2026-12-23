@@ -15,8 +15,10 @@
 #include "../src/m3dcolij.h"
 #include "../src/m3dzone.h"
 #include "../src/mem.h"
+#include "../src/message.h"
 #include "../src/ob.h"
 #include "../src/platform.h"
+#include "../src/ps2m3d.h"
 #include "../src/spidey.h"
 #include "../src/spool.h"
 #include "../src/switch.h"
@@ -241,9 +243,8 @@ void CSm2TripWire::Switch(i32 on)
 	}
 }
 
-// @NotOk
-// 0x8001B4D0. The step of a sweeping beam is not compared number by number
-// with the PS1 code: three world units per tick along the way to the next end.
+// @Ok
+// 0x8001B4D0. A sweeping beam moves three world units per tick to its next end.
 void CSm2TripWire::AI(void)
 {
 	if (!this->mOn)
@@ -331,7 +332,7 @@ void Sm2_SwitchTripWire(i32 node, i32 on)
 }
 
 // Type 419: a model that stands in the level, runs an object script and sends
-// its pulse when it is hit hard enough (0x800602CC).
+// its pulse once enough web is on it (0x800602CC).
 class CSm2Statue : public CBaddy
 {
 	public:
@@ -341,7 +342,7 @@ class CSm2Statue : public CBaddy
 		virtual i32 Hit(SHitInfo*);
 
 		i32 mSent;
-		i32 mMinForce;
+		i32 mStrands;
 };
 
 // @Ok
@@ -352,10 +353,11 @@ CSm2Statue::CSm2Statue(i16* pData, i32 node)
 	char* end = name + strlen(name) + 1;
 	i16* p = reinterpret_cast<i16*>((reinterpret_cast<u32>(end) + 1) & ~1u);
 	this->mRMinor = static_cast<u16>(p[0]);
-	this->mMinForce = p[1];
+	this->mStrands = p[1];
+	this->field_13E = 0x5A;
+	this->field_13F = 0x5A;
 	this->mFlags |= 0x800;
 	this->mCBodyFlags |= 0x10;
-	this->mRGB = 0x808080;
 	this->AttachTo(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 	this->mType = 419;
 	this->mNode = static_cast<u16>(node);
@@ -371,24 +373,36 @@ CSm2Statue::~CSm2Statue(void)
 	this->DeleteFrom(reinterpret_cast<CBody**>(&G_BADDY_LIST));
 }
 
-// @NotOk
-// The PS1 code (0x80060474) looks at the web line that pulls it. We take
-// every hit from Hit instead, so the needed force is not checked.
+// @Ok
+// 0x80060474. Message 5 comes from CBaddy::TrapWeb.
 void CSm2Statue::AI(void)
 {
 	if (this->pMessage)
-		this->CleanUpMessages(1, 0);
+	{
+		for (CMessage* message = this->pMessage; message; message = message->mNext)
+		{
+			if (message->field_14 == 5 && !this->mSent)
+			{
+				CTrapWebEffect* web = static_cast<CTrapWebEffect*>(
+						Mem_RecoverPointer(&this->field_104));
+				if (web && web->field_42C > this->mStrands)
+				{
+					this->mSent = 1;
+					this->mCBodyFlags &= ~0x10;
+					Trig_SendPulse(Trig_GetLinksPointer(this->mNode));
+				}
+			}
+			message->field_10 |= 1;
+		}
+		this->CleanUpMessages(0, 0);
+	}
+	M3d_BuildTransform(this);
 }
 
-// @NotOk
+// @Ok
+// 0x8006046C
 i32 CSm2Statue::Hit(SHitInfo*)
 {
-	if (!this->mSent)
-	{
-		this->mSent = 1;
-		this->mCBodyFlags &= ~0x10;
-		Trig_SendPulse(Trig_GetLinksPointer(this->mNode));
-	}
 	return 1;
 }
 
