@@ -124,6 +124,95 @@ class LauncherGuiTests(unittest.TestCase):
         importer.assert_not_called()
         self.assertIsNotNone(self.window.result)
 
+    def wait(self):
+        deadline = time.monotonic() + 3
+        while self.window.busy and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(0.01)
+        self.assertFalse(self.window.busy)
+
+    def test_picker_works_with_the_keyboard(self):
+        first, second = (self.window.cards[game] for game in ("sm1", "sm2"))
+        self.assertEqual((first["state"]["text"], second["state"]["text"]), ("Not installed", "Not installed"))
+        first["radio"].focus_force()
+        self.root.update()
+        first["radio"].event_generate("<Right>")
+        self.root.update()
+        self.assertEqual(self.window.vars["game"].get(), "sm2")
+        self.assertEqual(self.root.focus_get(), second["radio"])
+        self.assertTrue(self.window.game_panels["sm2"].winfo_ismapped())
+        self.assertFalse(self.window.game_panels["sm1"].winfo_ismapped())
+        second["radio"].event_generate("<Left>")
+        self.root.update()
+        self.assertEqual(self.window.read_values()["game"], "sm1")
+        second["detail"].event_generate("<Button-1>")
+        self.root.update()
+        self.assertEqual(self.window.read_values()["game"], "sm2")
+
+    def test_enter_electro_explains_that_the_first_game_is_missing(self):
+        self.window.pick_game("sm2")
+        self.window.vars["sm2_source_path"].set("/discs/electro.cue")
+        self.root.update()
+        self.assertTrue(self.window.notice_button.winfo_ismapped())
+        self.window.start()
+        self.assertFalse(self.window.busy)
+        self.assertIn("first game", self.window.status.get())
+        self.window.notice_button.invoke()
+        self.assertEqual(self.window.vars["game"].get(), "sm1")
+        self.window.vars["source_path"].set("/discs/spidey.iso")
+        self.window.pick_game("sm2")
+        self.root.update()
+        self.assertFalse(self.window.notice_button.winfo_ismapped())
+        self.assertIn("sets it up first", self.window.notice_text["text"])
+        self.window.vars["sm2_source_path"].set("  ")
+        self.window.start()
+        self.assertFalse(self.window.busy)
+        self.assertIn("Enter Electro disc", self.window.status.get())
+
+    def test_both_games_are_set_up_in_one_go(self):
+        self.window.pick_game("sm2")
+        self.window.vars["source_path"].set(str(self.path / "spidey.iso"))
+        self.window.vars["sm2_source_path"].set(str(self.path / "electro.cue"))
+        with mock.patch("launcher.import_iso", return_value=self.path / "game") as first, \
+             mock.patch("launcher.import_disc", return_value=self.path / "games/sm2") as second:
+            self.window.start()
+            self.wait()
+        self.assertEqual(first.call_args.args, (str(self.path / "spidey.iso"), self.path / "game"))
+        self.assertEqual(second.call_args.args, (str(self.path / "electro.cue"), self.path / "games/sm2"))
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual(saved, self.window.result)
+        self.assertEqual((saved["game"], saved["game_dir"], saved["sm2_dir"]),
+                         ("sm2", str(self.path / "game"), str(self.path / "games/sm2")))
+
+    def test_failed_second_import_keeps_the_first_game(self):
+        self.window.pick_game("sm2")
+        self.window.vars["source_path"].set(str(self.path / "spidey.iso"))
+        self.window.vars["sm2_source_path"].set(str(self.path / "electro.cue"))
+        with mock.patch("launcher.import_iso", return_value=self.path / "game") as first, \
+             mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
+             mock.patch("launcher.import_disc", side_effect=launcher.AssetError("bad disc")), \
+             mock.patch("tkinter.messagebox.showerror") as shown:
+            self.window.start()
+            self.wait()
+            self.assertEqual(self.window.cards["sm1"]["state"]["text"], "Installed")
+            self.window.start()
+            self.wait()
+        self.assertEqual((first.call_count, shown.call_count), (1, 2))
+        self.assertIsNone(self.window.result)
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual((saved["game_dir"], saved["sm2_dir"], saved["sm2_source_path"]), (str(self.path / "game"), "", ""))
+
+    def test_installed_enter_electro_works_when_its_image_is_gone(self):
+        cue = self.path / "electro.cue"
+        cue.write_text('FILE "gone.bin" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n')
+        for source in (str(cue), str(self.path / "gone.cue")):
+            self.window.settings.update(sm2_source_path=source, sm2_dir="/installed")
+            values = dict(self.window.settings, game="sm2")
+            with mock.patch("launcher.validate_sm2_dir", return_value=Path("/installed")):
+                self.assertEqual(self.window.prepare_second(values), Path("/installed"))
+        with self.assertRaises(launcher.AssetError):
+            self.window.prepare_second(dict(values, sm2_source_path=str(cue)))
+
 
 if __name__ == "__main__":
     unittest.main()

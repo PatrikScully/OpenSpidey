@@ -11,7 +11,11 @@ import threading
 
 from config import DEFAULTS, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
+from enter_electro import ImageMissing, import_disc, validate_sm2_dir
 
+GAMES = {"sm1": ("Spider-Man", "The first game, 2000, PC version"),
+         "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
+FIRST_GAME_NEEDED = "Enter Electro uses files from the first game. Choose your Spider-Man (2000) files first."
 MODES = {"Windowed": "windowed", "Borderless fullscreen": "borderless", "Fullscreen": "fullscreen"}
 ANTIALIASING = {"Off": 0, "2x": 2, "4x (recommended)": 4, "8x": 8}
 TEXTURE_FILTERING = {"Standard": 1, "2x": 2, "4x": 4, "8x (recommended)": 8, "16x": 16}
@@ -55,8 +59,19 @@ def find_binary(explicit=None):
     raise FileNotFoundError("The game executable is missing. Extract the complete OpenSpidey download into one folder.")
 
 
+def game_folder(settings):
+    """Check the files of the chosen game and return the folder it runs in."""
+    try:
+        first = validate_game_dir(settings["game_dir"])
+    except AssetError as error:
+        if settings["game"] == "sm2":
+            raise AssetError("%s\n\n%s" % (FIRST_GAME_NEEDED, error)) from error
+        raise
+    return validate_sm2_dir(settings["sm2_dir"]) if settings["game"] == "sm2" else first
+
+
 def run_game(binary, settings, data_path):
-    directory = validate_game_dir(settings["game_dir"])
+    directory = game_folder(settings)
     logs = Path(data_path) / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     log = logs / ("game-%s.log" % datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
@@ -236,6 +251,8 @@ class SetupWindow:
         style.map("TCombobox", fieldbackground=[("disabled", PALETTE["paper"]), ("readonly", PALETTE["field"])], foreground=[("disabled", PALETTE["muted"])], background=[("active", PALETTE["line"])], bordercolor=[("focus", PALETTE["red"])])
         style.configure("TCheckbutton", font=self.fonts["body"], background=PALETTE["paper"], indicatorsize=p(16), indicatormargin=(0, 0, p(9), 0), indicatorbackground=PALETTE["field"], indicatorforeground="white", upperbordercolor=PALETTE["line"], lowerbordercolor=PALETTE["line"], focuscolor=PALETTE["red"])
         style.map("TCheckbutton", background=[("active", PALETTE["paper"])], indicatorbackground=[("selected", PALETTE["red"]), ("active", PALETTE["line"])])
+        style.configure("Card.TRadiobutton", font=self.fonts["nav"], background=PALETTE["field"], indicatorsize=p(16), indicatormargin=(0, 0, p(9), 0), indicatorbackground=PALETTE["field"], indicatorforeground=PALETTE["red"], upperbordercolor=PALETTE["muted"], lowerbordercolor=PALETTE["muted"], focuscolor=PALETTE["red"])
+        style.map("Card.TRadiobutton", background=[("active", PALETTE["field"])], indicatorbackground=[("active", PALETTE["paper"])])
         style.configure("Horizontal.TScale", background=PALETTE["red"], troughcolor=PALETTE["line"], bordercolor=PALETTE["red"], lightcolor=PALETTE["red"], darkcolor=PALETTE["red"], sliderlength=p(20), sliderthickness=p(18), borderwidth=0)
         style.configure("Horizontal.TProgressbar", background=PALETTE["red"], troughcolor=PALETTE["line"], lightcolor=PALETTE["red"], darkcolor=PALETTE["red"], borderwidth=0, thickness=p(3))
         style.configure("Vertical.TScrollbar", background=PALETTE["line"], troughcolor=PALETTE["paper"], bordercolor=PALETTE["paper"], lightcolor=PALETTE["line"], darkcolor=PALETTE["line"], arrowcolor=PALETTE["muted"], arrowsize=p(10), borderwidth=0)
@@ -342,16 +359,106 @@ class SetupWindow:
     def build_files(self):
         p = self.pixels
         page = self.pages["Game files"]
-        self.heading(page, "Let's swing.", "Your Spider-Man (2000) PC adventure starts here. Choose your disc image or installed game folder.")
-        self.choice(page, 3, "Game source", self.source_label, ("ISO disc image", "Installed game folder"))
-        frame, label = self.form_row(page, 4, "Location")
-        entry = self.ttk.Entry(frame, textvariable=self.vars["source_path"], font=self.fonts["body"], width=18)
+        self.heading(page, "Let's swing.", "Choose a game and point setup to your own copy.")
+        self.build_picker(page)
+        first, second = (self.ttk.Frame(page) for unused in GAMES)
+        self.game_panels = {"sm1": first, "sm2": second}
+        for panel in self.game_panels.values():
+            panel.grid(row=4, column=0, columnspan=2, sticky="ew")
+            panel.columnconfigure(0, weight=1)
+        self.choice(first, 0, "Game source", self.source_label, ("ISO disc image", "Installed game folder"))
+        self.location(first, 1, "source_path")
+        self.hint(first, 3, "ISO files are imported once. Keep the disc image anywhere you like. No mounting or Windows installer is needed.")
+        self.notice = self.tk.Frame(second, background=PALETTE["red"])
+        self.notice.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(p(4), p(12)))
+        body = self.tk.Frame(self.notice, background=PALETTE["field"], padx=p(14), pady=p(10))
+        body.pack(fill="both", expand=True, padx=(p(4), 0))
+        self.notice_text = self.tk.Label(body, background=PALETTE["field"], foreground=PALETTE["ink"], font=self.fonts["body"], justify="left", anchor="w")
+        self.notice_text.pack(fill="x")
+        self.notice_button = self.ttk.Button(body, text="Choose Spider-Man files", command=lambda: self.pick_game("sm1"))
+        self.location(second, 1, "sm2_source_path")
+        self.hint(second, 3, "Choose the .cue or .bin file of your European disc (SLES-03623). An ISO file does not work for this game, because it leaves out parts of the voices and movies.")
+        self.hint(second, 4, "This game is experimental. Expect crashes and missing parts.")
+        self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
+        for key in ("game", "source_path"):
+            self.vars[key].trace_add("write", lambda *unused: self.update_picker())
+        self.refresh_states()
+
+    def location(self, panel, row, key):
+        p = self.pixels
+        frame, label = self.form_row(panel, row, "Location")
+        entry = self.ttk.Entry(frame, textvariable=self.vars[key], font=self.fonts["body"], width=18)
         entry.grid(row=0, column=1, sticky="ew")
         self.form_rows.append((frame, label, entry))
-        self.ttk.Button(page, text="Browse…", command=self.browse).grid(row=5, column=0, columnspan=2, sticky="e", pady=(p(4), p(28)))
-        self.ttk.Label(page, text="ONE IMPORT. THEN YOU'RE READY.", style="Eyebrow.TLabel").grid(row=6, column=0, columnspan=2, sticky="w", pady=(0, p(8)))
-        self.ttk.Label(page, text="ISO files are imported once. Keep the disc image anywhere you like. No mounting or Windows installer is needed.", style="Hint.TLabel", wraplength=p(600)).grid(row=7, column=0, columnspan=2, sticky="w", pady=(0, p(16)))
-        self.ttk.Label(page, text="Setup remembers your choice. Settings, imported files and game logs live in your user folder.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w")
+        self.ttk.Button(panel, text="Browse…", command=self.browse).grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
+
+    def hint(self, parent, row, text):
+        self.ttk.Label(parent, text=text, style="Hint.TLabel", wraplength=self.pixels(600)).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, self.pixels(10)))
+
+    def build_picker(self, page):
+        p = self.pixels
+        self.picker = self.ttk.Frame(page)
+        self.picker.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, p(16)))
+        self.cards = {}
+        for game, (title, subtitle) in GAMES.items():
+            card = self.tk.Frame(self.picker, background=PALETTE["field"], highlightthickness=p(2), padx=p(14), pady=p(12), cursor="hand2")
+            card.columnconfigure(1, weight=1)
+            radio = self.ttk.Radiobutton(card, text=title, value=game, variable=self.vars["game"], style="Card.TRadiobutton")
+            radio.grid(row=0, column=0, columnspan=2, sticky="w")
+            detail = self.tk.Label(card, text=subtitle, background=PALETTE["field"], foreground=PALETTE["muted"], font=self.fonts["small"], justify="left", anchor="w")
+            detail.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(p(2), p(10)))
+            state = self.tk.Label(card, background=PALETTE["field"], font=self.fonts["eyebrow"], anchor="w")
+            state.grid(row=2, column=0, sticky="w")
+            widgets = [card, detail, state]
+            if game == "sm2":
+                tag = self.tk.Label(card, text="Experimental", background=PALETTE["ink"], foreground="white", font=self.fonts["eyebrow"], padx=p(8), pady=p(2))
+                tag.grid(row=2, column=1, sticky="e", padx=(p(10), 0))
+                widgets.append(tag)
+            for widget in widgets:
+                widget.bind("<Button-1>", lambda event, name=game: self.pick_game(name))
+            for key in ("<Left>", "<Up>", "<Right>", "<Down>"):
+                radio.bind(key, lambda event, name=game: self.pick_game("sm2" if name == "sm1" else "sm1"))
+            self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state}
+
+    def pick_game(self, game):
+        if not self.busy:
+            self.vars["game"].set(game)
+            self.cards[game]["radio"].focus_set()
+        return "break"
+
+    def refresh_states(self):
+        """Look at the saved folders again and show which games are installed."""
+        self.installed = {}
+        for game, key, validate in (("sm1", "game_dir", validate_game_dir), ("sm2", "sm2_dir", validate_sm2_dir)):
+            try:
+                self.installed[game] = bool(self.settings[key]) and bool(validate(self.settings[key]))
+            except (AssetError, OSError, ValueError):
+                self.installed[game] = False
+        self.update_picker()
+
+    def update_picker(self):
+        p = self.pixels
+        chosen = self.vars["game"].get()
+        for game, card in self.cards.items():
+            color = PALETTE["red"] if game == chosen else PALETTE["line"]
+            card["frame"].configure(highlightbackground=color, highlightcolor=color)
+            installed = self.installed[game]
+            card["state"].configure(text="Installed" if installed else "Not installed", foreground=PALETTE["ink"] if installed else PALETTE["muted"])
+        for game, panel in self.game_panels.items():
+            if game == chosen:
+                panel.grid()
+            else:
+                panel.grid_remove()
+        if self.installed["sm1"]:
+            self.notice.grid_remove()
+            return
+        self.notice.grid()
+        if self.vars["source_path"].get().strip():
+            self.notice_text.configure(text="Spider-Man (2000) is not installed yet. Start game sets it up first, from the files you chose.")
+            self.notice_button.pack_forget()
+        else:
+            self.notice_text.configure(text=FIRST_GAME_NEEDED)
+            self.notice_button.pack(anchor="w", pady=(p(10), 0))
 
     def build_video(self):
         p = self.pixels
@@ -418,11 +525,19 @@ class SetupWindow:
     def resize_pages(self, width, item):
         p = self.pixels
         self.canvas.itemconfigure(item, width=width)
-        for page in self.pages.values():
+        for page in (*self.pages.values(), *self.game_panels.values()):
             for widget in page.winfo_children():
                 if widget.winfo_class() == "TLabel" and int(widget.grid_info().get("columnspan", 1)) == 2:
                     widget.configure(wraplength=max(p(100), width - p(4)))
         stacked = width < p(520)
+        self.notice_text.configure(wraplength=max(p(100), width - p(36)))
+        card_width = width if stacked else (width - p(14)) // 2
+        for column, card in enumerate(self.cards.values()):
+            card["frame"].grid(row=column if stacked else 0, column=0 if stacked else column, sticky="nsew",
+                               padx=0 if stacked else (p(7) if column else 0, 0 if column else p(7)), pady=(p(10) if stacked and column else 0, 0))
+            card["detail"].configure(wraplength=max(p(100), card_width - p(36)))
+        self.picker.columnconfigure(0, weight=1, uniform="" if stacked else "card")
+        self.picker.columnconfigure(1, weight=0 if stacked else 1, uniform="" if stacked else "card")
         for frame, label, widget in self.form_rows:
             label_width = max(self.fonts["body"].measure(caption.cget("text")) for candidate, caption, control in self.form_rows if candidate.master == frame.master) + p(20)
             frame.columnconfigure(0, weight=1 if stacked else 0, minsize=0 if stacked else label_width)
@@ -439,12 +554,16 @@ class SetupWindow:
         from tkinter import filedialog
         if self.busy:
             return
-        if self.source_label.get() == "ISO disc image":
+        key = "source_path"
+        if self.vars["game"].get() == "sm2":
+            key = "sm2_source_path"
+            selected = filedialog.askopenfilename(parent=self.root, title="Choose your Enter Electro disc image", filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
+        elif self.source_label.get() == "ISO disc image":
             selected = filedialog.askopenfilename(parent=self.root, title="Choose your Spider-Man PC disc image", filetypes=(("ISO disc images", "*.iso *.ISO"), ("All files", "*")))
         else:
             selected = filedialog.askdirectory(parent=self.root, title="Choose the installed Spider-Man PC folder")
         if selected:
-            self.vars["source_path"].set(selected)
+            self.vars[key].set(selected)
             self.status.set("Ready to check your game files.")
 
     def read_values(self):
@@ -469,10 +588,16 @@ class SetupWindow:
                 self.source_label.set("Installed game folder")
             elif source.is_file():
                 self.source_label.set("ISO disc image")
+        self.vars["sm2_source_path"].set(self.vars["sm2_source_path"].get().strip())
         values = self.read_values()
+        second = values["game"] == "sm2"
         if not values["source_path"]:
             self.show_page("Game files")
-            self.status.set("Choose an ISO disc image or installed game folder first.")
+            self.status.set(FIRST_GAME_NEEDED if second else "Choose an ISO disc image or installed game folder first.")
+            return
+        if second and not values["sm2_source_path"]:
+            self.show_page("Game files")
+            self.status.set("Choose the .cue or .bin file of your Enter Electro disc first.")
             return
         self.busy = True
         self.cancelled.clear()
@@ -481,22 +606,53 @@ class SetupWindow:
         self.status.set("Checking game files…")
         threading.Thread(target=self.prepare_assets, args=(values,), daemon=False).start()
 
+    def report_progress(self, done, total, name):
+        self.events.put(("progress", (done, total, name)))
+
+    def prepare_first(self, values):
+        source = values["source_path"]
+        same_source = values["source_mode"] == self.settings["source_mode"] and source == self.settings["source_path"]
+        if same_source and self.settings["game_dir"] and values["game"] == "sm2":
+            # Starting the second game does not need a full check of the first one.
+            try:
+                return validate_game_dir(self.settings["game_dir"])
+            except AssetError:
+                pass
+        if values["source_mode"] != "iso":
+            return validate_game_dir(Path(source).expanduser())
+        if same_source and self.settings["game_dir"] and not Path(source).expanduser().exists():
+            return validate_game_dir(self.settings["game_dir"])
+        return import_iso(source, self.data_path / "game", progress=self.report_progress, cancelled=self.cancelled.is_set)
+
+    def prepare_second(self, values):
+        source = values["sm2_source_path"]
+        installed = self.settings["sm2_dir"] if source == self.settings["sm2_source_path"] else ""
+        if installed and not Path(source).expanduser().exists():
+            return validate_sm2_dir(installed)
+        try:
+            return import_disc(source, self.data_path / "games/sm2", progress=self.report_progress, cancelled=self.cancelled.is_set)
+        except ImageMissing:
+            if not installed:
+                raise
+            return validate_sm2_dir(installed)
+
     def prepare_assets(self, values):
         try:
-            if values["source_mode"] == "iso":
-                destination = self.data_path / "game"
-                same_source = values["source_mode"] == self.settings["source_mode"] and values["source_path"] == self.settings["source_path"]
-                if same_source and self.settings["game_dir"] and not Path(values["source_path"]).expanduser().exists():
-                    directory = validate_game_dir(self.settings["game_dir"])
-                else:
-                    directory = import_iso(values["source_path"], destination,
-                                           progress=lambda done, total, name: self.events.put(("progress", (done, total, name))),
-                                           cancelled=self.cancelled.is_set)
+            # The saved Enter Electro path always belongs to the installed copy.
+            unchanged = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
+            directory = self.prepare_first(values)
+            values["game_dir"] = str(directory.resolve())
+            if values["game"] == "sm2":
+                if any(values[key] != self.settings[key] for key in ("source_mode", "source_path", "game_dir")):
+                    # Keep the first game even if the second import fails.
+                    saved = dict(values, **unchanged)
+                    save_settings(self.config_path, saved)
+                    self.events.put(("saved", saved))
+                values["sm2_dir"] = str(self.prepare_second(values).resolve())
             else:
-                directory = validate_game_dir(Path(values["source_path"]).expanduser())
+                values.update(unchanged)
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
-            values["game_dir"] = str(directory.resolve())
             save_settings(self.config_path, values)
             self.events.put(("ready", values))
         except Exception as error:
@@ -511,6 +667,10 @@ class SetupWindow:
                     done, total, name = value
                     self.progress["value"] = done / max(1, total) * 100
                     self.status.set("Importing %s · %d%%" % (name, done / max(1, total) * 100))
+                elif kind == "saved":
+                    self.settings = dict(value)
+                    self.vars["game_dir"].set(value["game_dir"])
+                    self.refresh_states()
                 elif kind == "ready":
                     self.busy = False
                     if not self.closing:
@@ -555,7 +715,7 @@ def main(argv=None):
         show_setup = args.settings or settings["show_setup"] or bool(warning) or not config_path.is_file()
         if not show_setup:
             try:
-                validate_game_dir(settings["game_dir"])
+                game_folder(settings)
             except (AssetError, OSError, ValueError) as error:
                 warning = "Your game files need attention: %s" % error
                 show_setup = True

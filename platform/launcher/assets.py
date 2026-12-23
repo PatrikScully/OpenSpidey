@@ -78,17 +78,17 @@ def _validate_archive(stream, offset, size, name):
 
 def _directory_record(record, image_size, joliet):
     if len(record) < 34 or record[0] != len(record):
-        raise AssetError("The ISO has a damaged directory record.")
+        raise AssetError("The disc image has a damaged directory record.")
     length = record[32]
     if length == 0 or 33 + length > len(record):
-        raise AssetError("The ISO has an invalid file name.")
+        raise AssetError("The disc image has an invalid file name.")
     extent, big_extent = struct.unpack_from("<I", record, 2)[0], struct.unpack_from(">I", record, 6)[0]
     size, big_size = struct.unpack_from("<I", record, 10)[0], struct.unpack_from(">I", record, 14)[0]
     if extent != big_extent or size != big_size:
-        raise AssetError("The ISO has inconsistent directory data.")
+        raise AssetError("The disc image has inconsistent directory data.")
     offset = (extent + record[1]) * BLOCK_SIZE
     if offset > image_size or size > image_size - offset:
-        raise AssetError("The ISO is incomplete or has an invalid file extent.")
+        raise AssetError("The disc image is incomplete or has an invalid file extent.")
     identifier = record[33:33 + length]
     if identifier in (b"\x00", b"\x01"):
         name = None
@@ -96,15 +96,15 @@ def _directory_record(record, image_size, joliet):
         try:
             name = identifier.decode("utf-16-be" if joliet else "ascii")
         except UnicodeDecodeError as error:
-            raise AssetError("The ISO has an invalid file name.") from error
+            raise AssetError("The disc image has an invalid file name.") from error
         name = name.rsplit(";", 1)[0] if ";" in name and name.rsplit(";", 1)[1].isdigit() else name
         if name in (".", "..") or any(ord(char) < 32 or char in "/\\:" for char in name):
-            raise AssetError("The ISO has an unsafe file name.")
+            raise AssetError("The disc image has an unsafe file name.")
     return {"name": name, "offset": offset, "size": size, "directory": bool(record[25] & 2),
             "unsupported": bool(record[25] & 0x84 or record[26] or record[27])}
 
 
-def _scan_iso(stream, image_size):
+def _scan_iso(stream, image_size, wrong_disc="Choose an ISO image of the Spider-Man (2000) PC disc."):
     primary = None
     supplementary = None
     descriptors = hashlib.sha256()
@@ -113,7 +113,7 @@ def _scan_iso(stream, image_size):
         stream.seek(sector * BLOCK_SIZE)
         descriptor = stream.read(BLOCK_SIZE)
         if len(descriptor) != BLOCK_SIZE or descriptor[1:6] != b"CD001" or descriptor[6] != 1:
-            raise AssetError("Choose an ISO image of the Spider-Man (2000) PC disc.")
+            raise AssetError(wrong_disc)
         descriptors.update(descriptor)
         if descriptor[0] == 255:
             terminated = True
@@ -123,7 +123,7 @@ def _scan_iso(stream, image_size):
         elif descriptor[0] == 2 and descriptor[88:91] in (b"%/@", b"%/C", b"%/E"):
             supplementary = descriptor
     if primary is None or not terminated:
-        raise AssetError("The ISO volume descriptors are incomplete.")
+        raise AssetError("The disc image volume descriptors are incomplete.")
     descriptor = supplementary or primary
     joliet = supplementary is not None
     block_size = struct.unpack_from("<H", descriptor, 128)[0]
@@ -131,14 +131,14 @@ def _scan_iso(stream, image_size):
     volume_blocks = struct.unpack_from("<I", descriptor, 80)[0]
     big_volume_blocks = struct.unpack_from(">I", descriptor, 84)[0]
     if block_size != BLOCK_SIZE or big_block_size != BLOCK_SIZE:
-        raise AssetError("This ISO uses an unsupported block size.")
+        raise AssetError("This disc image uses an unsupported block size.")
     volume_size = volume_blocks * BLOCK_SIZE
     if volume_blocks != big_volume_blocks or volume_size > image_size or volume_size < 19 * BLOCK_SIZE:
-        raise AssetError("The ISO is incomplete or has invalid volume bounds.")
+        raise AssetError("The disc image is incomplete or has invalid volume bounds.")
     root_length = descriptor[156]
     root = _directory_record(descriptor[156:156 + root_length], volume_size, joliet)
     if not root["directory"] or root["unsupported"]:
-        raise AssetError("The ISO root directory is invalid.")
+        raise AssetError("The disc image root directory is invalid.")
     pending = [((), root)]
     visited = set()
     entries = {}
@@ -147,12 +147,12 @@ def _scan_iso(stream, image_size):
         parent, directory = pending.pop()
         key = (directory["offset"], directory["size"])
         if key in visited or len(parent) > 32 or directory["size"] > 16 * CHUNK_SIZE:
-            raise AssetError("The ISO has an invalid directory tree.")
+            raise AssetError("The disc image has an invalid directory tree.")
         visited.add(key)
         stream.seek(directory["offset"])
         data = stream.read(directory["size"])
         if len(data) != directory["size"]:
-            raise AssetError("The ISO directory is incomplete.")
+            raise AssetError("The disc image directory is incomplete.")
         position = 0
         while position < len(data):
             length = data[position]
@@ -160,22 +160,22 @@ def _scan_iso(stream, image_size):
                 position = (position // BLOCK_SIZE + 1) * BLOCK_SIZE
                 continue
             if position % BLOCK_SIZE + length > BLOCK_SIZE:
-                raise AssetError("An ISO directory record crosses a block boundary.")
+                raise AssetError("A directory record crosses a block boundary.")
             record = _directory_record(data[position:position + length], volume_size, joliet)
             position += length
             if record["name"] is None:
                 continue
             count += 1
             if count > 16384:
-                raise AssetError("The ISO directory tree is too large.")
+                raise AssetError("The disc image directory tree is too large.")
             path = parent + (record["name"],)
             normalized = "/".join(path).casefold()
             if normalized in entries:
-                raise AssetError("The ISO has duplicate file names.")
+                raise AssetError("The disc image has duplicate file names.")
             entries[normalized] = record
             if record["directory"]:
                 if record["unsupported"]:
-                    raise AssetError("The ISO uses unsupported directory storage.")
+                    raise AssetError("The disc image uses unsupported directory storage.")
                 pending.append((path, record))
     return entries, descriptors.hexdigest()
 
@@ -183,7 +183,7 @@ def _scan_iso(stream, image_size):
 def _source_state(path):
     stat = path.stat()
     if not path.is_file():
-        raise AssetError("Choose an ISO file, not a folder.")
+        raise AssetError("Choose a disc image file, not a folder.")
     return {"path": str(path), "size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
 
 
@@ -272,13 +272,14 @@ def _copy_asset(stream, entry, target, completed, total, progress, cancelled):
     digest = hashlib.sha256()
     remaining = entry["size"]
     stream.seek(entry["offset"])
+    target.parent.mkdir(exist_ok=True)
     with target.open("xb") as output:
         while remaining:
             if cancelled and cancelled():
                 raise ImportCancelled("Asset import cancelled.")
             block = stream.read(min(CHUNK_SIZE, remaining))
             if not block:
-                raise AssetError("The ISO ended while reading %s." % target.name)
+                raise AssetError("The disc image ended while reading %s." % target.name)
             output.write(block)
             digest.update(block)
             remaining -= len(block)
@@ -329,12 +330,12 @@ def _import_lock(destination):
         os.close(descriptor)
 
 
-def _valid_cache(destination, info, progress, cancelled):
+def _valid_cache(destination, info, validate, progress, cancelled):
     try:
         manifest = json.loads((destination / MANIFEST_NAME).read_text(encoding="utf-8"))
         if manifest.get("version") != 1 or manifest.get("source") != info["source"]:
             return False
-        validate_game_dir(destination)
+        validate(destination)
         completed = 0
         for name, entry in info["files"].items():
             asset = destination / name
@@ -363,14 +364,23 @@ def _valid_cache(destination, info, progress, cancelled):
 
 def import_iso(iso_path, destination, progress=None, cancelled=None):
     """Import to a user-owned cache. Progress receives bytes, total, file name."""
-    info = inspect_iso(iso_path)
+    return install_files(inspect_iso(iso_path), destination, validate_game_dir, progress, cancelled)
+
+
+def install_files(info, destination, validate, progress=None, cancelled=None):
+    """Copy the files that an inspect function found, then swap them in at once.
+
+    info["reader"], if set, turns the open image and an entry into the stream
+    that the entry's offset and size count in.
+    """
+    reader = info.get("reader", lambda stream, entry: stream)
     destination = Path(destination).expanduser().absolute()
     if destination.is_symlink():
         raise AssetError("The asset cache must not be a symbolic link.")
     if destination.exists() and not destination.is_dir():
         raise AssetError("The asset cache path is not a folder.")
     if Path(info["source"]["path"]).is_relative_to(destination.resolve()):
-        raise AssetError("Choose an ISO outside the asset cache folder.")
+        raise AssetError("Choose a disc image outside the asset cache folder.")
     if cancelled and cancelled():
         raise ImportCancelled("Asset import cancelled.")
     staging = None
@@ -378,7 +388,7 @@ def import_iso(iso_path, destination, progress=None, cancelled=None):
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         with _import_lock(destination):
-            if _valid_cache(destination, info, progress, cancelled):
+            if _valid_cache(destination, info, validate, progress, cancelled):
                 return destination
             if shutil.disk_usage(destination.parent).free < info["total_bytes"] + 16 * CHUNK_SIZE:
                 raise AssetError("Not enough free space. The assets need %.0f MB plus 16 MB of working space."
@@ -390,17 +400,17 @@ def import_iso(iso_path, destination, progress=None, cancelled=None):
                 progress(0, info["total_bytes"], "Checking assets")
             with Path(info["source"]["path"]).open("rb") as stream:
                 for name, entry in info["files"].items():
-                    completed, hashes[name] = _copy_asset(stream, entry, staging / name, completed,
+                    completed, hashes[name] = _copy_asset(reader(stream, entry), entry, staging / name, completed,
                                                          info["total_bytes"], progress, cancelled)
             expected_source = dict(info["source"])
             del expected_source["descriptors_sha256"]
             if _source_state(Path(info["source"]["path"])) != expected_source:
-                raise AssetError("The ISO changed during import. Try again.")
-            validate_game_dir(staging)
+                raise AssetError("The disc image changed during import. Try again.")
             _preserve_saves(destination, staging)
             manifest = {"version": 1, "source": info["source"], "sha256": hashes,
                         "sizes": {name: entry["size"] for name, entry in info["files"].items()}}
             (staging / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            validate(staging)
             if cancelled and cancelled():
                 raise ImportCancelled("Asset import cancelled.")
             if destination.exists():

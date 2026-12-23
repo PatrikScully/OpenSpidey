@@ -114,6 +114,23 @@ class LauncherLayoutTests(unittest.TestCase):
             self.assertEqual(widget.grid_info()["column"], 1)
             self.assertEqual(widget.grid_info()["row"], 0)
 
+    def test_picker_fits_and_stacks(self):
+        for scaling in (96 / 72, 192 / 72):
+            root, window = self.window(scaling=scaling)
+            window.pick_game("sm2")
+            root.minsize(320, 320)
+            for width in (1000, 640, 500):
+                with self.subTest(scaling=scaling, width=width):
+                    root.geometry("%dx480" % width)
+                    root.update()
+                    self.assertLessEqual(window.pages["Game files"].winfo_reqwidth(), window.canvas.winfo_width())
+                    first, second = (window.cards[game]["frame"] for game in ("sm1", "sm2"))
+                    if first.winfo_rooty() == second.winfo_rooty():
+                        self.assertLessEqual(abs(first.winfo_width() - second.winfo_width()), 1)
+                    else:
+                        self.assertGreaterEqual(second.winfo_rooty(), first.winfo_rooty() + first.winfo_height())
+            self.assertGreater(second.winfo_rooty(), first.winfo_rooty())
+
 
 if __name__ == "__main__":
     unittest.main()

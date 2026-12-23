@@ -12,6 +12,7 @@ except ImportError:
     VERSION = "0.0.4"
 DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
+    "game": "sm1", "sm2_source_path": "", "sm2_dir": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
     "anisotropy": 8, "mipmaps": True, "vsync": True,
     "widescreen": True, "wide_panel": True, "effects": True, "haze": True, "soft_smoke": True,
@@ -40,10 +41,10 @@ def normalise_settings(values):
     if not isinstance(values, dict) or values.get("schema", 1) != 1:
         raise ValueError("These settings use an unsupported format. Please set up the game again.")
     result = dict(DEFAULTS)
-    for key in ("source_path", "game_dir"):
+    for key in ("source_path", "game_dir", "sm2_source_path", "sm2_dir"):
         if isinstance(values.get(key), str):
             result[key] = values[key]
-    for key, options in (("source_mode", ("iso", "directory")),
+    for key, options in (("source_mode", ("iso", "directory")), ("game", ("sm1", "sm2")),
                          ("window_mode", ("windowed", "borderless", "fullscreen")),
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
@@ -97,7 +98,7 @@ def save_settings(path, values):
 def game_environment(values, binary, environ=None):
     values = normalise_settings(values)
     env = dict(os.environ if environ is None else environ)
-    for key in ("SPIDEY_GAME_DIR", "SPIDEY_EXE", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE"):
+    for key in ("SPIDEY_GAME_DIR", "SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE"):
         env.pop(key, None)
     width, height = values["resolution"].split("x")
     mapped = {"SPIDEY_WINDOW_MODE": values["window_mode"], "SPIDEY_WIDTH": width,
@@ -112,6 +113,10 @@ def game_environment(values, binary, environ=None):
               "SPIDEY_MOUSE_SENSITIVITY": values["mouse_sensitivity"],
               "SPIDEY_INVERT_MOUSE_Y": int(values["invert_mouse_y"])}
     env.update({key: str(value) for key, value in mapped.items()})
+    if values["game"] == "sm2":
+        # Enter Electro still reads tables and shared files of the first game.
+        base = Path(values["game_dir"]).expanduser().resolve()
+        env.update(SPIDEY_GAME="sm2", SPIDEY_BASE_DIR=str(base), SPIDEY_EXE=str(base / "SpideyPC.exe"))
     if values["skip_movies"]:
         env["SPIDEY_SKIP_MOVIES"] = "1"
     else:
