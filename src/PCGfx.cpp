@@ -2031,6 +2031,14 @@ INLINE void PCGfx_EndScene(i32 a1)
 {
 	if (G_SCENE_RELATED)
 	{
+#ifdef SPIDEY_STANDALONE
+		static bool told = false;
+		if (gEndSceneRelatedTwo > PCGFX_MAX_POLYS && !told)
+		{
+			told = true;
+			fprintf(stderr, "PCGfx: %d polys in one picture, only %d are drawn\n", gEndSceneRelatedTwo, PCGFX_MAX_POLYS);
+		}
+#endif
 		DXPOLY_EndScene(a1 != 0);
 		PCGfx_ProcessTexture(0, -1, DCGfx_BlendingMode_0);
 		gEndSceneRelated = -1;
@@ -2165,6 +2173,12 @@ void PCGfx_ProcessTexture(
 
 		if (PCTex_TextureHasAlpha(a2))
 			gProcessedTextureFlags |= 8;
+#ifdef SPIDEY_STANDALONE
+		// The glass of Enter Electro has its strength in the vertices, also when
+		// the texture has no holes (Sm2_FaceBlend).
+		else if (PLAT_IS_SM2 && a3 != DCGfx_BlendingMode_0)
+			gProcessedTextureFlags |= 8;
+#endif
 
 		i32 v9 = PCTex_GetTextureFlags(a2);
 		if ((v9 & 8) != 0)
