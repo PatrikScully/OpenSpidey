@@ -368,16 +368,17 @@ class SetupWindow:
         self.ttk.Label(page, text="Antialiasing smooths jagged edges. Texture filtering sharpens distant streets and walls. Lower both if the game runs slowly.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
         self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(3))
         self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Health panel in the corners of a wide display", variable=self.vars["wide_panel"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Smooth light on walls and characters", variable=self.vars["smooth_light"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Distance haze and smoother sky", variable=self.vars["haze"]).grid(row=15, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Soft smoke and fire", variable=self.vars["soft_smoke"]).grid(row=16, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Character shadows (replace the round shadow)", variable=self.vars["shadows"]).grid(row=17, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Building shadows outdoors", variable=self.vars["world_shadows"]).grid(row=18, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Fire, explosions and energy light up the area", variable=self.vars["lights"]).grid(row=19, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Reflections on shiny floors and water", variable=self.vars["reflections"]).grid(row=20, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="60 pictures per second (turn off on a slow computer)", variable=self.vars["fps60"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Health panel in the corners of a wide display", variable=self.vars["wide_panel"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Smooth light on walls and characters", variable=self.vars["smooth_light"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=15, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Distance haze and smoother sky", variable=self.vars["haze"]).grid(row=16, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Soft smoke and fire", variable=self.vars["soft_smoke"]).grid(row=17, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Character shadows (replace the round shadow)", variable=self.vars["shadows"]).grid(row=18, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Building shadows outdoors", variable=self.vars["world_shadows"]).grid(row=19, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Fire, explosions and energy light up the area", variable=self.vars["lights"]).grid(row=20, column=0, columnspan=2, sticky="w", pady=p(3))
+        self.ttk.Checkbutton(page, text="Reflections on shiny floors and water", variable=self.vars["reflections"]).grid(row=21, column=0, columnspan=2, sticky="w", pady=p(3))
 
     def build_sound(self):
         p = self.pixels
@@ -403,7 +404,7 @@ class SetupWindow:
         keys = self.ttk.Frame(page)
         keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
         keys.columnconfigure(1, weight=1)
-        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
+        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F3", "Show or hide the FPS counter"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
             self.ttk.Label(keys, text=key, font=self.fonts["eyebrow"]).grid(row=row, column=0, sticky="nw", padx=(0, p(24)), pady=p(4))
             label = self.ttk.Label(keys, text=action, style="Hint.TLabel", wraplength=p(380))
             label.grid(row=row, column=1, sticky="w", pady=p(4))

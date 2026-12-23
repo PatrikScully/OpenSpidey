@@ -1,6 +1,7 @@
 #include "ob.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 #endif
 #include "mem.h"
 #include "spool.h"
@@ -122,6 +123,9 @@ void* CItem::operator new(size_t size)
 	// Zero all the newly allocated memory
 	u32 *p=(u32 *)pnew;
 	for (i32 i=0; i<size/4; ++i) *p++=0;
+#ifdef SPIDEY_STANDALONE
+	Interp_Forget(pnew);
+#endif
 
 	return pnew;
 }

@@ -4,6 +4,20 @@
 
 #include "validate.h"
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/interp.h"
+#include "../platform/plat.h"
+
+// The game asks Windows for a call every 16 ms and counts 0.96 blanks for each
+// one, so every 25th call counts none and one picture stays too long. This
+// calls it for every blank, on every system. The speed is the same.
+// @Bogus
+static void blankTimer(void* user)
+{
+	TimerCallback(0, 0, reinterpret_cast<unsigned long>(user), 0, 0);
+}
+#endif
+
 EXPORT i32 gPcTimerPaused;
 
 EXPORT u32 gTimerInitOne;
@@ -36,23 +50,7 @@ void timeBeginPeriod(...)
 }
 
 #ifdef SPIDEY_STANDALONE
-// The Win32 multimedia timer, on the platform layer's timer thread.
-#include "../platform/plat.h"
-
-static void standaloneTimerThunk(void* user)
-{
-	TimerCallback(0, 0, reinterpret_cast<unsigned long>(user), 0, 0);
-}
-
-u32 timeSetEvent(u32 delay, u32, void*, DWORD user, u32)
-{
-	return Plat_TimerStart(delay, standaloneTimerThunk, reinterpret_cast<void*>(user));
-}
-
-void timeKillEvent(UINT id)
-{
-	Plat_TimerStop(id);
-}
+// The standalone build uses the timer of the platform layer, see blankTimer.
 
 bool timeGetDevCaps(TIMECAPS* pCaps, u32)
 {
@@ -148,7 +146,11 @@ void PCTIMER_Init(void)
 		gTimerInfo.field_4 = gTimerInfo.uPeriod;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	gTimerInfo.uTimerID = Plat_TimerStart(1000000 / 60, blankTimer, &gTimerInfo);
+#else
 	gTimerInfo.uTimerID = timeSetEvent(uDelay, uResolution, fptc, (DWORD)&gTimerInfo, 1);
+#endif
 
 	gTimerMsInterval = (f64)gTimerInfo.field_4 * 60.0 / 1000.0;
 	timeBeginPeriod(gTimerInfo.uPeriod);
@@ -162,7 +164,11 @@ i32 PCTIMER_Kill(void)
 {
 	if (gTimerInfo.uTimerID)
 	{
+#ifdef SPIDEY_STANDALONE
+		Plat_TimerStop(gTimerInfo.uTimerID);
+#else
 		timeKillEvent(gTimerInfo.uTimerID);
+#endif
 		gTimerInfo.uTimerID = 0;
 	}
 
@@ -194,10 +200,17 @@ void CALLBACK TimerCallback(
 {
 	STimerInfo* pTimeInfo = reinterpret_cast<STimerInfo*>(dwUser);
 
+#ifdef SPIDEY_STANDALONE
+	if (Interp_FixedStep())
+		return;
+#endif
 	if (!gPcTimerPaused)
 	{
 		gTimerMsInterval = (f64)pTimeInfo->field_4 * 60.0 / 1000.0;
 		pTimeInfo->field_C += pTimeInfo->field_4;
+#ifdef SPIDEY_STANDALONE
+		gTimerMsInterval = 1.0;
+#endif
 		gTimerVblankRelated += gTimerMsInterval;
 
 		u32 newTime = gTimerVblankRelated;

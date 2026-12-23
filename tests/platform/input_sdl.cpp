@@ -13,6 +13,9 @@ void Plat_MusicStop(void) {}
 void Plat_MovieStop(void) {}
 
 // @Bogus
+u32 Interp_InputTicks(u32 now) { return now; }
+
+// @Bogus
 void Plat_InputMapCutsceneSkip(u8*) {}
 
 // @Bogus

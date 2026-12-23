@@ -9,6 +9,9 @@
 #include "algebra.h"
 #include "screen.h"
 #include "../platform/plat.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/interp.h"
+#endif
 #include "decomp.h"
 #include <math.h>
 #include <string.h>
@@ -1083,6 +1086,9 @@ void M3d_Render(void* pList)
 		transform.field_0[3].field_0[0] = static_cast<f32>(pItem->mPos.vx) * 0.00024414062f;
 		transform.field_0[3].field_0[1] = static_cast<f32>(pItem->mPos.vy) * 0.00024414062f;
 		transform.field_0[3].field_0[2] = static_cast<f32>(pItem->mPos.vz) * 0.00024414062f;
+#ifdef SPIDEY_STANDALONE
+		Interp_Item(pItem, transform.field_0[0].field_0, true);
+#endif
 
 		if (*gM3dNoDcModelData != 0)
 		{
@@ -2585,7 +2591,11 @@ void M3d_PreprocessWibblyTextures(i32 region)
 			u8 *pModelData = gM3dWibbleModelData[itemRegion] + 36 * modelIndex;
 			u8 *pFaces = *reinterpret_cast<u8**>(pModelData + 4);
 
+#ifdef SPIDEY_STANDALONE
+			i32 frame = (Interp_Blanks(*gM3dWibbleFrame, G_TIMER_RELATED) & 0x3FF) + 1;
+#else
 			i32 frame = (*gM3dWibbleFrame & 0x3FF) + 1;
+#endif
 			i32 scrollY = (frame * *reinterpret_cast<i16*>(packet + 6)) >> 4;
 			i32 scrollX = (frame * *reinterpret_cast<i16*>(packet + 4)) >> 4;
 			gM3dWibbleScroll[0] = (frame * *reinterpret_cast<i32*>(packet + 8)) >> 10;
@@ -3074,6 +3084,10 @@ static volatile i32 * const gM3dCamFocusX = (i32*)0x005FCDA8;
 // textures, builds the final projection matrix, and calls PCGfx_RenderInit.
 void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 {
+#ifdef SPIDEY_STANDALONE
+	if (!Interp_Half())
+	{
+#endif
 	*gM3dFadeTimerPrev = *gM3dFadeTimer;
 	bool timerChanged = (*gM3dFadeTimer == *gM3dTimerRelated);
 	*gM3dFadeTimer = *gM3dTimerRelated;
@@ -3102,6 +3116,9 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 			PCGfx_SetFogParams(farF, nearF, v54);
 		}
 	}
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 
 	*gM3dCameraPtr = (i32)pCam;
 	*gM3dViewportPtr = (i32)pView;
@@ -3220,10 +3237,17 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 		p_pad = (i16*)((char*)p_pad + 2);
 	}
 
+#ifdef SPIDEY_STANDALONE
+	if (!Interp_Half())
+	{
+#endif
 	M3d_PreprocessPulsingColours(EnvRegions[0]);
 	M3d_PreprocessPulsingColours(EnvRegions[1]);
 	M3d_PreprocessPulsingColours(*gM3dObjFileRegion);
 	M3d_PreprocessPulsingColours(*gM3dRegionTwo);
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 	M3d_PreprocessWibblyTextures(*gM3dObjFileRegion);
 
 	static volatile i16 * const gM3dGeomOffX = (i16*)0x00628608;
@@ -3261,6 +3285,9 @@ void M3d_RenderSetup(SCamera *pCam, SViewport *pView, u32 *a3)
 	static matrix4x4 * const gM3dProjMatrix = (matrix4x4*)0x0056E570;
 
 	ConvertMATRIXTomatrix4x4_0(&pCam->Transform, gM3dCamMatrix);
+#ifdef SPIDEY_STANDALONE
+	Interp_CameraFraction(gM3dCamMatrix->field_0[3].field_0);
+#endif
 	memcpy(gM3dCamInvMatrix, gM3dCamMatrix, sizeof(matrix4x4));
 	gsub_4021D0(gM3dCamInvMatrix);
 
@@ -3522,6 +3549,9 @@ void RenderSuperItem(CItem *pItem, bool a2)
 	itemTransform.field_0[3].field_0[1] = posY;
 	itemTransform.field_0[3].field_0[2] = posZ;
 	itemTransform.field_0[3].field_0[3] = 1.0f;
+#ifdef SPIDEY_STANDALONE
+	Interp_Item(pItem, itemTransform.field_0[0].field_0, false);
+#endif
 
 	i32 *pCamera = reinterpret_cast<i32*>(*gM3dCameraPtrEarly);
 
@@ -3867,6 +3897,9 @@ void RenderSuperItem(CItem *pItem, bool a2)
 
 		matrix4x4 finalTransform;
 		gsub_476A00(&finalTransform, &partWorld, &itemTransform);
+#ifdef SPIDEY_STANDALONE
+		Interp_Part(pItem, part, finalTransform.field_0[0].field_0);
+#endif
 
 		DCModelData *pModelData = reinterpret_cast<DCModelData*>(
 				gM3dRegionModelData[region] + 36 * modelIndex);

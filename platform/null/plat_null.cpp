@@ -4,6 +4,7 @@
 // Enter 3 s after start, then 2 s later, then 2 s later.
 
 #include "../plat.h"
+#include "../interp.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -70,7 +71,7 @@ void Plat_Sleep(u32 ms)
 struct SNullTimer
 {
 	pthread_t thread;
-	u32 periodMs;
+	u32 periodUs;
 	PlatTimerFn fn;
 	void* user;
 	volatile i32 stop;
@@ -83,20 +84,22 @@ static void* timerThread(void* arg)
 	SNullTimer* t = (SNullTimer*)arg;
 	while (!t->stop)
 	{
-		usleep(t->periodMs * 1000);
+		usleep(t->periodUs);
 		if (!t->stop)
 			t->fn(t->user);
 	}
 	return 0;
 }
 
-u32 Plat_TimerStart(u32 periodMs, PlatTimerFn fn, void* user)
+f32 Plat_GfxSyncRate(void) { return 0.0f; }
+
+u32 Plat_TimerStart(u32 periodUs, PlatTimerFn fn, void* user)
 {
 	for (i32 i = 0; i < 4; i++)
 	{
 		if (!gTimers[i].fn)
 		{
-			gTimers[i].periodMs = periodMs ? periodMs : 1;
+			gTimers[i].periodUs = periodUs ? periodUs : 1000;
 			gTimers[i].fn = fn;
 			gTimers[i].user = user;
 			gTimers[i].stop = 0;
@@ -155,6 +158,7 @@ void Plat_TexUpload(PlatTexture* t, const void* pixels, i32 pitch)
 void Plat_TexDestroy(PlatTexture* t)
 {
 	gTexCount--;
+	Interp_TexturesChanged();
 	delete t;
 }
 
@@ -298,7 +302,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		parseScript();
 
 	memset(dikState, 0, 256);
-	u32 now = nowMs() - gStartMs;
+	u32 now = Interp_InputTicks(nowMs() - gStartMs);
 
 	if (gKeyDown && now < gKeyDownUntil)
 	{

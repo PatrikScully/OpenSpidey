@@ -22,6 +22,7 @@
 #include "ps2m3d.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/interp.h"
 #endif
 
 // The six spark globals. Only CSpark::CSpark reads them and only the five
@@ -4399,6 +4400,9 @@ INLINE void* CBit::operator new(size_t size) {
 	// Zero all the newly allocated memory
 	u32 *p=(u32 *)pnew;
 	for (i32 i=0; i<size/4; ++i) *p++=0;
+#ifdef SPIDEY_STANDALONE
+	Interp_Forget(pnew);
+#endif
 
 	return pnew;
 }
