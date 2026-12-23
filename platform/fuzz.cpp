@@ -215,7 +215,7 @@ static void scriptRun(CPlayer* player, const char* command)
 			CSVector aim;
 			Utils_CalcAim(&aim, &player->mPos, &p->mPos);
 			CVector zero(0, 0, 0);
-			player->field_548 = (aim.vy + 0x800 - player->GetEffectiveHeading()) & 0xFFF;
+			player->field_548 = (aim.vy - player->GetEffectiveHeading()) & 0xFFF;
 			player->OrientToNormal(false, &zero);
 			player->field_548 = 0;
 			player->PutCameraBehind(10);
@@ -396,11 +396,12 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 	}
 	if (!player)
 		return;
-	static u32 nextState;
+	static u32 nextState, frames;
+	frames++;
 	if (nowMs >= nextState)
 	{
-		nextState = nowMs + 5000;
-		printf("SCRIPT t=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d restart=%d/%.20s\n", nowMs,
+		nextState = nowMs + 1000;
+		printf("SCRIPT t=%u frames=%u wait=%u scripted=%d paused=%d hp=%d pos=%d,%d,%d diff=%d blocked=%d,%d status=%d restart=%d/%.20s\n", nowMs, frames, waited,
 			player->field_1AC, gPausedMenu != 0, player->mHealth,
 			player->mPos.vx >> 12, player->mPos.vy >> 12, player->mPos.vz >> 12,
 			G_DIFFICULTY_LEVEL, *reinterpret_cast<i32*>(0x0068293C),

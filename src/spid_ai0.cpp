@@ -1,4 +1,7 @@
 #ifdef SPIDEY_STANDALONE
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_object.h"
+#endif
 #include <new>
 #endif
 #include "spid_ai0.h"
@@ -1562,6 +1565,11 @@ void SpideyAI0(CPlayer *pPlayer)
 				pPlayer->PlaySingleAnim(0x15, 0, -1);
 				pHeld = pPlayer->mHeldObject;
 				pPlayer->mHeldObject = 0;
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2 && (pHeld->field_10C & SM2_OBJECT_BOUNCES))
+					pHeld->Drop(&pPlayer->mVel);
+				else
+#endif
 				pHeld->Smash();
 			}
 
@@ -1994,7 +2002,7 @@ void SpideyAI0(CPlayer *pPlayer)
 			if (pPlayer->mAnim == 0x11C) break;
 
 			pPad = reinterpret_cast<u8*>(pPlayer->field_E0C);
-			if ((u32)(G_TIMER_RELATED - pPlayer->field_374) <= 0x96
+			if ((u32)(G_TIMER_RELATED - pPlayer->field_374) <= DOME_TICKS
 				&& pPad[0x120] == 0 && pPad[0x130] == 0 && pPad[0x100] == 0)
 			{
 				break;
@@ -4035,6 +4043,11 @@ void SpideyAI0(CPlayer *pPlayer)
 				dir.vy = 0;
 				dir.vz = 0;
 
+#ifdef SPIDEY_STANDALONE
+				if (PLAT_IS_SM2)
+					Sm2_ThrowObject(pPlayer, isHardThrow);
+				else
+#endif
 				if (pPlayer->field_DCC != 0)
 				{
 					i32 dist = (i32)Utils_CrapXZDist(pPlayer->mPos,
@@ -4582,7 +4595,7 @@ void SpideyAI0(CPlayer *pPlayer)
 
 					if (delta < 0x4B0 || delta > 0xB50)
 					{
-						G_CAMERA_LIST->SetCamAngle(want, 0x3C);
+						G_CAMERA_LIST->SetCamAngle(want, 0x3C / CAMERA_DIVISOR);
 					}
 					else if (delta > 0x7F0 && delta < 0x810)
 					{
@@ -4594,7 +4607,7 @@ void SpideyAI0(CPlayer *pPlayer)
 						i32 t = ((delta - 0x4B0) << 11) / 0x6A0;
 						i32 pitch = ((i32)Sine(t & 0xFFF) * 128 >> 12) + 0x3C;
 
-						G_CAMERA_LIST->SetCamAngle(want, (u16)pitch);
+						G_CAMERA_LIST->SetCamAngle(want, (u16)(pitch / CAMERA_DIVISOR));
 					}
 				}
 				else
@@ -4615,11 +4628,16 @@ void SpideyAI0(CPlayer *pPlayer)
 
 				if (pPlayer->field_551 == 0)
 				{
-					pPlayer->PutCameraBehind(0x14);
+					pPlayer->PutCameraBehind(CAMERA_TICKS);
 					pPlayer->field_551 = 1;
 				}
 			}
 		}
+
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+			Sm2_PlayerTargetLock(pPlayer);
+#endif
 
 		// --- torso aim, 0x4B70D5 ---
 		anyMove = (u8)(pPlayer->field_E2E | pPlayer->field_E2D);
@@ -4798,6 +4816,11 @@ void SpideyAI0(CPlayer *pPlayer)
 						else if (pPlayer->mHeldObject != 0)
 						{
 							moveScale = ((pPlayer->mHeldObject->field_10C >> 3) & 1) ? 0x0A : 0x18;
+#ifdef SPIDEY_STANDALONE
+							// a light object does not slow him down
+							if (PLAT_IS_SM2 && (pPlayer->mHeldObject->field_10C & 0x208) == 0x200)
+								moveScale = 0x28;
+#endif
 						}
 						else
 						{
@@ -4995,6 +5018,15 @@ void SpideyAI0(CPlayer *pPlayer)
 		}
 
 		pPlayer->ProcessSFXArray();
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			Sm2_PlayerCharge(pPlayer);
+			// every way out of the air states clears it
+			if (!(pPlayer->field_E1C & 0x406))
+				gSm2Player.mAirShotWait = 0;
+		}
+#endif
 
 		if (pPlayer->field_E88 > 0)
 		{
@@ -5472,6 +5504,11 @@ void SpideyAI0(CPlayer *pPlayer)
 						pFist->mRGB = 0x808080;
 					}
 
+#ifdef SPIDEY_STANDALONE
+					if (PLAT_IS_SM2 && pPlayer->field_5E8 > 1)
+						Sm2_ColourFist(pFist, pPlayer->field_5E8);
+					else
+#endif
 					if (pPlayer->field_5E8 != 0)
 					{
 						u32 blue = pFist->mRGB & 0xFF;
@@ -5484,6 +5521,14 @@ void SpideyAI0(CPlayer *pPlayer)
 		}
 
 		// --- the flaming-fists effect, 0x4B826A ---
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2)
+		{
+			if (pPlayer->field_5AC != 0)
+				Sm2_FistEffects(pPlayer, &hookA, &hookB);
+		}
+		else
+#endif
 		if (pPlayer->field_5E8 != 0 && pPlayer->field_5AC != 0)
 		{
 			u16 anim = pPlayer->mAnim;
@@ -5570,7 +5615,7 @@ void SpideyAI0(CPlayer *pPlayer)
 				reinterpret_cast<VECTOR*>(&dir));
 
 			reach = (i32)pHeld->field_108;
-			pHeld->mPos = (mid + (dir * reach)) + (pPlayer->field_C6C * 0x20);
+			pHeld->mPos = (mid + (dir * reach)) + (pPlayer->field_C6C * HOLD_DISTANCE(pHeld));
 			pHeld->mAngles.vy = (i16)(pHeld->mAngles.vy + (i16)pPlayer->field_548);
 		}
 

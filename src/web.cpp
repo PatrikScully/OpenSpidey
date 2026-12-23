@@ -2162,6 +2162,11 @@ void CWeb::SetFirePos(CVector& pos)
 	this->field_108 = pos;
 	CSuper* target = static_cast<CSuper*>(Mem_RecoverPointer(
 		reinterpret_cast<SHandle*>(&this->field_134)));
+#ifdef SPIDEY_STANDALONE
+	// the objects of Enter Electro can be pulled but have no trap web
+	if (PLAT_IS_SM2 && target && target->mType == 401)
+		target = 0;
+#endif
 	if (target)
 	{
 		CTrapWebEffect* trap = static_cast<CTrapWebEffect*>(Mem_RecoverPointer(&target->field_104));

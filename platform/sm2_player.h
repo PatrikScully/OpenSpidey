@@ -78,3 +78,6 @@ void Sm2_PatchFightData(void);
 u8* Sm2_GetComboMoves(void);
 // CPlayer::CreateCombatImpactEffect (0x8005CDC0), the rings.
 void Sm2_CombatImpactRings(CPlayer* player, CVector* pos, i32 kind);
+// The web fists with the taser or ice web, and their sparks.
+void Sm2_ColourFist(CBody* fist, i32 type);
+void Sm2_FistEffects(CPlayer* player, const CVector* left, const CVector* right);

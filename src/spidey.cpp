@@ -2190,6 +2190,9 @@ i32 CPlayer::CheckJump(void)
 
 	pInput[257] = 0;
 
+#ifdef SPIDEY_STANDALONE
+	TURN_WAIT_RESET
+#endif
 	u8 blocked = this->field_8EA;
 	this->field_2C1 = 0;
 
@@ -2392,6 +2395,9 @@ u8 CPlayer::CheckJumpingR1ZipWeb(void)
 	if (pInput[0x60] == 0)
 		return 0;
 
+#ifdef SPIDEY_STANDALONE
+	TURN_WAIT_RESET
+#endif
 	i32 reach = 3072;
 	CVector rayEnd = this->mPos + (this->field_C84 * reach);
 
@@ -2516,6 +2522,9 @@ u8 CPlayer::CheckJumpingR2ZipWeb(void)
 			|| pInput[0x100] == 0))
 		return 0;
 
+#ifdef SPIDEY_STANDALONE
+	TURN_WAIT_RESET
+#endif
 	i32 reach = 512;
 
 	if ((this->field_E1C & 6) != 0)
@@ -2765,6 +2774,9 @@ u8 CPlayer::CheckJumpingSwingWeb(void)
 	if (this->field_550 != 0)
 		return 0;
 
+#ifdef SPIDEY_STANDALONE
+	TURN_WAIT_RESET
+#endif
 	bool bFound = false;
 
 	SLineInfo lineInfo;
@@ -2953,6 +2965,9 @@ i32 CPlayer::CheckKick(void)
 	if (this->field_8EA != 0)
 		return 0;
 
+#ifdef SPIDEY_STANDALONE
+	TURN_WAIT_RESET
+#endif
 	u8 punch = pInput[305];
 	pInput[289] = 0;
 	this->field_2E1 = 0;

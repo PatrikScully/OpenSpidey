@@ -883,3 +883,38 @@ void Sm2_PushedBack(CPlayer* player, CBody* body)
 	if (Utils_LineOfSight(&player->mPos, &to, 0, 0))
 		player->mVel = away;
 }
+
+// @Ok
+// 0x80045C0C, the block at 0x8004DA10. Taser fists flicker yellow, ice fists blue.
+void Sm2_ColourFist(CBody* fist, i32 type)
+{
+	fist->mFlags |= 0x400;
+	u32 blue = fist->mRGB & 0xFF0000;
+	u32 level = Rnd(fist->mRGB & 0xFF);
+	if (type == SM2_WEB_TASER)
+		fist->mRGB = blue | level * 2 << 8 | level * 2;
+	else
+		fist->mRGB = blue | level / 2 << 8 | level / 2;
+}
+
+// @Ok
+// The same function, the block after 0x8004DAA0.
+void Sm2_FistEffects(CPlayer* player, const CVector* left, const CVector* right)
+{
+	i32 type = player->field_5E8;
+	if (!type)
+		return;
+	i32 anim = player->mAnim;
+	i32 both = anim == 0x6A || anim == 0xD5;
+	i32 punch[2] = { both || anim == 0x66 || anim == 0x68, both || anim == 0x64 };
+	for (i32 hand = 0; hand < 2; hand++)
+	{
+		i32 count;
+		if (type == SM2_WEB_FIRE)
+			count = punch[hand] ? 3 : Rnd(4) == 0;
+		else
+			count = punch[hand] || Rnd(0x3C) == 1;
+		while (count-- > 0)
+			Sm2_SpecialWebSparkle(type, hand ? right : left);
+	}
+}
