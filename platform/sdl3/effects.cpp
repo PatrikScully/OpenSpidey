@@ -230,11 +230,12 @@ static const char* const COPY =
 #define FOOT \
 	"uniform vec4 footColor, sunColor, sun;\n" \
 	"uniform vec2 range;\n" \
-	"vec3 addFoot(vec3 c, vec3 dir, float down) {\n" \
-	"	if (sun.w < 0.5) return c;\n" \
+	"vec3 footAt(vec3 dir, float down) {\n" \
 	"	vec3 foot = mix(footColor.rgb, sunColor.rgb, smoothstep(-0.5, 0.5, dot(dir, sun.xyz)));\n" \
-	"	foot *= 1.0 - 0.3 * smoothstep(0.2, 0.9, down);\n" \
-	"	return mix(c, foot, smoothstep(range.x, range.y, down));\n" \
+	"	return foot * (1.0 - 0.3 * smoothstep(0.2, 0.9, down));\n" \
+	"}\n" \
+	"vec3 addFoot(vec3 c, vec3 dir, float down) {\n" \
+	"	return sun.w < 0.5 ? c : mix(c, footAt(dir, down), smoothstep(range.x, range.y, down));\n" \
 	"}\n"
 
 // Average color of the sky close to the horizon, drawn into one pixel and
@@ -276,10 +277,11 @@ static const char* const HAZE =
 	"	float z = depth(uv);\n"
 	"	vec3 ray = vec3((uv - 0.5) * camera.zw, 1.0), haze = texture2D(extraTex, vec2(0.5)).rgb;\n"
 	// The game paints the foot of the buildings in the sky color of the level, in
-	// front of a background of the same color. The mist must not change that.
+	// front of a background of the same color. The mist must not change that. With
+	// a color below the sky there is no such background.
 	"	vec3 dir = normalize(ray);\n"
 	"	float down = -dot(dir, up.xyz);\n"
-	"	vec3 mist = mix(haze, skyColor.rgb, up.w * smoothstep(0.0, 0.15, down));\n"
+	"	vec3 mist = mix(haze, skyColor.rgb, sun.w > 0.5 ? 0.0 : up.w * smoothstep(0.0, 0.15, down));\n"
 	"	mist = addFoot(mist, dir, down);\n"
 	"	if (z <= 400000.0) {\n"
 	"		if (sun.w > 1.5) discard;\n"
@@ -290,6 +292,9 @@ static const char* const HAZE =
 	"		float height = ground.w + dot(ray, ground.xyz) * z;\n"
 	"		float m = up.w * (1.0 - smoothstep(-200.0, 1200.0, height)) * smoothstep(300.0, 2000.0, z);\n"
 	"		float all = 1.0 - (1.0 - a) * (1.0 - m);\n"
+	// the mist at the foot of a building is the color below the sky, not the
+	// bright one of the horizon
+	"		if (sun.w > 0.5) mist = mix(mist, footAt(dir, down), m / max(all, 0.001));\n"
 	"		gl_FragColor = vec4(mist, all + (n - 0.5) / 255.0);\n"
 	"		return;\n"
 	"	}\n"
