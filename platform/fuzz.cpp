@@ -28,6 +28,7 @@
 // it turns up against normal play.
 
 #include "plat.h"
+#include "interp.h"
 #include "../src/spidey.h"
 #include "../src/PCInput.h"
 #include "../src/front.h"
@@ -410,9 +411,20 @@ void Plat_InputFuzz(u8 dikState[256], u32 nowMs)
 	static u32 sceneAt, nextSkip, nextPause, nextMenu, menuUntil, menuKey;
 	static i16 maxHealth;
 
+	// the test mode counts steps, so play only in the level and start again
+	// with every level
+	static const bool fixedStep = getenv("SPIDEY_FIXED_STEP") != 0;
+	static u32 lastMs;
+	if (fixedStep && !Interp_FixedStep())
+		return;
+	if (fixedStep && nowMs < lastMs)
+		parsed = 0;
+	lastMs = nowMs;
+
 	if (!parsed)
 	{
 		parsed = 1;
+		moveUntil = tapUntil = nextTap = sceneAt = nextSkip = nextMenu = menuUntil = nextLog = 0;
 		const char* seed = getenv("SPIDEY_FUZZ");
 		on = seed != 0;
 		gFuzzState = seed ? static_cast<u32>(atoi(seed)) * 2654435761u + 1 : 1;

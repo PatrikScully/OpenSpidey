@@ -51,7 +51,10 @@ class LauncherGuiTests(unittest.TestCase):
         self.window.vars["smooth_light"].set(False)
         for name in ("world_shadows", "lights", "reflections"):
             self.window.vars[name].set(False)
+        self.assertTrue(self.window.read_values()["fps60"])
+        self.window.vars["fps60"].set(False)
         values = self.window.read_values()
+        self.assertFalse(values["fps60"])
         self.assertEqual(values["window_mode"], "borderless")
         self.assertEqual((values["msaa"], values["anisotropy"]), (0, 16))
         self.assertEqual(values["master_volume"], 43)

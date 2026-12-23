@@ -6,6 +6,8 @@
 
 #include "../platform/sm2_game.h"
 #include <cstdlib>
+
+#include "../platform/interp.h"
 #endif
 
 // #define BOOT_GAME
@@ -588,7 +590,21 @@ void Logic(void)
 // function in main.cpp (tools/prototypes.json lists it at 184 bytes); the PC
 // build inlined it, so it is the gFrontDrawPolyFlag block near the bottom here
 // and has no separate body.
+#ifdef SPIDEY_STANDALONE
+// Things that the half picture (platform/interp.h) leaves out, because they
+// change the game or belong to the panel.
+#define NOT_IN_HALF if (!Interp_Half())
+#else
+#define NOT_IN_HALF
+#endif
+
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// The start of Display that moves the camera, once per logic step.
+static void DisplayStep(void)
+#else
 void Display(void)
+#endif
 {
 	if (*gDebugBanner)
 	{
@@ -629,19 +645,30 @@ void Display(void)
 	}
 #endif
 
+#ifdef SPIDEY_STANDALONE
+}
+
+void Display(void)
+{
+	if (!Interp_Half())
+#endif
 	// no null check on CameraList, same as the original
 	G_VIEWPORT.Zoom = static_cast<u16>(G_CAMERA_LIST->GetZoom());
 
 #ifdef SPIDEY_STANDALONE
 	// SPIDEY_SKIP=fades,panel,bg : leave out draw stages (debugging aid)
 	static const char* skip = getenv("SPIDEY_SKIP") ? getenv("SPIDEY_SKIP") : "";
-	if (!strstr(skip, "fades"))
+	Interp_KeepFlat(INTERP_FLAT_BEFORE);
+	if (!strstr(skip, "fades") && !Interp_Half())
 #endif
 	Screen_UpdateFades();
 #ifdef SPIDEY_STANDALONE
-	if (!strstr(skip, "panel"))
+	if (!strstr(skip, "panel") && !Interp_Half())
 #endif
 	Panel_Display();
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(-1);
+#endif
 
 	M3d_RenderSetup(G_MIKE_CAMERA, &G_VIEWPORT, G_PDOUBLE_BUFFER->OrderingTable);
 
@@ -652,6 +679,12 @@ void Display(void)
 			)
 		M3d_RenderBackground(BackgroundList);
 
+#ifdef SPIDEY_STANDALONE
+	if (Interp_Half())
+		Interp_ShowFlat(INTERP_FLAT_BEFORE);
+	else
+	{
+#endif
 	if (g3DExplosions)
 		M3d_PreprocessWibblyTextures(*gGrenadeExplosionRegion);
 
@@ -680,17 +713,32 @@ void Display(void)
 		M3d_PreprocessPulsingColours(*gFireDomeRegion);
 	}
 
-	{
 #ifdef SPIDEY_STANDALONE
+	}
+	{
+		// a marker on a thing in the level moves with the camera
 		PlatMarkPolys mark(PLAT_POLY_SIGN);
+		InterpPoints target(reinterpret_cast<CVector*>(0x006A7488), 1);
+#else
+	{
 #endif
 		Screen_DrawTarget();
 		Screen_DrawArrow();
 	}
+#ifdef SPIDEY_STANDALONE
+	if (!Interp_Half())
+	{
+	Interp_KeepFlat(INTERP_FLAT_BEFORE);
+#endif
 	Mess_Display();
 
 	if (*gTrainingActive)
 		PShell_EndTrainingDisplay();
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(-1);
+	Interp_ShowFlat(INTERP_FLAT_LOGIC);
+	}
+#endif
 
 	if (gRenderListFlags[0])
 	{
@@ -709,6 +757,7 @@ void Display(void)
 		M3d_Render(G_ENVIRONMENTAL_OBJECT_LIST);
 	}
 
+	NOT_IN_HALF
 	Music_MusicUpdate();
 
 	if (gRenderListFlags[2])
@@ -732,7 +781,14 @@ void Display(void)
 
 	*gDCUseFixedScale = 0;
 
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(INTERP_FLAT_AFTER);
+#endif
+	NOT_IN_HALF
 	G_MECHLIST_PLAYER->RenderLookaroundReticle();
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(-1);
+#endif
 
 	if (gRenderListFlags[4])
 		M3d_Render(MiscellaneousRenderingList);
@@ -757,6 +813,26 @@ void Display(void)
 	{
 		u16 type = pControl->mType;
 
+#ifdef SPIDEY_STANDALONE
+		if (type == 322)
+		{
+			// the beam test in here tells the logic that the player is seen
+			CSearchlight* pLight = static_cast<CSearchlight*>(pControl);
+			InterpPoints points(pLight->field_138, 65);
+			i32 seen = pLight->field_12C;
+			pLight->SpecialRenderer();
+			if (Interp_Half())
+				pLight->field_12C = seen;
+			continue;
+		}
+		if (type == 323)
+		{
+			CSniperTarget* pTarget = static_cast<CSniperTarget*>(pControl);
+			InterpPoints point(&pTarget->field_104, 1);
+			pTarget->DrawTargetRecticle();
+			continue;
+		}
+#endif
 		if (type == 322)
 			static_cast<CSearchlight*>(pControl)->SpecialRenderer();
 		else if (type == 323)
@@ -781,6 +857,10 @@ void Display(void)
 			// the one the player is actually carrying.
 			CCamera *pCamera = G_CAMERA_LIST;
 
+#ifdef SPIDEY_STANDALONE
+			if (Interp_Half())
+				pCamera = 0;
+#endif
 			if (pCamera)
 			{
 				if (pCamera->mCameraMode == CAMERAMODE_USER)
@@ -824,7 +904,20 @@ void Display(void)
 		else if (type == 309)
 			static_cast<CSuperDocOck*>(pBaddy)->RenderClaws();
 		else
+#ifdef SPIDEY_STANDALONE
+		{
+			// the tail starts at a hook of the body, so the body moves too
+			CScorpion* pScorpion = static_cast<CScorpion*>(pBaddy);
+			InterpPoints body(&pScorpion->mPos, 1);
+			InterpPoints nodes(pScorpion->mTailNodes, 23);
+			// its item is placed from these points, do not blend it again
+			if (Interp_Half())
+				Interp_Forget(&pScorpion->field_3F8);
+			pScorpion->TailRenderer();
+		}
+#else
 			static_cast<CScorpion*>(pBaddy)->TailRenderer();
+#endif
 	}
 
 	if (gRenderListFlags[8])
@@ -836,9 +929,20 @@ void Display(void)
 	if (gRenderListFlags[7])
 		M3d_Render(BulletList);
 
+#ifdef SPIDEY_STANDALONE
+	if (!Interp_Half())
+	{
+	Interp_KeepFlat(INTERP_FLAT_AFTER);
+#endif
 	Post_PostProcessEffects();
 	M3d_RenderCleanup();
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(-1);
+#endif
 	Music_MusicUpdate();
+#ifdef SPIDEY_STANDALONE
+	}
+#endif
 
 	// the Mac build's CountPrimitives: walk the ordering table from the last
 	// entry and count how many links carried a primitive this frame.
@@ -860,7 +964,19 @@ void Display(void)
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	Interp_BeginEffects();
+#endif
 	Bit_Display();
+#ifdef SPIDEY_STANDALONE
+	Interp_EndEffects();
+	if (Interp_Half())
+	{
+		Interp_ShowFlat(INTERP_FLAT_AFTER);
+		return;
+	}
+	Interp_KeepFlat(INTERP_FLAT_AFTER);
+#endif
 
 	if (G_POST_WATER_EFFECT)
 		Post_DoPauseDisplayListProcessing();
@@ -920,9 +1036,16 @@ void PlayAway(void)
 	Pause(1);
 	Screen_StartCircularFadeIn(32, 8);
 
+#ifdef SPIDEY_STANDALONE
+	Interp_Reset();
+#endif
+
 	while (gLevelStatus == 0)
 	{
 		u32 frameStart = G_VBLANKS;
+#ifdef SPIDEY_STANDALONE
+		Interp_BeginStep();
+#endif
 
 		Db_FlipClear();
 		CalcPolyBufferEnd();
@@ -933,6 +1056,24 @@ void PlayAway(void)
 			break;
 
 		Music_MusicUpdate();
+#ifdef SPIDEY_STANDALONE
+		DisplayStep();
+		if (Interp_WantHalf(frameStart) && !G_POST_WATER_EFFECT && !*gEndTrainingFlag
+				&& !(gRenderTest & 0x700) && !*gFrontDrawPolyFlag)
+		{
+			u32 *pPacket = G_PPOLY;
+			Interp_BeginHalf();
+			Display();
+			Interp_EndHalf();
+			G_PPOLY = pPacket;
+
+			// the counted steps of the test mode must stay the same
+			if (!Interp_FixedStep() && G_VBLANKS == frameStart)
+				Pause(1);
+			PCGfx_EndScene(1);
+		}
+		Interp_BeginFull();
+#endif
 		Display();
 		gsub_430880();
 
@@ -969,17 +1110,15 @@ void PlayAway(void)
 		// CPlayer::DoPhysics, "field_80 <= 2"), so at 60 fps the PC port moves
 		// everything twice as fast. That is the known "breaks above 30 fps"
 		// bug people work around with a 29 fps cap on Windows. Hold every
-		// frame to at least two vblanks. SPIDEY_60FPS=1 turns this off.
-		{
-			static i32 allow60 = -1;
-			if (allow60 < 0)
-				allow60 = getenv("SPIDEY_60FPS") ? 1 : 0;
-			if (!allow60)
-				while (static_cast<i32>(G_VBLANKS - frameStart) < 2)
-					Pause(1);
-		}
+		// frame to at least two vblanks. platform/interp.cpp draws an extra
+		// picture between two steps and keeps this speed.
+		while (static_cast<i32>(G_VBLANKS - frameStart) < 2)
+			Pause(1);
 #endif
 
+#ifdef SPIDEY_STANDALONE
+		Interp_KeepFlat(-1);
+#endif
 		DoVblankProcessing = 0;
 
 		DrawSync();
@@ -998,6 +1137,9 @@ void PlayAway(void)
 		}
 
 		PCGfx_EndScene(1);
+#ifdef SPIDEY_STANDALONE
+		Interp_EndStep(frameStart);
+#endif
 
 		if (G_MECHLIST_PLAYER->IsDead())
 		{
@@ -1006,6 +1148,10 @@ void PlayAway(void)
 		}
 	}
 
+#ifdef SPIDEY_STANDALONE
+	Interp_KeepFlat(-1);
+	Interp_LevelEnd();
+#endif
 	G_DB_SKY_COLOR = 0;
 	Db_UpdateSky();
 

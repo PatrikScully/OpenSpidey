@@ -35,12 +35,15 @@ extern i32 gPlatManualCamYaw;
 extern i32 gPlatWideScene;
 extern f32 gPlatWideScale;
 
+// Pictures per second of the display when the swap waits for it, else 0.
+f32 Plat_GfxSyncRate(void);
+
 // ----------------------------------------------------------------- timer
 
-// Calls fn(user) every periodMs milliseconds from a separate thread, like
+// Calls fn(user) every periodUs microseconds from a separate thread, like
 // the Win32 multimedia timer PCTimer.cpp uses. Returns a handle, 0 on error.
 typedef void (*PlatTimerFn)(void* user);
-u32 Plat_TimerStart(u32 periodMs, PlatTimerFn fn, void* user);
+u32 Plat_TimerStart(u32 periodUs, PlatTimerFn fn, void* user);
 void Plat_TimerStop(u32 handle);
 
 // -------------------------------------------------------------- graphics

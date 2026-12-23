@@ -13,6 +13,7 @@
 // Needs libsdl3-dev:i386 and libgl-dev:i386 (32 bit build).
 
 #include "../plat.h"
+#include "../interp.h"
 #include "audio_settings.h"
 #include "effects.h"
 #include "shiny.h"
@@ -50,11 +51,17 @@ static i32 gDbgSinceClear = 0;
 // ---------------------------------------------------------------- window
 
 static SDL_Window* gWindow;
+static bool gShowFps;	// F3
 static SDL_GLContext gGL;
 // Zero means the current context has no anisotropic filtering support.
 static GLfloat gTextureAnisotropy;
 typedef void (APIENTRY *GenerateMipmapProc)(GLenum);
 static GenerateMipmapProc gGenerateMipmap;
+typedef void (APIENTRY *ClientActiveTextureProc)(GLenum);
+static ClientActiveTextureProc gClientActiveTexture;
+// what the game asked for. Smoke is drawn without the depth test, gDepthTestSet
+// is what OpenGL has now.
+static bool gDepthTest = true, gDepthTestSet = true, gDepthWrite = true, gBlend;
 static i32 gWidth = 640, gHeight = 480;
 static i32 gViewportX, gViewportY, gViewportWidth = 640, gViewportHeight = 480;
 static i32 gQuit;
@@ -369,6 +376,8 @@ i32 Plat_Init(i32 width, i32 height, i32 fullscreen)
 	gDbgNoDepth = getenv("SPIDEY_NODEPTH") ? 1 : 0;
 	if (gDbgNoDepth)
 		glDisable(GL_DEPTH_TEST);
+	gDepthTest = gDepthTestSet = !gDbgNoDepth;
+	gClientActiveTexture = (ClientActiveTextureProc)SDL_GL_GetProcAddress("glClientActiveTexture");
 	gDbgLogFrom = getenv("SPIDEY_GLDEBUG") ? atoi(getenv("SPIDEY_GLDEBUG")) : -1;
 	glEnable(GL_ALPHA_TEST);
 	glAlphaFunc(GL_GEQUAL, 8.0f / 255.0f);   // ALPHAREF 8 / GREATEREQUAL, ALPHATESTENABLE is off by
@@ -403,6 +412,8 @@ i32 Plat_Yield(void)
 			gQuit = 1;
 		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F1)
 			SDL_SetWindowRelativeMouseMode(gWindow, !SDL_GetWindowRelativeMouseMode(gWindow));
+		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F3)
+			gShowFps = !gShowFps;
 		if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.mod & SDL_KMOD_ALT) &&
 			(e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER))
 		{
@@ -444,7 +455,7 @@ void Plat_Sleep(u32 ms)
 struct STimer
 {
 	pthread_t thread;
-	u32 periodMs;
+	u32 periodUs;
 	PlatTimerFn fn;
 	void* user;
 	volatile i32 stop;
@@ -455,22 +466,30 @@ static STimer gTimers[4];
 static void* timerThread(void* arg)
 {
 	STimer* t = (STimer*)arg;
+	// Wait for fixed times. Waiting for a fixed length adds the length of the
+	// call every time, and the game clock falls behind the display.
+	Uint64 next = SDL_GetTicksNS();
 	while (!t->stop)
 	{
-		usleep(t->periodMs * 1000);
+		next += SDL_US_TO_NS((Uint64)t->periodUs);
+		Uint64 now = SDL_GetTicksNS();
+		if (now < next)
+			SDL_DelayNS(next - now);
+		else if (now - next > SDL_MS_TO_NS(200))
+			next = now;		// the computer was asleep or stopped
 		if (!t->stop)
 			t->fn(t->user);
 	}
 	return 0;
 }
 
-u32 Plat_TimerStart(u32 periodMs, PlatTimerFn fn, void* user)
+u32 Plat_TimerStart(u32 periodUs, PlatTimerFn fn, void* user)
 {
 	for (i32 i = 0; i < 4; i++)
 	{
 		if (!gTimers[i].fn)
 		{
-			gTimers[i].periodMs = periodMs ? periodMs : 1;
+			gTimers[i].periodUs = periodUs ? periodUs : 1000;
 			gTimers[i].fn = fn;
 			gTimers[i].user = user;
 			gTimers[i].stop = 0;
@@ -508,6 +527,48 @@ struct PlatTexture
 };
 
 static PlatTexture* gBoundTex;
+
+// Polys with the same settings are collected and drawn with one call. The order
+// stays the same. Everything that changes a setting draws the waiting ones first.
+struct SBatchVertex
+{
+	f32 x, y, z;
+	u8 color[4];
+	f32 tex[4];
+	f32 at[4];			// smooth light only
+	f32 corner[3][4];	// smooth light of a quad only
+};
+static SBatchVertex gBatch[12288];
+static i32 gBatchCount;
+static i32 gBatchSmooth;	// what the vertices of this batch carry
+
+static void texCoords(i32 unit, const f32* data)
+{
+	if (gClientActiveTexture)
+		gClientActiveTexture(GL_TEXTURE0 + unit);
+	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+	glTexCoordPointer(4, GL_FLOAT, sizeof(SBatchVertex), data);
+}
+
+void Plat_GfxFlushPolys(void)
+{
+	if (!gBatchCount)
+		return;
+	i32 count = gBatchCount;
+	gBatchCount = 0;
+	glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+	glEnableClientState(GL_VERTEX_ARRAY);
+	glVertexPointer(3, GL_FLOAT, sizeof(SBatchVertex), &gBatch[0].x);
+	glEnableClientState(GL_COLOR_ARRAY);
+	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(SBatchVertex), gBatch[0].color);
+	if (gBatchSmooth != PLAT_SMOOTH_NONE)
+		texCoords(1, gBatch[0].at);
+	for (i32 i = 0; gBatchSmooth == PLAT_SMOOTH_QUAD && i < 3; i++)
+		texCoords(2 + i, gBatch[0].corner[i]);
+	texCoords(0, gBatch[0].tex);
+	glDrawArrays(GL_TRIANGLES, 0, count);
+	glPopClientAttrib();
+}
 static i32 gFilter = 1;
 static u32 gAddrU = 3, gAddrV = 3;
 static i32 gTexAlphaModulate = 1;
@@ -562,6 +623,7 @@ static void measureTexture(PlatTexture* t, const void* pixels, i32 pitch)
 // @Bogus
 void Plat_TexUpload(PlatTexture* t, const void* pixels, i32 pitch)
 {
+	Plat_GfxFlushPolys();
 	GLenum fmt, type;
 	i32 bpp;
 	switch (t->format)
@@ -640,7 +702,9 @@ void Plat_TexDestroy(PlatTexture* t)
 {
 	if (!t)
 		return;
+	Plat_GfxFlushPolys();
 	Effects_TexturesChanged();
+	Interp_TexturesChanged();
 	if (gBoundTex == t)
 		gBoundTex = 0;
 	glDeleteTextures(1, &t->id);
@@ -650,6 +714,7 @@ void Plat_TexDestroy(PlatTexture* t)
 // @Bogus
 void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth)
 {
+	Plat_GfxFlushPolys();
 	UpdateViewport();
 	GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
 	GLint scissorBox[4];
@@ -686,6 +751,7 @@ void Plat_GfxBeginScene(u32 clearColorARGB, i32 clearDepth)
 
 void Plat_GfxEndScene(void)
 {
+	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
 }
 
@@ -710,8 +776,77 @@ static void limitFrameRate(void)
 	next = now + 1000000000ull / maxFps;
 }
 
+f32 Plat_GfxSyncRate(void)
+{
+	int interval = 0;
+	if (!gWindow || !SDL_GL_GetSwapInterval(&interval) || !interval)
+		return 0.0f;
+	const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(gWindow));
+	return mode ? mode->refresh_rate : 0.0f;
+}
+
+// The picture counter in the bottom left corner, F3 shows and hides it. Drawn
+// with small clears, so it needs no texture, shader or matrix.
+static void drawFps(void)
+{
+	static Uint64 since;
+	static u32 pictures, shown;
+	pictures++;
+	Uint64 now = SDL_GetTicksNS();
+	if (now - since >= SDL_MS_TO_NS(500))
+	{
+		shown = (u32)((pictures * 1000000000.0) / (now - since) + 0.5);
+		since = now;
+		pictures = 0;
+	}
+	if (!gShowFps)
+		return;
+
+	// 5 x 7 points per letter, one byte per row, the left point is bit 4
+	static const char letters[] = "0123456789FPS";
+	static const u8 font[][7] = {
+		{ 14, 17, 19, 21, 25, 17, 14 }, { 4, 12, 4, 4, 4, 4, 14 }, { 14, 17, 1, 2, 4, 8, 31 },
+		{ 31, 2, 4, 2, 1, 17, 14 }, { 2, 6, 10, 18, 31, 2, 2 }, { 31, 16, 30, 1, 1, 17, 14 },
+		{ 6, 8, 16, 30, 17, 17, 14 }, { 31, 1, 2, 4, 8, 8, 8 }, { 14, 17, 17, 14, 17, 17, 14 },
+		{ 14, 17, 17, 15, 1, 2, 12 }, { 31, 16, 16, 30, 16, 16, 16 }, { 30, 17, 17, 30, 16, 16, 16 },
+		{ 15, 16, 16, 14, 1, 1, 30 },
+	};
+	char text[16];
+	snprintf(text, sizeof(text), "%u FPS", shown > 9999 ? 9999 : shown);
+
+	i32 width = 0, height = 0;
+	SDL_GetWindowSizeInPixels(gWindow, &width, &height);
+	i32 dot = height / 360 > 1 ? height / 360 : 1;
+	i32 left = dot * 6, bottom = dot * 6;
+
+	Effects_EndSmooth();
+	glPushAttrib(GL_COLOR_BUFFER_BIT | GL_SCISSOR_BIT);
+	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	glEnable(GL_SCISSOR_TEST);
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glScissor(left - dot * 2, bottom - dot * 2, dot * ((i32)strlen(text) * 6 + 3), dot * 11);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glClearColor(1.0f, 0.85f, 0.2f, 1.0f);
+	for (const char* c = text; *c; c++, left += dot * 6)
+	{
+		const char* at = strchr(letters, *c);
+		if (!at)
+			continue;
+		for (i32 y = 0; y < 7; y++)
+			for (i32 x = 0; x < 5; x++)
+				if (font[at - letters][y] >> (4 - x) & 1)
+				{
+					glScissor(left + x * dot, bottom + (6 - y) * dot, dot, dot);
+					glClear(GL_COLOR_BUFFER_BIT);
+				}
+	}
+	glPopAttrib();
+}
+
 void Plat_GfxFlip(void)
 {
+	Plat_GfxFlushPolys();
+	drawFps();
 	limitFrameRate();
 	SDL_GL_SwapWindow(gWindow);
 
@@ -725,11 +860,23 @@ void Plat_GfxFlip(void)
 	{
 		flips++;
 		Uint64 now = SDL_GetTicks();
+		static Uint64 lastNs;
+		static u32 uneven, worst;
+		Uint64 ns = SDL_GetTicksNS();
+		u32 us = (u32)((ns - lastNs) / 1000);
+		lastNs = ns;
+		if (us > worst)
+			worst = us;
+		if (us < 12000 || us > 21000)
+			uneven++;
 		if (now - since >= 1000)
 		{
 			if (since)
-				fprintf(stderr, "FPS t=%u flips=%u vblanks=%u ms=%u\n", (u32)now, flips,
-					G_VBLANKS - vblanks, (u32)(now - since));
+				fprintf(stderr, "FPS t=%u flips=%u vblanks=%u ms=%u not60=%u worst=%.1f half=%u cuts=%u jumps=%u\n",
+					(u32)now, flips, G_VBLANKS - vblanks, (u32)(now - since), uneven, worst / 1000.0f,
+					gInterpCount[0], gInterpCount[1], gInterpCount[2]);
+			uneven = worst = 0;
+			gInterpCount[0] = gInterpCount[1] = gInterpCount[2] = 0;
 			since = now;
 			flips = 0;
 			vblanks = G_VBLANKS;
@@ -740,6 +887,8 @@ void Plat_GfxFlip(void)
 // DXPOLY_SetBlendMode's cases, D3DBLEND numbers in the comments
 void Plat_GfxSetBlendMode(u32 mode)
 {
+	Plat_GfxFlushPolys();
+	gBlend = mode >= 1 && mode <= 5;
 	switch (mode)
 	{
 		case 3:   // ZERO(1), INVSRCCOLOR(4): darken
@@ -762,23 +911,36 @@ void Plat_GfxSetBlendMode(u32 mode)
 	}
 }
 
-void Plat_GfxSetDepthTest(i32 enable)
+static void applyDepthTest(bool enable)
 {
-	if (gDbgNoDepth)
-		enable = 0;
+	if (enable == gDepthTestSet)
+		return;
+	Plat_GfxFlushPolys();
+	gDepthTestSet = enable;
 	if (enable)
 		glEnable(GL_DEPTH_TEST);
 	else
 		glDisable(GL_DEPTH_TEST);
 }
 
+void Plat_GfxSetDepthTest(i32 enable)
+{
+	if (gDbgNoDepth)
+		enable = 0;
+	gDepthTest = enable != 0;
+	applyDepthTest(gDepthTest);
+}
+
 void Plat_GfxSetDepthWrite(i32 enable)
 {
+	Plat_GfxFlushPolys();
+	gDepthWrite = enable != 0;
 	glDepthMask(enable ? GL_TRUE : GL_FALSE);
 }
 
 void Plat_GfxSetDepthFunc(u32 d3dCmp)
 {
+	Plat_GfxFlushPolys();
 	static const GLenum table[9] = { GL_LEQUAL, GL_NEVER, GL_LESS, GL_EQUAL, GL_LEQUAL,
 		GL_GREATER, GL_NOTEQUAL, GL_GEQUAL, GL_ALWAYS };
 	glDepthFunc(table[d3dCmp < 9 ? d3dCmp : 0]);
@@ -807,6 +969,7 @@ void Plat_GfxSetTexAlpha(i32 modulate)
 
 void Plat_GfxSetTexture(PlatTexture* t)
 {
+	Plat_GfxFlushPolys();
 	gBoundTex = t;
 	if (t)
 	{
@@ -824,17 +987,30 @@ void Plat_GfxSetFog(i32, u32, f32, f32)
 	// PCGfx does its fog in software (colour tables), nothing to do here
 }
 
-static void applyTextureState(void)
+// tiled: a texture that repeats many times, drawn with mipmaps
+static void applyTextureState(bool tiled)
 {
 	PlatTexture* t = gBoundTex;
 	if (!t)
 		return;
-	if (t->filter != gFilter)
+	i32 filter = tiled ? 2 : gFilter;
+	GLfloat anisotropy = tiled ? gTextureAnisotropy : 1.0f;
+	static i32 texAlpha = -1;
+	if (t->filter == filter && t->wrapU == (i32)gAddrU && t->wrapV == (i32)gAddrV && texAlpha == gTexAlphaModulate
+		&& (!gTextureAnisotropy || t->anisotropy == anisotropy))
+		return;
+	Plat_GfxFlushPolys();
+	if (t->filter != filter)
 	{
-		GLint f = gFilter ? GL_LINEAR : GL_NEAREST;
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, f);
+		if (tiled && !t->mipmapsReady)
+		{
+			gGenerateMipmap(GL_TEXTURE_2D);
+			t->mipmapsReady = true;
+		}
+		GLint f = filter ? GL_LINEAR : GL_NEAREST;
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, tiled ? GL_LINEAR_MIPMAP_LINEAR : f);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
-		t->filter = gFilter;
+		t->filter = filter;
 	}
 	if (t->wrapU != (i32)gAddrU)
 	{
@@ -846,9 +1022,15 @@ static void applyTextureState(void)
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, gAddrV == 1 ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 		t->wrapV = gAddrV;
 	}
+	if (gTextureAnisotropy && t->anisotropy != anisotropy)
+	{
+		glTexParameterf(GL_TEXTURE_2D, 0x84FE, anisotropy); // GL_TEXTURE_MAX_ANISOTROPY
+		t->anisotropy = anisotropy;
+	}
 
 	// COLOROP MODULATE always; ALPHAOP MODULATE (texture * diffuse) or
 	// SELECTARG1 (texture alpha only)
+	texAlpha = gTexAlphaModulate;
 	glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
 	glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE);
 	glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
@@ -892,7 +1074,8 @@ void Plat_GfxWorldFace(PlatTexture* t, const SPlatWorldPoint* corners)
 // @Bogus
 void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 {
-	applyTextureState();
+	if (count < 3)
+		return;
 	// Flat screen shapes (bars, screen wipe) end at integer pixel edges.
 	// Cancel the centre offset on every vertex, so the bars stay exact and
 	// the rectangles and curves of the wipe move together.
@@ -900,8 +1083,7 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	for (i32 i = 1; flatShape && i < count; i++)
 		flatShape = v[i].field_8 == v[0].field_8;
 	bool tiled = false;
-	if (count > 0 && gBoundTex && gGenerateMipmap && gFilter && gAddrU == 1 && gAddrV == 1
-		&& glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_ALPHA_TEST))
+	if (gBoundTex && gGenerateMipmap && gFilter && gAddrU == 1 && gAddrV == 1 && gDepthTest)
 	{
 		// Atlas UVs can carry whole-period offsets. Only a span larger than a
 		// complete texture proves repetition, with tolerance for texel offsets.
@@ -915,26 +1097,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 			if (v[i].field_18 > maxV) maxV = v[i].field_18;
 		}
 		tiled = maxU - minU > 1.0f + paddingU || maxV - minV > 1.0f + paddingV;
-		if (tiled)
-		{
-			if (!gBoundTex->mipmapsReady)
-			{
-				gGenerateMipmap(GL_TEXTURE_2D);
-				gBoundTex->mipmapsReady = true;
-			}
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-			gBoundTex->filter = -1; // Restore the original filter for the next fan.
-		}
 	}
-	if (gBoundTex && gTextureAnisotropy)
-	{
-		GLfloat anisotropy = tiled ? gTextureAnisotropy : 1.0f;
-		if (gBoundTex->anisotropy != anisotropy)
-		{
-			glTexParameterf(GL_TEXTURE_2D, 0x84FE, anisotropy); // GL_TEXTURE_MAX_ANISOTROPY
-			gBoundTex->anisotropy = anisotropy;
-		}
-	}
+	applyTextureState(tiled);
 	gDbgSinceClear++;
 	if (gDbgLogFrom >= 0 && gDbgClears > 0 && gDbgClears <= 4 && (i32)SDL_GetTicks() >= gDbgLogFrom && gDbgSinceClear <= (getenv("SPIDEY_GLDEBUG_N") ? atoi(getenv("SPIDEY_GLDEBUG_N")) : 60))
 	{
@@ -955,9 +1119,8 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	bool panel = widePanel && (gDrawMark == PLAT_POLY_PANEL_LEFT || gDrawMark == PLAT_POLY_PANEL_RIGHT);
 	if (panel)
 		panelShift = gDrawMark == PLAT_POLY_PANEL_LEFT ? -gWideMargin : gWideMargin;
-	GLboolean solid = GL_FALSE;
-	glGetBooleanv(GL_DEPTH_WRITEMASK, &solid);
-	if (solid && gPlatWideScene && Effects_WantPoints() && glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_BLEND))
+	bool solid = gDepthWrite;
+	if (solid && gPlatWideScene && Effects_WantPoints() && gDepthTest && !gBlend)
 	{
 		bool player = gDrawMark == PLAT_POLY_CASTER_PLAYER;
 		bool caster = player || gDrawMark == PLAT_POLY_CASTER;
@@ -975,32 +1138,47 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 			}
 		}
 	}
-	GLboolean depthTest = GL_FALSE;
-	if (gPlatSmooth.kind == PLAT_SMOOTH_NONE)
-		Effects_EndSmooth();
-	bool smoke = gDrawMark == PLAT_POLY_SMOKE && glIsEnabled(GL_BLEND)
+	bool smoke = gDrawMark == PLAT_POLY_SMOKE && gBlend
 		&& Effects_BeginSmoke(gBoundTex != 0, gTexAlphaModulate != 0);
-	if (smoke)
-	{
-		// the shader compares the depth itself
-		depthTest = glIsEnabled(GL_DEPTH_TEST);
-		glDisable(GL_DEPTH_TEST);
-	}
+	// the smoke shader compares the depth itself
+	applyDepthTest(gDepthTest && !smoke);
 
 	bool smooth = !smoke && solid && count <= 4 && gPlatWideScene
 		&& Effects_BeginSmooth(gBoundTex != 0, gTexAlphaModulate != 0);
+	if (!smoke && !smooth)
+		Effects_EndSmooth();
 
-	glBegin(GL_TRIANGLE_FAN);
+	const i32 room = sizeof(gBatch) / sizeof(gBatch[0]);
+	i32 needed = (count - 2) * 3;
+	if (needed > room)
+		return;
+	i32 kind = smooth ? gPlatSmooth.kind : PLAT_SMOOTH_NONE;
+	if (gBatchCount + needed > room || kind != gBatchSmooth)
+		Plat_GfxFlushPolys();
+	gBatchSmooth = kind;
+
+	// first, last and new corner of each triangle of the fan
+	SBatchVertex corner[3];
+	SBatchVertex* out = &gBatch[gBatchCount];
 	for (i32 i = 0; i < count; i++)
 	{
+		SBatchVertex& at = corner[i < 2 ? i : 2];
 		u32 c = v[i].field_10;
-		glColor4ub((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, (c >> 24) & 0xFF);
+		at.color[0] = (c >> 16) & 0xFF;
+		at.color[1] = (c >> 8) & 0xFF;
+		at.color[2] = c & 0xFF;
+		at.color[3] = (c >> 24) & 0xFF;
 		// D3D XYZRHW vertices carry reciprocal depth at offset 0xC.
 		// Projective texture coordinates preserve it with our screen-space vertices.
 		f32 rhw = v[i].field_C;
-		glTexCoord4f(v[i].field_14 * rhw, v[i].field_18 * rhw, 0.0f, rhw);
-		if (smooth)
-			Effects_SmoothVertex(i, rhw);
+		at.tex[0] = v[i].field_14 * rhw;
+		at.tex[1] = v[i].field_18 * rhw;
+		at.tex[2] = 0.0f;
+		at.tex[3] = rhw;
+		for (i32 k = 0; smooth && k < 4; k++)
+			at.at[k] = gPlatSmooth.at[i][k] * rhw;
+		if (kind == PLAT_SMOOTH_QUAD)
+			memcpy(at.corner, gPlatSmooth.corner, sizeof(at.corner));
 		f32 x = v[i].field_0, y = v[i].field_4;
 		if (flatShape)
 			x -= 0.5f;
@@ -1013,15 +1191,18 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 			x -= gWideMargin;
 		else if (flatShape && v[i].field_0 >= gWidth)
 			x += gWideMargin;
-		glVertex3f(x, y, v[i].field_8);
+		at.x = x;
+		at.y = y;
+		at.z = v[i].field_8;
+		if (i >= 2)
+		{
+			*out++ = corner[0];
+			*out++ = corner[1];
+			*out++ = corner[2];
+			corner[1] = corner[2];
+		}
 	}
-	glEnd();
-	if (smoke)
-	{
-		Effects_EndSmoke();
-		if (depthTest)
-			glEnable(GL_DEPTH_TEST);
-	}
+	gBatchCount += needed;
 }
 
 // @Bogus
@@ -1034,6 +1215,7 @@ void Plat_GfxOutputSize(i32* width, i32* height)
 // @Bogus
 i32 Plat_GfxReadPixels(u8* dst, i32 width, i32 height)
 {
+	Plat_GfxFlushPolys();
 	if (!dst || width <= 0 || height <= 0)
 		return 0;
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -1255,7 +1437,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 
 	if (gScriptCount < 0)
 		parseScript();
-	u32 now = (u32)SDL_GetTicks();
+	u32 now = Interp_InputTicks((u32)SDL_GetTicks());
 	if (gScriptKeyDown && now < gKeyDownUntil)
 	{
 		dikState[gScriptKeyDown] = 0x80;
