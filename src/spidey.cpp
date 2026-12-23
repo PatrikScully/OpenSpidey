@@ -34,6 +34,9 @@
 #include "switch.h"
 #include "ps2pad.h"
 #include "my_patch.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/sm2_terminal.h"
+#endif
 
 // 0x006B78F8, "gLowGraphics" (DXinit.h). Same file-local macro trig.cpp,
 // spool.cpp and PCTex.cpp already use, spelled identically.
@@ -5234,6 +5237,10 @@ i32 CPlayer::Hit(SHitInfo *a2)
 	// "armour active" flag (both also read back by CPlayer::CPlayer).
 	static u8 * const gSaveGameBytes = (u8*)0x00682858;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_SetTerminalActive(0);
+#endif
 	if (G_CURRENTSUIT == 4)
 		return 0;
 
@@ -7545,6 +7552,10 @@ struct SVTableSlot0Deletable
 // of reusing `state` (no change). left as residue, see attempts log.
 void CPlayer::SwitchToDeathMode(bool a2)
 {
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_SetTerminalActive(0);
+#endif
 	if (a2)
 	{
 		u32 levelGroup = (u32)Trig_GetLevelID() >> 8;

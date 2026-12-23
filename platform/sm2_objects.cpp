@@ -1,5 +1,9 @@
 #include "sm2_objects.h"
 #include "sm2_game.h"
+#include "sm2_beams.h"
+#include "sm2_sentry.h"
+#include "sm2_terminal.h"
+#include "sm2_thermo.h"
 #include "sm2_turret.h"
 #include "sm2_xmen.h"
 #include "sm2_wad.h"
@@ -529,6 +533,12 @@ void Sm2_MakeSmoke(const CVector* pos, u32 colour)
 	new CSm2SmokeBit(pos, &vel, colour);
 }
 
+// @Ok
+void Sm2_MakeMovingSmoke(const CVector* pos, const CVector* vel, u32 colour)
+{
+	new CSm2SmokeBit(pos, vel, colour);
+}
+
 class CSm2SmokePlace : public CBody
 {
 	public:
@@ -636,6 +646,28 @@ i32 Sm2_CreateObject(i32 type, i16* pData, i32 node, CBody** result)
 		case 325:
 		case 332:
 			*result = Sm2_CreateTurret(pData, node, type);
+			return 1;
+		case 339:
+		case 345:
+			*result = Sm2_CreateDrone(pData, node, type);
+			return 1;
+		case 344:
+			*result = Sm2_CreateRollingDrone(pData, node);
+			return 1;
+		case 412:
+			*result = Sm2_CreateSentryItem(pData, node);
+			return 1;
+		case 416:
+			*result = Sm2_CreateThermo(pData, node);
+			return 1;
+		case 420:
+			Sm2_CreateTerminal(node);
+			return 1;
+		case 421:
+			*result = Sm2_CreateSearchLaser(node);
+			return 1;
+		case 507:
+			*result = Sm2_CreateArc(pData, node);
 			return 1;
 		case 415:
 		case 418:

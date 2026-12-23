@@ -195,9 +195,13 @@ void Sm2_LogMissingObject(i32 type)
 // @Bogus
 void Sm2_LogMissingModule(const char* name)
 {
-	// these are built in: sm2_xmen.cpp and sm2_credits.cpp
-	if (!strcmp(name, "xmen") || !strcmp(name, "credits"))
-		return;
+	// these are built in, see the file sm2_<name>.cpp
+	static const char* const builtIn[] = { "xmen", "credits", "sentry", "terminal", "thermo" };
+	for (u32 i = 0; i < sizeof(builtIn) / sizeof(builtIn[0]); i++)
+	{
+		if (!strcmp(name, builtIn[i]))
+			return;
+	}
 	fprintf(stderr, "SM2: code module %s is not implemented (level %s)\n", name,
 			G_SAVE_GAME.field_4);
 }

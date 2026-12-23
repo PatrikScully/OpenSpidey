@@ -2,6 +2,7 @@
 #include "sm2_credits.h"
 #include "sm2_game.h"
 #include "sm2_objects.h"
+#include "sm2_terminal.h"
 #include "game_id.h"
 
 #include <cstdio>
@@ -99,6 +100,9 @@ static const SSm2Button gButtons[] =
 	{ "\xA5", 0x20 },
 	{ "\xA6", 0x80 },
 	{ "\xA7", 0x40 },
+	{ "\xA9", 0x20 },
+	{ "\xAA", 0x80 },
+	{ "\xAB", 0x40 },
 	{ "X", 0x10 },
 };
 
@@ -315,6 +319,11 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			if (gSpecialWeb != 2)
 				skipToEndif(baddy);
 			return 1;
+		// IF this is not the "what if" game
+		case 0x4122:
+			if (gWhatIf)
+				skipToEndif(baddy);
+			return 1;
 
 		// the disc numbers the animations of some models in another way
 		case 0x4201:
@@ -369,9 +378,9 @@ i32 Sm2_RunBaddyCommand(CBaddy* baddy, u16 command)
 			baddy->field_24C += 5;
 			Sm2_LogMissingCommand(command);
 			return 1;
+		// the player starts to use the terminal of the level
 		case 0x4719:
-			baddy->field_24C += 1;
-			Sm2_LogMissingCommand(command);
+			Sm2_SetTerminalActive(*baddy->field_24C++);
 			return 1;
 
 		// a coloured flash effect

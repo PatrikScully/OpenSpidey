@@ -28,6 +28,11 @@
 #include "camera.h"
 #include "baddy.h"
 #include "powerup.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_beams.h"
+#include "../platform/sm2_terminal.h"
+#endif
 #include "backgrnd.h"
 #include "bullet.h"
 #include "weapons.h"
@@ -341,4 +346,13 @@ void Init_KillAll(void)
 
 	Bit_DeleteAll();
 	Mess_DeleteAll();
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+	{
+		Sm2_DeleteTerminal();
+		// The PS1 code keeps this for the next level, so its drones start
+		// with the long range.
+		Sm2_SetLaserOnPlayer(0);
+	}
+#endif
 }

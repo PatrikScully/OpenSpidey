@@ -5,6 +5,8 @@
 #include "../platform/sm2_movie.h"
 
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_terminal.h"
+#include "../platform/sm2_thermo.h"
 #include <cstdlib>
 #endif
 
@@ -479,6 +481,8 @@ void Logic(void)
 #ifdef SPIDEY_STANDALONE
 		if (upAfterPad && !G_SCONTROL[0].Up.Pressed && getenv("SPIDEY_TRACE_PAD"))
 			printf("PADCLR before Ob_AI\n");
+		if (PLAT_IS_SM2)
+			Sm2_UpdateTerminal();
 #endif
 		Ob_AI(reinterpret_cast<CBody**>(&G_MECHLIST_PLAYER), 0);
 		Trig_ResetCPExecutedFlags();
@@ -643,6 +647,10 @@ void Display(void)
 	if (!strstr(skip, "panel"))
 #endif
 	Panel_Display();
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_DisplayThermo();
+#endif
 
 	M3d_RenderSetup(G_MIKE_CAMERA, &G_VIEWPORT, G_PDOUBLE_BUFFER->OrderingTable);
 
@@ -900,6 +908,17 @@ void PlayAway(void)
 			break;
 
 		Music_MusicUpdate();
+#ifdef SPIDEY_STANDALONE
+		// 0x80031C9C of the PS1 program: a computer terminal in use takes the
+		// whole screen
+		if (PLAT_IS_SM2 && Sm2_TerminalIsActive())
+		{
+			Sm2_DisplayTerminal();
+			Mess_Display();
+			Front_Display();
+		}
+		else
+#endif
 		Display();
 		gsub_430880();
 
