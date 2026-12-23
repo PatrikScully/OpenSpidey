@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [ "main", "phase2" ]
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: "3.12"
     - name: Install tree-sitter
@@ -30,6 +30,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y python3-tk xvfb
         xvfb-run -a python -m unittest discover -s tests/launcher -v
+        python -m unittest discover -s tests/packaging -v
 
   build-linux-check:
     needs: validate-repo
@@ -42,7 +43,7 @@ jobs:
       matrix:
         compiler: [g++]
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Install 32 bit toolchain
       run: sudo apt-get update && sudo apt-get install -y g++-multilib cmake g++ clang
     - name: Configure
@@ -73,7 +74,7 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/krystalgamer/spidey-decomp-vs/releases/download/v1.0/spidey-vs.zip -OutFile c:\spidey_vs.zip
           7z x C:\spidey_vs.zip -oC:\vs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup validator
         run: |
           Invoke-WebRequest https://github.com/krystalgamer/tobey-validator/releases/download/v1/tobey_validator.zip -OutFile tobey_validator.zip
@@ -90,7 +91,7 @@ jobs:
         run: |
           copy Release\spider.dll binkw32.dll
           tobey_validator.exe binkw32.dll
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: spidey-windows-binkw32
           path: binkw32.dll

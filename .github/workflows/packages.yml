@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the Linux app and its private runtime
         run: |
           [[ "$BUILD_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
@@ -35,7 +35,7 @@ jobs:
         run: |
           tar -czf "openspidey-$BUILD_VERSION-linux-x86_64.tar.gz" openspidey-linux-x86_64
           tar -cJf "openspidey-$BUILD_VERSION-linux-runtime-source.tar.xz" linux-runtime-sources
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openspidey-linux
           path: |
@@ -48,8 +48,8 @@ jobs:
     steps:
       - name: Keep shell scripts with Unix line endings
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           architecture: x64
@@ -103,25 +103,28 @@ jobs:
           $version = $env:BUILD_VERSION.TrimStart('v')
           "VERSION = '$version'" | Set-Content platform/launcher/_version.py -Encoding utf8
           $runtime = Join-Path $env:MSYS2_LOCATION 'mingw32/bin'
-          $compiler = Join-Path $runtime 'g++.exe'
-          python packaging/package.py --platform windows --binary out/game/spider.exe --ffmpeg-prefix out/ffmpeg-install --sdl-prefix out/sdl/SDL3-3.4.16/i686-w64-mingw32 --runtime-bin "$runtime" --compiler "$compiler" --version "$env:BUILD_VERSION" --output out/openspidey-windows-x86_64
+          python packaging/package.py --platform windows --binary out/game/spider.exe --ffmpeg-prefix out/ffmpeg-install --sdl-prefix out/sdl/SDL3-3.4.16/i686-w64-mingw32 --runtime-bin "$runtime" --version "$env:BUILD_VERSION" --output out/openspidey-windows-x86_64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Start the packaged programs
+        shell: pwsh
+        run: |
+          # Only Windows on PATH, like on a player's computer.
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           & out/openspidey-windows-x86_64/spider.exe --help
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { throw "spider.exe did not start (code $LASTEXITCODE)" }
           & out/openspidey-windows-x86_64/ffmpeg.exe -version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python packaging/check_package.py out/openspidey-windows-x86_64
+          if ($LASTEXITCODE -ne 0) { throw "ffmpeg.exe did not start (code $LASTEXITCODE)" }
       - name: Pack the Windows app
         shell: pwsh
         run: |
           Compress-Archive -Path out/openspidey-windows-x86_64 -DestinationPath "openspidey-$env:BUILD_VERSION-windows-x86_64.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openspidey-windows
           path: openspidey-${{ inputs.version }}-windows-x86_64.zip
       - name: Keep the executable if a Windows check fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openspidey-windows-diagnostics
           path: |

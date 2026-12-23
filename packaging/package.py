@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 
+from pe_imports import missing_dlls
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -89,6 +91,8 @@ def package(args):
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--noupx',
                     '--onedir', '--windowed', '--name', 'OpenSpidey',
                     '--distpath', str(work / 'dist'), '--workpath', str(work / 'work'),
+                    '--icon', str(ROOT / 'packaging/icon/openspidey.ico'),
+                    '--add-data', str(ROOT / 'packaging/icon/openspidey.png') + os.pathsep + '.',
                     '--specpath', str(work), str(ROOT / 'platform/launcher/launcher.py')], check=True)
     shutil.copytree(work / 'dist/OpenSpidey', args.output, symlinks=True)
     game_name = 'spider.exe' if args.platform == 'windows' else 'spider.bin'
@@ -102,14 +106,16 @@ def package(args):
     if args.platform == 'windows':
         copy_file(args.sdl_prefix / 'bin/SDL3.dll', args.output / 'SDL3.dll')
         copy_file(args.sdl_prefix / 'share/licenses/SDL3/LICENSE.txt', args.output / 'licenses/SDL3.txt')
-        compiler = args.compiler
-        for name in ['libgcc_s_dw2-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll', 'zlib1.dll']:
-            location = subprocess.check_output([compiler, '-print-file-name=' + name], text=True).strip()
-            if location == name:
-                location = str(Path(args.runtime_bin) / name)
-            if not Path(location).is_file():
-                raise RuntimeError('A Windows runtime dependency is missing: ' + name)
-            copy_file(location, args.output / name)
+        # MSYS2 renames its DLLs from time to time, so follow the real imports.
+        while True:
+            missing = missing_dlls(args.output, ['spider.exe', 'ffmpeg.exe'])
+            if not missing:
+                break
+            for name in missing:
+                location = Path(args.runtime_bin) / name
+                if not location.is_file():
+                    raise RuntimeError('A Windows runtime dependency is missing: ' + name)
+                copy_file(location, args.output / name)
         for name in ['gcc-libs', 'libgcc', 'libstdc++', 'winpthreads', 'zlib']:
             location = Path(args.runtime_bin).parent / 'share/licenses' / name
             if location.exists():
@@ -162,7 +168,6 @@ if __name__ == '__main__':
     parser.add_argument('--sdl-prefix', type=Path)
     parser.add_argument('--sdl-license', type=Path)
     parser.add_argument('--runtime-bin', default='/mingw32/bin')
-    parser.add_argument('--compiler', default='g++')
     parser.add_argument('--version', default='development')
     parser.add_argument('--output', type=Path, required=True)
     package(parser.parse_args())

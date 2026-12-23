@@ -4,11 +4,13 @@ from pathlib import Path
 import sys
 import struct
 
+from pe_imports import missing_dlls
+
 root = Path(sys.argv[1])
 info = json.loads((root / 'build-info.json').read_text())
 required = ['_internal/_tcl_data/init.tcl', '_internal/_tk_data/tk.tcl', 'START_HERE.txt', 'README.md', 'licenses/THIRD_PARTY.md', 'licenses/ffmpeg/ffmpeg-8.0.1.tar.xz', 'licenses/ffmpeg/COPYING.LGPLv2.1', 'licenses/SDL3.txt', 'licenses/tcl8.6.txt', 'licenses/tk8.6.txt', 'licenses/PyInstaller.txt', '_internal']
 if info['platform'] == 'windows':
-    required += ['OpenSpidey.exe', 'OpenSpidey Settings.exe', 'spider.exe', 'SDL3.dll', 'ffmpeg.exe', 'libwinpthread-1.dll', 'libstdc++-6.dll', 'libgcc_s_dw2-1.dll', 'zlib1.dll']
+    required += ['OpenSpidey.exe', 'OpenSpidey Settings.exe', 'spider.exe', 'SDL3.dll', 'ffmpeg.exe']
 else:
     required += ['OpenSpidey', 'OpenSpidey-Settings', 'spider', 'spider.bin', 'ffmpeg', 'runtime/ld-linux.so.2', 'runtime/lib32/libSDL3.so.0', 'runtime/sdl3/libSDL3.so.0', 'runtime/graphics-check', 'runtime/lib32/dri/swrast_dri.so']
 missing = [name for name in required if not (root / name).exists()]
@@ -16,6 +18,9 @@ if missing:
     raise SystemExit('Missing package files: ' + ', '.join(missing))
 game = root / ('spider.exe' if info['platform'] == 'windows' else 'spider.bin')
 if info['platform'] == 'windows':
+    missing = missing_dlls(root, ['spider.exe', 'ffmpeg.exe'])
+    if missing:
+        raise SystemExit('Missing Windows libraries: ' + ', '.join(missing))
     data = game.read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
     if data[pe:pe + 4] != b'PE\0\0' or struct.unpack_from('<H', data, pe + 4)[0] != 0x14C:

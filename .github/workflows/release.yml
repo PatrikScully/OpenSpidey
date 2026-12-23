@@ -15,7 +15,7 @@ jobs:
   notes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require notes for this version
         run: python3 packaging/release_notes.py "$BUILD_VERSION"
 
@@ -34,7 +34,7 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/krystalgamer/spidey-decomp-vs/releases/download/v1.0/spidey-vs.zip -OutFile c:\spidey_vs.zip
           7z x C:\spidey_vs.zip -oC:\vs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Write the build version
         run: |
           $version = git rev-parse HEAD
@@ -49,7 +49,7 @@ jobs:
           copy Release\spider.dll spidey-windows-dll\binkw32.dll
           copy README.md spidey-windows-dll\
           7z a "openspidey-%BUILD_VERSION%-windows-binkw32.zip" spidey-windows-dll
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: openspidey-${{ github.ref_name }}-windows-binkw32.zip
@@ -59,13 +59,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Pack the sources
       run: |
         [[ "$BUILD_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
         git archive --format=tar.gz --prefix="OpenSpidey-$BUILD_VERSION/" -o "openspidey-$BUILD_VERSION-source.tar.gz" HEAD
         git archive --format=zip --prefix="OpenSpidey-$BUILD_VERSION/" -o "openspidey-$BUILD_VERSION-source.zip" HEAD
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: source
         path: |
@@ -77,15 +77,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/download-artifact@v4
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
       with:
         path: dist
         merge-multiple: true
     - name: Write download checksums
       run: cd dist && sha256sum * > SHA256SUMS
     - name: Create the release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         name: OpenSpidey ${{ github.ref_name }}
         prerelease: true
