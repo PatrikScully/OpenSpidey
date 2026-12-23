@@ -768,9 +768,20 @@ static void heldPlayerAI(CPlayer* player)
 	player->mFlags &= ~0x800;
 	player->mPos += player->mVel;
 	player->mVel += player->mAcc;
-	i32 isBlocked = !player->field_1AC
-		? lineTest(&player->field_E8, &player->mPos, 0, 0, 1)
-		: lineTest(&player->field_E8, &player->mPos, 0, 0, 0);
+	SLineInfo line;
+	memset(&line, 0, sizeof(line));
+	line.StartCoords = player->field_E8;
+	line.EndCoords = player->mPos;
+	M3dColij_InitLineInfo(&line);
+	// in a scene he flies through trigger zones, one breaks the glass door and
+	// gives the camera back
+	if (player->field_1AC)
+		line.RecordTriggerZoneHits = 1;
+	else
+		G_BADDY_COLLISION_CHECK = 1;
+	M3dZone_LineToItem(&line, 1);
+	G_BADDY_COLLISION_CHECK = 0;
+	i32 isBlocked = line.pItem != 0;
 	i32 ground = Utils_GetGroundHeight(&player->mPos, 300, 400, 0);
 	if (isBlocked)
 	{
