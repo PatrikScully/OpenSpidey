@@ -4,6 +4,7 @@
 #define PLAT_SDL3_SHINY_H
 
 #include "../../src/my_types.h"
+#include "../game_id.h"
 
 // Textures of surfaces that mirror the room, picked by hand. The number is the
 // checksum of the texture in the level file.
@@ -36,8 +37,26 @@ static const SShiny SHINY[] = {
 	{ 0x26a39444, 0.25f }, { 0x24201e6b, 0.25f }, { 0x6fd52361, 0.25f },
 };
 
+// The same for the levels of Enter Electro.
+static const SShiny SHINY_SM2[] = {
+	// polished stone, tiles and wood
+	{ 0x39630111, 0.55f }, { 0x1c7894c6, 0.55f }, { 0x3ef88e5d, 0.55f }, { 0x3913ebdb, 0.55f },
+	{ 0x8137dcea, 0.45f }, { 0x676a7325, 0.35f },
+	// water
+	{ 0x36321540, 0.80f },
+	// polished metal
+	{ 0x285c67aa, 0.45f }, { 0xa25ee145, 0.45f }, { 0xeaf030db, 0.45f }, { 0x2cbf63b3, 0.45f },
+	{ 0xc3622810, 0.45f }, { 0xd62910ec, 0.45f }, { 0xc4a85a08, 0.45f }, { 0xed7cd935, 0.45f },
+	// dull metal
+	{ 0x242db28e, 0.25f }, { 0x18874a4e, 0.25f }, { 0x4dd7fc46, 0.25f }, { 0xbf33716f, 0.25f },
+	{ 0xd9d676c8, 0.25f }, { 0xc341b253, 0.25f },
+};
+
 static f32 Shiny_Find(u32 checksum)
 {
+	for (u32 i = 0; PLAT_IS_SM2 && i < sizeof(SHINY_SM2) / sizeof(SHINY_SM2[0]); i++)
+		if (SHINY_SM2[i].checksum == checksum)
+			return SHINY_SM2[i].shine * SHINY_STRENGTH;
 	for (u32 i = 0; i < sizeof(SHINY) / sizeof(SHINY[0]); i++)
 		if (SHINY[i].checksum == checksum)
 			return SHINY[i].shine * SHINY_STRENGTH;
