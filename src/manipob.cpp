@@ -168,6 +168,15 @@ u8 CManipOb::TugImpulse(
 	this->mAngVel.vx = 64 - Rnd(128);
 	this->mAngVel.vy = 64 - Rnd(128);
 	this->field_10C |= 5;
+#ifdef SPIDEY_STANDALONE
+	// 0x800625F0, a pulled object tells its links (the hydrant of E1M1)
+	if (PLAT_IS_SM2 && this->mNode != 0xFFFF)
+	{
+		u16* links = Trig_GetLinksPointer(this->mNode);
+		if (*links)
+			Trig_SendSignalToLinks(links);
+	}
+#endif
 	return 1;
 }
 
