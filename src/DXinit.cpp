@@ -1,6 +1,6 @@
 #include "DXinit.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 #include "SpideyDX.h"
 #include "dcmodel.h"

@@ -14,7 +14,7 @@
 #include "PCInput.h"
 #include "baddy.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 
 #ifndef SPIDEY_STANDALONE

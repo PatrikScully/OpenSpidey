@@ -1,6 +1,6 @@
 #include "non_win32.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 
 // #define BOOT_GAME

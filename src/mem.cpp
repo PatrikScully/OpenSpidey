@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "validate.h"
-#include "platform/asan_heap.h"
+#include "../platform/asan_heap.h"
 
 #define FALSE 0
 #define TRUE 1

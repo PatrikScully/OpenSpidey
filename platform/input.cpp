@@ -1,8 +1,8 @@
 #include "plat.h"
-#include "../spidey.h"
-#include "../PCInput.h"
-#include "../front.h"
-#include "../ps2gamefmv.h"
+#include "../src/spidey.h"
+#include "../src/PCInput.h"
+#include "../src/front.h"
+#include "../src/ps2gamefmv.h"
 
 // @Bogus
 void Plat_InputMapCutsceneSkip(u8 dikState[256])

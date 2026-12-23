@@ -318,7 +318,7 @@ LINK32_OBJS= \
 	"$(INTDIR)\web.obj" \
 	"$(INTDIR)\wire.obj" \
 	"$(INTDIR)\zrhinog.obj" \
-	".\font_draw.obj"
+	".\src\font_draw.obj"
 
 "$(OUTDIR)\spider.dll" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -615,7 +615,7 @@ LINK32_OBJS= \
 	"$(INTDIR)\web.obj" \
 	"$(INTDIR)\wire.obj" \
 	"$(INTDIR)\zrhinog.obj" \
-	".\font_draw.obj"
+	".\src\font_draw.obj"
 
 "$(OUTDIR)\spider.dll" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -624,32 +624,32 @@ LINK32_OBJS= \
 
 !ENDIF 
 
-.c{$(INTDIR)}.obj::
+{src}.c{$(INTDIR)}.obj::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
 
-.cpp{$(INTDIR)}.obj::
+{src}.cpp{$(INTDIR)}.obj::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
 
-.cxx{$(INTDIR)}.obj::
+{src}.cxx{$(INTDIR)}.obj::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
 
-.c{$(INTDIR)}.sbr::
+{src}.c{$(INTDIR)}.sbr::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
 
-.cpp{$(INTDIR)}.sbr::
+{src}.cpp{$(INTDIR)}.sbr::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
 
-.cxx{$(INTDIR)}.sbr::
+{src}.cxx{$(INTDIR)}.sbr::
    $(CPP) @<<
    $(CPP_PROJ) $< 
 <<
@@ -665,652 +665,652 @@ LINK32_OBJS= \
 
 
 !IF "$(CFG)" == "spider - Win32 Release" || "$(CFG)" == "spider - Win32 Debug"
-SOURCE=.\ai.cpp
+SOURCE=.\src\ai.cpp
 
 "$(INTDIR)\ai.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\algebra.cpp
+SOURCE=.\src\algebra.cpp
 
 "$(INTDIR)\algebra.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\backgrnd.cpp
+SOURCE=.\src\backgrnd.cpp
 
 "$(INTDIR)\backgrnd.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\baddy.cpp
+SOURCE=.\src\baddy.cpp
 
 "$(INTDIR)\baddy.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\bit.cpp
+SOURCE=.\src\bit.cpp
 
 "$(INTDIR)\bit.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\bit2.cpp
+SOURCE=.\src\bit2.cpp
 
 "$(INTDIR)\bit2.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\bitmap256.cpp
+SOURCE=.\src\bitmap256.cpp
 
 "$(INTDIR)\bitmap256.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\blackcat.cpp
+SOURCE=.\src\blackcat.cpp
 
 "$(INTDIR)\blackcat.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\bmr.cpp
+SOURCE=.\src\bmr.cpp
 
 "$(INTDIR)\bmr.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\bullet.cpp
+SOURCE=.\src\bullet.cpp
 
 "$(INTDIR)\bullet.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\camera.cpp
+SOURCE=.\src\camera.cpp
 
 "$(INTDIR)\camera.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\carnage.cpp
+SOURCE=.\src\carnage.cpp
 
 "$(INTDIR)\carnage.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\chain.cpp
+SOURCE=.\src\chain.cpp
 
 "$(INTDIR)\chain.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\chopper.cpp
+SOURCE=.\src\chopper.cpp
 
 "$(INTDIR)\chopper.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\chunk.cpp
+SOURCE=.\src\chunk.cpp
 
 "$(INTDIR)\chunk.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\cinema.cpp
+SOURCE=.\src\cinema.cpp
 
 "$(INTDIR)\cinema.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\cop.cpp
+SOURCE=.\src\cop.cpp
 
 "$(INTDIR)\cop.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\crate.cpp
+SOURCE=.\src\crate.cpp
 
 "$(INTDIR)\crate.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\db.cpp
+SOURCE=.\src\db.cpp
 
 "$(INTDIR)\db.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\dcfileio.cpp
+SOURCE=.\src\dcfileio.cpp
 
 "$(INTDIR)\dcfileio.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\dcmemcard.cpp
+SOURCE=.\src\dcmemcard.cpp
 
 "$(INTDIR)\dcmemcard.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\dcmodel.cpp
+SOURCE=.\src\dcmodel.cpp
 
 "$(INTDIR)\dcmodel.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\dcshellutils.cpp
+SOURCE=.\src\dcshellutils.cpp
 
 "$(INTDIR)\dcshellutils.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\decomp.cpp
+SOURCE=.\src\decomp.cpp
 
 "$(INTDIR)\decomp.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\docock.cpp
+SOURCE=.\src\docock.cpp
 
 "$(INTDIR)\docock.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\DXinit.cpp
+SOURCE=.\src\DXinit.cpp
 
 "$(INTDIR)\DXinit.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\DXsound.cpp
+SOURCE=.\src\DXsound.cpp
 
 "$(INTDIR)\DXsound.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\effects.cpp
+SOURCE=.\src\effects.cpp
 
 "$(INTDIR)\effects.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\exp.cpp
+SOURCE=.\src\exp.cpp
 
 "$(INTDIR)\exp.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\flash.cpp
+SOURCE=.\src\flash.cpp
 
 "$(INTDIR)\flash.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\FontTools.cpp
+SOURCE=.\src\FontTools.cpp
 
 "$(INTDIR)\FontTools.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\friction.cpp
+SOURCE=.\src\friction.cpp
 
 "$(INTDIR)\friction.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\front.cpp
+SOURCE=.\src\front.cpp
 
 "$(INTDIR)\front.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\hostage.cpp
+SOURCE=.\src\hostage.cpp
 
 "$(INTDIR)\hostage.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\Image.cpp
+SOURCE=.\src\Image.cpp
 
 "$(INTDIR)\Image.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\init.cpp
+SOURCE=.\src\init.cpp
 
 "$(INTDIR)\init.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\jonah.cpp
+SOURCE=.\src\jonah.cpp
 
 "$(INTDIR)\jonah.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l1a3bomb.cpp
+SOURCE=.\src\l1a3bomb.cpp
 
 "$(INTDIR)\l1a3bomb.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l2a1lsc.cpp
+SOURCE=.\src\l2a1lsc.cpp
 
 "$(INTDIR)\l2a1lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l5a5lsc.cpp
+SOURCE=.\src\l5a5lsc.cpp
 
 "$(INTDIR)\l5a5lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l5a6lsc.cpp
+SOURCE=.\src\l5a6lsc.cpp
 
 "$(INTDIR)\l5a6lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l5a7lsc.cpp
+SOURCE=.\src\l5a7lsc.cpp
 
 "$(INTDIR)\l5a7lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l6a1lsc.cpp
+SOURCE=.\src\l6a1lsc.cpp
 
 "$(INTDIR)\l6a1lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l6a2lsc.cpp
+SOURCE=.\src\l6a2lsc.cpp
 
 "$(INTDIR)\l6a2lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\l6a3lsc.cpp
+SOURCE=.\src\l6a3lsc.cpp
 
 "$(INTDIR)\l6a3lsc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\lizard.cpp
+SOURCE=.\src\lizard.cpp
 
 "$(INTDIR)\lizard.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\lizman.cpp
+SOURCE=.\src\lizman.cpp
 
 "$(INTDIR)\lizman.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\localtxt.cpp
+SOURCE=.\src\localtxt.cpp
 
 "$(INTDIR)\localtxt.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\LThread.cpp
+SOURCE=.\src\LThread.cpp
 
 "$(INTDIR)\LThread.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\m3d.cpp
+SOURCE=.\src\m3d.cpp
 
 "$(INTDIR)\m3d.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\m3dcolij.cpp
+SOURCE=.\src\m3dcolij.cpp
 
 "$(INTDIR)\m3dcolij.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\m3dinit.cpp
+SOURCE=.\src\m3dinit.cpp
 
 "$(INTDIR)\m3dinit.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\m3dutils.cpp
+SOURCE=.\src\m3dutils.cpp
 
 "$(INTDIR)\m3dutils.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\m3dzone.cpp
+SOURCE=.\src\m3dzone.cpp
 
 "$(INTDIR)\m3dzone.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\main.cpp
+SOURCE=.\src\main.cpp
 
 "$(INTDIR)\main.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\manipob.cpp
+SOURCE=.\src\manipob.cpp
 
 "$(INTDIR)\manipob.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\mem.cpp
+SOURCE=.\src\mem.cpp
 
 "$(INTDIR)\mem.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\mess.cpp
+SOURCE=.\src\mess.cpp
 
 "$(INTDIR)\mess.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\message.cpp
+SOURCE=.\src\message.cpp
 
 "$(INTDIR)\message.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\mj.cpp
+SOURCE=.\src\mj.cpp
 
 "$(INTDIR)\mj.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\music.cpp
+SOURCE=.\src\music.cpp
 
 "$(INTDIR)\music.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\my_bink.cpp
+SOURCE=.\src\my_bink.cpp
 
 "$(INTDIR)\my_bink.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\my_debug.cpp
+SOURCE=.\src\my_debug.cpp
 
 "$(INTDIR)\my_debug.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\mysterio.cpp
+SOURCE=.\src\mysterio.cpp
 
 "$(INTDIR)\mysterio.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ob.cpp
+SOURCE=.\src\ob.cpp
 
 "$(INTDIR)\ob.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pack.cpp
+SOURCE=.\src\pack.cpp
 
 "$(INTDIR)\pack.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pal.cpp
+SOURCE=.\src\pal.cpp
 
 "$(INTDIR)\pal.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\panel.cpp
+SOURCE=.\src\panel.cpp
 
 "$(INTDIR)\panel.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pcdcBkup.cpp
+SOURCE=.\src\pcdcBkup.cpp
 
 "$(INTDIR)\pcdcBkup.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pcdcFile.cpp
+SOURCE=.\src\pcdcFile.cpp
 
 "$(INTDIR)\pcdcFile.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pcdcMem.cpp
+SOURCE=.\src\pcdcMem.cpp
 
 "$(INTDIR)\pcdcMem.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pcdcPad.cpp
+SOURCE=.\src\pcdcPad.cpp
 
 "$(INTDIR)\pcdcPad.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCGfx.cpp
+SOURCE=.\src\PCGfx.cpp
 
 "$(INTDIR)\PCGfx.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCInput.cpp
+SOURCE=.\src\PCInput.cpp
 
 "$(INTDIR)\PCInput.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCMovie.cpp
+SOURCE=.\src\PCMovie.cpp
 
 "$(INTDIR)\PCMovie.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCMusic.cpp
+SOURCE=.\src\PCMusic.cpp
 
 "$(INTDIR)\PCMusic.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCShell.cpp
+SOURCE=.\src\PCShell.cpp
 
 "$(INTDIR)\PCShell.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCTex.cpp
+SOURCE=.\src\PCTex.cpp
 
 "$(INTDIR)\PCTex.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PCTimer.cpp
+SOURCE=.\src\PCTimer.cpp
 
 "$(INTDIR)\PCTimer.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\physics.cpp
+SOURCE=.\src\physics.cpp
 
 "$(INTDIR)\physics.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pkr.cpp
+SOURCE=.\src\pkr.cpp
 
 "$(INTDIR)\pkr.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\platform.cpp
+SOURCE=.\src\platform.cpp
 
 "$(INTDIR)\platform.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\post.cpp
+SOURCE=.\src\post.cpp
 
 "$(INTDIR)\post.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\powerup.cpp
+SOURCE=.\src\powerup.cpp
 
 "$(INTDIR)\powerup.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\PRE.cpp
+SOURCE=.\src\PRE.cpp
 
 "$(INTDIR)\PRE.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2card.cpp
+SOURCE=.\src\ps2card.cpp
 
 "$(INTDIR)\ps2card.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2funcs.cpp
+SOURCE=.\src\ps2funcs.cpp
 
 "$(INTDIR)\ps2funcs.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2gamefmv.cpp
+SOURCE=.\src\ps2gamefmv.cpp
 
 "$(INTDIR)\ps2gamefmv.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2lowsfx.cpp
+SOURCE=.\src\ps2lowsfx.cpp
 
 "$(INTDIR)\ps2lowsfx.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2m3d.cpp
+SOURCE=.\src\ps2m3d.cpp
 
 "$(INTDIR)\ps2m3d.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2pad.cpp
+SOURCE=.\src\ps2pad.cpp
 
 "$(INTDIR)\ps2pad.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\ps2redbook.cpp
+SOURCE=.\src\ps2redbook.cpp
 
 "$(INTDIR)\ps2redbook.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\pshell.cpp
+SOURCE=.\src\pshell.cpp
 
 "$(INTDIR)\pshell.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\quat.cpp
+SOURCE=.\src\quat.cpp
 
 "$(INTDIR)\quat.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\reloc.cpp
+SOURCE=.\src\reloc.cpp
 
 "$(INTDIR)\reloc.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\reloc_g.cpp
+SOURCE=.\src\reloc_g.cpp
 
 "$(INTDIR)\reloc_g.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\rfront.cpp
+SOURCE=.\src\rfront.cpp
 
 "$(INTDIR)\rfront.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\rhino.cpp
+SOURCE=.\src\rhino.cpp
 
 "$(INTDIR)\rhino.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\Sbinit.cpp
+SOURCE=.\src\Sbinit.cpp
 
 "$(INTDIR)\Sbinit.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\scorpion.cpp
+SOURCE=.\src\scorpion.cpp
 
 "$(INTDIR)\scorpion.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\screen.cpp
+SOURCE=.\src\screen.cpp
 
 "$(INTDIR)\screen.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\shatter.cpp
+SOURCE=.\src\shatter.cpp
 
 "$(INTDIR)\shatter.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\shell.cpp
+SOURCE=.\src\shell.cpp
 
 "$(INTDIR)\shell.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\simby.cpp
+SOURCE=.\src\simby.cpp
 
 "$(INTDIR)\simby.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\smoke.cpp
+SOURCE=.\src\smoke.cpp
 
 "$(INTDIR)\smoke.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\spclone.cpp
+SOURCE=.\src\spclone.cpp
 
 "$(INTDIR)\spclone.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\spid_ai0.cpp
+SOURCE=.\src\spid_ai0.cpp
 
 "$(INTDIR)\spid_ai0.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\spidey.cpp
+SOURCE=.\src\spidey.cpp
 
 "$(INTDIR)\spidey.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\SpideyDX.cpp
+SOURCE=.\src\SpideyDX.cpp
 
 "$(INTDIR)\SpideyDX.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\spool.cpp
+SOURCE=.\src\spool.cpp
 
 "$(INTDIR)\spool.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\stubs.cpp
+SOURCE=.\src\stubs.cpp
 
 "$(INTDIR)\stubs.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\submarin.cpp
+SOURCE=.\src\submarin.cpp
 
 "$(INTDIR)\submarin.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\superock.cpp
+SOURCE=.\src\superock.cpp
 
 "$(INTDIR)\superock.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\SwapTriggerData.cpp
+SOURCE=.\src\SwapTriggerData.cpp
 
 "$(INTDIR)\SwapTriggerData.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\switch.cpp
+SOURCE=.\src\switch.cpp
 
 "$(INTDIR)\switch.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\thug.cpp
+SOURCE=.\src\thug.cpp
 
 "$(INTDIR)\thug.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\torch.cpp
+SOURCE=.\src\torch.cpp
 
 "$(INTDIR)\torch.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\training.cpp
+SOURCE=.\src\training.cpp
 
 "$(INTDIR)\training.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\trig.cpp
+SOURCE=.\src\trig.cpp
 
 "$(INTDIR)\trig.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\turret.cpp
+SOURCE=.\src\turret.cpp
 
 "$(INTDIR)\turret.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\tweak.cpp
+SOURCE=.\src\tweak.cpp
 
 "$(INTDIR)\tweak.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\utils.cpp
+SOURCE=.\src\utils.cpp
 
 "$(INTDIR)\utils.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\validate.cpp
+SOURCE=.\src\validate.cpp
 
 "$(INTDIR)\validate.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\vector.cpp
+SOURCE=.\src\vector.cpp
 
 "$(INTDIR)\vector.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\venom.cpp
+SOURCE=.\src\venom.cpp
 
 "$(INTDIR)\venom.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\vram.cpp
+SOURCE=.\src\vram.cpp
 
 "$(INTDIR)\vram.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\weapons.cpp
+SOURCE=.\src\weapons.cpp
 
 "$(INTDIR)\weapons.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\web.cpp
+SOURCE=.\src\web.cpp
 
 "$(INTDIR)\web.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\wire.cpp
+SOURCE=.\src\wire.cpp
 
 "$(INTDIR)\wire.obj" : $(SOURCE) "$(INTDIR)"
 
 
-SOURCE=.\zrhinog.cpp
+SOURCE=.\src\zrhinog.cpp
 
 "$(INTDIR)\zrhinog.obj" : $(SOURCE) "$(INTDIR)"
 

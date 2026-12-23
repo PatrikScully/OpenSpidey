@@ -10,10 +10,10 @@
 #include "plat.h"
 #include "launcher.h"
 
-#include "../SpideyDX.h"
-#include "../DXinit.h"
-#include "../PCTimer.h"
-#include "../main.h"
+#include "../src/SpideyDX.h"
+#include "../src/DXinit.h"
+#include "../src/PCTimer.h"
+#include "../src/main.h"
 
 #include <cstdio>
 #include <cstdlib>

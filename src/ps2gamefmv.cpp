@@ -7,7 +7,7 @@
 #include "PCShell.h"
 #include "tweak.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 
 #include "validate.h"

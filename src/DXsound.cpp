@@ -6,7 +6,7 @@
 i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN log
 #endif
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 
 // DirectInput buffered data gives the game edge states: 0xFF = went down
 // this poll, 0x7F = still down, 0x80 = went up this poll, 0 = up. The

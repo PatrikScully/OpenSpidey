@@ -37,7 +37,7 @@ void timeBeginPeriod(...)
 
 #ifdef SPIDEY_STANDALONE
 // The Win32 multimedia timer, on the platform layer's timer thread.
-#include "platform/plat.h"
+#include "../platform/plat.h"
 
 static void standaloneTimerThunk(void* user)
 {

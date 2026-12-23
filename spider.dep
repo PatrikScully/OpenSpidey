@@ -1,2636 +1,2636 @@
 # Microsoft Developer Studio Generated Dependency File, included by spider.mak
 
-.\ai.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\ai.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\algebra.cpp : \
-	".\algebra.h"\
+.\src\algebra.cpp : \
+	".\src\algebra.h"\
 	
 
-.\backgrnd.cpp : \
-	".\backgrnd.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\backgrnd.cpp : \
+	".\src\backgrnd.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\baddy.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\baddy.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\bit.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\bit.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\bit2.cpp : \
-	".\bit.h"\
-	".\bit2.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\bit2.cpp : \
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\bitmap256.cpp : \
-	".\bitmap256.h"\
-	".\export.h"\
-	".\my_types.h"\
-	".\validate.h"\
+.\src\bitmap256.cpp : \
+	".\src\bitmap256.h"\
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\validate.h"\
 	
 
-.\blackcat.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\blackcat.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\blackcat.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\blackcat.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\bmr.cpp : \
-	".\bit.h"\
-	".\bmr.h"\
-	".\dcshellutils.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\Image.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\vector.h"\
+.\src\bmr.cpp : \
+	".\src\bit.h"\
+	".\src\bmr.h"\
+	".\src\dcshellutils.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\Image.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
 	
 
-.\bullet.cpp : \
-	".\bit.h"\
-	".\bullet.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\weapons.h"\
+.\src\bullet.cpp : \
+	".\src\bit.h"\
+	".\src\bullet.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
 	
 
-.\camera.cpp : \
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\camera.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\carnage.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\camera.h"\
-	".\carnage.h"\
-	".\effects.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\carnage.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\camera.h"\
+	".\src\carnage.h"\
+	".\src\effects.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\chain.cpp : \
-	".\chain.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\chain.cpp : \
+	".\src\chain.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\chopper.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\camera.h"\
-	".\chopper.h"\
-	".\chunk.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2pad.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\chopper.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\camera.h"\
+	".\src\chopper.h"\
+	".\src\chunk.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2pad.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\chunk.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\chunk.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\chunk.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\chunk.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\cinema.cpp : \
-	".\bit.h"\
-	".\cinema.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2gamefmv.h"\
-	".\ps2lowsfx.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\cinema.cpp : \
+	".\src\bit.h"\
+	".\src\cinema.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2gamefmv.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\cop.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\cop.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\weapons.h"\
-	".\web.h"\
+.\src\cop.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\cop.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
+	".\src\web.h"\
 	
 
-.\crate.cpp : \
-	".\bit.h"\
-	".\crate.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\shatter.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\vector.h"\
+.\src\crate.cpp : \
+	".\src\bit.h"\
+	".\src\crate.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\shatter.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
 	
 
-.\db.cpp : \
-	".\bit.h"\
-	".\db.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\db.cpp : \
+	".\src\bit.h"\
+	".\src\db.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\dcfileio.cpp : \
-	".\dcfileio.h"\
+.\src\dcfileio.cpp : \
+	".\src\dcfileio.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_debug.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\pcdcFile.h"\
-	".\pcdcMem.h"\
-	".\PRE.h"\
-	".\ps2funcs.h"\
-	".\ps2gamefmv.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\stubs.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_debug.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\pcdcFile.h"\
+	".\src\pcdcMem.h"\
+	".\src\PRE.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2gamefmv.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\stubs.h"\
+	".\src\vector.h"\
 	
 
-.\dcmemcard.cpp : \
-	".\bit.h"\
-	".\dcmemcard.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\pcdcBkup.h"\
-	".\pcdcPad.h"\
-	".\ps2card.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\dcmemcard.cpp : \
+	".\src\bit.h"\
+	".\src\dcmemcard.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\pcdcBkup.h"\
+	".\src\pcdcPad.h"\
+	".\src\ps2card.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\dcmodel.cpp : \
-	".\bitmap256.h"\
-	".\dcmodel.h"\
+.\src\dcmodel.cpp : \
+	".\src\bitmap256.h"\
+	".\src\dcmodel.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\PCTex.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\PCTex.h"\
+	".\src\validate.h"\
 	
 
-.\dcshellutils.cpp : \
-	".\bit.h"\
-	".\bitmap256.h"\
-	".\dcshellutils.h"\
+.\src\dcshellutils.cpp : \
+	".\src\bit.h"\
+	".\src\bitmap256.h"\
+	".\src\dcshellutils.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\Image.h"\
-	".\m3dinit.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\PCTex.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\SpideyDX.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\Image.h"\
+	".\src\m3dinit.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\PCTex.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\SpideyDX.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\decomp.cpp : \
-	".\decomp.h"\
+.\src\decomp.cpp : \
+	".\src\decomp.h"\
 	
 
-.\docock.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\docock.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\docock.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\docock.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\DXinit.cpp : \
-	".\bit.h"\
-	".\dcfileio.h"\
-	".\dcmodel.h"\
+.\src\DXinit.cpp : \
+	".\src\bit.h"\
+	".\src\dcfileio.h"\
+	".\src\dcmodel.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\SpideyDX.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\SpideyDX.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\DXsound.cpp : \
+.\src\DXsound.cpp : \
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\SpideyDX.h"\
-	".\validate.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\SpideyDX.h"\
+	".\src\validate.h"\
 	
 
-.\effects.cpp : \
-	".\bit.h"\
-	".\effects.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\effects.cpp : \
+	".\src\bit.h"\
+	".\src\effects.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\exp.cpp : \
-	".\bit.h"\
-	".\bullet.h"\
-	".\crate.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\shatter.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\weapons.h"\
+.\src\exp.cpp : \
+	".\src\bit.h"\
+	".\src\bullet.h"\
+	".\src\crate.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\shatter.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
 	
 
-.\flash.cpp : \
-	".\export.h"\
-	".\flash.h"\
-	".\my_types.h"\
+.\src\flash.cpp : \
+	".\src\export.h"\
+	".\src\flash.h"\
+	".\src\my_types.h"\
 	
 
-.\FontTools.cpp : \
-	".\bit.h"\
-	".\bitmap256.h"\
-	".\dcfileio.h"\
+.\src\FontTools.cpp : \
+	".\src\bit.h"\
+	".\src\bitmap256.h"\
+	".\src\dcfileio.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\FontTools.h"\
-	".\friction.h"\
-	".\Image.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_debug.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCTex.h"\
-	".\ps2funcs.h"\
-	".\ps2pad.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\FontTools.h"\
+	".\src\friction.h"\
+	".\src\Image.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_debug.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCTex.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2pad.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\friction.cpp : \
-	".\export.h"\
-	".\friction.h"\
-	".\my_types.h"\
+.\src\friction.cpp : \
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\my_types.h"\
 	
 
-.\front.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\front.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\hostage.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\hostage.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\hostage.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\hostage.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\Image.cpp : \
-	".\bitmap256.h"\
-	".\dcfileio.h"\
-	".\dcshellutils.h"\
+.\src\Image.cpp : \
+	".\src\bitmap256.h"\
+	".\src\dcfileio.h"\
+	".\src\dcshellutils.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\Image.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\PCTex.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\Image.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\PCTex.h"\
+	".\src\validate.h"\
 	
 
-.\init.cpp : \
-	".\backgrnd.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bullet.h"\
-	".\camera.h"\
-	".\db.h"\
-	".\dcfileio.h"\
-	".\dcmemcard.h"\
+.\src\init.cpp : \
+	".\src\backgrnd.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bullet.h"\
+	".\src\camera.h"\
+	".\src\db.h"\
+	".\src\dcfileio.h"\
+	".\src\dcmemcard.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\flash.h"\
-	".\FontTools.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\Image.h"\
-	".\init.h"\
-	".\m3dcolij.h"\
-	".\m3dinit.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pack.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\PCGfx.h"\
-	".\physics.h"\
-	".\powerup.h"\
-	".\ps2card.h"\
-	".\ps2funcs.h"\
-	".\ps2gamefmv.h"\
-	".\ps2lowsfx.h"\
-	".\ps2pad.h"\
-	".\ps2redbook.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\SpideyDX.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\tweak.h"\
-	".\utils.h"\
-	".\vector.h"\
-	".\weapons.h"\
-	".\web.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\flash.h"\
+	".\src\FontTools.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\Image.h"\
+	".\src\init.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dinit.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pack.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\PCGfx.h"\
+	".\src\physics.h"\
+	".\src\powerup.h"\
+	".\src\ps2card.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2gamefmv.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2pad.h"\
+	".\src\ps2redbook.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\SpideyDX.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\tweak.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
+	".\src\web.h"\
 	
 
-.\jonah.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\jonah.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\jonah.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\jonah.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\l1a3bomb.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\l1a3bomb.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\l2a1lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\l2a1lsc.h"\
-	".\l5a5lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\vector.h"\
+.\src\l2a1lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\l2a1lsc.h"\
+	".\src\l5a5lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
 	
 
-.\l5a5lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\l5a5lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l5a5lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\l5a5lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\l5a6lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l5a6lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l5a6lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l5a6lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\l5a7lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l5a7lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l5a7lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l5a7lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\l6a1lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l6a1lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l6a1lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l6a1lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\l6a2lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l6a2lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l6a2lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l6a2lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\l6a3lsc.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l6a3lsc.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\l6a3lsc.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l6a3lsc.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\lizard.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\lizard.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\lizard.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\lizard.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\lizman.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\lizman.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\lizman.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\lizman.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\localtxt.cpp : \
-	".\localtxt.h"\
+.\src\localtxt.cpp : \
+	".\src\localtxt.h"\
 	
 
-.\LThread.cpp : \
-	".\LThread.h"\
+.\src\LThread.cpp : \
+	".\src\LThread.h"\
 	
 
-.\m3d.cpp : \
-	".\export.h"\
-	".\m3d.h"\
-	".\my_types.h"\
+.\src\m3d.cpp : \
+	".\src\export.h"\
+	".\src\m3d.h"\
+	".\src\my_types.h"\
 	
 
-.\m3dcolij.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dinit.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\m3dcolij.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dinit.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\m3dinit.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dinit.h"\
-	".\main.h"\
-	".\my_types.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\m3dinit.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dinit.h"\
+	".\src\main.h"\
+	".\src\my_types.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\m3dutils.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\m3dutils.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\m3dzone.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\m3dzone.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\main.cpp : \
-	".\ai.h"\
-	".\backgrnd.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\bitmap256.h"\
-	".\blackcat.h"\
-	".\bullet.h"\
-	".\camera.h"\
-	".\carnage.h"\
-	".\chain.h"\
-	".\chopper.h"\
-	".\chunk.h"\
-	".\cop.h"\
-	".\db.h"\
-	".\dcmemcard.h"\
-	".\dcmodel.h"\
-	".\dcshellutils.h"\
+.\src\main.cpp : \
+	".\src\ai.h"\
+	".\src\backgrnd.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\bitmap256.h"\
+	".\src\blackcat.h"\
+	".\src\bullet.h"\
+	".\src\camera.h"\
+	".\src\carnage.h"\
+	".\src\chain.h"\
+	".\src\chopper.h"\
+	".\src\chunk.h"\
+	".\src\cop.h"\
+	".\src\db.h"\
+	".\src\dcmemcard.h"\
+	".\src\dcmodel.h"\
+	".\src\dcshellutils.h"\
 	".\directx\include\basetsd.h"\
-	".\docock.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\effects.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\FontTools.h"\
-	".\forwards.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\hostage.h"\
-	".\Image.h"\
-	".\init.h"\
-	".\jonah.h"\
-	".\l1a3bomb.h"\
-	".\lizard.h"\
-	".\lizman.h"\
-	".\m3dcolij.h"\
-	".\m3dinit.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\message.h"\
-	".\mj.h"\
-	".\my_assert.h"\
-	".\my_bink.h"\
-	".\my_dx.h"\
-	".\my_patch.h"\
-	".\my_types.h"\
-	".\mysterio.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pack.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\pcdcBkup.h"\
-	".\pcdcFile.h"\
-	".\pcdcMem.h"\
-	".\pcdcPad.h"\
-	".\PCGfx.h"\
-	".\PCInput.h"\
-	".\PCShell.h"\
-	".\PCTex.h"\
-	".\pkr.h"\
-	".\platform.h"\
-	".\powerup.h"\
-	".\PRE.h"\
-	".\ps2card.h"\
-	".\ps2funcs.h"\
-	".\ps2gamefmv.h"\
-	".\ps2lowsfx.h"\
-	".\ps2m3d.h"\
-	".\ps2pad.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\rhino.h"\
-	".\runtime_version.h"\
-	".\scorpion.h"\
-	".\shell.h"\
-	".\simby.h"\
-	".\smoke.h"\
-	".\spclone.h"\
-	".\spidey.h"\
-	".\SpideyDX.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\stubs.h"\
-	".\submarin.h"\
-	".\superock.h"\
-	".\switch.h"\
-	".\texture.h"\
-	".\thug.h"\
-	".\torch.h"\
-	".\trig.h"\
-	".\turret.h"\
-	".\utils.h"\
-	".\vector.h"\
-	".\venom.h"\
-	".\vram.h"\
-	".\weapons.h"\
-	".\web.h"\
-	".\wire.h"\
+	".\src\docock.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\effects.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\FontTools.h"\
+	".\src\forwards.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\hostage.h"\
+	".\src\Image.h"\
+	".\src\init.h"\
+	".\src\jonah.h"\
+	".\src\l1a3bomb.h"\
+	".\src\lizard.h"\
+	".\src\lizman.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dinit.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\message.h"\
+	".\src\mj.h"\
+	".\src\my_assert.h"\
+	".\src\my_bink.h"\
+	".\src\my_dx.h"\
+	".\src\my_patch.h"\
+	".\src\my_types.h"\
+	".\src\mysterio.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pack.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\pcdcBkup.h"\
+	".\src\pcdcFile.h"\
+	".\src\pcdcMem.h"\
+	".\src\pcdcPad.h"\
+	".\src\PCGfx.h"\
+	".\src\PCInput.h"\
+	".\src\PCShell.h"\
+	".\src\PCTex.h"\
+	".\src\pkr.h"\
+	".\src\platform.h"\
+	".\src\powerup.h"\
+	".\src\PRE.h"\
+	".\src\ps2card.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2gamefmv.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2m3d.h"\
+	".\src\ps2pad.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\rhino.h"\
+	".\src\runtime_version.h"\
+	".\src\scorpion.h"\
+	".\src\shell.h"\
+	".\src\simby.h"\
+	".\src\smoke.h"\
+	".\src\spclone.h"\
+	".\src\spidey.h"\
+	".\src\SpideyDX.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\stubs.h"\
+	".\src\submarin.h"\
+	".\src\superock.h"\
+	".\src\switch.h"\
+	".\src\texture.h"\
+	".\src\thug.h"\
+	".\src\torch.h"\
+	".\src\trig.h"\
+	".\src\turret.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
+	".\src\venom.h"\
+	".\src\vram.h"\
+	".\src\weapons.h"\
+	".\src\web.h"\
+	".\src\wire.h"\
 	
 
-.\manipob.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\manipob.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\mem.cpp : \
+.\src\mem.cpp : \
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\mem.h"\
-	".\my_patch.h"\
-	".\my_types.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_patch.h"\
+	".\src\my_types.h"\
+	".\src\validate.h"\
 	
 
-.\mess.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\FontTools.h"\
-	".\friction.h"\
-	".\Image.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_types.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\mess.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\FontTools.h"\
+	".\src\friction.h"\
+	".\src\Image.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_types.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\message.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\message.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\mj.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\mj.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\mj.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\mj.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\music.cpp : \
-	".\music.h"\
+.\src\music.cpp : \
+	".\src\music.h"\
 	
 
-.\my_bink.cpp : \
+.\src\my_bink.cpp : \
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\forwards.h"\
-	".\my_bink.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\forwards.h"\
+	".\src\my_bink.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\validate.h"\
 	
 
-.\my_debug.cpp : \
+.\src\my_debug.cpp : \
 	".\directx\include\basetsd.h"\
-	".\my_debug.h"\
-	".\non_win32.h"\
+	".\src\my_debug.h"\
+	".\src\non_win32.h"\
 	
 
-.\mysterio.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\mysterio.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2pad.h"\
-	".\ps2redbook.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\mysterio.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\mysterio.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2pad.h"\
+	".\src\ps2redbook.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ob.cpp : \
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\ob.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\pack.cpp : \
-	".\export.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\pack.h"\
-	".\validate.h"\
+.\src\pack.cpp : \
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\pack.h"\
+	".\src\validate.h"\
 	
 
-.\pal.cpp : \
-	".\export.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\pack.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\validate.h"\
+.\src\pal.cpp : \
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\pack.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\validate.h"\
 	
 
-.\panel.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\panel.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\pcdcBkup.cpp : \
+.\src\pcdcBkup.cpp : \
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\pcdcBkup.h"\
-	".\ps2card.h"\
-	".\stubs.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\pcdcBkup.h"\
+	".\src\ps2card.h"\
+	".\src\stubs.h"\
+	".\src\validate.h"\
 	
 
-.\pcdcFile.cpp : \
+.\src\pcdcFile.cpp : \
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\my_debug.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\pcdcFile.h"\
-	".\PCMovie.h"\
-	".\pkr.h"\
-	".\SpideyDX.h"\
-	".\validate.h"\
+	".\src\export.h"\
+	".\src\my_debug.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\pcdcFile.h"\
+	".\src\PCMovie.h"\
+	".\src\pkr.h"\
+	".\src\SpideyDX.h"\
+	".\src\validate.h"\
 	
 
-.\pcdcMem.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\pcdcMem.h"\
-	".\validate.h"\
+.\src\pcdcMem.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\pcdcMem.h"\
+	".\src\validate.h"\
 	
 
-.\pcdcPad.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\pcdcPad.h"\
-	".\PCInput.h"\
-	".\PCShell.h"\
-	".\ps2pad.h"\
-	".\validate.h"\
+.\src\pcdcPad.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\pcdcPad.h"\
+	".\src\PCInput.h"\
+	".\src\PCShell.h"\
+	".\src\ps2pad.h"\
+	".\src\validate.h"\
 	
 
-.\PCGfx.cpp : \
-	".\bit.h"\
-	".\bitmap256.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
+.\src\PCGfx.cpp : \
+	".\src\bit.h"\
+	".\src\bitmap256.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\PCInput.h"\
-	".\PCTex.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\ps2pad.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\SpideyDX.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\vector.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\PCInput.h"\
+	".\src\PCTex.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\ps2pad.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\SpideyDX.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\PCInput.cpp : \
+.\src\PCInput.cpp : \
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\PCInput.h"\
-	".\SpideyDX.h"\
-	".\validate.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\PCInput.h"\
+	".\src\SpideyDX.h"\
+	".\src\validate.h"\
 	
 
-.\PCMovie.cpp : \
+.\src\PCMovie.cpp : \
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\forwards.h"\
-	".\my_bink.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\PCMovie.h"\
-	".\pkr.h"\
-	".\SpideyDX.h"\
+	".\src\DXinit.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\forwards.h"\
+	".\src\my_bink.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\PCMovie.h"\
+	".\src\pkr.h"\
+	".\src\SpideyDX.h"\
 	
 
-.\PCMusic.cpp : \
+.\src\PCMusic.cpp : \
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\forwards.h"\
-	".\my_bink.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\pcdcBkup.h"\
-	".\pcdcFile.h"\
-	".\PCMusic.h"\
-	".\ps2card.h"\
-	".\SpideyDX.h"\
-	".\stubs.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\forwards.h"\
+	".\src\my_bink.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\pcdcBkup.h"\
+	".\src\pcdcFile.h"\
+	".\src\PCMusic.h"\
+	".\src\ps2card.h"\
+	".\src\SpideyDX.h"\
+	".\src\stubs.h"\
 	
 
-.\PCShell.cpp : \
-	".\bit.h"\
-	".\dcshellutils.h"\
+.\src\PCShell.cpp : \
+	".\src\bit.h"\
+	".\src\dcshellutils.h"\
 	".\directx\include\basetsd.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\Image.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\PCInput.h"\
-	".\PCShell.h"\
-	".\ps2funcs.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\SpideyDX.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\Image.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\PCInput.h"\
+	".\src\PCShell.h"\
+	".\src\ps2funcs.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\SpideyDX.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\PCTex.cpp : \
-	".\bitmap256.h"\
-	".\dcfileio.h"\
+.\src\PCTex.cpp : \
+	".\src\bitmap256.h"\
+	".\src\dcfileio.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\mem.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\PCTex.h"\
-	".\SpideyDX.h"\
-	".\validate.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\PCTex.h"\
+	".\src\SpideyDX.h"\
+	".\src\validate.h"\
 	
 
-.\PCTimer.cpp : \
-	".\bit.h"\
+.\src\PCTimer.cpp : \
+	".\src\bit.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCTimer.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCTimer.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\physics.cpp : \
-	".\export.h"\
-	".\friction.h"\
-	".\my_types.h"\
-	".\physics.h"\
-	".\vector.h"\
+.\src\physics.cpp : \
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\my_types.h"\
+	".\src\physics.h"\
+	".\src\vector.h"\
 	
 
-.\pkr.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\pkr.h"\
-	".\validate.h"\
-	".\zconf.h"\
-	".\zlib.h"\
+.\src\pkr.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\pkr.h"\
+	".\src\validate.h"\
+	".\src\zconf.h"\
+	".\src\zlib.h"\
 	
 
-.\platform.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\platform.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\shatter.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\platform.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\platform.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\shatter.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\post.cpp : \
-	".\bit.h"\
-	".\db.h"\
+.\src\post.cpp : \
+	".\src\bit.h"\
+	".\src\db.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dinit.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\post.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\SpideyDX.h"\
-	".\texture.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dinit.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\post.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\SpideyDX.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\powerup.cpp : \
-	".\bit.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\powerup.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\powerup.cpp : \
+	".\src\bit.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\powerup.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\PRE.cpp : \
-	".\export.h"\
-	".\main.h"\
-	".\my_types.h"\
-	".\PRE.h"\
-	".\validate.h"\
+.\src\PRE.cpp : \
+	".\src\export.h"\
+	".\src\main.h"\
+	".\src\my_types.h"\
+	".\src\PRE.h"\
+	".\src\validate.h"\
 	
 
-.\ps2card.cpp : \
-	".\dcmemcard.h"\
-	".\export.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\pcdcBkup.h"\
-	".\pcdcMem.h"\
-	".\ps2card.h"\
-	".\stubs.h"\
-	".\validate.h"\
+.\src\ps2card.cpp : \
+	".\src\dcmemcard.h"\
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\pcdcBkup.h"\
+	".\src\pcdcMem.h"\
+	".\src\ps2card.h"\
+	".\src\stubs.h"\
+	".\src\validate.h"\
 	
 
-.\ps2funcs.cpp : \
-	".\bit.h"\
+.\src\ps2funcs.cpp : \
+	".\src\bit.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_patch.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\pcdcMem.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\Sbinit.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_patch.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\pcdcMem.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\Sbinit.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ps2gamefmv.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCMovie.h"\
-	".\PCShell.h"\
-	".\ps2funcs.h"\
-	".\ps2gamefmv.h"\
-	".\ps2pad.h"\
-	".\ps2redbook.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\tweak.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\ps2gamefmv.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCMovie.h"\
+	".\src\PCShell.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2gamefmv.h"\
+	".\src\ps2pad.h"\
+	".\src\ps2redbook.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\tweak.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ps2lowsfx.cpp : \
-	".\bit.h"\
-	".\dcfileio.h"\
+.\src\ps2lowsfx.cpp : \
+	".\src\bit.h"\
+	".\src\dcfileio.h"\
 	".\directx\include\basetsd.h"\
-	".\DXsound.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\pcdcMem.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\tweak.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\DXsound.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\pcdcMem.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\tweak.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ps2m3d.cpp : \
-	".\bit.h"\
-	".\camera.h"\
-	".\db.h"\
-	".\dcmodel.h"\
+.\src\ps2m3d.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\db.h"\
+	".\src\dcmodel.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dinit.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\SpideyDX.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dinit.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\SpideyDX.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ps2pad.cpp : \
-	".\bit.h"\
-	".\dcmemcard.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\pcdcPad.h"\
-	".\PCInput.h"\
-	".\PCShell.h"\
-	".\ps2funcs.h"\
-	".\ps2pad.h"\
-	".\quat.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\tweak.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\ps2pad.cpp : \
+	".\src\bit.h"\
+	".\src\dcmemcard.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\pcdcPad.h"\
+	".\src\PCInput.h"\
+	".\src\PCShell.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2pad.h"\
+	".\src\quat.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\tweak.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\ps2redbook.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\vector.h"\
+.\src\ps2redbook.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
 	
 
-.\pshell.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\PCShell.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\pshell.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\PCShell.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\quat.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\validate.h"\
+.\src\quat.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\validate.h"\
 	
 
-.\reloc.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\blackcat.h"\
-	".\camera.h"\
-	".\carnage.h"\
-	".\chopper.h"\
-	".\cop.h"\
-	".\docock.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\hostage.h"\
-	".\jonah.h"\
-	".\l2a1lsc.h"\
-	".\l5a5lsc.h"\
-	".\l5a6lsc.h"\
-	".\l5a7lsc.h"\
-	".\l6a1lsc.h"\
-	".\l6a2lsc.h"\
-	".\l6a3lsc.h"\
-	".\lizard.h"\
-	".\lizman.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\mj.h"\
-	".\my_types.h"\
-	".\mysterio.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\rhino.h"\
-	".\scorpion.h"\
-	".\shell.h"\
-	".\simby.h"\
-	".\spclone.h"\
-	".\stateflags.h"\
-	".\submarin.h"\
-	".\superock.h"\
-	".\texture.h"\
-	".\thug.h"\
-	".\torch.h"\
-	".\training.h"\
-	".\trig.h"\
-	".\turret.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\venom.h"\
-	".\weapons.h"\
+.\src\reloc.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\blackcat.h"\
+	".\src\camera.h"\
+	".\src\carnage.h"\
+	".\src\chopper.h"\
+	".\src\cop.h"\
+	".\src\docock.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\hostage.h"\
+	".\src\jonah.h"\
+	".\src\l2a1lsc.h"\
+	".\src\l5a5lsc.h"\
+	".\src\l5a6lsc.h"\
+	".\src\l5a7lsc.h"\
+	".\src\l6a1lsc.h"\
+	".\src\l6a2lsc.h"\
+	".\src\l6a3lsc.h"\
+	".\src\lizard.h"\
+	".\src\lizman.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\mj.h"\
+	".\src\my_types.h"\
+	".\src\mysterio.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\rhino.h"\
+	".\src\scorpion.h"\
+	".\src\shell.h"\
+	".\src\simby.h"\
+	".\src\spclone.h"\
+	".\src\stateflags.h"\
+	".\src\submarin.h"\
+	".\src\superock.h"\
+	".\src\texture.h"\
+	".\src\thug.h"\
+	".\src\torch.h"\
+	".\src\training.h"\
+	".\src\trig.h"\
+	".\src\turret.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\venom.h"\
+	".\src\weapons.h"\
 	
 
-.\reloc_g.cpp : \
-	".\reloc_g.h"\
+.\src\reloc_g.cpp : \
+	".\src\reloc_g.h"\
 	
 
-.\rfront.cpp : \
-	".\rfront.h"\
+.\src\rfront.cpp : \
+	".\src\rfront.h"\
 	
 
-.\rhino.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2pad.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\rhino.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\rhino.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2pad.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\rhino.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\Sbinit.cpp : \
-	".\bit.h"\
+.\src\Sbinit.cpp : \
+	".\src\bit.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\pcdcFile.h"\
-	".\pcdcMem.h"\
-	".\pcdcPad.h"\
-	".\PCGfx.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\Sbinit.h"\
-	".\stubs.h"\
-	".\texture.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\pcdcFile.h"\
+	".\src\pcdcMem.h"\
+	".\src\pcdcPad.h"\
+	".\src\PCGfx.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\Sbinit.h"\
+	".\src\stubs.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\scorpion.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\scorpion.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\scorpion.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\scorpion.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\screen.cpp : \
-	".\export.h"\
-	".\friction.h"\
-	".\my_types.h"\
-	".\screen.h"\
-	".\vector.h"\
+.\src\screen.cpp : \
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\my_types.h"\
+	".\src\screen.h"\
+	".\src\vector.h"\
 	
 
-.\shatter.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\shatter.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\shatter.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\shatter.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\shell.cpp : \
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\dcshellutils.h"\
-	".\effects.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\front.h"\
-	".\Image.h"\
-	".\init.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\mess.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\PCGfx.h"\
-	".\PCShell.h"\
-	".\powerup.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2m3d.h"\
-	".\ps2pad.h"\
-	".\pshell.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\shell.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\shell.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\dcshellutils.h"\
+	".\src\effects.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\front.h"\
+	".\src\Image.h"\
+	".\src\init.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\mess.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\PCGfx.h"\
+	".\src\PCShell.h"\
+	".\src\powerup.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2m3d.h"\
+	".\src\ps2pad.h"\
+	".\src\pshell.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\shell.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\simby.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2m3d.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\simby.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\simby.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2m3d.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\simby.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\smoke.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\my_types.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\smoke.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\weapons.h"\
+.\src\smoke.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\my_types.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\smoke.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
 	
 
-.\spclone.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spclone.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\spclone.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spclone.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\spid_ai0.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spid_ai0.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\vector.h"\
+.\src\spid_ai0.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spid_ai0.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\vector.h"\
 	
 
-.\spidey.cpp : \
-	".\bit.h"\
-	".\camera.h"\
+.\src\spidey.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\screen.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\screen.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\SpideyDX.cpp : \
+.\src\SpideyDX.cpp : \
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\main.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\pcdcPad.h"\
-	".\PCTimer.h"\
-	".\SpideyDX.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\main.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\pcdcPad.h"\
+	".\src\PCTimer.h"\
+	".\src\SpideyDX.h"\
 	
 
-.\spool.cpp : \
-	".\bit.h"\
-	".\bitmap256.h"\
-	".\crate.h"\
-	".\dcfileio.h"\
+.\src\spool.cpp : \
+	".\src\bit.h"\
+	".\src\bitmap256.h"\
+	".\src\crate.h"\
+	".\src\dcfileio.h"\
 	".\directx\include\basetsd.h"\
-	".\DXinit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_dx.h"\
-	".\my_types.h"\
-	".\non_win32.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\PCTex.h"\
-	".\ps2funcs.h"\
-	".\psx_types.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\SpideyDX.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+	".\src\DXinit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_dx.h"\
+	".\src\my_types.h"\
+	".\src\non_win32.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\PCTex.h"\
+	".\src\ps2funcs.h"\
+	".\src\psx_types.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\SpideyDX.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\stubs.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\PCMusic.h"\
-	".\stubs.h"\
-	".\validate.h"\
+.\src\stubs.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\PCMusic.h"\
+	".\src\stubs.h"\
+	".\src\validate.h"\
 	
 
-.\submarin.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\submarin.h"\
-	".\texture.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\submarin.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\submarin.h"\
+	".\src\texture.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\superock.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\dcmodel.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2m3d.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\superock.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\superock.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\dcmodel.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2m3d.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\superock.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\SwapTriggerData.cpp : \
-	".\swaptriggerdata.h"\
+.\src\SwapTriggerData.cpp : \
+	".\src\swaptriggerdata.h"\
 	
 
-.\switch.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\switch.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\switch.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\switch.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\thug.cpp : \
-	".\ai.h"\
-	".\baddy.h"\
-	".\bit.h"\
-	".\bit2.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\message.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\ps2redbook.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\thug.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\thug.cpp : \
+	".\src\ai.h"\
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\message.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\ps2redbook.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\thug.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\torch.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\torch.h"\
-	".\trig.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\torch.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\torch.h"\
+	".\src\trig.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\training.cpp : \
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\l1a3bomb.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\training.h"\
-	".\trig.h"\
-	".\vector.h"\
+.\src\training.cpp : \
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\l1a3bomb.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\training.h"\
+	".\src\trig.h"\
+	".\src\vector.h"\
 	
 
-.\trig.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\exp.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\trig.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\exp.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\turret.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\turret.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\turret.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\turret.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\tweak.cpp : \
-	".\export.h"\
-	".\my_types.h"\
-	".\tweak.h"\
+.\src\tweak.cpp : \
+	".\src\export.h"\
+	".\src\my_types.h"\
+	".\src\tweak.h"\
 	
 
-.\utils.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
+.\src\utils.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
 	".\directx\include\basetsd.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_patch.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\vector.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_patch.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\vector.h"\
 	
 
-.\validate.cpp : \
-	".\my_types.h"\
-	".\validate.h"\
+.\src\validate.cpp : \
+	".\src\my_types.h"\
+	".\src\validate.h"\
 	
 
-.\vector.cpp : \
-	".\export.h"\
-	".\friction.h"\
-	".\my_types.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\validate.h"\
-	".\vector.h"\
+.\src\vector.cpp : \
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\my_types.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
 	
 
-.\venom.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dutils.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\panel.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\reloc.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\venom.h"\
-	".\web.h"\
+.\src\venom.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dutils.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\panel.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\reloc.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\venom.h"\
+	".\src\web.h"\
 	
 
-.\vram.cpp : \
-	".\export.h"\
-	".\mem.h"\
-	".\my_assert.h"\
-	".\my_types.h"\
-	".\pack.h"\
-	".\validate.h"\
-	".\vram.h"\
+.\src\vram.cpp : \
+	".\src\export.h"\
+	".\src\mem.h"\
+	".\src\my_assert.h"\
+	".\src\my_types.h"\
+	".\src\pack.h"\
+	".\src\validate.h"\
+	".\src\vram.h"\
 	
 
-.\weapons.cpp : \
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\main.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spool.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\weapons.h"\
+.\src\weapons.cpp : \
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\main.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spool.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\weapons.h"\
 	
 
-.\web.cpp : \
-	".\baddy.h"\
-	".\bit.h"\
-	".\camera.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\m3dinit.h"\
-	".\m3dutils.h"\
-	".\m3dzone.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\spool.h"\
-	".\stateflags.h"\
-	".\texture.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\web.h"\
+.\src\web.cpp : \
+	".\src\baddy.h"\
+	".\src\bit.h"\
+	".\src\camera.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\m3dinit.h"\
+	".\src\m3dutils.h"\
+	".\src\m3dzone.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\spool.h"\
+	".\src\stateflags.h"\
+	".\src\texture.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\web.h"\
 	
 
-.\wire.cpp : \
-	".\bit.h"\
-	".\bit2.h"\
-	".\export.h"\
-	".\friction.h"\
-	".\m3dcolij.h"\
-	".\main.h"\
-	".\manipob.h"\
-	".\mem.h"\
-	".\my_types.h"\
-	".\ob.h"\
-	".\pal.h"\
-	".\ps2funcs.h"\
-	".\ps2lowsfx.h"\
-	".\quat.h"\
-	".\spidey.h"\
-	".\texture.h"\
-	".\trig.h"\
-	".\utils.h"\
-	".\validate.h"\
-	".\vector.h"\
-	".\wire.h"\
+.\src\wire.cpp : \
+	".\src\bit.h"\
+	".\src\bit2.h"\
+	".\src\export.h"\
+	".\src\friction.h"\
+	".\src\m3dcolij.h"\
+	".\src\main.h"\
+	".\src\manipob.h"\
+	".\src\mem.h"\
+	".\src\my_types.h"\
+	".\src\ob.h"\
+	".\src\pal.h"\
+	".\src\ps2funcs.h"\
+	".\src\ps2lowsfx.h"\
+	".\src\quat.h"\
+	".\src\spidey.h"\
+	".\src\texture.h"\
+	".\src\trig.h"\
+	".\src\utils.h"\
+	".\src\validate.h"\
+	".\src\vector.h"\
+	".\src\wire.h"\
 	
 
-.\zrhinog.cpp : \
-	".\zrhinog.h"\
+.\src\zrhinog.cpp : \
+	".\src\zrhinog.h"\
 	

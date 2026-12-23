@@ -43,7 +43,7 @@
 
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 
 EXPORT SLight M3d_RudeSpideyLight =

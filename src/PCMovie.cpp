@@ -1,6 +1,6 @@
 #include "PCMovie.h"
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #endif
 #include "pkr.h"
 #include "non_win32.h"

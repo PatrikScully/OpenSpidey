@@ -8,7 +8,7 @@
 #include <cstring>
 
 #ifdef SPIDEY_STANDALONE
-#include "platform/plat.h"
+#include "../platform/plat.h"
 #include "pkr.h"
 #endif
 

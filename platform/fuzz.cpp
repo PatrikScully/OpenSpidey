@@ -28,16 +28,16 @@
 // it turns up against normal play.
 
 #include "plat.h"
-#include "../spidey.h"
-#include "../PCInput.h"
-#include "../front.h"
-#include "../baddy.h"
-#include "../trig.h"
-#include "../ps2gamefmv.h"
-#include "../platform.h"
-#include "../utils.h"
-#include "../switch.h"
-#include "../manipob.h"
+#include "../src/spidey.h"
+#include "../src/PCInput.h"
+#include "../src/front.h"
+#include "../src/baddy.h"
+#include "../src/trig.h"
+#include "../src/ps2gamefmv.h"
+#include "../src/platform.h"
+#include "../src/utils.h"
+#include "../src/switch.h"
+#include "../src/manipob.h"
 
 #include <cstdio>
 #include <cstdlib>

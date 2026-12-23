@@ -45,7 +45,7 @@ endif()
 
 
 
-file(GLOB SRC_FILES *.cpp)
+file(GLOB SRC_FILES src/*.cpp)
 
 # Phase 2: the standalone game. OFF = the old assertion-only sanity build.
 option(SPIDEY_STANDALONE "Build the standalone game (platform/ + a backend)" OFF)

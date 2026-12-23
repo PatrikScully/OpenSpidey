@@ -92,527 +92,527 @@ LINK32=link.exe
 # PROP Default_Filter "cpp;c;cxx;rc;def;r;odl;idl;hpj;bat"
 # Begin Source File
 
-SOURCE=.\ai.cpp
+SOURCE=.\src\ai.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\algebra.cpp
+SOURCE=.\src\algebra.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\backgrnd.cpp
+SOURCE=.\src\backgrnd.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\baddy.cpp
+SOURCE=.\src\baddy.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bit.cpp
+SOURCE=.\src\bit.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bit2.cpp
+SOURCE=.\src\bit2.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bitmap256.cpp
+SOURCE=.\src\bitmap256.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\blackcat.cpp
+SOURCE=.\src\blackcat.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bmr.cpp
+SOURCE=.\src\bmr.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bullet.cpp
+SOURCE=.\src\bullet.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\camera.cpp
+SOURCE=.\src\camera.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\carnage.cpp
+SOURCE=.\src\carnage.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\chain.cpp
+SOURCE=.\src\chain.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\chopper.cpp
+SOURCE=.\src\chopper.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\chunk.cpp
+SOURCE=.\src\chunk.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\cinema.cpp
+SOURCE=.\src\cinema.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\cop.cpp
+SOURCE=.\src\cop.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\crate.cpp
+SOURCE=.\src\crate.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\db.cpp
+SOURCE=.\src\db.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcfileio.cpp
+SOURCE=.\src\dcfileio.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcmemcard.cpp
+SOURCE=.\src\dcmemcard.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcmodel.cpp
+SOURCE=.\src\dcmodel.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcshellutils.cpp
+SOURCE=.\src\dcshellutils.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\decomp.cpp
+SOURCE=.\src\decomp.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\docock.cpp
+SOURCE=.\src\docock.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\DXinit.cpp
+SOURCE=.\src\DXinit.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\DXsound.cpp
+SOURCE=.\src\DXsound.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\effects.cpp
+SOURCE=.\src\effects.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\exp.cpp
+SOURCE=.\src\exp.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\flash.cpp
+SOURCE=.\src\flash.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\FontTools.cpp
+SOURCE=.\src\FontTools.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\friction.cpp
+SOURCE=.\src\friction.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\front.cpp
+SOURCE=.\src\front.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\hostage.cpp
+SOURCE=.\src\hostage.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\Image.cpp
+SOURCE=.\src\Image.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\init.cpp
+SOURCE=.\src\init.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\jonah.cpp
+SOURCE=.\src\jonah.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l1a3bomb.cpp
+SOURCE=.\src\l1a3bomb.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l2a1lsc.cpp
+SOURCE=.\src\l2a1lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a5lsc.cpp
+SOURCE=.\src\l5a5lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a6lsc.cpp
+SOURCE=.\src\l5a6lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a7lsc.cpp
+SOURCE=.\src\l5a7lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a1lsc.cpp
+SOURCE=.\src\l6a1lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a2lsc.cpp
+SOURCE=.\src\l6a2lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a3lsc.cpp
+SOURCE=.\src\l6a3lsc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\lizard.cpp
+SOURCE=.\src\lizard.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\lizman.cpp
+SOURCE=.\src\lizman.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\localtxt.cpp
+SOURCE=.\src\localtxt.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\LThread.cpp
+SOURCE=.\src\LThread.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3d.cpp
+SOURCE=.\src\m3d.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dcolij.cpp
+SOURCE=.\src\m3dcolij.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dinit.cpp
+SOURCE=.\src\m3dinit.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dutils.cpp
+SOURCE=.\src\m3dutils.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dzone.cpp
+SOURCE=.\src\m3dzone.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\main.cpp
+SOURCE=.\src\main.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\manipob.cpp
+SOURCE=.\src\manipob.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\mem.cpp
+SOURCE=.\src\mem.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\mess.cpp
+SOURCE=.\src\mess.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\message.cpp
+SOURCE=.\src\message.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\mj.cpp
+SOURCE=.\src\mj.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\music.cpp
+SOURCE=.\src\music.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\my_bink.cpp
+SOURCE=.\src\my_bink.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\my_debug.cpp
+SOURCE=.\src\my_debug.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\mysterio.cpp
+SOURCE=.\src\mysterio.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ob.cpp
+SOURCE=.\src\ob.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pack.cpp
+SOURCE=.\src\pack.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pal.cpp
+SOURCE=.\src\pal.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\panel.cpp
+SOURCE=.\src\panel.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcBkup.cpp
+SOURCE=.\src\pcdcBkup.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcFile.cpp
+SOURCE=.\src\pcdcFile.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcMem.cpp
+SOURCE=.\src\pcdcMem.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcPad.cpp
+SOURCE=.\src\pcdcPad.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCGfx.cpp
+SOURCE=.\src\PCGfx.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCInput.cpp
+SOURCE=.\src\PCInput.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCMovie.cpp
+SOURCE=.\src\PCMovie.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCMusic.cpp
+SOURCE=.\src\PCMusic.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCShell.cpp
+SOURCE=.\src\PCShell.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCTex.cpp
+SOURCE=.\src\PCTex.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCTimer.cpp
+SOURCE=.\src\PCTimer.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\physics.cpp
+SOURCE=.\src\physics.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pkr.cpp
+SOURCE=.\src\pkr.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\platform.cpp
+SOURCE=.\src\platform.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\post.cpp
+SOURCE=.\src\post.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\powerup.cpp
+SOURCE=.\src\powerup.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\PRE.cpp
+SOURCE=.\src\PRE.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2card.cpp
+SOURCE=.\src\ps2card.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2funcs.cpp
+SOURCE=.\src\ps2funcs.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2gamefmv.cpp
+SOURCE=.\src\ps2gamefmv.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2lowsfx.cpp
+SOURCE=.\src\ps2lowsfx.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2m3d.cpp
+SOURCE=.\src\ps2m3d.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2pad.cpp
+SOURCE=.\src\ps2pad.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2redbook.cpp
+SOURCE=.\src\ps2redbook.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\pshell.cpp
+SOURCE=.\src\pshell.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\quat.cpp
+SOURCE=.\src\quat.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\reloc.cpp
+SOURCE=.\src\reloc.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\reloc_g.cpp
+SOURCE=.\src\reloc_g.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\rfront.cpp
+SOURCE=.\src\rfront.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\rhino.cpp
+SOURCE=.\src\rhino.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\Sbinit.cpp
+SOURCE=.\src\Sbinit.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\scorpion.cpp
+SOURCE=.\src\scorpion.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\screen.cpp
+SOURCE=.\src\screen.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\shatter.cpp
+SOURCE=.\src\shatter.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\shell.cpp
+SOURCE=.\src\shell.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\simby.cpp
+SOURCE=.\src\simby.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\smoke.cpp
+SOURCE=.\src\smoke.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\spclone.cpp
+SOURCE=.\src\spclone.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\spid_ai0.cpp
+SOURCE=.\src\spid_ai0.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\spidey.cpp
+SOURCE=.\src\spidey.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\SpideyDX.cpp
+SOURCE=.\src\SpideyDX.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\spool.cpp
+SOURCE=.\src\spool.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\stubs.cpp
+SOURCE=.\src\stubs.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\submarin.cpp
+SOURCE=.\src\submarin.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\superock.cpp
+SOURCE=.\src\superock.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\SwapTriggerData.cpp
+SOURCE=.\src\SwapTriggerData.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\switch.cpp
+SOURCE=.\src\switch.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\thug.cpp
+SOURCE=.\src\thug.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\torch.cpp
+SOURCE=.\src\torch.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\training.cpp
+SOURCE=.\src\training.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\trig.cpp
+SOURCE=.\src\trig.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\turret.cpp
+SOURCE=.\src\turret.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\tweak.cpp
+SOURCE=.\src\tweak.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\utils.cpp
+SOURCE=.\src\utils.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\validate.cpp
+SOURCE=.\src\validate.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\vector.cpp
+SOURCE=.\src\vector.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\venom.cpp
+SOURCE=.\src\venom.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\vram.cpp
+SOURCE=.\src\vram.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\weapons.cpp
+SOURCE=.\src\weapons.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\web.cpp
+SOURCE=.\src\web.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\wire.cpp
+SOURCE=.\src\wire.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\zrhinog.cpp
+SOURCE=.\src\zrhinog.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\font_draw.obj
+SOURCE=.\src\font_draw.obj
 # End Source File
 # End Group
 # Begin Group "Header Files"
@@ -620,515 +620,515 @@ SOURCE=.\font_draw.obj
 # PROP Default_Filter "h;hpp;hxx;hm;inl"
 # Begin Source File
 
-SOURCE=.\ai.h
+SOURCE=.\src\ai.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\algebra.h
+SOURCE=.\src\algebra.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\backgrnd.h
+SOURCE=.\src\backgrnd.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\baddy.h
+SOURCE=.\src\baddy.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\bit.h
+SOURCE=.\src\bit.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\bit2.h
+SOURCE=.\src\bit2.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\bitmap256.h
+SOURCE=.\src\bitmap256.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\blackcat.h
+SOURCE=.\src\blackcat.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\bmr.h
+SOURCE=.\src\bmr.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\bullet.h
+SOURCE=.\src\bullet.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\camera.h
+SOURCE=.\src\camera.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\carnage.h
+SOURCE=.\src\carnage.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\chain.h
+SOURCE=.\src\chain.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\chopper.h
+SOURCE=.\src\chopper.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\chunk.h
+SOURCE=.\src\chunk.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\cinema.h
+SOURCE=.\src\cinema.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\cop.h
+SOURCE=.\src\cop.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\crate.h
+SOURCE=.\src\crate.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\db.h
+SOURCE=.\src\db.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcfileio.h
+SOURCE=.\src\dcfileio.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcmemcard.h
+SOURCE=.\src\dcmemcard.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcmodel.h
+SOURCE=.\src\dcmodel.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\dcshellutils.h
+SOURCE=.\src\dcshellutils.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\decomp.h
+SOURCE=.\src\decomp.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\docock.h
+SOURCE=.\src\docock.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\DXinit.h
+SOURCE=.\src\DXinit.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\DXsound.h
+SOURCE=.\src\DXsound.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\effects.h
+SOURCE=.\src\effects.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\exp.h
+SOURCE=.\src\exp.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\export.h
+SOURCE=.\src\export.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\flash.h
+SOURCE=.\src\flash.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\FontTools.h
+SOURCE=.\src\FontTools.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\friction.h
+SOURCE=.\src\friction.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\front.h
+SOURCE=.\src\front.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\hostage.h
+SOURCE=.\src\hostage.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\Image.h
+SOURCE=.\src\Image.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\init.h
+SOURCE=.\src\init.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\jonah.h
+SOURCE=.\src\jonah.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l1a3bomb.h
+SOURCE=.\src\l1a3bomb.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l2a1lsc.h
+SOURCE=.\src\l2a1lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a5lsc.h
+SOURCE=.\src\l5a5lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a6lsc.h
+SOURCE=.\src\l5a6lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l5a7lsc.h
+SOURCE=.\src\l5a7lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a1lsc.h
+SOURCE=.\src\l6a1lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a2lsc.h
+SOURCE=.\src\l6a2lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\l6a3lsc.h
+SOURCE=.\src\l6a3lsc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\lizard.h
+SOURCE=.\src\lizard.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\lizman.h
+SOURCE=.\src\lizman.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\localtxt.h
+SOURCE=.\src\localtxt.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\LThread.h
+SOURCE=.\src\LThread.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3d.h
+SOURCE=.\src\m3d.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dcolij.h
+SOURCE=.\src\m3dcolij.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dinit.h
+SOURCE=.\src\m3dinit.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dutils.h
+SOURCE=.\src\m3dutils.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\m3dzone.h
+SOURCE=.\src\m3dzone.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\main.h
+SOURCE=.\src\main.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\manipob.h
+SOURCE=.\src\manipob.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\mem.h
+SOURCE=.\src\mem.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\mess.h
+SOURCE=.\src\mess.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\message.h
+SOURCE=.\src\message.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\mj.h
+SOURCE=.\src\mj.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\music.h
+SOURCE=.\src\music.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\my_assert.h
+SOURCE=.\src\my_assert.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\my_bink.h
+SOURCE=.\src\my_bink.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\my_patch.h
+SOURCE=.\src\my_patch.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\mysterio.h
+SOURCE=.\src\mysterio.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ob.h
+SOURCE=.\src\ob.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pack.h
+SOURCE=.\src\pack.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pal.h
+SOURCE=.\src\pal.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\panel.h
+SOURCE=.\src\panel.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcBkup.h
+SOURCE=.\src\pcdcBkup.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcFile.h
+SOURCE=.\src\pcdcFile.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcMem.h
+SOURCE=.\src\pcdcMem.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pcdcPad.h
+SOURCE=.\src\pcdcPad.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCGfx.h
+SOURCE=.\src\PCGfx.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCInput.h
+SOURCE=.\src\PCInput.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCMovie.h
+SOURCE=.\src\PCMovie.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCMusic.h
+SOURCE=.\src\PCMusic.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCShell.h
+SOURCE=.\src\PCShell.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCTex.h
+SOURCE=.\src\PCTex.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PCTimer.h
+SOURCE=.\src\PCTimer.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\physics.h
+SOURCE=.\src\physics.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pkr.h
+SOURCE=.\src\pkr.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\platform.h
+SOURCE=.\src\platform.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\post.h
+SOURCE=.\src\post.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\powerup.h
+SOURCE=.\src\powerup.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\PRE.h
+SOURCE=.\src\PRE.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2card.h
+SOURCE=.\src\ps2card.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2funcs.h
+SOURCE=.\src\ps2funcs.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2gamefmv.h
+SOURCE=.\src\ps2gamefmv.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2lowsfx.h
+SOURCE=.\src\ps2lowsfx.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2m3d.h
+SOURCE=.\src\ps2m3d.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2pad.h
+SOURCE=.\src\ps2pad.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\ps2redbook.h
+SOURCE=.\src\ps2redbook.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\pshell.h
+SOURCE=.\src\pshell.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\quat.h
+SOURCE=.\src\quat.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\reloc.h
+SOURCE=.\src\reloc.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\reloc_g.h
+SOURCE=.\src\reloc_g.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\rfront.h
+SOURCE=.\src\rfront.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\rhino.h
+SOURCE=.\src\rhino.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\runtime_version.h
+SOURCE=.\src\runtime_version.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\Sbinit.h
+SOURCE=.\src\Sbinit.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\scorpion.h
+SOURCE=.\src\scorpion.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\screen.h
+SOURCE=.\src\screen.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\shatter.h
+SOURCE=.\src\shatter.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\shell.h
+SOURCE=.\src\shell.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\simby.h
+SOURCE=.\src\simby.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\smoke.h
+SOURCE=.\src\smoke.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\spclone.h
+SOURCE=.\src\spclone.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\spid_ai0.h
+SOURCE=.\src\spid_ai0.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\spidey.h
+SOURCE=.\src\spidey.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\SpideyDX.h
+SOURCE=.\src\SpideyDX.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\spool.h
+SOURCE=.\src\spool.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\stateflags.h
+SOURCE=.\src\stateflags.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\submarin.h
+SOURCE=.\src\submarin.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\superock.h
+SOURCE=.\src\superock.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\texture.h
+SOURCE=.\src\texture.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\thug.h
+SOURCE=.\src\thug.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\torch.h
+SOURCE=.\src\torch.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\trig.h
+SOURCE=.\src\trig.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\turret.h
+SOURCE=.\src\turret.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\utils.h
+SOURCE=.\src\utils.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\validate.h
+SOURCE=.\src\validate.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\vector.h
+SOURCE=.\src\vector.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\venom.h
+SOURCE=.\src\venom.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\vram.h
+SOURCE=.\src\vram.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\web.h
+SOURCE=.\src\web.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\wire.h
+SOURCE=.\src\wire.h
 # End Source File
 # End Group
 # Begin Group "Resource Files"

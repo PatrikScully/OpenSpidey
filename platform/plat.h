@@ -12,7 +12,7 @@
 #ifndef PLAT_H
 #define PLAT_H
 
-#include "../my_types.h"
+#include "../src/my_types.h"
 
 struct SDXPolyField;
 

@@ -14,15 +14,15 @@
 
 #include "../plat.h"
 #include "audio_settings.h"
-#include "../../DXsound.h"   // SDXPolyField
-#include "../../PCInput.h"
-#include "../../spidey.h"
-#include "../../camera.h"
-#include "../../ps2m3d.h"
-#include "../../front.h"
-#include "../../utils.h"
-#include "../../ps2gamefmv.h"
-#include "../../trig.h"
+#include "../../src/DXsound.h"   // SDXPolyField
+#include "../../src/PCInput.h"
+#include "../../src/spidey.h"
+#include "../../src/camera.h"
+#include "../../src/ps2m3d.h"
+#include "../../src/front.h"
+#include "../../src/utils.h"
+#include "../../src/ps2gamefmv.h"
+#include "../../src/trig.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>

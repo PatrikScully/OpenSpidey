@@ -1,8 +1,8 @@
 #include "exemem.h"
 #include "launcher.h"
-#include "../FontTools.h"
-#include "../dcmodel.h"
-#include "../dcmemcard.h"
+#include "../src/FontTools.h"
+#include "../src/dcmodel.h"
+#include "../src/dcmemcard.h"
 #include <new>
 
 #include <cstdio>
