@@ -40,14 +40,19 @@ export const groups = {
 	],
 	controls: [
 		flag('modern_controls', 'SPIDEY_MODERN_CONTROLS', 'Modern controls'),
-		choice('mouse_sensitivity', 'SPIDEY_MOUSE_SENSITIVITY', 'Mouse sensitivity', 3, same([0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20])),
+		choice('mouse_sensitivity', 'SPIDEY_MOUSE_SENSITIVITY', 'Mouse and touch speed', 3, same([0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20])),
 		flag('invert_mouse_y', 'SPIDEY_INVERT_MOUSE_Y', 'Invert vertical mouse look', false),
 		flag('skip_movies', 'SPIDEY_SKIP_MOVIES', 'Skip all movies', false),
 	],
 };
 
+// a phone or tablet without a mouse
+export const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+// These cost a phone the most, and are hard to see on a small screen.
+const light = { msaa: 0, anisotropy: 2, effects: false, world_shadows: false, reflections: false };
+
 const all = Object.values(groups).flat();
-export const defaults = () => Object.fromEntries(all.map((s) => [s.key, s.value]));
+export const defaults = () => ({ ...Object.fromEntries(all.map((s) => [s.key, s.value])), ...touchOnly ? light : {} });
 
 // Takes only what fits, a file can come from anywhere.
 export function clean(values) {

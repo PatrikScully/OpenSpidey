@@ -1,5 +1,8 @@
 import * as saves from './save.js';
 import * as settings from './settings.js';
+import * as touch from './touch.js';
+
+const { touchOnly } = settings;
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), canvas = $('picture'), movie = $('movie');
@@ -68,7 +71,10 @@ function open(name) {
 	const has = name in settings.groups;
 	settings.show($('settings'), name, save.settings);
 	$('settings').hidden = $('reset').hidden = !has;
-	$('keys-list').hidden = name !== 'keys';
+	const keys = name === 'keys' || name === 'controls';
+	$('keys-list').hidden = !keys || touchOnly;
+	$('touch-list').hidden = !keys || !touchOnly;
+	showLayout();
 	$('save').hidden = name !== 'upload';
 	$('legal').hidden = name !== 'about';
 	document.querySelector('footer').hidden = name !== '';
@@ -81,6 +87,12 @@ function open(name) {
 	} else (last === 'about' ? $('about') : marked).focus({ preventScroll: true });
 	showSave();
 }
+
+// the keys are different without modern controls
+function showLayout() {
+	$('keys-list').classList.toggle('old', !save.settings.modern_controls);
+}
+$('settings').addEventListener('click', showLayout);
 
 function showSave() {
 	const there = Object.keys(save.files).some(saves.isGame);
@@ -152,8 +164,10 @@ $('file').onchange = async () => {
 	showSave();
 };
 $('reset').onclick = () => {
-	for (const { key, value } of settings.groups[screen]) save.settings[key] = value;
+	const values = settings.defaults();
+	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
 	settings.show($('settings'), screen, save.settings);
+	showLayout();
 };
 
 function progress(part) {
@@ -172,9 +186,7 @@ function problem() {
 }
 
 const why = problem();
-// a phone or tablet without a mouse
-const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
-const touchHint = 'The game has no touch controls. Connect a controller or a keyboard to play.';
+const screenTurns = typeof window.screen.orientation?.lock === 'function';
 
 $('play').onclick = () => {
 	if (why || running) return say(why);
@@ -186,7 +198,9 @@ $('play').onclick = () => {
 	voice.load();
 	sound = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
 	sound.resume();
-	if (save.settings.window_mode === 'fullscreen') fullscreen(true);
+	// Android can also turn the picture. An iPad cannot, and there a finger
+	// that moves down would leave fullscreen.
+	if (save.settings.window_mode === 'fullscreen' || touchOnly && screenTurns) fullscreen(true);
 	start().catch((error) => stop(error.message));
 };
 
@@ -198,6 +212,7 @@ function stop(text) {
 	module = state = null;
 	pictures.splice(0).forEach((picture) => picture.close());
 	pressed.clear();
+	useTouch(false);
 	movie.hidden = true;
 	for (const media of [movie, voice]) {
 		media.removeAttribute('src');
@@ -223,7 +238,10 @@ $('bar-fullscreen').hidden = !document.documentElement.requestFullscreen;
 
 function fullscreen(on) {
 	// the whole page, the stage may still be hidden
-	if (on) document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
+	if (on) document.documentElement.requestFullscreen?.().then(() => {
+		if (touchOnly && screenTurns) window.screen.orientation.lock('landscape').catch(() => {});
+		return navigator.keyboard?.lock?.(['Escape']);
+	}).catch(() => {});
 	else if (document.fullscreenElement) document.exitFullscreen();
 }
 
@@ -287,7 +305,8 @@ const handlers = {
 		stage.hidden = false;
 		resize();
 		document.activeElement?.blur();
-		if (touchOnly && !navigator.getGamepads().some((p) => p?.connected)) notice(touchHint);
+		useTouch(touchOnly);
+		if (touchOnly) notice(`Tap Jump for Enter.${innerHeight > innerWidth ? ' Turn your phone sideways for a bigger picture.' : ''}`);
 	},
 	picture({ bitmap }) {
 		// more than two waiting means the page was busy, skip the oldest
@@ -301,7 +320,8 @@ const handlers = {
 		save.files[path] = data;
 		if (!saves.isGame(path)) return;
 		fresh = true;
-		notice('Game saved. To keep it, press Escape and choose Download save at the top.');
+		notice(byTouch ? 'Game saved. To keep it, tap the three dots at the top and choose Download save.'
+			: 'Game saved. To keep it, press Escape and choose Download save at the top.');
 	},
 	mouse: ({ a }) => {
 		wantMouse = a !== 0;
@@ -398,8 +418,10 @@ function resize() {
 		set(HEIGHT, height);
 		return;
 	}
-	// more than 1440 lines only cost time
-	const ratio = Math.min(devicePixelRatio, 1440 / stage.clientHeight);
+	// More than 1440 lines only cost time. A phone has as many on a small
+	// screen, there 720 look the same.
+	const lines = touchOnly ? 720 / Math.min(stage.clientWidth, stage.clientHeight) : 1440 / stage.clientHeight;
+	const ratio = Math.min(devicePixelRatio, lines);
 	set(WIDTH, Math.max(320, Math.round(stage.clientWidth * ratio)));
 	set(HEIGHT, Math.max(240, Math.round(stage.clientHeight * ratio)));
 }
@@ -489,6 +511,7 @@ function tap(code) {
 addEventListener('keydown', (event) => {
 	const code = codes[event.code];
 	if (!running || stage.hidden || !code || event.metaKey) return;
+	useTouch(false);
 	event.preventDefault();
 	if (event.code === 'Escape') lastEscape = performance.now();
 	press(code, event.repeat, event.altKey);
@@ -510,7 +533,7 @@ function release() {
 canvas.addEventListener('mousedown', (event) => {
 	event.preventDefault();
 	if (document.pointerLockElement === canvas) mouseButtons(event);
-	else if (wantMouse) canvas.requestPointerLock?.()?.catch?.(() => {});
+	else if (wantMouse && !byTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
 });
 addEventListener('mouseup', mouseButtons);
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -523,12 +546,36 @@ function mouseButtons(event) {
 
 let moved = [0, 0];
 addEventListener('mousemove', (event) => {
-	if (document.pointerLockElement !== canvas) return;
-	moved[0] += event.movementX * 16;
-	moved[1] += event.movementY * 16;
+	if (document.pointerLockElement === canvas) look(event.movementX, event.movementY);
+});
+function look(x, y) {
+	moved[0] += x * 16;
+	moved[1] += y * 16;
 	set(MOUSE_X, Math.round(moved[0]) | 0);
 	set(MOUSE_Y, Math.round(moved[1]) | 0);
+}
+
+// The touch controls are there from the first touch until somebody uses a key
+// or a controller.
+let byTouch = false;
+const fingers = touch.create($('touch'), {
+	look,
+	pause: () => tap(codes.Escape),
+	menu() {
+		if (stage.classList.contains('pointer')) stage.classList.remove('pointer');
+		else showBar();
+	},
+	used: () => focus(1),
 });
+function useTouch(on) {
+	if (byTouch === on) return;
+	byTouch = on;
+	fingers.release();
+	$('touch').hidden = !on;
+}
+stage.addEventListener('pointerdown', (event) => { if (running && event.pointerType === 'touch') useTouch(true); });
+// a phone stops the sound for a call or another app, only a touch brings it back
+stage.addEventListener('pointerup', () => { if (sound && sound.state !== 'running') sound.resume().catch(() => {}); });
 
 // the buttons at the top, while the mouse is free and moves
 let barTimer = 0;
@@ -537,7 +584,7 @@ function showBar() {
 	clearTimeout(barTimer);
 	barTimer = setTimeout(() => stage.classList.remove('pointer'), 4000);
 }
-stage.addEventListener('mousemove', () => { if (document.pointerLockElement !== canvas) showBar(); });
+stage.addEventListener('mousemove', () => { if (!byTouch && document.pointerLockElement !== canvas) showBar(); });
 
 document.addEventListener('pointerlockchange', () => {
 	if (document.pointerLockElement === canvas) stage.classList.remove('pointer');
@@ -555,7 +602,10 @@ document.addEventListener('fullscreenchange', () => set(FULLSCREEN, document.ful
 
 function focus(on) {
 	if (!running) return;
-	if (!on) [...pressed.keys()].forEach(lift);
+	if (!on) {
+		[...pressed.keys()].forEach(lift);
+		fingers.release();
+	}
 	if (state && Atomics.load(state, FOCUS) === on) return;
 	set(FOCUS, on);
 	send(EVENT_FOCUS, on);
@@ -574,20 +624,25 @@ const padButtons = [0, 1, 2, 3, 9, 10, -1, -1, 4, 6, 7, 8, 11, 12, 13, 14, 5];
 function pollPad() {
 	if (!state) return;
 	const pad = navigator.getGamepads().find((p) => p?.connected && p.mapping === 'standard');
-	const there = pad ? 1 : 0;
+	if (pad && (pad.buttons.some((b) => b.pressed) || pad.axes.some((value) => Math.abs(value) > .5))) useTouch(false);
+	const there = pad || byTouch ? 1 : 0;
 	if (Atomics.load(state, PAD) !== there) {
 		set(PAD, there);
 		send(EVENT_PAD, there);
 	}
 	padIndex = pad ? pad.index : -1;
-	if (!pad) {
-		set(PAD_BUTTONS, 0);
+	if (byTouch || !pad) {
+		const { bits, axes } = fingers.pad();
+		setPad(bits, axes);
 		return;
 	}
 	let bits = 0;
 	padButtons.forEach((to, i) => { if (to >= 0 && pad.buttons[i]?.pressed) bits |= 1 << to; });
+	setPad(bits, [...pad.axes.slice(0, 4), pad.buttons[6]?.value ?? 0, pad.buttons[7]?.value ?? 0]);
+}
+
+function setPad(bits, axes) {
 	set(PAD_BUTTONS, bits);
-	const axes = [...pad.axes.slice(0, 4), pad.buttons[6]?.value ?? 0, pad.buttons[7]?.value ?? 0];
 	axes.forEach((value, i) => set(PAD_AXES + i, Math.round(value * 32767)));
 }
 
@@ -595,4 +650,4 @@ function pollPad() {
 
 mark(marked);
 showSave();
-say(why || (touchOnly ? touchHint : ''));
+say(why);
