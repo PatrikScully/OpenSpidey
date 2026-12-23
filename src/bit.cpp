@@ -1624,6 +1624,18 @@ static u8 * const gRevisitInitTwo = (u8*)0x654F54;
 // reads while quads are being queued).
 #define G_QUADBIT_RENDER_STATE (*reinterpret_cast<i32*>(0x006150C8))
 
+#ifdef SPIDEY_STANDALONE
+// The round shadow of Spider-Man and the bosses (DoMGSShadow). The character
+// shadow replaces it. Protected bits are the shadows of CBody::UpdateShadow,
+// Ob_AI takes care of those.
+// @Bogus
+static bool isReplacedShadow(const CQuadBit* pBit)
+{
+	return (pBit->mCodeBGR & 0x340) == 0x340 && !pBit->mProtected && Plat_GfxHasCastShadows()
+		&& pBit->mpTexture == Spool_FindTextureEntry("Shadow2");
+}
+#endif
+
 // @Ok
 // Functional (session-wide functional-only bar, 2026-08-31). Address
 // 0x4097e0, found by tracing Bit_Init's RegisterSlot calls (see
@@ -1689,6 +1701,14 @@ void DisplayQuadBitList(void** a1)
 	CQuadBit* pBit = reinterpret_cast<CQuadBit*>(*a1);
 	while (pBit)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (isReplacedShadow(pBit))
+		{
+			pBit = reinterpret_cast<CQuadBit*>(pBit->mNext);
+			continue;
+		}
+#endif
+
 		CVector corners[4];
 		corners[0] = pBit->mPos;
 		corners[1] = pBit->mPosB;

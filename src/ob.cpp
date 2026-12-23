@@ -344,11 +344,6 @@ void CBody::UpdateShadow(void)
 			trans = 0;
 		}
 
-#ifdef SPIDEY_STANDALONE
-		// the character shadow replaces the round one
-		if (Plat_GfxHasCastShadows())
-			trans = 0;
-#endif
 		this->mpShadow->SetTransparency(trans);
 
 	}

@@ -355,6 +355,11 @@ static void Ob_AI(CBody **ppList, i32 a2)
 
 				if ((pItem->mCBodyFlags & 8) || pItem->mpShadow)
 					pItem->UpdateShadow();
+
+				// The character shadow replaces the round one. Pickups throw
+				// no character shadow and keep theirs.
+				if (pItem->mpShadow && ppList == reinterpret_cast<CBody**>(&BaddyList) && Plat_GfxHasCastShadows())
+					pItem->mpShadow->SetTransparency(0);
 			}
 		}
 
