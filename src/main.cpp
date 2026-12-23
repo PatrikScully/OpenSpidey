@@ -6,6 +6,7 @@
 
 #include "../platform/sm2_exe.h"
 #include "../platform/sm2_game.h"
+#include "../platform/sm2_bridge.h"
 #include "../platform/sm2_terminal.h"
 #include "../platform/sm2_thermo.h"
 #include "../platform/sm2_shell.h"
@@ -808,7 +809,10 @@ void Display(void)
 		M3d_Render(G_ENVIRONMENTAL_OBJECT_LIST);
 #ifdef SPIDEY_STANDALONE
 		if (PLAT_IS_SM2)
+		{
 			renderFarScenery();
+			Sm2_DrawBridgeRoad();
+		}
 		gM3dFarObjects = false;
 #endif
 	}

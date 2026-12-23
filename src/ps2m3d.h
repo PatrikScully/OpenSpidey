@@ -80,6 +80,8 @@ static i32 * const gM3dNoDcModelData = (i32*)0x00660F98;
 EXPORT void M3d_Render(void*);
 #ifdef SPIDEY_STANDALONE
 extern bool gM3dFarObjects;
+// Draws a model of our own that does not turn, colours is its colour table.
+void M3d_RenderScenery(SModel const *,DCModelData *,u32 *colours,f32 x,f32 y,f32 z);
 #endif
 EXPORT void DCModel_RenderModel(SModel const *,DCModelData *,matrix4x4 const *);
 EXPORT void DC_PSXModel_RenderModel(SModel const *,matrix4x4 const *,void const *,DCModelData *);

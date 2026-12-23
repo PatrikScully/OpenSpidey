@@ -1157,6 +1157,30 @@ void M3d_Render(void* pList)
 	*gM3dNoFogFlagEarly = 0;
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+// The state that M3d_Render sets for a plain item without light.
+void M3d_RenderScenery(SModel const *pModel, DCModelData *pModelData, u32 *colours, f32 x, f32 y, f32 z)
+{
+	*gM3dTintEnabled = 0;
+	*gM3dGlobalFaceFlags = static_cast<i32>(0xFFFF0000);
+	G_COLOUR_TABLE = colours;
+	*gM3dLightingEnabled = 0;
+	*gM3dLightsAreDynamic = 0;
+	*gM3dNoFogFlagEarly = 0;
+	*gM3dPerItemRenderFlag = 0;
+
+	matrix4x4 transform;
+	memset(&transform, 0, sizeof(transform));
+	for (i32 i = 0; i < 4; i++)
+		transform.field_0[i].field_0[i] = 1.0f;
+	transform.field_0[3].field_0[0] = x;
+	transform.field_0[3].field_0[1] = y;
+	transform.field_0[3].field_0[2] = z;
+	DCModel_RenderModel(pModel, pModelData, &transform);
+}
+#endif
+
 typedef i32 (*gsub_509000_fn)(f32, f32, f32, i32, f32, f32, f32, i32, f32);
 
 // @Bogus

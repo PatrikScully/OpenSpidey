@@ -70,6 +70,19 @@ the colors, angles and heights of each level, the drawing is in
 - `e4m2` has a sky color of its own. `e4m1` is indoors.
 - No level shadows: they are painted into the roofs already.
 
+## The road of the bridge in E1M2
+
+The bridge has towers, cables and hangers, but the disc has no road for it. The
+PS1 hid that in the dark. The port adds one of its own, it is not in the
+original: `platform/sm2_bridge.cpp`. `SPIDEY_BRIDGE_ROAD=0` leaves it out.
+
+- It uses textures that the level loads anyway and is drawn after the platform
+  objects, from any distance. `SPIDEY_FULL_MAP=0` hides it too.
+- It is only a picture. Nobody can stand on it. A player who falls goes through
+  it and the planes at y -2836 start the level again, as before.
+- Behind the towers the two roads come together, because the buildings in the
+  east leave less room, and go down into the mist.
+
 ## Movies
 
 `platform/sm2_movie.cpp` decides which movie plays when. It follows the PS1
