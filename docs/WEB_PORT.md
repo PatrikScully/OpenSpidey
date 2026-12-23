@@ -1,7 +1,8 @@
 # Browser version
 
 OpenSpidey also runs in the browser, as WebAssembly. One Docker image has the
-page, the game and your game files, and serves all of it.
+page, the game and your game files, and serves all of it. It can have only
+Spider-Man (2000), or Enter Electro too.
 
 ## Build and run
 
@@ -20,6 +21,21 @@ The same without compose:
 
     docker build -f platform/web/Dockerfile --build-context game=/path/to/game -t openspidey-web .
     docker run --rm -p 8080:8080 openspidey-web
+
+### With Enter Electro
+
+The second game is optional and experimental. It needs a folder with the BIN/CUE
+image of your own European PlayStation disc (SLES-03623), and the files of the
+first game, because it uses parts of them. The installed `games/sm2` folder of
+the desktop app works too.
+
+    VERSION=$(git describe --tags) GAME_DIR=/path/to/game SM2_DIR=/path/to/enter-electro \
+      docker compose -f platform/web/compose.yml up -d --build
+
+Without compose, add `--build-context sm2=/path/to/enter-electro` to
+`docker build`. It makes the image about 150 MB bigger to download.
+
+Without this folder the page shows only the first game, with no choice.
 
 **The image contains the game. Do not push it to a public registry.** The game
 still belongs to its owners. The page says so under "About and legal", but that is
@@ -43,25 +59,42 @@ two headers, or the game does not start:
     Cross-Origin-Opener-Policy: same-origin
     Cross-Origin-Embedder-Policy: require-corp
 
+## Choose a game
+
+With both games the page starts with a choice. "Change game" in the menu goes
+back to it. A link can open one game directly:
+
+- `/?game=spider-man`
+- `/?game=enter-electro`
+
+The page only loads the files of the game that is played. Enter Electro also
+loads `data.pkr` of the first game.
+
 ## Saves and settings
 
 Nothing about a player is stored, not on the server and not in the browser.
-After playing, the player downloads one file (`openspidey-<date>.json`) and
-uploads it the next time. It has:
+After playing, the player downloads one file (`openspidey-<date>.json`, for the
+second game `openspidey-enter-electro-<date>.json`) and uploads it the next time. It has:
 
 - the save of the game, all 8 slots
 - the options of the game itself (keys, volumes, brightness)
 - the settings of the page, the same ones as in the desktop launcher
 
-An uploaded save is loaded in the game with Options, File System. The page also
-takes `SPIDRMAN.DAT` from the `save` folder of the desktop version.
+An uploaded save is loaded in the game with Options, File System. In Enter
+Electro it is Memory Card in the main menu. The page also takes `SPIDRMAN.DAT` or
+`SPIDRMN2.DAT` from the `save` folder of the desktop version.
+
+The two games have separate saves and settings. The file names its game, and the
+page opens that game when you upload it. Files without a name are from before
+Enter Electro was added, so they belong to the first game.
 
 The menu shows Spider-Man from the title screen. `prepare_assets.py` cuts him out
 of your own `Title.bmp`, with the outline in `platform/web/hero-mask.png`. The
-repository does not have the picture. Without it the menu shows a spider.
+repository does not have the picture. Without it the menu shows a spider. The
+pictures of the game choice are drawn for this project.
 
-The browser does keep a copy of `data.pkr` (159 MB), so the second start is
-fast. That is only game data.
+The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
+`CD.WAD` (64 MB), so the second start is fast. That is only game data.
 
 ## How it works
 
@@ -73,9 +106,9 @@ fast. That is only game data.
 | Drawing | `gl_compat.cpp` keeps the calls of one picture in a list and sends all vertices together. A phone gets very slow with one buffer write for each draw. |
 | Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
 | Touch | `site/touch.js` acts as a gamepad, so the game does not know about touch. Moving the camera uses the mouse input. |
-| Game files | `data.pkr` in the private storage of the browser (OPFS), the small files in memory. |
-| Movies and voices | Browsers cannot play Bink. `prepare_assets.py` makes WebM and MP3 files when the image is built. |
-| Server | Caddy, only static files. |
+| Game files | `data.pkr` and `CD.WAD` in the private storage of the browser (OPFS), the small files in memory. |
+| Movies and voices | Browsers cannot play Bink or the movies and XA sound of the PlayStation. `prepare_assets.py` makes WebM and MP3 files when the image is built. |
+| Server | Caddy, only static files. `index.html` is a Caddy template that looks for `assets/sm2/version.txt` to know if the second game is there. So do not compress this file in advance. |
 
 How the fixed addresses work: `-sGLOBAL_BASE` puts our own data above
 `EXEMEM_END`, so the original address range is free memory.
@@ -90,13 +123,14 @@ desktop can stay silent here. Use `-sSAFE_HEAP=1` to look for them.
     source <emsdk>/emsdk_env.sh
     emcmake cmake -B out-browser -DCMAKE_BUILD_TYPE=Release -DSPIDEY_STANDALONE=ON -DSPIDEY_BACKEND=web
     cmake --build out-browser -j8
-    python3 platform/web/prepare_assets.py /path/to/game <folder>/assets
+    python3 platform/web/prepare_assets.py /path/to/game <folder>/assets [/path/to/enter-electro]
 
 Put `openspidey.js`, `openspidey.wasm` and the files of `platform/web/site/`
 next to `assets`, and serve the folder with `platform/web/Caddyfile`.
 
 The test variables of the desktop version work in the address, for example
-`http://localhost:8080/?SPIDEY_SKIP_MOVIES=1&SPIDEY_TRACE_FPS=1`. The output is
+`http://localhost:8080/?SPIDEY_SKIP_MOVIES=1&SPIDEY_TRACE_FPS=1`. Add
+`game=enter-electro` for the second game. The output is
 in the console of the browser.
 
 There is also a build without picture and sound that runs in Node:
