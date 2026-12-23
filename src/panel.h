@@ -196,6 +196,10 @@ EXPORT void DCPanel_DrawTexturedPoly(f32,POLY_FT4 *,Texture const *,u32);
 
 EXPORT void Panel_CreateCompass(CVector *);
 EXPORT void Panel_DestroyHealthBar(void);
+#ifdef SPIDEY_STANDALONE
+// draws a picture that Panel_SetStretchedScreenCoords has placed
+void Panel_DrawIcon(POLY_FT4 *, Texture *, f32);
+#endif
 EXPORT void Panel_Display(void);
 EXPORT void Panel_DisplayCompass(void);
 EXPORT void Panel_DisplayHealthBar(void);

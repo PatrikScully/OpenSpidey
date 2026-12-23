@@ -21,7 +21,9 @@
 //                        goto:name         load a level such as l8a6_t, the
 //                                          shell stays in use afterwards
 //                        hit:node:dmg:kind hit the object made by a node
-//                        hittype:t:dmg:kind hit every baddy of a type
+//                        hittype:t:dmg:kind hit every baddy of a type.
+//                                          kind is the flags of the hit, plus
+//                                          256 times its number
 //                        list              print baddies and their state
 //                        key:code          press a DirectInput key
 // Warping can put the player in places normal play cannot, so check anything
@@ -145,6 +147,7 @@ static void scriptHit(CBody* p, i32 damage, i32 kind, CPlayer* player)
 	SHitInfo hit;
 	memset(&hit, 0, sizeof(hit));
 	hit.field_0 = static_cast<u8>(kind);
+	hit.field_4 = kind >> 8;
 	hit.field_8 = static_cast<u16>(damage);
 	hit.field_C.vx = p->mPos.vx - player->mPos.vx;
 	hit.field_C.vz = p->mPos.vz - player->mPos.vz;

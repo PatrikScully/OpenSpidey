@@ -5,6 +5,7 @@
 #include "panel.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_boss.h"
 #endif
 #include "pshell.h"
 #include "spool.h"
@@ -620,6 +621,10 @@ void Panel_Display(void)
 	}
 	gBombDieTimerRelated = G_TIMER_RELATED;
 
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_DrawBossPanel();
+#endif
 	Panel_DisplayTimer();
 
 #ifdef SPIDEY_STANDALONE
@@ -1026,6 +1031,14 @@ static void PanelHB_DrawIconOverlay(POLY_FT4 *p, Texture *tex, DCGfx_BlendingMod
 			zOffset);
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+void Panel_DrawIcon(POLY_FT4 *p, Texture *tex, f32 zOffset)
+{
+	PanelHB_DrawIconOverlay(p, tex, DCGfx_BlendingMode_1, zOffset);
+}
+#endif
+
 // Real translation, 0x00464270. Decompiled via Hex-Rays and cross-checked
 // against the raw disasm. The previous session's investigation undercounted
 // this: every "undecompiled helper" it listed (sub_462BB0/462C30/462CD0/
@@ -1119,6 +1132,11 @@ void Panel_DisplayHealthBar(void)
 	case 314:
 		break;
 	default:
+#ifdef SPIDEY_STANDALONE
+		// Panel_CreateHealthBar only keeps types it knows
+		if (PLAT_IS_SM2)
+			break;
+#endif
 		return;
 	}
 
@@ -1181,6 +1199,10 @@ void Panel_DisplayHealthBar(void)
 		break;
 	default:
 		pBossTex = G_HEALTH_BAR_TEXTURES[0];
+#ifdef SPIDEY_STANDALONE
+		if (PLAT_IS_SM2 && Sm2_BossHurt())
+			pBossTex = G_HEALTH_BAR_TEXTURES[2];
+#endif
 		break;
 	}
 
@@ -1611,6 +1633,10 @@ void Panel_CreateHealthBar(CBody* pBody, i32 a2)
 			G_HEALTH_BAR_TEXTURES[2] = Spool_FindTextureEntry("carnage_wounded");
 			break;
 		default:
+#ifdef SPIDEY_STANDALONE
+			if (PLAT_IS_SM2 && Sm2_BossBarTextures(a2, G_HEALTH_BAR_TEXTURES))
+				break;
+#endif
 			G_HEALTH_BAR_ONE = 0;
 			G_HEALTH_BAR_ITEM_TYPE = 0;
 			break;
