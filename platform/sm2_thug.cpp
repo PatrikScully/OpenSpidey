@@ -165,6 +165,17 @@ void Sm2_UpdateThugAwareness(CThug* thug)
 }
 
 // @Ok
+// The new part of 0x804C09F4
+void Sm2_ThugWatchOut(CBaddy* thug)
+{
+	if (!thug || thug->mType != 304)
+		return;
+	SSm2Thug* data = &static_cast<CThug*>(thug)->mSm2;
+	if (data->mAwareness < 75000)
+		data->mAwareness = 75000;
+}
+
+// @Ok
 i32 Sm2_ThugSees(CThug* thug, i32 distance)
 {
 	return distance * (thug->mSm2.mAwareness / 500) / 100;

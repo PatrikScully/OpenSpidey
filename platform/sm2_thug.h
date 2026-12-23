@@ -32,6 +32,8 @@ void* Sm2_ThugHooks(CThug* thug);
 i16* Sm2_ThugJoints(CThug* thug);
 
 void Sm2_UpdateThugAwareness(CThug* thug);
+// A hostage is being freed next to him.
+void Sm2_ThugWatchOut(CBaddy* thug);
 // A part of a distance from the script, as far as he is awake.
 i32 Sm2_ThugSees(CThug* thug, i32 distance);
 i32 Sm2_ThugSightAngle(CThug* thug);

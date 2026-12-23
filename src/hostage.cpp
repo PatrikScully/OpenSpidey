@@ -12,6 +12,7 @@
 #include "ps2lowsfx.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/sm2_thug.h"
 
 // The module "hostage" of the second game (0x804C0000) is the first one with
 // small changes. Both hostages use the male animations there.
@@ -437,6 +438,11 @@ void CHostage::TellSomebodyToShootMe(void)
 // same as the original.
 INLINE void CHostage::CheckIfFreed(void)
 {
+#ifdef SPIDEY_STANDALONE
+	// 0x804C09F4: the thug next to him watches out
+	if (PLAT_IS_SM2)
+		Sm2_ThugWatchOut(this->GetClosest(304, 0));
+#endif
 	if (Utils_CrapDist(G_MECHLIST_PLAYER->mPos, this->mPos) < 0xC8 || this->mInputFlags & 1)
 	{
 #ifdef SPIDEY_STANDALONE

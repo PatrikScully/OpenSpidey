@@ -1,4 +1,5 @@
 #include "sm2_specweb.h"
+#include "interp.h"
 #include "sm2_boss.h"
 
 #include "plat.h"
@@ -346,7 +347,8 @@ static void drawIceBox(const CVector* corners)
 	{
 		const u8* c = sides[s];
 		// 1E1E40 or AAAAC0 on the screen, the renderer adds 1E to each
-		u32 colour = Rnd(15) ? 0xFF000022 : 0xFF8C8CA2;
+		// a picture in between must not use up random numbers
+		u32 colour = Interp_Half() || Rnd(15) ? 0xFF000022 : 0xFF8C8CA2;
 		// the PS1 shows both sides of every face
 		for (i32 back = 0; back < 2; back++)
 		{
