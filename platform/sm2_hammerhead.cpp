@@ -148,11 +148,13 @@ static i32 lineIsFree(const CVector* from, const CVector* to, i32 withBaddies, C
 	line.StartCoords = *from;
 	line.EndCoords = *to;
 	M3dColij_InitLineInfo(&line);
-	line.DropDown = 1;
+	// also sets off the trigger faces for impacts (byte 0x89 of the line)
+	gSm2ImpactTriggers = 1;
 	G_TRIGGER_COLLISION_CHECK = 0;
 	G_LINE_OF_SIGHT_CHECK = 1;
 	G_BADDY_COLLISION_CHECK = withBaddies;
 	M3dZone_LineToItem(&line, 1);
+	gSm2ImpactTriggers = 0;
 	G_LINE_OF_SIGHT_CHECK = 0;
 	G_BADDY_COLLISION_CHECK = 0;
 	if (!line.pItem)

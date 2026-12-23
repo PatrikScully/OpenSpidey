@@ -1342,8 +1342,10 @@ i32 CSm2Sandman::IsClear(const CVector* to)
 	line.StartCoords = this->mPos;
 	line.EndCoords = *to;
 	M3dColij_InitLineInfo(&line);
-	line.DropDown = 1;
+	// also sets off the trigger faces for impacts (byte 0x89 of the line)
+	gSm2ImpactTriggers = 1;
 	M3dZone_LineToItem(&line, 1);
+	gSm2ImpactTriggers = 0;
 	return line.pItem == 0;
 }
 

@@ -787,8 +787,9 @@ void CManipOb::AI(void)
 		wallGap = this->mRMinor;
 		line.EndCoords = this->mPos + wallGap * dir;
 		M3dColij_InitLineInfo(&line);
-		line.RecordTriggerZoneHits = this->field_10C & SM2_OBJECT_TRIGGER_ZONES ? 1 : 0;
+		gSm2ImpactTriggers = this->field_10C & SM2_OBJECT_TRIGGER_FACES ? 1 : 0;
 		M3dZone_LineToItem(&line, 0);
+		gSm2ImpactTriggers = 0;
 		if (this->mPassWalls)
 			return;
 	}

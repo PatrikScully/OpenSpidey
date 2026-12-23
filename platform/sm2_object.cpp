@@ -36,7 +36,7 @@ void Sm2_ObjectInit(CManipOb* object, u16* data)
 	if (flags & 0x40)
 		object->field_10C |= SM2_OBJECT_ELECTRIC;
 	if (flags & 0x80)
-		object->field_10C |= SM2_OBJECT_TRIGGER_ZONES;
+		object->field_10C |= SM2_OBJECT_TRIGGER_FACES;
 	if (flags & 0x200)
 		object->mCBodyFlags |= 0x10;
 
