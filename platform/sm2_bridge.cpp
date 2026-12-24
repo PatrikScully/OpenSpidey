@@ -2,18 +2,21 @@
 // none: on the PS1 everything below the cables is dark. This road is our own
 // addition. SPIDEY_BRIDGE_ROAD=0 leaves it out.
 //
-// It is only a picture. Nothing can stand on it or hit it, and a player who
-// falls goes through it to the planes that end the level: y -2836 for nodes 199
-// to 202 of the script, y -1937 for node 246 further east.
+// It is solid: Sm2_BridgeLine answers the line tests of the game with the same
+// shape. Behind the towers the road goes down into the mist, and there it meets
+// the planes that end the level: y -2836 for nodes 199 to 202 of the script,
+// y -1937 for node 246 further east.
 
 #include "sm2_bridge.h"
 #include "game_id.h"
 #include "sm2_sky.h"
 #include "../src/dcmodel.h"
+#include "../src/m3dcolij.h"
 #include "../src/ps2m3d.h"
 #include "../src/spool.h"
 #include "../src/texture.h"
 #include <math.h>
+#include <new>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -45,6 +48,21 @@ struct SRoadPiece
 };
 
 static std::vector<SRoadPiece> gPieces;
+
+// Two triangles for every quad, sorted by the length of road they belong to.
+struct SRoadTriangle
+{
+	f32 corner[3], a[3], b[3];	// one corner and the two edges from it
+	SVECTOR normal;
+};
+
+struct SRoadCell
+{
+	f32 fromX, toX, fromY, toY;
+	std::vector<SRoadTriangle> triangles;
+};
+
+static std::vector<SRoadCell> gCells;
 static u32 gLight[256];
 
 static f32 ease(f32 from, f32 to, f32 x)
@@ -99,6 +117,33 @@ static void addQuad(i32 texture, const SRoadPoint* p, f32 outY, f32 outZ)
 		piece->verts.push_back(vert);
 	}
 	piece->faces.push_back(face);
+}
+
+static void addTriangle(SRoadCell& cell, const SRoadPoint& p0, const SRoadPoint& p1, const SRoadPoint& p2, f32 outY, f32 outZ)
+{
+	const SRoadPoint* p[3] = { &p0, &p1, &p2 };
+	for (i32 i = 0; i < 3; i++)
+	{
+		cell.fromX = fminf(cell.fromX, p[i]->x);
+		cell.toX = fmaxf(cell.toX, p[i]->x);
+		cell.fromY = fminf(cell.fromY, p[i]->y);
+		cell.toY = fmaxf(cell.toY, p[i]->y);
+	}
+	SRoadTriangle t;
+	t.corner[0] = p0.x; t.corner[1] = p0.y; t.corner[2] = p0.z;
+	t.a[0] = p1.x - p0.x; t.a[1] = p1.y - p0.y; t.a[2] = p1.z - p0.z;
+	t.b[0] = p2.x - p0.x; t.b[1] = p2.y - p0.y; t.b[2] = p2.z - p0.z;
+	f32 n[3] = { t.a[1] * t.b[2] - t.a[2] * t.b[1], t.a[2] * t.b[0] - t.a[0] * t.b[2], t.a[0] * t.b[1] - t.a[1] * t.b[0] };
+	f32 length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+	if (length < 1.0f)
+		return;
+	if (n[1] * outY + n[2] * outZ < 0.0f)
+		length = -length;
+	t.normal.vx = static_cast<i16>(n[0] / length * 4096.0f);
+	t.normal.vy = static_cast<i16>(n[1] / length * 4096.0f);
+	t.normal.vz = static_cast<i16>(n[2] / length * 4096.0f);
+	t.normal.pad = 0;
+	cell.triangles.push_back(t);
 }
 
 // One long strip of the profile. d is the way from the middle line at the bridge
@@ -182,6 +227,11 @@ static void build(void)
 	}
 	cuts.push_back(ends.back());
 
+	SRoadCell empty;
+	empty.fromX = empty.fromY = 1.0e9f;
+	empty.toX = empty.toY = -1.0e9f;
+	gCells.assign((cuts.size() - 1) * 2, empty);
+
 	for (u32 s = 0; s < sizeof(gStrips) / sizeof(gStrips[0]); s++)
 	{
 		const SStrip& strip = gStrips[s];
@@ -213,6 +263,9 @@ static void build(void)
 					p[i].light = static_cast<u8>(light);
 				}
 				addQuad(strip.texture, p, strip.outY, strip.outZ * sideZ);
+				SRoadCell& cell = gCells[c * 2 + (part & 1)];
+				addTriangle(cell, p[0], p[1], p[2], strip.outY, strip.outZ * sideZ);
+				addTriangle(cell, p[1], p[3], p[2], strip.outY, strip.outZ * sideZ);
 			}
 	}
 
@@ -234,8 +287,7 @@ static void build(void)
 	}
 }
 
-// @Bogus
-void Sm2_DrawBridgeRoad(void)
+static bool hasRoad(void)
 {
 	static i32 on = -1;
 	if (on < 0)
@@ -246,9 +298,90 @@ void Sm2_DrawBridgeRoad(void)
 	}
 	const SSm2Sky* sky = on ? Sm2_Sky() : 0;
 	if (!sky || strcmp(sky->name, "e1m2") != 0)
-		return;
+		return false;
 	if (gPieces.empty())
 		build();
+	return true;
+}
+
+// @Bogus
+void Sm2_BridgeLine(SLineInfo* line)
+{
+	// what the roofs of the level have: no trigger, and the camera stops at it
+	static u32 face[16] = { 0, 0, 0, 0x100000 };
+	static CItem* item = 0;
+	static SVECTOR normal;
+
+	if (!line->Length || (face[3] & G_M3DCOLIJ_ONE_MASK) || (face[3] | G_M3DCOLIJ_ZERO_MASK) != 0xFFFFFFFF)
+		return;
+	if (!G_ENVIRO_LIST || !hasRoad())
+		return;
+
+	const f32 from[3] = { line->StartCoords.vx / 4096.0f - MIDDLE_X, line->StartCoords.vy / 4096.0f, line->StartCoords.vz / 4096.0f - MIDDLE_Z };
+	const f32 way[3] = { (line->EndCoords.vx - line->StartCoords.vx) / 4096.0f, (line->EndCoords.vy - line->StartCoords.vy) / 4096.0f,
+		(line->EndCoords.vz - line->StartCoords.vz) / 4096.0f };
+	const f32 lowX = fminf(from[0], from[0] + way[0]), highX = fmaxf(from[0], from[0] + way[0]);
+	const f32 lowY = fminf(from[1], from[1] + way[1]), highY = fmaxf(from[1], from[1] + way[1]);
+
+	const SRoadTriangle* hit = 0;
+	f32 best = 1.0f;
+	for (u32 c = 0; c < gCells.size(); c++)
+	{
+		const SRoadCell& cell = gCells[c];
+		if (highX < cell.fromX || lowX > cell.toX || highY < cell.fromY || lowY > cell.toY)
+			continue;
+		for (u32 i = 0; i < cell.triangles.size(); i++)
+		{
+			const SRoadTriangle& t = cell.triangles[i];
+			// only from the front, like the faces of the level
+			if (way[0] * t.normal.vx + way[1] * t.normal.vy + way[2] * t.normal.vz >= 0.0f)
+				continue;
+			const f32 p[3] = { way[1] * t.b[2] - way[2] * t.b[1], way[2] * t.b[0] - way[0] * t.b[2], way[0] * t.b[1] - way[1] * t.b[0] };
+			const f32 det = t.a[0] * p[0] + t.a[1] * p[1] + t.a[2] * p[2];
+			if (det == 0.0f)
+				continue;
+			const f32 s[3] = { from[0] - t.corner[0], from[1] - t.corner[1], from[2] - t.corner[2] };
+			const f32 u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+			const f32 q[3] = { s[1] * t.a[2] - s[2] * t.a[1], s[2] * t.a[0] - s[0] * t.a[2], s[0] * t.a[1] - s[1] * t.a[0] };
+			const f32 v = (way[0] * q[0] + way[1] * q[1] + way[2] * q[2]) / det;
+			const f32 at = (t.b[0] * q[0] + t.b[1] * q[1] + t.b[2] * q[2]) / det;
+			// a bit over the edge, so that nothing slips between two triangles
+			if (u < -0.0005f || v < -0.0005f || u + v > 1.0005f || at < 0.0f || at > best)
+				continue;
+			best = at;
+			hit = &t;
+		}
+	}
+	const i32 distance = static_cast<i32>(best * line->Length);
+	if (!hit || distance >= line->Distance)
+		return;
+
+	// The game asks the item for its model and region, so it borrows those of
+	// a part of the level.
+	if (!item)	// not on the heap of the game, which is emptied between levels
+		item = ::new (calloc(1, sizeof(CItem))) CItem;
+	item->mFlags = 0;
+	item->mRegion = G_ENVIRO_LIST->mRegion;
+	item->mModel = G_ENVIRO_LIST->mModel;
+	item->mPos.vx = static_cast<i32>(MIDDLE_X) << 12;
+	item->mPos.vy = static_cast<i32>(roadHeight(0.0f)) << 12;
+	item->mPos.vz = static_cast<i32>(MIDDLE_Z) << 12;
+	normal = hit->normal;
+	line->pItem = item;
+	line->pFace = face;
+	line->Model = item->mModel;
+	line->Distance = distance;
+	line->Position.vx = line->StartCoords.vx + static_cast<i32>(best * way[0] * 4096.0f);
+	line->Position.vy = line->StartCoords.vy + static_cast<i32>(best * way[1] * 4096.0f);
+	line->Position.vz = line->StartCoords.vz + static_cast<i32>(best * way[2] * 4096.0f);
+	G_CURRENT_COLIJ_VECTOR = &normal;
+}
+
+// @Bogus
+void Sm2_DrawBridgeRoad(void)
+{
+	if (!hasRoad())
+		return;
 
 	// the level is loaded again after a fall, so look the textures up each time
 	u16 textures[TEXTURES];

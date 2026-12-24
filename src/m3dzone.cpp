@@ -2,6 +2,10 @@
 #include "m3dcolij.h"
 #include "my_assert.h"
 #include "spool.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/sm2_bridge.h"
+#endif
 
 #include "validate.h"
 
@@ -48,6 +52,10 @@ void M3dZone_LineToItem(
 		G_M3DCOLIJ_ZERO_MASK = 0xFFEFFFFF;
 	if (G_TRIGGER_COLLISION_CHECK)
 		G_M3DCOLIJ_ZERO_MASK ^= 0x20000u;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
+		Sm2_BridgeLine(pInfo);
+#endif
 	if (CheckEnviroObs)
 		M3dColij_LineToItem(&G_ENVIRONMENTAL_OBJECT_LIST[0], pInfo);
 

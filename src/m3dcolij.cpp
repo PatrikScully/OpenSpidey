@@ -159,9 +159,6 @@ i16 gUnkPose[74] = {
 // No idb_globals.txt entry for this address, name and boundary are our guess.
 static MATRIX * const gLineColijRotMatrix = (MATRIX*)0x005FBE18;
 
-// guess: pointer to the current "eye" vector used for the line-of-sight GTE view setup.
-// No idb_globals.txt entry, name is our guess.
-#define G_CURRENT_COLIJ_VECTOR (*reinterpret_cast<SVECTOR**>(0x005FBD20))
 
 // @Ok
 // @Matching

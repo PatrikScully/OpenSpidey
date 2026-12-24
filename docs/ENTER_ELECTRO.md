@@ -88,10 +88,12 @@ original: `platform/sm2_bridge.cpp`. `SPIDEY_BRIDGE_ROAD=0` leaves it out.
 
 - It uses textures that the level loads anyway and is drawn after the platform
   objects, from any distance. `SPIDEY_FULL_MAP=0` hides it too.
-- It is only a picture. Nobody can stand on it. A player who falls goes through
-  it and the planes below it start the level again, as before.
+- It is solid. `Sm2_BridgeLine` answers the line tests of the game with the same
+  shape, so the player, the camera and the webs treat it like a roof. Beside the
+  bridge the planes below still start the level again.
 - Behind the towers the two roads come together, because the buildings in the
-  east leave less room, and go down into the mist.
+  east leave less room, and go down into the mist. There the road meets the
+  planes, so walking on into the mist starts the level again.
 
 ## Movies
 

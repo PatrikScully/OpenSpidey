@@ -122,6 +122,10 @@ EXPORT extern SLineInfo gLineInfo;
 //#define G_LINE_INFO (gLineInfo)
 #define G_LINE_INFO (*reinterpret_cast<SLineInfo*>(0x005FBE38))
 
+// guess: the normal of the face that was hit last, M3dColij_GetLineInfo turns it into
+// SLineInfo::Normal. No idb_globals.txt entry, name is our guess.
+#define G_CURRENT_COLIJ_VECTOR (*reinterpret_cast<SVECTOR**>(0x005FBD20))
+
 // Shared pose buffer handed to every CSuper::ApplyPose call. idb_globals.txt names
 // 0x005564E4 gUnkPose, and the exe pushes that address at every call site (for
 // example SpideyAI_WaitForSimbyGrab 0x4A8737 "push offset unk_5564E4").
