@@ -2702,14 +2702,14 @@ void M3d_PreprocessWibblyTextures(i32 region)
 					i32 tx0, ty0, tx1, ty1, tx2, ty2, tx3, ty3;
 					if ((*reinterpret_cast<i32*>(pModelData + 12) & 0x400) != 0)
 					{
-						tx0 = facePtr[20] << 24;
-						ty0 = facePtr[21] << 24;
-						tx1 = facePtr[22] << 24;
-						ty1 = facePtr[23] << 24;
-						tx2 = facePtr[24] << 24;
-						ty2 = facePtr[25] << 24;
-						tx3 = facePtr[26] << 24;
-						ty3 = facePtr[27] << 24;
+						tx0 = facePtr[20] << 8;
+						ty0 = facePtr[21] << 8;
+						tx1 = facePtr[22] << 8;
+						ty1 = facePtr[23] << 8;
+						tx2 = facePtr[24] << 8;
+						ty2 = facePtr[25] << 8;
+						tx3 = facePtr[26] << 8;
+						ty3 = facePtr[27] << 8;
 					}
 					else
 					{
@@ -2802,6 +2802,16 @@ void M3d_PreprocessWibblyTextures(i32 region)
 					pOut[-12] = (static_cast<f32>(cv2 >> 8) - texY) * invHeight;
 					pOut[-15] = (static_cast<f32>(cu3 >> 8) - texX) * invWidth;
 					pOut[-11] = (static_cast<f32>(cv3 >> 8) - texY) * invHeight;
+#ifdef SPIDEY_STANDALONE
+					// A triangle is drawn with its third corner twice, like in
+					// DCModel_CreateFromSModel. The files of Enter Electro have
+					// no texture position for the fourth.
+					if (*facePtr & 0x10)
+					{
+						pOut[-15] = pOut[-16];
+						pOut[-11] = pOut[-12];
+					}
+#endif
 
 					facePtr += 4 * (*reinterpret_cast<u32*>(facePtr) >> 18);
 					pWib += 16;
