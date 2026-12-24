@@ -613,18 +613,18 @@ static void scriptStep(u8 dikState[256], u32 nowMs)
 				done = 1;
 			else if (!done)
 			{
-				i32 far = Utils_XZDist(&player->mPos, &p->mPos);
-				if (far > 130 || nowMs % 600 < 120)
+				i32 distance = Utils_XZDist(&player->mPos, &p->mPos);
+				if (distance > 130 || nowMs % 600 < 120)
 					scriptSteer(dikState, player, &p->mPos, nowMs);
-				if (far < 220 && nowMs % 300 < 120)
+				if (distance < 220 && nowMs % 300 < 120)
 					pressAction(dikState, nowMs % 1800 < 1200 ? 0x40 : 0x20);
-				else if (far >= 220 && far < 1500 && nowMs % 2000 < 150)
+				else if (distance >= 220 && distance < 1500 && nowMs % 2000 < 150)
 					pressAction(dikState, 0x80);
 				if (nowMs >= goalLog)
 				{
 					goalLog = nowMs + 2000;
 					printf("SCRIPT fight type %d node %d hp %d far %d, player hp %d\n",
-						p->mType, p->mNode, p->mHealth, far, player->mHealth);
+						p->mType, p->mNode, p->mHealth, distance, player->mHealth);
 				}
 			}
 		}

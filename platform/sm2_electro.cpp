@@ -1062,24 +1062,24 @@ void CSm2Electro::MovePlatform(void)
 	else if (this->mAngles.vy < 0)
 		this->mAngles.vy += 0x1000;
 
-	CVector far;
-	Utils_GetVecFromMagDir(&far, 3000, &this->mAngles);
-	far += this->mPos;
-	far.vy = platform->mPos.vy;
-	CVector near;
-	Utils_GetVecFromMagDir(&near, 1500, &this->mAngles);
-	near += this->mPos;
-	near.vy = platform->mPos.vy;
-	Utils_LineOfSight(&near, &far, &far, 0);
-	CVector back = (near - far) >> 12;
+	CVector farSide;
+	Utils_GetVecFromMagDir(&farSide, 3000, &this->mAngles);
+	farSide += this->mPos;
+	farSide.vy = platform->mPos.vy;
+	CVector nearSide;
+	Utils_GetVecFromMagDir(&nearSide, 1500, &this->mAngles);
+	nearSide += this->mPos;
+	nearSide.vy = platform->mPos.vy;
+	Utils_LineOfSight(&nearSide, &farSide, &farSide, 0);
+	CVector back = (nearSide - farSide) >> 12;
 	VectorNormal(reinterpret_cast<VECTOR*>(&back), reinterpret_cast<VECTOR*>(&back));
-	far += back * wallSpace[this->mPlatform];
-	platform->MoveTo(&far);
+	farSide += back * wallSpace[this->mPlatform];
+	platform->MoveTo(&farSide);
 
 	CVector hand;
 	Sm2_HookPosition(&hand, this, this->mAnim == 0x16 ? RIGHT_HAND : LEFT_HAND);
 	if (this->mArcs[0])
-		this->mArcs[0]->SetEndPoints(&hand, &far);
+		this->mArcs[0]->SetEndPoints(&hand, &farSide);
 	if (this->mBall)
 		this->mBall->mPos = platform->mPos;
 

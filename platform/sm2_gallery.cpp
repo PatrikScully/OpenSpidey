@@ -267,7 +267,8 @@ const u32 EXE_CHARACTERS = 0x805F3DFC, CHARACTER_SIZE = 0x44;
 // i32 fields of a row
 enum
 {
-	CHAR_TITLE, CHAR_MODEL, CHAR_TYPE, CHAR_BIO, CHAR_ZOOM, CHAR_MIN, CHAR_MAX,
+	CHAR_TITLE, CHAR_MODEL, CHAR_TYPE, CHAR_BIO, CHAR_ZOOM,
+	CHAR_ZOOM_MIN, CHAR_ZOOM_MAX,
 	CHAR_STEP, CHAR_Y, CHAR_ANIM, CHAR_TRACKS, CHAR_VOICE = 15
 };
 
@@ -284,8 +285,8 @@ static CSm2Dummy* characterModel(i32 character, SOrbit* orbit)
 	for (i32 i = 0; i < 5; i++)
 		tracks[i] = Sm2_ExeWord(characterField(character, CHAR_TRACKS + i));
 	orbit->zoom = Sm2_ExeWord(characterField(character, CHAR_ZOOM));
-	orbit->least = Sm2_ExeWord(characterField(character, CHAR_MIN));
-	orbit->most = Sm2_ExeWord(characterField(character, CHAR_MAX));
+	orbit->least = Sm2_ExeWord(characterField(character, CHAR_ZOOM_MIN));
+	orbit->most = Sm2_ExeWord(characterField(character, CHAR_ZOOM_MAX));
 	orbit->step = Sm2_ExeWord(characterField(character, CHAR_STEP));
 	Sm2Shell_ResetCamera();
 	return new CSm2Dummy(Sm2_ExeTextAt(characterField(character, CHAR_MODEL)),
