@@ -10,6 +10,9 @@
   play, and links with `?game=spider-man` or `?game=enter-electro` open one
   directly. Each game has its own save and settings, and old save files still
   work. A server without the second game shows no choice.
+- The browser version no longer takes more and more memory while you play. This
+  made phones very slow after a short time.
+- Phones with a pen start with the light settings for phones too.
 - Servers need the game files sent again once for this version, see step 5 of
   docs/DEPLOYING.md.
 

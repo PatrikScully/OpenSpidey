@@ -42,13 +42,22 @@ addToLibrary({
   spidey_gl_extension__deps: ['$GL'],
   spidey_gl_extension: (name) => GL.currentContext.GLctx.getExtension(UTF8ToString(name)) ? 1 : 0,
 
-  spidey_present__deps: ['$GL', '$spideyTell'],
-  spidey_present: () => {
-    // The canvas of a worker shows nothing before the worker is idle, and the
-    // game never is. The page can show a bitmap at once.
+  $spideyIdle: null,
+
+  spidey_present__deps: ['$GL', '$spideyTell', '$spideyIdle', '$callUserCallback'],
+  spidey_present__async: true,
+  spidey_present: () => Asyncify.handleSleep((wakeUp) => {
+    // The canvas of a worker shows nothing before the worker is idle. The page
+    // can show a bitmap at once.
     const bitmap = GL.currentContext.GLctx.canvas.transferToImageBitmap();
     spideyTell({ type: 'picture', bitmap }, [bitmap]);
-  },
+    // Go back to the event loop once per picture. Chrome frees the memory of
+    // the shown pictures only there. Without this the game takes hundreds of
+    // megabytes more every second, and a phone gets very slow.
+    spideyIdle ??= new MessageChannel();
+    spideyIdle.port1.onmessage = () => callUserCallback(wakeUp);
+    spideyIdle.port2.postMessage(0);
+  }),
 
   // ---------------------------------------------------------- game files
 

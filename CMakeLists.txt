@@ -111,6 +111,8 @@ if (SPIDEY_STANDALONE)
 			set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME openspidey LINK_DEPENDS "${WEB_LIBRARY}")
 			target_link_options(${PROJECT_NAME} PRIVATE --js-library "${WEB_LIBRARY}"
 				-sENVIRONMENT=web,worker -sMODULARIZE=1 -sEXPORT_NAME=createOpenSpidey
+				# spidey_present goes back to the event loop, see library_spidey.js
+				-sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=262144
 				-sWASMFS=1 -sFORCE_FILESYSTEM=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 				-sEXPORTED_RUNTIME_METHODS=FS,ENV,HEAP32,PThread -sINCOMING_MODULE_JS_API=preRun,print,printErr,onAbort
 				-Wl,--wrap=exit -Wl,--wrap=fopen -Wl,--wrap=fclose)

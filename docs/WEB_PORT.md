@@ -100,7 +100,7 @@ The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
 | Part | Choice |
 | --- | --- |
 | Compiler | Emscripten, wasm32. The game needs 32 bit pointers and data at fixed low addresses. |
-| Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). |
+| Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). After each picture it goes back to the event loop once (`ASYNCIFY`), because Chrome frees the shown pictures only there. |
 | Graphics | The desktop renderer (`platform/sdl3/`) unchanged, on `gl_compat.cpp`, a small OpenGL 1 layer for WebGL 2. Each picture goes to the page as an ImageBitmap. |
 | Drawing | `gl_compat.cpp` keeps the calls of one picture in a list and sends all vertices together. A phone gets very slow with one buffer write for each draw. |
 | Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
