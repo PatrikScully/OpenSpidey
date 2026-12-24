@@ -88,11 +88,9 @@ The two games have separate saves and settings. The file names its game, and the
 page opens that game when you upload it. Files without a name are from before
 Enter Electro was added, so they belong to the first game.
 
-The menu and the game choice show Spider-Man from the title screen of each game.
-`prepare_assets.py` cuts him out of your own `Title.bmp` and `titlepe.bmr`, with
-the outlines in `platform/web/hero-mask.png` and `hero-mask-2.png`. The repository
-does not have the pictures. Without them the page shows its own drawings
-(`spider.svg` and `electro.svg`).
+The menu and the game choice show a drawing of Spider-Man for each game,
+`site/spider-man.webp` and `site/enter-electro.webp`. They are not from the game
+files.
 
 The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
 `CD.WAD` (64 MB), so the second start is fast. That is only game data.

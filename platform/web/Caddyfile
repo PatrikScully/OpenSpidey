@@ -31,8 +31,7 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
-	# the heroes only change with the game files
-	@heroes path /assets/hero.png /assets/sm2/hero.png
+	@heroes path /spider-man.webp /enter-electro.webp
 	header @heroes {
 		Cache-Control "public, max-age=86400"
 		defer

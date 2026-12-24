@@ -35,8 +35,9 @@ nav:last-child button { margin-left: 0; }
 nav:last-child button:first-child, nav:last-child button:last-child { margin-right: 44px; }
 nav button.on { color: #fff; }
 #oval { position: relative; height: 390px; border-radius: 50%; border: 7px solid var(--violet); box-shadow: 0 0 0 5px #0d0630, inset 0 0 0 5px #0d0630; background: var(--panel); pointer-events: none; }
-#hero, #icon { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 122%; }
-#hero.emblem { width: 100%; }
+#hero, #icon { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+#hero { height: 126%; }
+#hero.emblem { width: 100%; height: auto; }
 #icon { width: 74%; aspect-ratio: 1; }
 #status, #hint { max-width: 820px; padding: 0 20px 8px; text-align: center; font-size: 17px; }
 footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 24px; padding: 0 20px 6px; font-size: 13px; }

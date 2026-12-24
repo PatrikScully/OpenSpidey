@@ -10,7 +10,7 @@ export const games = {
 		save: 'save/SPIDRMAN.DAT',
 		loadWith: 'Options, then File System',
 		download: 'openspidey',
-		hero: 'assets/hero.png',
+		hero: 'spider-man.webp',
 		emblem: 'spider.svg',
 		files: shared,
 		environment: {},
@@ -21,7 +21,7 @@ export const games = {
 		save: 'save/SPIDRMN2.DAT',
 		loadWith: 'Memory Card',
 		download: 'openspidey-enter-electro',
-		hero: 'assets/sm2/hero.png',
+		hero: 'enter-electro.webp',
 		emblem: 'electro.svg',
 		// it uses tables and shared files of the first game
 		files: [...shared, 'sm2/SLES_036.23', 'sm2/CD.HED'],
