@@ -38,7 +38,7 @@ nav button.on { color: #fff; }
 #hero, #icon { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 #hero { height: 126%; }
 #hero.emblem { width: 100%; height: auto; }
-#icon { width: 74%; aspect-ratio: 1; }
+#icon { width: 80%; height: auto; }
 #status, #hint { max-width: 820px; padding: 0 20px 8px; text-align: center; font-size: 17px; }
 footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 24px; padding: 0 20px 6px; font-size: 13px; }
 footer a, footer button { display: inline-flex; align-items: center; min-height: 32px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }

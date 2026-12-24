@@ -89,8 +89,9 @@ page opens that game when you upload it. Files without a name are from before
 Enter Electro was added, so they belong to the first game.
 
 The menu and the game choice show a drawing of Spider-Man for each game,
-`site/spider-man.webp` and `site/enter-electro.webp`. They are not from the game
-files.
+`site/spider-man.webp` and `site/enter-electro.webp`. The other menu entries
+have a picture with the name of their button, such as `site/icon-sound.webp`.
+None of them are from the game files.
 
 The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
 `CD.WAD` (64 MB), so the second start is fast. That is only game data.

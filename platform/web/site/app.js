@@ -54,6 +54,8 @@ const reminder = () => {
 
 const menu = [...document.querySelectorAll('#home button')];
 let marked = menu[0];
+// so the pictures are there when an entry is marked
+const icons = menu.slice(1).map(({ id }) => Object.assign(new Image(), { fetchPriority: 'low', src: `icon-${id}.webp` }));
 let screen = '';		// the open menu entry, nothing on the main menu
 
 // The leg of the entry lights up. The pictures are for the right side.
@@ -66,7 +68,7 @@ function mark(button) {
 	const play = button.id === 'play';
 	$('hero').toggleAttribute('hidden', !play);
 	$('icon').toggleAttribute('hidden', play);
-	if (!play) $('icon').querySelector('use').setAttribute('href', `icons.svg#${button.id}`);
+	if (!play) $('icon').src = `icon-${button.id}.webp`;
 	$('hint').textContent = button.dataset.hint;
 }
 

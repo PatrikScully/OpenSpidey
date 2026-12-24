@@ -31,7 +31,7 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
-	@heroes path /spider-man.webp /enter-electro.webp
+	@heroes path /spider-man.webp /enter-electro.webp /icon-*.webp
 	header @heroes {
 		Cache-Control "public, max-age=86400"
 		defer
