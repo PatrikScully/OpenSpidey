@@ -46,8 +46,9 @@ export const groups = {
 	],
 };
 
-// a phone or tablet without a mouse
-export const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+// A phone or tablet. This asks for the main pointer only, because a phone with
+// a pen also has a fine one.
+export const touchOnly = matchMedia('(pointer: coarse)').matches;
 // These cost a phone the most, and are hard to see on a small screen.
 const light = { msaa: 0, anisotropy: 2, effects: false, world_shadows: false, reflections: false };
 
