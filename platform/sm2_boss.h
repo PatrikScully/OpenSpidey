@@ -14,6 +14,8 @@ struct Texture;
 // The three pictures of a boss health bar: face, the word, hurt face.
 // Returns 0 for a type without a bar (0x80072150).
 i32 Sm2_BossBarTextures(i32 type, Texture** textures);
+// The face, the left end and the rails of the bar.
+void Sm2_DrawBossFrame(Texture* face, Texture* end);
 
 // The hurt face shows while this is not 0. Each boss sets it every frame.
 void Sm2_SetBossHurt(i32 hurt);

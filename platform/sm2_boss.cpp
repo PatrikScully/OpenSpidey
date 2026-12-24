@@ -184,33 +184,61 @@ void Sm2_BurstWeb(SHandle* handle)
 	handle->pWhatever = 0;
 }
 
-// @Ok
-// The place is for a 512 by 240 screen, the size is that of the texture.
-void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
+// The place is for a 512 by 240 screen. With a width of 0 the size is that of
+// the texture, else its last column is drawn that wide.
+// @Bogus
+static i32 drawTexture(Texture* texture, i32 x, i32 y, i32 width, f32 depth, u32 bgr)
 {
-	Texture* texture = Spool_FindTextureEntry(name);
 	if (!texture)
-		return;
+		return x;
 	POLY_FT4* poly = reinterpret_cast<POLY_FT4*>(Panel_DrawTexturedPoly(texture, 0));
 	if (!poly)
-		return;
+		return x;
 	poly->r0 = static_cast<u8>(bgr);
 	poly->g0 = static_cast<u8>(bgr >> 8);
 	poly->b0 = static_cast<u8>(bgr >> 16);
 	Panel_SetStretchedScreenCoords(x, y, poly, texture, 0, 0);
+	if (width)
+		poly->x1 = poly->x3 = static_cast<i16>(x + width);
 
 	f32 sx = G_GAME_RESOLUTION_X / static_cast<f32>(G_XRES);
 	f32 sy = G_GAME_RESOLUTION_Y / static_cast<f32>(G_YRES);
-	// Half a pixel less, or the filter mixes the edge with an empty border.
-	f32 u = PCTex_GetTextureWScale(texture->clut) * (1.0f - 0.5f / (texture->u1 - texture->u0 + 1));
-	f32 v = PCTex_GetTextureHScale(texture->clut) * (1.0f - 0.5f / (texture->v2 - texture->v0 + 1));
+	// Half a pixel less on each side, or the filter mixes the edge with an
+	// empty border or with the other side.
+	f32 halfU = PCTex_GetTextureWScale(texture->clut) * 0.5f / (texture->u1 - texture->u0 + 1);
+	f32 halfV = PCTex_GetTextureHScale(texture->clut) * 0.5f / (texture->v2 - texture->v0 + 1);
+	f32 u = PCTex_GetTextureWScale(texture->clut) - halfU;
+	f32 v = PCTex_GetTextureHScale(texture->clut) - halfV;
+	f32 left = width ? u : halfU;
 	u32 colour = 0xFF000000 | (poly->r0 << 16) | (poly->g0 << 8) | poly->b0;
 	PCGfx_UseTexture(texture->clut, DCGfx_BlendingMode_1);
 	PCGfx_DrawQPoly2D(
-			poly->x0 * sx, poly->y0 * sy, 0.0f, 0.0f, colour,
-			poly->x1 * sx, poly->y1 * sy, u, 0.0f, colour,
-			poly->x2 * sx, poly->y2 * sy, 0.0f, v, colour,
+			poly->x0 * sx, poly->y0 * sy, left, halfV, colour,
+			poly->x1 * sx, poly->y1 * sy, u, halfV, colour,
+			poly->x2 * sx, poly->y2 * sy, left, v, colour,
 			poly->x3 * sx, poly->y3 * sy, u, v, colour, depth);
+	return poly->x1;
+}
+
+// @Ok
+// The place is for a 512 by 240 screen, the size is that of the texture.
+void Sm2_DrawPicture(u32 name, i32 x, i32 y, f32 depth, u32 bgr)
+{
+	drawTexture(Spool_FindTextureEntry(name), x, y, 0, depth, bgr);
+}
+
+// @Ok
+// The places are from 0x80072978. It draws the rails with frame 3 of "Sp" in
+// the disc's bits.psx. We load the bits.psx of the first game, where that
+// picture is another one. Each line of the disc's picture has one colour, the
+// one at the right side of the left end, so that column is used here.
+void Sm2_DrawBossFrame(Texture* face, Texture* end)
+{
+	const i32 faceX = 448;
+	const u32 grey = 0x808080;
+	drawTexture(face, faceX, G_SCENE_BARS + 17, 0, 1.0f, grey);
+	i32 x = drawTexture(end, 281, G_SCENE_BARS + 25, 0, 1.0f, grey);
+	drawTexture(end, x, G_SCENE_BARS + 25, faceX - x, 1.0f, grey);
 }
 
 // @Ok

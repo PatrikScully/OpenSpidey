@@ -1230,38 +1230,49 @@ void Panel_DisplayHealthBar(void)
 		break;
 	}
 
-	POLY_FT4 *pBoss = (POLY_FT4 *)Panel_DrawTexturedPoly(pBossTex, 0);
-	if (pBoss)
-		Panel_SetStretchedScreenCoords(448, *gPanelScreenY + 16, pBoss, pBossTex, 28, 31);
-	PanelHB_DrawIconOverlay(pBoss, pBossTex, DCGfx_BlendingMode_1, 1.0f);
-
-	POLY_FT4 *pLabel = (POLY_FT4 *)Panel_DrawTexturedPoly(G_HEALTH_BAR_TEXTURES[1], 0);
-	if (pLabel)
-		Panel_SetStretchedScreenCoords(283, *gPanelScreenY + 24, pLabel, G_HEALTH_BAR_TEXTURES[1], 12, 16);
-	PanelHB_DrawIconOverlay(pLabel, G_HEALTH_BAR_TEXTURES[1], DCGfx_BlendingMode_1, 1.0f);
-
-	for (i32 x = 0; x < 150; x += 25)
+	i32 barHeight = 8;
+#ifdef SPIDEY_STANDALONE
+	if (PLAT_IS_SM2)
 	{
-		SAnimFrame *pFrame = &G_ANIM_SP[3];
-		POLY_FT4 *p = (POLY_FT4 *)Panel_DrawTexturedPoly(pFrame->pTexture, 0);
-		if (p)
-			Panel_SetStretchedScreenCoords(x + 325, *gPanelScreenY + 40, p, pFrame, 16, 16);
-		PanelHB_DrawIconOverlay(p, pFrame->pTexture, DCGfx_BlendingMode_1, 1.0f);
+		Sm2_DrawBossFrame(pBossTex, G_HEALTH_BAR_TEXTURES[1]);
+		barHeight = 6;
+	}
+	else
+#endif
+	{
+		POLY_FT4 *pBoss = (POLY_FT4 *)Panel_DrawTexturedPoly(pBossTex, 0);
+		if (pBoss)
+			Panel_SetStretchedScreenCoords(448, *gPanelScreenY + 16, pBoss, pBossTex, 28, 31);
+		PanelHB_DrawIconOverlay(pBoss, pBossTex, DCGfx_BlendingMode_1, 1.0f);
+
+		POLY_FT4 *pLabel = (POLY_FT4 *)Panel_DrawTexturedPoly(G_HEALTH_BAR_TEXTURES[1], 0);
+		if (pLabel)
+			Panel_SetStretchedScreenCoords(283, *gPanelScreenY + 24, pLabel, G_HEALTH_BAR_TEXTURES[1], 12, 16);
+		PanelHB_DrawIconOverlay(pLabel, G_HEALTH_BAR_TEXTURES[1], DCGfx_BlendingMode_1, 1.0f);
+
+		for (i32 x = 0; x < 150; x += 25)
+		{
+			SAnimFrame *pFrame = &G_ANIM_SP[3];
+			POLY_FT4 *p = (POLY_FT4 *)Panel_DrawTexturedPoly(pFrame->pTexture, 0);
+			if (p)
+				Panel_SetStretchedScreenCoords(x + 325, *gPanelScreenY + 40, p, pFrame, 16, 16);
+			PanelHB_DrawIconOverlay(p, pFrame->pTexture, DCGfx_BlendingMode_1, 1.0f);
+		}
 	}
 
 	if (healthWidth != 0)
-		DCPanel_DrawFlatShadedPoly(3.0f, 288, *gPanelScreenY + 29, healthWidth, 8, 0, 0, 0, 0, 0);
+		DCPanel_DrawFlatShadedPoly(3.0f, 288, *gPanelScreenY + 29, healthWidth, barHeight, 0, 0, 0, 0, 0);
 #ifdef SPIDEY_STANDALONE
 	// the armour of the Lizard
 	if (PLAT_IS_SM2 && Sm2_LizardIsShielded())
 	{
-		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 163, 8, 0x0000FF00, 0x0000FF00, 0x0000FF00, 0x0000FF00);
+		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 163, barHeight, 0x0000FF00, 0x0000FF00, 0x0000FF00, 0x0000FF00);
 		return;
 	}
 #endif
 	if (healthWidth <= G_HEALTH_BAR_RELATED / 2)
-		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 81, 8, 0x0000FF00, 0x0000FFFF, 0x0000FF00, 0x0000FFFF);
-	DCDrawGouraudPoly(4.0f, 369, *gPanelScreenY + 29, 82, 8, 0x0000FFFF, 0x000000FF, 0x0000FFFF, 0x000000FF);
+		DCDrawGouraudPoly(4.0f, 288, *gPanelScreenY + 29, 81, barHeight, 0x0000FF00, 0x0000FFFF, 0x0000FF00, 0x0000FFFF);
+	DCDrawGouraudPoly(4.0f, 369, *gPanelScreenY + 29, 82, barHeight, 0x0000FFFF, 0x000000FF, 0x0000FFFF, 0x000000FF);
 
 	if (G_HEALTH_BAR_ITEM_TYPE == 310 && G_HEALTH_BAR_TEXTURES[2] != 0)
 	{
