@@ -375,7 +375,7 @@ class SetupWindow:
         body.pack(fill="both", expand=True, padx=(p(4), 0))
         self.notice_text = self.tk.Label(body, background=PALETTE["field"], foreground=PALETTE["ink"], font=self.fonts["body"], justify="left", anchor="w")
         self.notice_text.pack(fill="x")
-        self.notice_button = self.ttk.Button(body, text="Choose Spider-Man files", command=lambda: self.pick_game("sm1"))
+        self.notice_button = self.ttk.Button(body, text="Choose files", command=lambda: self.pick_game("sm1"))
         self.location(second, 1, "sm2_source_path")
         self.hint(second, 3, "Choose the .cue or .bin file of your European disc (SLES-03623). An ISO file does not work for this game, because it leaves out parts of the voices and movies.")
         self.hint(second, 4, "This game is experimental. All levels are in, but expect bugs.")
@@ -418,7 +418,7 @@ class SetupWindow:
                 widget.bind("<Button-1>", lambda event, name=game: self.pick_game(name))
             for key in ("<Left>", "<Up>", "<Right>", "<Down>"):
                 radio.bind(key, lambda event, name=game: self.pick_game("sm2" if name == "sm1" else "sm1"))
-            self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state}
+            self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state, "tag": tag if game == "sm2" else None}
 
     def pick_game(self, game):
         if not self.busy:
@@ -542,6 +542,12 @@ class SetupWindow:
             card["frame"].grid(row=column if stacked else 0, column=0 if stacked else column, sticky="nsew",
                                padx=0 if stacked else (p(7) if column else 0, 0 if column else p(7)), pady=(p(10) if stacked and column else 0, 0))
             card["detail"].configure(wraplength=max(p(100), card_width - p(36)))
+            if card["tag"]:
+                # Wide fonts leave no room for the tag next to the state.
+                state_width = max(self.fonts["eyebrow"].measure(text) for text in ("Installed", "Not installed"))
+                below = state_width + card["tag"].winfo_reqwidth() + p(46) > card_width
+                card["tag"].grid_configure(row=3 if below else 2, column=0 if below else 1, sticky="w" if below else "e",
+                                           padx=(0 if below else p(10), 0), pady=(p(6) if below else 0, 0))
         self.picker.columnconfigure(0, weight=1, uniform="" if stacked else "card")
         self.picker.columnconfigure(1, weight=0 if stacked else 1, uniform="" if stacked else "card")
         for frame, label, widget in self.form_rows:
