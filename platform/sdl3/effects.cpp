@@ -16,7 +16,8 @@
 // SPIDEY_SMOOTH_LIGHT=0 the smooth light, SPIDEY_SHADOWS=0 the cast shadows,
 // SPIDEY_WORLD_SHADOWS=0 the level shadows, SPIDEY_LIGHTS=0 the lights,
 // SPIDEY_REFLECTIONS=0 the reflections, SPIDEY_HAZE=0 the haze and
-// SPIDEY_SOFT_SMOKE=0 the soft smoke.
+// SPIDEY_SOFT_SMOKE=0 the soft smoke. SPIDEY_SMOOTH_SKY=0 keeps the haze but
+// not the smooth color steps of the sky, which cost the most of it.
 
 #include "effects.h"
 #include "../plat.h"
@@ -310,7 +311,8 @@ static const char* const HAZE =
 	"	}\n"
 	"	vec3 c = texture2D(tex, uv).rgb, sum = c;\n"
 	"	float count = 1.0;\n"
-	"	for (int i = 0; i < 12; i++) {\n"
+	// texel is 0 without the smooth sky
+	"	if (texel.x > 0.0) for (int i = 0; i < 12; i++) {\n"
 	"		float a = 6.2832 * n + float(i) * 2.39996;\n"
 	"		vec2 p = uv + vec2(cos(a), sin(a)) * texel * 22.0 * sqrt((float(i) + 0.5) / 12.0);\n"
 	"		vec3 s = texture2D(tex, p).rgb, d = abs(s - c);\n"
@@ -599,7 +601,7 @@ static GLuint gWorldProgram, gLightsProgram, gMirrorProgram, gWorldFramebuffer, 
 static bool gSmoothLight;
 static GLuint gQuadProgram, gLitProgram, gSmoothBound;
 
-static bool gLighting, gHaze, gSoftSmoke, gCastShadows;
+static bool gLighting, gHaze, gSmoothSky, gSoftSmoke, gCastShadows;
 
 static SShadowPoint gCasters[60000], gReceivers[180000];
 static i32 gCasterCount, gReceiverCount;
@@ -676,6 +678,7 @@ void Effects_Init(i32 glMajor)
 	gLighting = enabled("SPIDEY_EFFECTS");
 	gSmoothLight = enabled("SPIDEY_SMOOTH_LIGHT");
 	gHaze = enabled("SPIDEY_HAZE");
+	gSmoothSky = enabled("SPIDEY_SMOOTH_SKY");
 	gSoftSmoke = enabled("SPIDEY_SOFT_SMOKE");
 	gCastShadows = enabled("SPIDEY_SHADOWS");
 	gWorldShadows = enabled("SPIDEY_WORLD_SHADOWS");
@@ -1273,6 +1276,8 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		drawTo(0, 0, 0);
 		useScene(gHazeProgram, nearPlane, depthRange, focal);
 		f32 size = gH / 1080.0f;
+		if (!gSmoothSky)
+			size = 0.0f;
 		p_glUniform2f(p_glGetUniformLocation(gHazeProgram, "texel"), size / gW, size / gH);
 		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "up"), up[0], up[1], up[2], ground ? 1.0f : 0.0f);
 		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "skyColor"), gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);

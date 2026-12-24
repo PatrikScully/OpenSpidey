@@ -103,6 +103,7 @@ The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
 | Main loop | The game blocks in its own loops, so it runs in a worker thread (`PROXY_TO_PTHREAD`). |
 | Graphics | The desktop renderer (`platform/sdl3/`) unchanged, on `gl_compat.cpp`, a small OpenGL 1 layer for WebGL 2. Each picture goes to the page as an ImageBitmap. |
 | Drawing | `gl_compat.cpp` keeps the calls of one picture in a list and sends all vertices together. A phone gets very slow with one buffer write for each draw. |
+| Phones | `site/settings.js` finds them by their main pointer and gives them lighter settings, 720 lines and `SPIDEY_SMOOTH_SKY=0`. `any-pointer: fine` is no test for a mouse, Samsung phones always have it. |
 | Window, input, sound | `web_sdl.cpp` has the SDL3 functions that the renderer uses. Input and sound go through shared memory. |
 | Touch | `site/touch.js` acts as a gamepad, so the game does not know about touch. Moving the camera uses the mouse input. |
 | Game files | `data.pkr` and `CD.WAD` in the private storage of the browser (OPFS), the small files in memory. |

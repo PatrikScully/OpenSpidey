@@ -46,8 +46,10 @@ export const groups = {
 	],
 };
 
-// a phone or tablet without a mouse
-export const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+// A phone or tablet. Do not ask for "any-pointer: fine" here: Samsung phones say
+// yes without a mouse or pen, and then got the heavy settings of a computer.
+const has = (query) => matchMedia(`(${query})`).matches;
+export const touchOnly = has('pointer: coarse') || /Android/.test(navigator.userAgent) && has('any-pointer: coarse');
 // These cost a phone the most, and are hard to see on a small screen.
 const light = { msaa: 0, anisotropy: 2, effects: false, world_shadows: false, reflections: false };
 
@@ -69,6 +71,8 @@ export function clean(values) {
 export function environment(values) {
 	const result = { SPIDEY_WINDOW_MODE: 'windowed' };
 	for (const s of all) if (s.env) result[s.env] = String(Number(values[s.key]));
+	// many texture reads for each pixel of the sky, a rooftop level is full of it
+	if (touchOnly) result.SPIDEY_SMOOTH_SKY = '0';
 	result.SPIDEY_FPS = values.fps60 ? '60' : '30';
 	return result;
 }

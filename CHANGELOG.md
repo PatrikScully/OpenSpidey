@@ -12,6 +12,11 @@
   work. A server without the second game shows no choice.
 - Servers need the game files sent again once for this version, see step 5 of
   docs/DEPLOYING.md.
+- The browser version is faster on many Android phones. Samsung phones say that
+  they have a mouse, so they got the heavy graphics settings of a computer. Now
+  every phone starts with the lighter ones and at most 720 lines. The sky also
+  costs less there. If you upload a save from before, open Display and Effects
+  and choose Default settings.
 
 ## v0.0.6, OpenSpidey
 
