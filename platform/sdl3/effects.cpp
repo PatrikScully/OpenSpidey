@@ -272,6 +272,12 @@ static const char* const HAZE =
 	// ground: up from the street, which may be a slope, .w is the camera's
 	// height above it
 	"uniform vec4 up, ground, skyColor;\n"
+	// see SPlatSkyFoot, raisedBy is 0 for the ones not in use
+	"uniform vec4 axisX, axisZ, raised0, raised1, raised2, raised3, raisedBy;\n"
+	"float inside(vec2 p, vec4 box) {\n"
+	"	vec2 away = max(max(box.xz - p, p - box.yw), 0.0);\n"
+	"	return 1.0 - smoothstep(100.0, 300.0, max(away.x, away.y));\n"
+	"}\n"
 	"void main() {\n"
 	"	float n = noise(gl_FragCoord.xy);\n"
 	"	float z = depth(uv);\n"
@@ -290,6 +296,10 @@ static const char* const HAZE =
 	"		float a = 0.6 * (1.0 - exp(-far));\n"
 	// the same as in Effects_HazeClear
 	"		float height = ground.w + dot(ray, ground.xyz) * z;\n"
+	"		if (raisedBy.x > 0.0) {\n"
+	"			vec2 p = vec2(axisX.w + dot(ray, axisX.xyz) * z, axisZ.w + dot(ray, axisZ.xyz) * z);\n"
+	"			height -= dot(raisedBy, vec4(inside(p, raised0), inside(p, raised1), inside(p, raised2), inside(p, raised3)));\n"
+	"		}\n"
 	"		float m = up.w * (1.0 - smoothstep(-200.0, 1200.0, height)) * smoothstep(300.0, 2000.0, z);\n"
 	"		float all = 1.0 - (1.0 - a) * (1.0 - m);\n"
 	// the mist at the foot of a building is the color below the sky, not the
@@ -1188,6 +1198,24 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 		const f32* ground = gHazeNow.ground;
 		f32 height = ground[3] + z * (point.viewX * gHazeNow.scaleX * ground[0]
 			+ point.viewY * gHazeNow.scaleY * ground[1] + ground[2]);
+		if (gHazeNow.foot && gCityFoot.numRaised)
+		{
+			const f32* axisX = gCityFoot.axisX;
+			const f32* axisZ = gCityFoot.axisZ;
+			const f32 x = point.viewX * gHazeNow.scaleX, y = point.viewY * gHazeNow.scaleY;
+			const f32 atX = axisX[3] + z * (x * axisX[0] + y * axisX[1] + axisX[2]);
+			const f32 atZ = axisZ[3] + z * (x * axisZ[0] + y * axisZ[1] + axisZ[2]);
+			for (i32 i = 0; i < gCityFoot.numRaised; i++)
+			{
+				const f32* box = gCityFoot.raised[i];
+				f32 out = 0.0f;
+				out = box[0] - atX > out ? box[0] - atX : out;
+				out = atX - box[1] > out ? atX - box[1] : out;
+				out = box[2] - atZ > out ? box[2] - atZ : out;
+				out = atZ - box[3] > out ? atZ - box[3] : out;
+				height -= gCityFoot.raisedBy[i] * (1.0f - smoothStep(100.0f, 300.0f, out));
+			}
+		}
 		clear *= 1.0f - (1.0f - smoothStep(-200.0f, 1200.0f, height)) * smoothStep(300.0f, 2000.0f, z);
 	}
 	return clear;
@@ -1251,6 +1279,21 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		setFoot(gHazeProgram, foot);
 		if (ground)
 			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "ground"), ground[0], ground[1], ground[2], ground[3]);
+		f32 by[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		for (i32 i = 0; foot && i < foot->numRaised; i++)
+		{
+			char name[] = "raised0";
+			name[6] = static_cast<char>('0' + i);
+			const f32* box = foot->raised[i];
+			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, name), box[0], box[1], box[2], box[3]);
+			by[i] = foot->raisedBy[i];
+		}
+		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "raisedBy"), by[0], by[1], by[2], by[3]);
+		if (foot && foot->numRaised)
+		{
+			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "axisX"), foot->axisX[0], foot->axisX[1], foot->axisX[2], foot->axisX[3]);
+			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "axisZ"), foot->axisZ[0], foot->axisZ[1], foot->axisZ[2], foot->axisZ[3]);
+		}
 		p_glActiveTexture(GL_TEXTURE2);
 		glBindTexture(GL_TEXTURE_2D, gHorizonTexture);
 		p_glActiveTexture(GL_TEXTURE0);

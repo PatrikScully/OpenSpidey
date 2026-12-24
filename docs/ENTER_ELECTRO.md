@@ -73,6 +73,9 @@ the colors, angles and heights of each level, the drawing is in
 `platform/sdl3/effects.cpp`. `SPIDEY_HAZE=0` shows the black of the original.
 
 - Levels with a street or a yard have no mist on the ground, only the sky.
+- The mist of a level has one height. Buildings that end above it are in
+  `gHighFeet` in `sm2_sky.cpp` and get it higher up. Scripts can place a model
+  a second time at another height, so check the `.trg` positions too.
 - The training and challenge rooms stay black, they are a computer room.
 - `e4m2` has a sky color of its own. `e4m1` is indoors.
 - No level shadows: they are painted into the roofs already.

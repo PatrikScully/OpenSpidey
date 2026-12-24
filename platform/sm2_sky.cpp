@@ -20,7 +20,7 @@
 static const SSm2Sky gSkies[] = {
 	{ "e1m0", -1000.0f, 0x43384C, 0xB0621F, 50.0f, 3.0f, 14.0f },
 	{ "e1m1", 0.0f, 0x1C1129, 0x1C1129, 0.0f, -3.0f, 6.0f },
-	{ "e1m2", -2600.0f, 0x292248, 0x292248, 0.0f, -3.0f, 6.0f },
+	{ "e1m2", -2800.0f, 0x292248, 0x292248, 0.0f, -3.0f, 6.0f },
 	{ "e2m1", 0.0f, 0x6B4340, 0x6B4340, 0.0f, -3.0f, 6.0f },
 	{ "e2m2", 0.0f, 0x0C1C30, 0x0C1C30, 0.0f, 5.0f, 14.0f },
 	{ "e3m0", -2200.0f, 0x2B3A36, 0x2B3A36, 0.0f, 3.0f, 12.0f },
@@ -32,6 +32,24 @@ static const SSm2Sky gSkies[] = {
 	{ "e6m4", 3000.0f, 0x1E2529, 0x1E2529, 0.0f, 3.0f, 14.0f },
 	{ "dem2", -2200.0f, 0x2B3A36, 0x2B3A36, 0.0f, 3.0f, 12.0f },
 	{ "dem3", 0.0f, 0x6B4340, 0x6B4340, 0.0f, -3.0f, 6.0f },
+};
+
+// Buildings whose walls end above the mist of their level, measured in
+// <level>_g.psx and <level>_o.psx. On the PS1 their black foot was in front of a black background.
+static const struct
+{
+	const char* name;
+	f32 fromX, toX, fromZ, toZ, foot;
+} gHighFeet[] = {
+	{ "e1m0", 1561.0f, 4392.0f, 17121.0f, 19879.0f, -2700.0f },
+	{ "e1m0", 7979.0f, 11757.0f, 20304.0f, 24082.0f, -1850.0f },
+	{ "e1m2", 33670.0f, 35554.0f, 9542.0f, 13042.0f, -3350.0f },
+	{ "e1m2", 325.0f, 3125.0f, 4094.0f, 6088.0f, -3130.0f },
+	// the second copy of the brick tower, placed by node 11 of the script
+	{ "e1m2", 38072.0f, 40597.0f, 11075.0f, 13047.0f, -3307.0f },
+	// one side of this building has no lower part
+	{ "e1m2", 29089.0f, 30625.0f, 10173.0f, 11291.0f, -3950.0f },
+	{ "e3m0", -38141.0f, -34601.0f, 16485.0f, 20354.0f, -2550.0f },
 };
 
 // @Bogus
@@ -72,4 +90,33 @@ void Sm2_SkyFoot(const SSm2Sky* sky, const f32* axes, SPlatSkyFoot* foot)
 	foot->sun[1] = -foot->sun[1];
 	foot->from = (f32)sin(sky->from * degree);
 	foot->to = (f32)sin(sky->to * degree);
+
+	// Row 3 is the origin of the world seen from the camera. x and z have the
+	// same length in the matrix.
+	const f32 size = axes[0] * axes[0] + axes[1] * axes[1] + axes[2] * axes[2];
+	foot->numRaised = 0;
+	if (!(size > 0.0f))
+		return;
+	const f32 scale = (f32)sqrt(size);
+	for (i32 i = 0; i < 2; i++)
+	{
+		const f32* axis = axes + 8 * i;
+		f32* to = i ? foot->axisZ : foot->axisX;
+		to[0] = axis[0] / scale;
+		to[1] = -axis[1] / scale;
+		to[2] = axis[2] / scale;
+		to[3] = -(axes[12] * axis[0] + axes[13] * axis[1] + axes[14] * axis[2]) / size;
+	}
+	for (u32 i = 0; i < sizeof(gHighFeet) / sizeof(gHighFeet[0]) && foot->numRaised < SPlatSkyFoot::MAX_RAISED; i++)
+	{
+		if (strcmp(sky->name, gHighFeet[i].name) != 0)
+			continue;
+		f32* box = foot->raised[foot->numRaised];
+		box[0] = gHighFeet[i].fromX;
+		box[1] = gHighFeet[i].toX;
+		box[2] = gHighFeet[i].fromZ;
+		box[3] = gHighFeet[i].toZ;
+		// the mist is full 200 below its height
+		foot->raisedBy[foot->numRaised++] = sky->mist - gHighFeet[i].foot + 200.0f;
+	}
 }

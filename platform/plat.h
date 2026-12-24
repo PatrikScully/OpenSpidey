@@ -181,6 +181,13 @@ struct SPlatSkyFoot
 	f32 sun[3];			// direction like up
 	f32 from, to;		// sine of the angle below the horizon, start and full
 	bool alone;			// the level has fog of the game, so no haze on it
+	// Buildings that end above the mist get it higher up. A place in the world
+	// is dot(axis, point seen from the camera) + axis[3], for x and for z.
+	enum { MAX_RAISED = 4 };
+	i32 numRaised;
+	f32 axisX[4], axisZ[4];
+	f32 raised[MAX_RAISED][4];		// x from, x to, z from, z to
+	f32 raisedBy[MAX_RAISED];
 };
 void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const f32* up, const f32* ground, const SPlatSkyFoot* foot);
 // The glow is the light that the see-through polys add between these two calls,
