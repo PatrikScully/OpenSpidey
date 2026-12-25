@@ -86,13 +86,6 @@
 			<button id="controls" data-hint="Change the controls and the mouse">Controls</button>
 		</nav>
 	</main>
-	{{- if $ps1}}
-	<fieldset id="version-pick"{{if or $pick (and $two (eq $game "enter-electro"))}} hidden{{end}}>
-		<legend>Characters and cutscenes</legend>
-		<label><input type="radio" name="version" value="pc" checked><span>PC version</span></label>
-		<label><input type="radio" name="version" value="ps1"><span>PlayStation version</span></label>
-	</fieldset>
-	{{- end}}
 	<main id="screen" hidden>
 		<h2 id="title" tabindex="-1"></h2>
 		<div id="panel">
@@ -127,8 +120,13 @@
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
-			<div id="settings"></div>
+			<div id="settings"{{if $ps1}} data-ps1{{end}}{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
 			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
+			<div id="fresh">
+				<p id="fresh-text"></p>
+				<div id="fresh-answers"></div>
+				<p id="fresh-note"></p>
+			</div>
 			<div id="save">
 				<p id="save-info"></p>
 				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>
@@ -181,7 +179,7 @@
 	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} Each game has its own save file and its own settings.{{end}}</p>
 	{{- if $ps1}}
 	<h3>What is the PlayStation version?</h3>
-	<p>The first game can show the characters, costumes and cutscenes of the PlayStation game. Choose it under the menu. The levels, menus and sounds stay the same, and your save works in both. The first start of it downloads about 50 MB more.</p>
+	<p>The first game can show the characters, costumes and cutscenes of the PlayStation game. The page asks when you start without a save, and you can change it under Graphics. The levels, menus and sounds stay the same, and your save works in both. The first start of it downloads about 50 MB more.</p>
 	{{- end}}
 	<h3>What is better than in the original?</h3>
 	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Graphics and Effects.</p>

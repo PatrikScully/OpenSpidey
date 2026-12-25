@@ -9,9 +9,11 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 import struct
+import urllib.request
 
-from assets import (AssetError, BLOCK_SIZE, CHUNK_SIZE, MANIFEST_NAME, RAW_SECTOR_START,
+from assets import (AssetError, BLOCK_SIZE, CHUNK_SIZE, ImportCancelled, MANIFEST_NAME, RAW_SECTOR_START,
                     _scan_iso, _source_state, install_files)
 
 
@@ -39,6 +41,15 @@ ELECTRO = Disc("Spider-Man 2: Enter Electro", "Enter Electro", "Enter Electro", 
 # The voices of the first game come from the PC files.
 SPIDER_MAN = Disc("Spider-Man (2000)", "Spider-Man", "The PlayStation version of Spider-Man", "SLES_028.86",
                   "4925fb3110315111086548312f18fe281d22f9e6807f62c78a875cfb2eb5c582", (), ("CINEMAS",))
+# The scene with Thor, a download on the website of Activision in 2001. It is
+# not on the disc. platform/movie.cpp knows this file by its size.
+THOR_SIZE = 4717862
+THOR_SHA256 = "ccff5149533e91a43f416c70b7fc6dec4a5fa059870b431da028855b387129ff"
+THOR_URL = "https://archive.org/download/thorcutscene/alternateSpider-Manending.mov"
+# The packaged app looks for certificates where Ubuntu has them. These are the
+# places of Fedora, openSUSE and Arch.
+CERTIFICATES = ("/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem",
+                "/etc/ssl/certs/ca-certificates.crt")
 DAMAGED = "Sector %d of the disc image is damaged. Make a new image of your disc and try again."
 
 
@@ -336,6 +347,56 @@ def validate_sm2_dir(folder):
 
 def validate_ps1_dir(folder):
     return validate_disc_dir(folder, SPIDER_MAN)
+
+
+def check_thor(selected):
+    """Check the file of the Thor scene and return its path."""
+    path = Path(selected).expanduser().resolve()
+    try:
+        if path.stat().st_size == THOR_SIZE and hashlib.sha256(path.read_bytes()).hexdigest() == THOR_SHA256:
+            return path
+    except OSError as error:
+        raise AssetError("Cannot read the file with the Thor scene: %s" % error) from error
+    raise AssetError("This is not the original file of the Thor scene. It is a .mov file with 4,717,862 bytes. "
+                     "Converted or upscaled copies do not work.")
+
+
+def download_thor(destination, progress=None, cancelled=None):
+    """Get the Thor scene from the Internet Archive and return its path."""
+    path = Path(destination).expanduser().absolute()
+    try:
+        return check_thor(path)
+    except AssetError:
+        pass
+    part = path.with_name(path.name + ".part")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        context = ssl.create_default_context()
+        for name in CERTIFICATES:
+            if os.name != "nt" and os.path.isfile(name):
+                context.load_verify_locations(name)
+                break
+        with urllib.request.urlopen(THOR_URL, timeout=30, context=context) as source, part.open("wb") as output:
+            done = 0
+            # one byte more than the file has shows that it is another one
+            while done <= THOR_SIZE:
+                if cancelled and cancelled():
+                    raise ImportCancelled("Download cancelled.")
+                block = source.read(min(65536, THOR_SIZE + 1 - done))
+                if not block:
+                    break
+                output.write(block)
+                done += len(block)
+                if progress:
+                    progress(min(done, THOR_SIZE), THOR_SIZE, "the Thor scene")
+        check_thor(part)
+        os.replace(part, path)
+        return path
+    except OSError as error:
+        raise AssetError("The Thor scene could not be downloaded: %s. You can also get it in your browser from "
+                         "archive.org/details/thorcutscene and choose the .mov file here." % error) from error
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def import_disc(selected, destination, progress=None, cancelled=None, disc=ELECTRO):

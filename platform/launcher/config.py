@@ -14,6 +14,7 @@ DEFAULTS = {
     "schema": 1, "source_mode": "iso", "source_path": "", "game_dir": "",
     "game": "sm1", "sm2_source_path": "", "sm2_dir": "",
     "sm1_version": "pc", "ps1_source_path": "", "ps1_dir": "",
+    "thor_ending": False, "thor_path": "",
     "window_mode": "windowed", "resolution": "1280x960", "msaa": 4,
     "anisotropy": 8, "mipmaps": True, "vsync": True, "fps60": True,
     "widescreen": True, "wide_panel": True, "smooth_light": True, "effects": True, "shadows": True, "haze": True, "soft_smoke": True,
@@ -43,7 +44,7 @@ def normalise_settings(values):
     if not isinstance(values, dict) or values.get("schema", 1) != 1:
         raise ValueError("These settings use an unsupported format. Please set up the game again.")
     result = dict(DEFAULTS)
-    for key in ("source_path", "game_dir", "sm2_source_path", "sm2_dir", "ps1_source_path", "ps1_dir"):
+    for key in ("source_path", "game_dir", "sm2_source_path", "sm2_dir", "ps1_source_path", "ps1_dir", "thor_path"):
         if isinstance(values.get(key), str):
             result[key] = values[key]
     for key, options in (("source_mode", ("iso", "directory")), ("game", ("sm1", "sm2")),
@@ -52,7 +53,7 @@ def normalise_settings(values):
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
             result[key] = values[key]
-    for key in ("mipmaps", "vsync", "fps60", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup"):
+    for key in ("mipmaps", "vsync", "fps60", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup", "thor_ending"):
         if type(values.get(key)) is bool:
             result[key] = values[key]
     for key in ("master_volume", "music_volume", "sfx_volume"):
@@ -101,7 +102,8 @@ def save_settings(path, values):
 def game_environment(values, binary, environ=None):
     values = normalise_settings(values)
     env = dict(os.environ if environ is None else environ)
-    for key in ("SPIDEY_GAME_DIR", "SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE", "SPIDEY_PS1_DIR", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE"):
+    for key in ("SPIDEY_GAME_DIR", "SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE", "SPIDEY_PS1_DIR", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE",
+                "SPIDEY_THOR_ENDING"):
         env.pop(key, None)
     width, height = values["resolution"].split("x")
     mapped = {"SPIDEY_WINDOW_MODE": values["window_mode"], "SPIDEY_WIDTH": width,
@@ -126,6 +128,8 @@ def game_environment(values, binary, environ=None):
         # Enter Electro still reads tables and shared files of the first game.
         base = Path(values["game_dir"]).expanduser().resolve()
         env.update(SPIDEY_GAME="sm2", SPIDEY_BASE_DIR=str(base), SPIDEY_EXE=str(base / "SpideyPC.exe"))
+        if values["thor_ending"] and values["thor_path"]:
+            env["SPIDEY_THOR_ENDING"] = str(Path(values["thor_path"]).expanduser().resolve())
     elif values["sm1_version"] == "ps1":
         # Characters and movies of the PlayStation disc. The rest is the PC game.
         env["SPIDEY_PS1_DIR"] = str(Path(values["ps1_dir"]).expanduser().resolve())

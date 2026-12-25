@@ -1,6 +1,7 @@
 """Small synthetic BIN/CUE discs cover the Enter Electro import without game files."""
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -301,6 +302,45 @@ class EnterElectroTests(unittest.TestCase):
         (self.destination / assets.MANIFEST_NAME).write_text("[]")
         with self.assertRaises(assets.AssetError):
             enter_electro.validate_sm2_dir(self.destination)
+
+
+class ThorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.target = Path(self.temp.name) / "movies/thor.mov"
+        self.clip = b"thor" * 50000
+        for name, value in (("THOR_SIZE", len(self.clip)), ("THOR_SHA256", hashlib.sha256(self.clip).hexdigest())):
+            patch = mock.patch.object(enter_electro, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def download(self, data, **arguments):
+        with mock.patch.object(enter_electro.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(data)) as opened:
+            try:
+                return enter_electro.download_thor(self.target, **arguments)
+            finally:
+                self.opened = opened.call_count
+
+    def test_download_is_checked_and_kept(self):
+        steps = []
+        self.assertEqual(self.download(self.clip, progress=lambda *step: steps.append(step)), self.target)
+        self.assertEqual(self.target.read_bytes(), self.clip)
+        self.assertEqual(steps[-1][:2], (len(self.clip), len(self.clip)))
+        self.download(self.clip)
+        self.assertEqual(self.opened, 0)
+
+    def test_bad_downloads_leave_nothing(self):
+        for data in (b"", self.clip[:-1], self.clip + b"x", b"x" * len(self.clip)):
+            with self.assertRaises(enter_electro.AssetError):
+                self.download(data)
+            self.assertEqual(list(self.target.parent.iterdir()), [])
+        with self.assertRaises(enter_electro.ImportCancelled):
+            self.download(self.clip, cancelled=lambda: True)
+        with mock.patch.object(enter_electro.urllib.request, "urlopen", side_effect=OSError("no network")):
+            with self.assertRaisesRegex(enter_electro.AssetError, "no network.*browser"):
+                enter_electro.download_thor(self.target)
+        self.assertEqual(list(self.target.parent.iterdir()), [])
 
 
 if __name__ == "__main__":

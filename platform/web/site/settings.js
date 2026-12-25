@@ -7,9 +7,14 @@ const choice = (key, env, label, value, options) => ({ key, env, label, value, o
 const volume = (key, env, label) => ({ key, env, label, value: 100, type: 'volume' });
 const same = (list) => list.map((value) => [value, String(value)]);
 
+// a row for one game, shown when index.html has this data attribute
+const only = (game, needs, setting) => ({ ...setting, game, needs });
+
 // by the id of the menu entry
 export const groups = {
 	display: [
+		// only when the server has the PlayStation disc, the page gives the game its files
+		only('sm1', 'ps1', choice('version', null, 'Version', 'pc', [['pc', 'PC'], ['ps1', 'PlayStation']])),
 		// the page does these two, the game only gets the size
 		choice('window_mode', null, 'Display mode', 'windowed', [['windowed', 'Window'], ['fullscreen', 'Fullscreen']]),
 		choice('resolution', null, 'Resolution', 'auto', [['auto', 'Automatic'], ...same(['640x480', '800x600', '1024x768',
@@ -43,6 +48,8 @@ export const groups = {
 		choice('mouse_sensitivity', 'SPIDEY_MOUSE_SENSITIVITY', 'Mouse and touch speed', 3, same([0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20])),
 		flag('invert_mouse_y', 'SPIDEY_INVERT_MOUSE_Y', 'Invert vertical mouse look', false),
 		flag('skip_movies', 'SPIDEY_SKIP_MOVIES', 'Skip all movies', false),
+		// only in Enter Electro, and only when the server has the movie
+		only('sm2', 'thor', flag('thor_ending', null, 'Thor ending', false)),
 	],
 };
 
@@ -71,6 +78,8 @@ export function environment(values) {
 	const result = { SPIDEY_WINDOW_MODE: 'windowed' };
 	for (const s of all) if (s.env) result[s.env] = String(Number(values[s.key]));
 	result.SPIDEY_FPS = values.fps60 ? '60' : '30';
+	// the game makes sm2/media/thor.webm of this
+	if (values.thor_ending) result.SPIDEY_THOR_ENDING = 'CINEMAS/THOR.MOV';
 	return result;
 }
 
@@ -83,8 +92,9 @@ function arrow(label, path, step) {
 }
 
 // Builds the rows of one menu entry. They write into values.
-export function show(container, group, values) {
-	container.replaceChildren(...(groups[group] ?? []).map((s) => {
+export function show(container, group, values, game) {
+	const fits = (s) => !s.needs || s.game === game && s.needs in container.dataset;
+	container.replaceChildren(...(groups[group] ?? []).filter(fits).map((s) => {
 		const row = document.createElement('div');
 		row.className = 'row';
 		row.dataset.key = s.key;

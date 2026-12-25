@@ -1,7 +1,7 @@
 import * as saves from './save.js';
 import * as settings from './settings.js';
 import * as touch from './touch.js';
-import { games, picker, versions, playstation, isPlaystation, setVersion, fromAddress, address } from './games.js';
+import { games, picker, fromAddress, address } from './games.js';
 
 const { touchOnly } = settings;
 
@@ -17,8 +17,9 @@ const EVENT_KEY = 1, EVENT_FOCUS = 2, EVENT_PAD = 3;
 
 let state = null;		// Int32Array on the memory of the game
 let module = null;
-// Each game has its own save and settings. fresh: it saved after the last download
-const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false }]));
+// Each game has its own save and settings. fresh: it saved after the last download,
+// asked: no question before the start any more
+const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false, asked: false }]));
 let game = '';			// sm1 or sm2, nothing while the picker is open
 let save = slots.sm1;
 let sound = null;		// AudioContext
@@ -84,12 +85,11 @@ function open(name) {
 		picker.hidden = name !== '' || game !== '';
 		$('current').hidden = name !== '' || !game;
 	}
-	if (versions) versions.hidden = name !== '' || game !== 'sm1';
 	$('screen').hidden = name === '';
 	$('hint').hidden = $('home').hidden;
 	$('start').classList.toggle('sub', name !== '');
 	const has = name in settings.groups;
-	settings.show($('settings'), name, save.settings);
+	settings.show($('settings'), name, save.settings, game);
 	$('settings').hidden = $('reset').hidden = !has;
 	const keys = name === 'keys';
 	$('more').hidden = name !== 'controls';
@@ -98,11 +98,12 @@ function open(name) {
 	showLayout();
 	$('save').hidden = name !== 'upload';
 	$('legal').hidden = name !== 'about';
+	$('fresh').hidden = name !== 'fresh';
 	document.querySelector('footer').hidden = name !== '';
 	$('progress').hidden = name !== 'play';
 	$('buttons').hidden = name === 'play';
 	if (name) {
-		$('title').textContent = $(name).textContent;
+		$('title').textContent = name === 'fresh' ? games[game].question.title : $(name).textContent;
 		$('title').focus();
 		scrollTo(0, 0);
 	} else (last === 'about' ? $('about') : game ? marked : card).focus({ preventScroll: true });
@@ -132,7 +133,6 @@ function choose(id) {
 		else if ($('hero').complete && !$('hero').naturalWidth) emblem();
 		mark(menu[0]);
 	}
-	showVersion();
 	if (!picker) return;
 	$('current').hidden = !id;
 	const cards = [...picker.querySelectorAll('a')];
@@ -141,15 +141,6 @@ function choose(id) {
 	document.title = id ? `${games[id].name} | OpenSpidey` : title;
 }
 const title = document.title;
-
-// PC or PlayStation, only for the first game
-function showVersion() {
-	for (const input of versions?.querySelectorAll('input') ?? []) input.checked = (input.value === 'ps1') === isPlaystation();
-}
-versions?.addEventListener('change', (event) => {
-	setVersion(event.target.value === 'ps1');
-	say(why || reminder());
-});
 
 function go(id) {
 	if (id === game) return;
@@ -229,7 +220,7 @@ addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
 		return;
 	}
-	if (document.activeElement.closest('footer, #info, #version-pick')) return;
+	if (document.activeElement.closest('footer, #info')) return;
 	if (!game) {
 		const cards = [...picker.querySelectorAll('a')], step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
 		if (!step) return;
@@ -269,7 +260,7 @@ $('file').onchange = async () => {
 		const { game: id, ...content } = await saves.unpack(file, slots);
 		if (id !== game && !picker) throw new Error(`This save is from ${games[id].name}. This server does not have that game.`);
 		if (slots[id].fresh && !confirm('Your new save is not downloaded yet. Replace it?')) return;
-		Object.assign(slots[id], content, { fresh: false });
+		Object.assign(slots[id], content, { fresh: false, asked: true });
 		const other = id !== game;
 		if (other) {
 			history.pushState(null, '', address(id));
@@ -285,7 +276,7 @@ $('file').onchange = async () => {
 $('reset').onclick = () => {
 	const values = settings.defaults();
 	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
-	settings.show($('settings'), screen, save.settings);
+	settings.show($('settings'), screen, save.settings, game);
 	showLayout();
 };
 
@@ -307,8 +298,39 @@ function problem() {
 const why = problem();
 const screenTurns = typeof window.screen.orientation?.lock === 'function';
 
+// The question before a new game: the version of the first one, the ending of the
+// second one. The answer is a normal setting.
+function asks() {
+	const { question } = games[game];
+	return question.needs in $('settings').dataset && !save.asked && !(games[game].save in save.files)
+		&& save.settings[question.setting] === settings.defaults()[question.setting]
+		&& !(question.movie && save.settings.skip_movies);
+}
+
+function ask() {
+	const { question } = games[game];
+	say('');
+	open('fresh');
+	$('fresh-text').textContent = question.text;
+	$('fresh-note').textContent = question.note;
+	$('fresh-answers').replaceChildren(...question.answers.map(([value, name, text]) => {
+		const button = document.createElement('button'), more = document.createElement('small');
+		button.className = 'primary';
+		more.textContent = text;
+		button.append(name, more);
+		button.onclick = () => {
+			save.settings[question.setting] = value;
+			save.asked = true;
+			$('play').click();
+		};
+		return button;
+	}));
+	$('fresh-answers').firstChild.focus();
+}
+
 $('play').onclick = () => {
 	if (why || running) return say(why);
+	if (asks()) return ask();
 	open('play');
 	progress(0);
 	say('Starting the game');
@@ -375,7 +397,8 @@ async function load(name) {
 const loaded = {};		// the small files, by name
 
 async function start() {
-	const disc = game === 'sm1' && isPlaystation() ? playstation : { files: [], environment: {} };
+	const disc = game === 'sm1' && 'ps1' in $('settings').dataset && save.settings.version === 'ps1'
+		? games.sm1.playstation : { files: [], environment: {} };
 	const files = [...games[game].files, ...disc.files], extra = { ...games[game].environment, ...disc.environment };
 	await Promise.all(files.map(async (name) => { loaded[name] ??= await load(name); }));
 	running = true;

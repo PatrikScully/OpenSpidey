@@ -1,5 +1,8 @@
 // The two games of this page. The second one is only there when the server has
 // its files, then index.html has the picker.
+//
+// question: what the page asks before a new game. needs is the name of the data
+// attribute that index.html has when the server has the files for it.
 
 const shared = ['SpideyPC.exe', 'media.pkr', 'texture.dat'];
 
@@ -14,6 +17,17 @@ export const games = {
 		emblem: 'spider.svg',
 		files: shared,
 		environment: {},
+		// The characters and movies of the PlayStation disc, when the player wants them.
+		playstation: { files: ['ps1/CD.HED'], environment: { SPIDEY_PS1_DIR: '/ps1' } },
+		question: {
+			needs: 'ps1',
+			setting: 'version',
+			title: 'Choose your version',
+			text: 'Which characters and cutscenes do you want to see? The levels, menus and sounds are the same in both.',
+			answers: [['pc', 'PC version', 'The characters and cutscenes of the PC game'],
+				['ps1', 'PlayStation version', 'The characters, costumes and cutscenes of the PlayStation game']],
+			note: 'Your save keeps the answer and works in both. You can change it under Graphics.',
+		},
 	},
 	sm2: {
 		link: 'enter-electro',
@@ -26,25 +40,17 @@ export const games = {
 		// it uses tables and shared files of the first game
 		files: [...shared, 'sm2/SLES_036.23', 'sm2/CD.HED'],
 		environment: { SPIDEY_GAME: 'sm2' },
+		question: {
+			needs: 'thor',
+			setting: 'thor_ending',
+			movie: true,
+			title: 'Choose your ending',
+			text: 'In 2001 a scene with Thor was cut from the end of this game. It was lost for 24 years. Do you want to see it after the last fight, before the normal ending?',
+			answers: [[false, 'Normal ending', 'As on the disc'], [true, 'With the Thor scene', 'Then the normal ending']],
+			note: 'Your save keeps the answer. You can change it under Controls.',
+		},
 	},
 };
-
-// The first game has two versions when the server has its PlayStation disc. The
-// saves fit both.
-export const versions = document.getElementById('version-pick');
-export const playstation = {
-	files: ['ps1/CD.HED'],
-	environment: { SPIDEY_PS1_DIR: '/ps1' },
-};
-
-export const isPlaystation = () => !!versions && new URLSearchParams(location.search).get('version') === 'playstation';
-
-export function setVersion(ps1) {
-	const url = new URL(location.href);
-	if (ps1) url.searchParams.set('version', 'playstation');
-	else url.searchParams.delete('version');
-	history.replaceState(null, '', url);
-}
 
 export const picker = document.getElementById('pick');
 
@@ -59,7 +65,6 @@ export function address(id) {
 	const url = new URL(location.href);
 	if (id) url.searchParams.set('game', games[id].link);
 	else url.searchParams.delete('game');
-	if (id !== 'sm1') url.searchParams.delete('version');
 	url.hash = '';
 	return url;
 }

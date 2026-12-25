@@ -49,6 +49,15 @@ class LauncherConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.normalise_settings({"schema": 2})
 
+    def test_thor_ending_is_only_for_enter_electro(self):
+        values = dict(config.DEFAULTS, game="sm2", game_dir="/games/first", thor_ending=True, thor_path="/clips/thor.mov")
+        old = {"SPIDEY_THOR_ENDING": "/old.mov"}
+        path = config.game_environment(values, "/app/spider", old)["SPIDEY_THOR_ENDING"]
+        self.assertEqual(Path(path), Path("/clips/thor.mov").resolve())
+        for change in ({"game": "sm1"}, {"thor_ending": False}, {"thor_path": ""}):
+            self.assertNotIn("SPIDEY_THOR_ENDING", config.game_environment(dict(values, **change), "/app/spider", old))
+        self.assertIs(config.normalise_settings({})["thor_ending"], False)
+
     def test_platform_paths_and_child_environment(self):
         settings, data = config.user_paths({"HOME": "/users/test", "XDG_CONFIG_HOME": "relative"}, windows=False)
         self.assertEqual(settings, Path("/users/test/.config/openspidey/settings.json"))
