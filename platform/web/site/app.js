@@ -1,7 +1,7 @@
 import * as saves from './save.js';
 import * as settings from './settings.js';
 import * as touch from './touch.js';
-import { games, picker, fromAddress, address } from './games.js';
+import { games, picker, versions, playstation, isPlaystation, setVersion, fromAddress, address } from './games.js';
 
 const { touchOnly } = settings;
 
@@ -84,6 +84,7 @@ function open(name) {
 		picker.hidden = name !== '' || game !== '';
 		$('current').hidden = name !== '' || !game;
 	}
+	if (versions) versions.hidden = name !== '' || game !== 'sm1';
 	$('screen').hidden = name === '';
 	$('hint').hidden = $('home').hidden;
 	$('start').classList.toggle('sub', name !== '');
@@ -131,6 +132,7 @@ function choose(id) {
 		else if ($('hero').complete && !$('hero').naturalWidth) emblem();
 		mark(menu[0]);
 	}
+	showVersion();
 	if (!picker) return;
 	$('current').hidden = !id;
 	const cards = [...picker.querySelectorAll('a')];
@@ -139,6 +141,15 @@ function choose(id) {
 	document.title = id ? `${games[id].name} | OpenSpidey` : title;
 }
 const title = document.title;
+
+// PC or PlayStation, only for the first game
+function showVersion() {
+	for (const input of versions?.querySelectorAll('input') ?? []) input.checked = (input.value === 'ps1') === isPlaystation();
+}
+versions?.addEventListener('change', (event) => {
+	setVersion(event.target.value === 'ps1');
+	say(why || reminder());
+});
 
 function go(id) {
 	if (id === game) return;
@@ -218,7 +229,7 @@ addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && !$('buttons').hidden) $('back').click();
 		return;
 	}
-	if (document.activeElement.closest('footer, #info')) return;
+	if (document.activeElement.closest('footer, #info, #version-pick')) return;
 	if (!game) {
 		const cards = [...picker.querySelectorAll('a')], step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
 		if (!step) return;
@@ -364,7 +375,8 @@ async function load(name) {
 const loaded = {};		// the small files, by name
 
 async function start() {
-	const { files, environment: extra } = games[game];
+	const disc = game === 'sm1' && isPlaystation() ? playstation : { files: [], environment: {} };
+	const files = [...games[game].files, ...disc.files], extra = { ...games[game].environment, ...disc.environment };
 	await Promise.all(files.map(async (name) => { loaded[name] ??= await load(name); }));
 	running = true;
 	const environment = { ...settings.environment(save.settings), ...extra };
@@ -374,7 +386,8 @@ async function start() {
 	module = await createOpenSpidey({
 		preRun: [(m) => {
 			Object.assign(m.ENV, environment);
-			for (const name of files) m.FS.createDataFile('/', name.split('/').pop(), loaded[name], true, true);
+			if (disc.files.length) m.FS.createPath('/', 'ps1', true, true);
+			for (const name of files) m.FS.createDataFile(disc.files.includes(name) ? '/ps1' : '/', name.split('/').pop(), loaded[name], true, true);
 			m.FS.createPath('/', 'save', true, true);
 			for (const [path, data] of Object.entries(save.files)) {
 				const parts = path.split('/'), name = parts.pop();

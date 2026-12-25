@@ -192,6 +192,44 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertEqual((saved["game"], saved["game_dir"], saved["sm2_dir"]),
                          ("sm2", str(self.path / "game"), str(self.path / "games/sm2")))
 
+    def test_playstation_version_of_the_first_game(self):
+        self.window.vars["source_path"].set(str(self.path / "spidey.iso"))
+        self.root.update()
+        self.assertFalse(self.window.disc_panel.winfo_ismapped())
+        self.window.version_label.set("PlayStation version")
+        self.root.update()
+        self.assertTrue(self.window.disc_panel.winfo_ismapped())
+        self.window.start()
+        self.assertFalse(self.window.busy)
+        self.assertIn("PlayStation disc", self.window.status.get())
+        self.window.vars["ps1_source_path"].set(str(self.path / "spidey.cue"))
+        with mock.patch("launcher.import_iso", return_value=self.path / "game"), \
+             mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
+             mock.patch("tkinter.messagebox.showerror"), \
+             mock.patch("launcher.import_disc", side_effect=launcher.AssetError("bad disc")):
+            self.window.start()
+            self.wait()
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual((saved["game_dir"], saved["sm1_version"], saved["ps1_source_path"]), (str(self.path / "game"), "pc", ""))
+        with mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
+             mock.patch("launcher.import_disc", return_value=self.path / "games/sm1-ps1") as disc:
+            self.window.start()
+            self.wait()
+        self.assertEqual(disc.call_args.args, (str(self.path / "spidey.cue"), self.path / "games/sm1-ps1"))
+        self.assertIs(disc.call_args.kwargs["disc"], launcher.SPIDER_MAN)
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual((saved["game"], saved["sm1_version"], saved["ps1_dir"]), ("sm1", "ps1", str(self.path / "games/sm1-ps1")))
+
+    def test_switch_back_to_pc_keeps_the_disc(self):
+        kept = {"ps1_source_path": "/discs/spidey.cue", "ps1_dir": "/installed"}
+        self.window.settings.update(kept, sm1_version="ps1")
+        values = dict(self.window.settings, source_path="/first.iso", sm1_version="pc", ps1_source_path="typed")
+        with mock.patch("launcher.import_iso", return_value=self.path / "game"):
+            self.window.prepare_assets(values)
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual({key: saved[key] for key in kept}, kept)
+        self.assertEqual(saved["sm1_version"], "pc")
+
     def test_failed_second_import_keeps_the_first_game(self):
         self.window.pick_game("sm2")
         self.window.vars["source_path"].set(str(self.path / "spidey.iso"))

@@ -1,6 +1,7 @@
-"""Read the user's Enter Electro PlayStation disc image (BIN/CUE) and install its files.
+"""Read a PlayStation disc image (BIN/CUE) of the user and install its files.
 
-The install layout is described in docs/ENTER_ELECTRO.md.
+Two discs work: Enter Electro (docs/ENTER_ELECTRO.md), and the first game for
+its PlayStation version (docs/PLAYSTATION_VERSION.md).
 """
 
 import hashlib
@@ -15,15 +16,29 @@ from assets import (AssetError, BLOCK_SIZE, CHUNK_SIZE, MANIFEST_NAME, RAW_SECTO
 
 
 SECTOR_SIZE = 2352
-PROGRAM = "SLES_036.23"
-PROGRAM_SHA256 = "66ad0f8c9d23d2ce627907f5c55d6e1aa345370a9ef5374670f35a1e0261c32d"
-PLAIN_FILES = ("SYSTEM.CNF", PROGRAM, "CD.HED", "CD.WAD")
-VOICES = "COMPILED.XA"
-MOVIE_FOLDERS = ("CINEMAS", "HEADLINE")
-# Upper limits for the small files that are read into memory.
-SMALL_FILES = {"SYSTEM.CNF": BLOCK_SIZE, PROGRAM: 16 * CHUNK_SIZE, "CD.HED": CHUNK_SIZE}
-WRONG_DISC = ("This is not a disc image of Spider-Man 2: Enter Electro for PlayStation. "
-              "Choose the .cue or .bin file of the European disc (SLES-03623).")
+
+
+class Disc:
+    """What one game has on its disc, and its names in messages."""
+
+    def __init__(self, title, short, installed, program, sha256, voices, movie_folders):
+        self.short, self.installed = short, installed
+        self.program, self.sha256 = program, sha256
+        self.serial = program.replace("_", "-").replace(".", "")
+        self.voices, self.movie_folders = voices, movie_folders
+        self.plain_files = ("SYSTEM.CNF", program, "CD.HED", "CD.WAD")
+        # Upper limits for the small files that are read into memory.
+        self.small_files = {"SYSTEM.CNF": BLOCK_SIZE, program: 16 * CHUNK_SIZE, "CD.HED": CHUNK_SIZE}
+        self.wrong = ("This is not a disc image of %s for PlayStation. "
+                      "Choose the .cue or .bin file of the European disc (%s)." % (title, self.serial))
+
+
+ELECTRO = Disc("Spider-Man 2: Enter Electro", "Enter Electro", "Enter Electro", "SLES_036.23",
+               "66ad0f8c9d23d2ce627907f5c55d6e1aa345370a9ef5374670f35a1e0261c32d",
+               ("COMPILED.XA",), ("CINEMAS", "HEADLINE"))
+# The voices of the first game come from the PC files.
+SPIDER_MAN = Disc("Spider-Man (2000)", "Spider-Man", "The PlayStation version of Spider-Man", "SLES_028.86",
+                  "4925fb3110315111086548312f18fe281d22f9e6807f62c78a875cfb2eb5c582", (), ("CINEMAS",))
 DAMAGED = "Sector %d of the disc image is damaged. Make a new image of your disc and try again."
 
 
@@ -76,8 +91,9 @@ class SectorReader:
     movie sector should not block the import.
     """
 
-    def __init__(self, stream, raw=False):
+    def __init__(self, stream, raw=False, disc=ELECTRO):
         self.stream = stream
+        self.disc = disc
         self.raw = raw
         self.position = 0
 
@@ -100,7 +116,7 @@ class SectorReader:
             if sector[:12] != RAW_SECTOR_START or sector[12:15] != _sector_address(number):
                 raise AssetError(DAMAGED % number)
             if sector[15] != 2:
-                raise AssetError(WRONG_DISC)
+                raise AssetError(self.disc.wrong)
             if not self.raw:
                 if sector[18] & 0x20 or _edc(sector) != struct.unpack_from("<I", sector, 2072)[0]:
                     raise AssetError(DAMAGED % number)
@@ -130,7 +146,7 @@ def _cue_file(folder, name):
     return path
 
 
-def read_cue(path):
+def read_cue(path, disc=ELECTRO):
     """Return the image of the data track and its length in sectors, or None for the whole file."""
     path = Path(path).resolve()
     with path.open("rb") as stream:
@@ -167,10 +183,10 @@ def read_cue(path):
         raise AssetError("The CUE file does not list a track.")
     data_track = tracks[0]
     if data_track["mode"] != "MODE2/2352" or data_track["kind"] != "BINARY":
-        raise AssetError("The CUE file describes a %s %s image. Enter Electro needs a raw BIN/CUE image "
-                         "(MODE2/2352)." % (data_track["mode"], data_track["kind"]))
+        raise AssetError("The CUE file describes a %s %s image. %s needs a raw BIN/CUE image "
+                         "(MODE2/2352)." % (data_track["mode"], data_track["kind"], disc.short))
     if any(track["mode"] != "AUDIO" for track in tracks[1:]):
-        raise AssetError("The CUE file has more than one data track. " + WRONG_DISC)
+        raise AssetError("The CUE file has more than one data track. " + disc.wrong)
     if data_track["indexes"].get(1) != 0:
         raise AssetError("The data track in the CUE file does not start at 00:00:00.")
     # A later audio track in the same file ends the data track.
@@ -207,12 +223,12 @@ def parse_hed(data, archive_size):
     return records
 
 
-def _check_program(data):
-    if hashlib.sha256(data).hexdigest() != PROGRAM_SHA256:
-        raise AssetError("%s is damaged or changed. Use an unpatched image of the European disc (SLES-03623)." % PROGRAM)
+def _check_program(data, disc):
+    if hashlib.sha256(data).hexdigest() != disc.sha256:
+        raise AssetError("%s is damaged or changed. Use an unpatched image of the European disc (%s)." % (disc.program, disc.serial))
 
 
-def _open_kind(stream, size):
+def _open_kind(stream, size, disc):
     """Explain an image that is not raw 2352 byte sectors."""
     stream.seek(0)
     if stream.read(12) == RAW_SECTOR_START:
@@ -222,26 +238,26 @@ def _open_kind(stream, size):
     stream.seek(16 * BLOCK_SIZE + 1)
     if stream.read(5) == b"CD001":
         raise AssetError("This is an ISO image with 2048 byte sectors. It leaves out parts of the voices and "
-                         "movies. Enter Electro needs a BIN/CUE image of the disc.")
-    raise AssetError("This file is not a BIN/CUE disc image. " + WRONG_DISC)
+                         "movies. %s needs a BIN/CUE image of the disc." % disc.short)
+    raise AssetError("This file is not a BIN/CUE disc image. " + disc.wrong)
 
 
-def inspect_disc(selected):
+def inspect_disc(selected, disc=ELECTRO):
     """Find the files to install. Takes a .cue file or the .bin file itself."""
     path = Path(selected).expanduser().resolve()
     try:
         _source_state(path)
         limit = None
         if path.suffix.lower() == ".cue":
-            path, limit = read_cue(path)
+            path, limit = read_cue(path, disc)
         source = _source_state(path)
         with path.open("rb") as stream:
-            _open_kind(stream, source["size"])
+            _open_kind(stream, source["size"], disc)
             sectors = source["size"] // SECTOR_SIZE
             if limit is not None:
                 sectors = min(sectors, limit)
-            reader = SectorReader(stream)
-            entries, descriptor_hash = _scan_iso(reader, sectors * BLOCK_SIZE, WRONG_DISC)
+            reader = SectorReader(stream, disc=disc)
+            entries, descriptor_hash = _scan_iso(reader, sectors * BLOCK_SIZE, disc.wrong)
 
             def find(name):
                 entry = entries.get(name.casefold())
@@ -253,25 +269,25 @@ def inspect_disc(selected):
 
             def load(name):
                 entry = find(name)
-                if entry["size"] > SMALL_FILES[name]:
+                if entry["size"] > disc.small_files[name]:
                     raise AssetError("%s is too large." % name)
                 reader.seek(entry["offset"])
                 return reader.read(entry["size"])
 
             if "system.cnf" not in entries:
-                raise AssetError(WRONG_DISC)
+                raise AssetError(disc.wrong)
             boot = re.search(rb"^\s*BOOT\s*=\s*cdrom:\\*([\w.\\]{1,64})", load("SYSTEM.CNF"), re.IGNORECASE | re.MULTILINE)
             if boot is None:
-                raise AssetError(WRONG_DISC)
+                raise AssetError(disc.wrong)
             boot = boot.group(1).decode("ascii").upper()
-            if boot != PROGRAM:
-                raise AssetError("This disc (%s) is not supported. Only the European version of Enter Electro, "
-                                 "SLES-03623, works for now." % boot)
-            _check_program(load(PROGRAM))
+            if boot != disc.program:
+                raise AssetError("This disc (%s) is not supported. Only the European version of %s, "
+                                 "%s, works for now." % (boot, disc.short, disc.serial))
+            _check_program(load(disc.program), disc)
             parse_hed(load("CD.HED"), find("CD.WAD")["size"])
-            files = {name: dict(find(name), raw=False) for name in PLAIN_FILES}
-            raw_names = [VOICES]
-            for folder in MOVIE_FOLDERS:
+            files = {name: dict(find(name), raw=False) for name in disc.plain_files}
+            raw_names = list(disc.voices)
+            for folder in disc.movie_folders:
                 movies = sorted(key.upper() for key, entry in entries.items()
                                 if re.fullmatch(folder.casefold() + r"/[^/]+\.str", key) and not entry["directory"])
                 if not movies:
@@ -285,34 +301,43 @@ def inspect_disc(selected):
             raise AssetError("The disc image changed while it was being checked. Try again.")
         source["descriptors_sha256"] = descriptor_hash
         return {"source": source, "files": files, "total_bytes": sum(entry["size"] for entry in files.values()),
-                "reader": lambda stream, entry: SectorReader(stream, entry["raw"])}
+                "reader": lambda stream, entry: SectorReader(stream, entry["raw"], disc)}
     except OSError as error:
         raise AssetError("Cannot read the selected disc image: %s" % error) from error
 
 
-def validate_sm2_dir(folder):
+def validate_disc_dir(folder, disc):
     """Check an installed copy without reading the large files."""
     path = Path(folder).expanduser().resolve()
-    again = " Import your Enter Electro disc image again."
+    again = " Import your %s disc image again." % disc.short
     try:
         manifest = path / MANIFEST_NAME
         if not folder or not manifest.is_file():
-            raise AssetError("Enter Electro is not installed. Choose its BIN/CUE disc image.")
+            raise AssetError("%s is not installed. Choose its BIN/CUE disc image." % disc.installed)
         sizes = json.loads(manifest.read_text(encoding="utf-8")).get("sizes")
-        if not isinstance(sizes, dict) or not set(PLAIN_FILES + (VOICES,)) <= set(sizes):
-            raise AssetError("The Enter Electro install record is damaged." + again)
+        if not isinstance(sizes, dict) or not set(disc.plain_files + disc.voices) <= set(sizes):
+            raise AssetError("The %s install record is damaged." % disc.short + again)
         for name, size in sizes.items():
             asset = path / name
             if not asset.is_file() or asset.stat().st_size != size:
                 raise AssetError("%s is missing or damaged." % name + again)
-        _check_program((path / PROGRAM).read_bytes())
+        _check_program((path / disc.program).read_bytes(), disc)
         parse_hed((path / "CD.HED").read_bytes(), sizes["CD.WAD"])
         if not os.access(path, os.W_OK):
-            raise AssetError("The Enter Electro folder must be writable so progress can be saved.")
+            raise AssetError("The %s folder must be writable." % disc.short)
         return path
     except (OSError, AttributeError, json.JSONDecodeError, UnicodeDecodeError) as error:
-        raise AssetError("Cannot read the Enter Electro files: %s" % error) from error
+        raise AssetError("Cannot read the %s files: %s" % (disc.short, error)) from error
 
 
-def import_disc(selected, destination, progress=None, cancelled=None):
-    return install_files(inspect_disc(selected), destination, validate_sm2_dir, progress, cancelled)
+def validate_sm2_dir(folder):
+    return validate_disc_dir(folder, ELECTRO)
+
+
+def validate_ps1_dir(folder):
+    return validate_disc_dir(folder, SPIDER_MAN)
+
+
+def import_disc(selected, destination, progress=None, cancelled=None, disc=ELECTRO):
+    return install_files(inspect_disc(selected, disc), destination, lambda folder: validate_disc_dir(folder, disc),
+                         progress, cancelled)

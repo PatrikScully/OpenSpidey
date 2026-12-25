@@ -53,6 +53,16 @@ a:hover, footer button:hover { color: #fff; }
 #change:hover { color: #fff; }
 body:not([data-game="sm2"]) .second { display: none !important; }
 
+#version-pick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0; margin: 0 16px 10px; padding: 0; border: 0; font-size: 16px; }
+#version-pick legend { width: 100%; padding: 0 0 6px; text-align: center; font-size: 13px; }
+#version-pick label { position: relative; cursor: pointer; }
+#version-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#version-pick span { display: grid; place-items: center; min-height: 44px; padding: 0 20px; border: 3px solid var(--violet); background: var(--night); }
+#version-pick label + label span { margin-left: -3px; }
+#version-pick label:hover span { color: #fff; }
+#version-pick input:checked + span { color: #fff; background: var(--red); border-color: var(--red-light); }
+#version-pick input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+
 #pick { width: min(100%, 940px); padding: 0 20px; }
 #pick h2 { padding: 0 0 18px; text-align: center; background: none; }
 #pick > div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
@@ -122,6 +132,10 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 @media (max-height: 589px) { #start:has(#pick:not([hidden])) h1 img { width: min(320px, 88vw); } }
 @media (max-width: 879px) {
 	#start { --size: 1; justify-content: start; }
+	/* the switch goes above the menu */
+	h1, #current { order: -2; }
+	#version-pick { order: -1; margin: 10px 8px 0; font-size: 14px; }
+	#version-pick span { padding: 0 12px; }
 	#home { width: 100%; height: auto; padding: 14px 16px; grid-template-columns: 1fr; gap: 4px; }
 	.legs { display: none; }
 	#current { position: static; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; padding: 8px 16px 0; }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 {{- /* Caddy fills this in. The second game is only on the page when the server has its files. */ -}}
 {{$two := fileExists "/assets/sm2/version.txt"}}
+{{- $ps1 := fileExists "/assets/ps1/version.txt"}}
 {{- $game := .OriginalReq.URL.Query.Get "game"}}
 {{- $pick := and $two (ne $game "spider-man") (ne $game "enter-electro")}}
 <html lang="en">
@@ -85,6 +86,13 @@
 			<button id="controls" data-hint="Change the controls and the mouse">Controls</button>
 		</nav>
 	</main>
+	{{- if $ps1}}
+	<fieldset id="version-pick"{{if or $pick (and $two (eq $game "enter-electro"))}} hidden{{end}}>
+		<legend>Characters and cutscenes</legend>
+		<label><input type="radio" name="version" value="pc" checked><span>PC version</span></label>
+		<label><input type="radio" name="version" value="ps1"><span>PlayStation version</span></label>
+	</fieldset>
+	{{- end}}
 	<main id="screen" hidden>
 		<h2 id="title" tabindex="-1"></h2>
 		<div id="panel">
@@ -171,6 +179,10 @@
 	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways. The first start downloads about 160 MB{{if $two}}, and about 65 MB more for Enter Electro{{end}}. After that the game starts faster.</p>
 	<h3>How do I keep my progress?</h3>
 	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} Each game has its own save file and its own settings.{{end}}</p>
+	{{- if $ps1}}
+	<h3>What is the PlayStation version?</h3>
+	<p>The first game can show the characters, costumes and cutscenes of the PlayStation game. Choose it under the menu. The levels, menus and sounds stay the same, and your save works in both. The first start of it downloads about 50 MB more.</p>
+	{{- end}}
 	<h3>What is better than in the original?</h3>
 	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Graphics and Effects.</p>
 	<h3>Can I play without the browser?</h3>

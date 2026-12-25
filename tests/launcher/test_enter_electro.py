@@ -103,7 +103,7 @@ class EnterElectroTests(unittest.TestCase):
         self.destination = self.root / "data/games/sm2"
         self.starts = make_disc(self.bin)
         self.write_cue()
-        supported = mock.patch.object(enter_electro, "PROGRAM_SHA256", hashlib.sha256(PROGRAM).hexdigest())
+        supported = mock.patch.object(enter_electro.ELECTRO, "sha256", hashlib.sha256(PROGRAM).hexdigest())
         supported.start()
         self.addCleanup(supported.stop)
 
@@ -243,6 +243,28 @@ class EnterElectroTests(unittest.TestCase):
             with self.subTest(message=message):
                 make_disc(self.bin, changes)
                 self.assert_rejected(message)
+
+    def test_disc_of_the_first_game(self):
+        disc = enter_electro.SPIDER_MAN
+        target = self.root / "data/games/sm1-ps1"
+        with self.assertRaisesRegex(assets.AssetError, "SLES_036.23.*SLES-02886"):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+        self.assertFalse(target.exists())
+        make_disc(self.bin, {"SYSTEM.CNF": CNF.replace(b"SLES_036.23", b"SLES_028.86"), "SLES_036.23": None, "SLES_028.86": PROGRAM,
+                             "COMPILED.XA": None, "HEADLINE/HL_E1M4.STR": None})
+        with self.assertRaisesRegex(assets.AssetError, "damaged or changed.*SLES-02886"):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+        with mock.patch.object(disc, "sha256", hashlib.sha256(PROGRAM).hexdigest()):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+            self.assertEqual(enter_electro.validate_ps1_dir(target), target)
+            with self.assertRaises(assets.AssetError):
+                enter_electro.validate_sm2_dir(target)
+            self.assertEqual((target / "CD.WAD").read_bytes(), WAD)
+            (target / "CINEMAS/E1M0.STR").unlink()
+            with self.assertRaisesRegex(assets.AssetError, "E1M0.STR is missing"):
+                enter_electro.validate_ps1_dir(target)
+        with self.assertRaisesRegex(assets.AssetError, "PlayStation version of Spider-Man is not installed"):
+            enter_electro.validate_ps1_dir("")
 
     def test_damaged_sectors(self):
         for name, sector, offset in (("data", self.starts["CD.WAD"] + 1, 100), ("EDC", self.starts["CD.WAD"], 2072),

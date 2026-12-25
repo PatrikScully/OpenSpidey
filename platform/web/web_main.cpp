@@ -44,6 +44,8 @@ static void ready(void)
 	createFile("/data.pkr", 0);
 	if (PLAT_IS_SM2)
 		createFile("/CD.WAD", 1);
+	else if (PLAT_IS_PS1)
+		createFile("/ps1/CD.WAD", 1);	// the page makes the folder
 	spidey_tell("started", 0, 0, 0.0);
 	static char name[] = "spider";
 	static char* arguments[] = { name, 0 };
@@ -53,7 +55,7 @@ static void ready(void)
 // @Bogus
 int main(void)
 {
-	spidey_prepare_files(PLAT_IS_SM2, ready);
+	spidey_prepare_files(PLAT_IS_SM2 ? 1 : PLAT_IS_PS1 ? 2 : 0, ready);
 	emscripten_exit_with_live_runtime();
 	return 0;
 }

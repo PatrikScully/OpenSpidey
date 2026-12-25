@@ -10,8 +10,11 @@ is the games/sm2 folder of the desktop version. The files go to sm2/ in the
 output: movies with their name, voices with the number of the track. An empty
 folder is the same as none.
 
+The PlayStation disc of the first game is optional too. It works the same way,
+its files go to ps1/.
+
 usage: prepare_assets.py <game folder or folder with one .iso> <output folder>
-                         [<Enter Electro folder>]
+                         [<Enter Electro folder> [<PlayStation disc folder>]]
 """
 import concurrent.futures
 import hashlib
@@ -103,23 +106,22 @@ def check(game):
                 assets._validate_archive(f, 0, path.stat().st_size, name)
 
 
-def find_second(source, work):
-    """The installed files of Enter Electro, or None when there are none."""
+def find_disc(source, game, disc):
+    """The installed files of a PlayStation disc, or None when there are none."""
     entries = [p for p in source.iterdir() if not p.name.startswith(".")]
     if (source / assets.MANIFEST_NAME).is_file():
         # the check wants a writable folder
-        game = work / "sm2"
         game.mkdir()
         for path in [*entries, source / assets.MANIFEST_NAME]:
             (game / path.name).symlink_to(path.resolve())
-        return enter_electro.validate_sm2_dir(game)
+        return enter_electro.validate_disc_dir(game, disc)
     if not entries:
         return None
     images = [p for p in entries if p.suffix.lower() == ".cue"] or [p for p in entries if p.suffix.lower() == ".bin"]
     if len(images) != 1:
-        raise SystemExit("Put one BIN/CUE image of Enter Electro in its folder.")
+        raise SystemExit(f"Put one BIN/CUE image of {disc.short} ({disc.serial}) in its folder.")
     print(f"Reading {images[0].name}", flush=True)
-    return enter_electro.import_disc(images[0], work / "sm2")
+    return enter_electro.import_disc(images[0], game, disc=disc)
 
 
 def ffmpeg(source, target, arguments, before=()):
@@ -184,19 +186,29 @@ def voice_tracks(program):
             yield track, starts[track // XA_CHANNELS] * XA_BLOCK, length * XA_BLOCK
 
 
+def movie_jobs(game, media, disc):
+    # half the size of the movies of the first game on PC
+    video = [*VIDEO, "-b:v", "1500k"]
+    return [(path.name, path.stat().st_size, convert_str, path, media / f"{path.stem.lower()}.webm", video)
+            for folder in disc.movie_folders for path in sorted((game / folder).iterdir())]
+
+
+def ps1_jobs(game, output):
+    """The same for the PlayStation disc of the first game. Its voices are not used."""
+    media = output / "media"
+    media.mkdir(parents=True, exist_ok=True)
+    for name in ("CD.HED", "CD.WAD"):
+        shutil.copyfile(game / name, output / name)
+    return movie_jobs(game, media, enter_electro.SPIDER_MAN)
+
+
 def second_jobs(game, output):
     """Copies the small files of Enter Electro, returns the files to convert."""
     media = output / "media"
     media.mkdir(parents=True, exist_ok=True)
     for name in ("SLES_036.23", "CD.HED", "CD.WAD"):
         shutil.copyfile(game / name, output / name)
-    jobs = []
-    # half the size of the movies of the first game
-    video = [*VIDEO, "-b:v", "1500k"]
-    for folder in enter_electro.MOVIE_FOLDERS:
-        for path in sorted((game / folder).iterdir()):
-            jobs.append((path.name, path.stat().st_size,
-                         convert_str, path, media / f"{path.stem.lower()}.webm", video))
+    jobs = movie_jobs(game, media, enter_electro.ELECTRO)
     voice = [*VOICE[:-2], "-ac", "1", "-f", "mp3"]
     for track, first, count in voice_tracks((game / "SLES_036.23").read_bytes()):
         jobs.append((f"voice {track}", count * SECTOR // XA_CHANNELS, convert_xa, game / "COMPILED.XA",
@@ -255,9 +267,13 @@ def main():
                 if method == STORED:
                     jobs.append((name, size, convert, game / archive, offset, size,
                                  media / f"{kind}-{offset}{suffix}", arguments))
-        second = find_second(Path(sys.argv[3]), Path(work)) if len(sys.argv) > 3 else None
+        second = find_disc(Path(sys.argv[3]), Path(work) / "sm2", enter_electro.ELECTRO) if len(sys.argv) > 3 else None
+        ps1 = find_disc(Path(sys.argv[4]), Path(work) / "ps1", enter_electro.SPIDER_MAN) if len(sys.argv) > 4 else None
         if second:
             jobs += second_jobs(second, output / "sm2")
+        if ps1:
+            jobs += ps1_jobs(ps1, output / "ps1")
+        print("With the PlayStation version" if ps1 else "Without the PlayStation version", flush=True)
         print("With Enter Electro" if second else "Without Enter Electro", flush=True)
         failed = run(jobs)
         # blank.bik has no sound at all, more than a few failures are a problem
@@ -268,6 +284,9 @@ def main():
     if second:
         # last, the page shows the second game when this file is there
         write_version(output / "sm2" / "CD.WAD")
+    if ps1:
+        # the same for the switch
+        write_version(output / "ps1" / "CD.WAD")
     print("Game files are ready", flush=True)
 
 

@@ -1,7 +1,8 @@
 // Movies and voices. Browsers have no Bink, so prepare_assets.py converts the
 // files before, and the page plays them. The name of a converted file is its
 // place in the original archive. The movies of Enter Electro keep their names,
-// its voices have the number of the track.
+// its voices have the number of the track. The PlayStation version of the first
+// game has its own movies too.
 
 #include "web.h"
 #include "../plat.h"
@@ -31,14 +32,14 @@ i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 	if (!gPlatPlayAnyMovie && getenv("SPIDEY_SKIP_MOVIES") && atoi(getenv("SPIDEY_SKIP_MOVIES")))
 		return 0;
 	char file[64];
-	if (PLAT_IS_SM2)
+	if (PLAT_IS_SM2 || (PLAT_IS_PS1 && !bytes))
 	{
 		// CINEMAS/E1M0.STR is media/e1m0.webm. HL_E1M0 is in the table of the
 		// program, but not on the disc.
 		const char* name = strrchr(path, '/');
 		if (!name || !strcmp(name, "/HL_E1M0.STR"))
 			return 0;
-		i32 length = snprintf(file, sizeof(file), "sm2/media%.*s.webm", (i32)strcspn(name, "."), name);
+		i32 length = snprintf(file, sizeof(file), "%s/media%.*s.webm", PLAT_IS_SM2 ? "sm2" : "ps1", (i32)strcspn(name, "."), name);
 		for (i32 i = 0; i < length; i++)
 			file[i] = tolower(file[i]);
 	}

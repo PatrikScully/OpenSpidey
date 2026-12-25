@@ -127,10 +127,12 @@ addToLibrary({
   },
 
   spidey_prepare_files__deps: ['$spideyData', '$spideyDownload', '$spideyTell', '$callUserCallback'],
-  spidey_prepare_files: (second, ready) => {
+  // archive: 1 Enter Electro, 2 the PlayStation version of the first game
+  spidey_prepare_files: (archive, ready) => {
     {{{ runtimeKeepalivePush() }}}
     const wanted = [{ folder: 'assets/', file: 'data.pkr', prefix: 'data-' }];
-    if (second) wanted.push({ folder: 'assets/sm2/', file: 'CD.WAD', prefix: 'wad-' });
+    if (archive === 1) wanted.push({ folder: 'assets/sm2/', file: 'CD.WAD', prefix: 'wad-' });
+    if (archive === 2) wanted.push({ folder: 'assets/ps1/', file: 'CD.WAD', prefix: 'ps1-' });
     const load = async () => {
       for (const [i, { folder, file, prefix }] of wanted.entries()) {
         const version = await fetch(folder + 'version.txt', { cache: 'no-cache' });

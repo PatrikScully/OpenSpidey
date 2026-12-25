@@ -92,6 +92,19 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual((env["SPIDEY_GAME"], env["SPIDEY_BASE_DIR"], env["SPIDEY_EXE"]),
                          ("sm2", str(base), str(base / "SpideyPC.exe")))
 
+    def test_playstation_version_is_only_for_the_first_game(self):
+        values = dict(config.DEFAULTS, game_dir="/first", ps1_dir="/disc", sm1_version="ps1")
+        stale = {"SPIDEY_PS1_DIR": "/old"}
+        self.assertEqual(config.game_environment(values, "/app/spider", stale)["SPIDEY_PS1_DIR"], str(Path("/disc").resolve()))
+        for other in (dict(values, sm1_version="pc"), dict(values, game="sm2"), dict(values, sm1_version="ps5")):
+            self.assertNotIn("SPIDEY_PS1_DIR", config.game_environment(other, "/app/spider", stale))
+        with mock.patch("launcher.validate_game_dir", return_value=Path("/first")), \
+             mock.patch("launcher.validate_ps1_dir", side_effect=launcher.AssetError("no disc")) as check:
+            with self.assertRaisesRegex(launcher.AssetError, "no disc"):
+                launcher.game_folder(values)
+            self.assertEqual(launcher.game_folder(dict(values, sm1_version="pc")), Path("/first"))
+            check.assert_called_once_with("/disc")
+
     def test_enter_electro_runs_in_its_folder_and_needs_both_games(self):
         values = dict(config.DEFAULTS, game="sm2", game_dir="/first", sm2_dir="/second")
         with mock.patch("launcher.validate_game_dir", return_value=Path("/first")), \
