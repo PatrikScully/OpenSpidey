@@ -87,7 +87,7 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 #keys-list td, #touch-list dd, #save-info { color: #fff; }
 #keys-list .classic, #keys-list.old .modern { display: none; }
 #keys-list.old .classic { display: inline; }
-#keys-list:not([hidden]) ~ #settings:not([hidden]), #touch-list:not([hidden]) ~ #settings:not([hidden]) { border-top: 2px solid rgb(185 175 242 / .4); }
+#more { padding-block: 0 22px; }
 #save { display: grid; gap: 18px; padding-block: 26px; justify-items: start; }
 .primary, #back, #bar button { min-height: 48px; padding: 0 26px; background: var(--red); color: #fff; }
 .primary:hover, #bar button:hover { background: var(--red-light); }

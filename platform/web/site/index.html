@@ -79,10 +79,10 @@
 			<img id="icon" src="icon-upload.webp" alt="" width="448" height="448" hidden>
 		</div>
 		<nav aria-label="Settings">
-			<button id="display" data-hint="Change the picture">Display</button>
+			<button id="display" data-hint="Change the picture">Graphics</button>
 			<button id="effects" data-hint="Change light, shadows and smoke">Effects</button>
 			<button id="sound" data-hint="Change music and sound volume">Sound</button>
-			<button id="controls" data-hint="See the controls, change the mouse">Controls</button>
+			<button id="controls" data-hint="Change the controls and the mouse">Controls</button>
 		</nav>
 	</main>
 	<main id="screen" hidden>
@@ -120,6 +120,7 @@
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
 			<div id="settings"></div>
+			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
 			<div id="save">
 				<p id="save-info"></p>
 				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>
@@ -171,7 +172,7 @@
 	<h3>How do I keep my progress?</h3>
 	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} Each game has its own save file and its own settings.{{end}}</p>
 	<h3>What is better than in the original?</h3>
-	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Display and Effects.</p>
+	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Graphics and Effects.</p>
 	<h3>Can I play without the browser?</h3>
 	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.{{if $two}} For Enter Electro you also need an image of your own European PlayStation disc.{{end}}</p>
 </section>

@@ -72,8 +72,12 @@ function mark(button) {
 	$('hint').textContent = button.dataset.hint;
 }
 
+// the keys can be opened from the controls too, then Back goes there
+let fromControls = false;
+
 function open(name) {
 	const last = screen;
+	fromControls = false;
 	screen = name;
 	$('home').hidden = name !== '' || !game;
 	if (picker) {
@@ -86,7 +90,8 @@ function open(name) {
 	const has = name in settings.groups;
 	settings.show($('settings'), name, save.settings);
 	$('settings').hidden = $('reset').hidden = !has;
-	const keys = name === 'keys' || name === 'controls';
+	const keys = name === 'keys';
+	$('more').hidden = name !== 'controls';
 	$('keys-list').hidden = !keys || touchOnly;
 	$('touch-list').hidden = !keys || !touchOnly;
 	showLayout();
@@ -171,7 +176,6 @@ if (picker) {
 function showLayout() {
 	$('keys-list').classList.toggle('old', !save.settings.modern_controls);
 }
-$('settings').addEventListener('click', showLayout);
 
 function showSave() {
 	const there = games[game]?.save in save.files;
@@ -187,7 +191,16 @@ for (const button of menu) {
 	};
 }
 $('about').onclick = () => open('about');
+$('show-keys').onclick = () => {
+	open('keys');
+	fromControls = true;
+};
 $('back').onclick = () => {
+	if (fromControls) {
+		open('controls');
+		$('show-keys').focus();
+		return;
+	}
 	say(why || reminder());
 	open('');
 };
