@@ -4,6 +4,8 @@
 #include "../src/init.h"
 #include "../src/ps2gamefmv.h"
 
+#include <cstdlib>
+
 i32 gSm2MovieSkipped;
 u32 gSm2HeadlinesSeen;
 
@@ -35,6 +37,11 @@ const char* Sm2Movie_Path(u8 id)
 	{
 		id &= ~SM2_MOVIE_HEADLINE;
 		return id < SM2_NUM_HEADLINES ? headlines[id] : 0;
+	}
+	if (id == SM2_THOR)
+	{
+		const char* path = getenv("SPIDEY_THOR_ENDING");
+		return path && path[0] ? path : 0;
 	}
 	return id < SM2_NUM_CINEMAS ? cinemas[id] : 0;
 }
@@ -117,8 +124,10 @@ void Sm2Movie_LevelDone(const char* nextLevel)
 		case 0x55: play(SM2_E5M4END); break;
 		case 0x61: playPair(SM2_E5M6END1, SM2_E5M6END2); break;
 		// e6m5_t is not a level, it means the game was finished. Both play,
-		// also after a skip.
-		case 0x65: play(SM2_HL_E6M5); play(SM2_E6M4END); break;
+		// also after a skip. The scene with Thor is not on the disc. Activision
+		// had it on its website in 2001. It happens right after the fight, and
+		// the newspaper of the normal ending is about it.
+		case 0x65: play(SM2_THOR); play(SM2_HL_E6M5); play(SM2_E6M4END); break;
 		default: break;
 	}
 }

@@ -22,6 +22,10 @@ VOICES = "COMPILED.XA"
 MOVIE_FOLDERS = ("CINEMAS", "HEADLINE")
 # Upper limits for the small files that are read into memory.
 SMALL_FILES = {"SYSTEM.CNF": BLOCK_SIZE, PROGRAM: 16 * CHUNK_SIZE, "CD.HED": CHUNK_SIZE}
+# The scene with Thor, a download on the website of Activision in 2001. It is
+# not on the disc. platform/movie.cpp knows this file by its size.
+THOR_SIZE = 4717862
+THOR_SHA256 = "ccff5149533e91a43f416c70b7fc6dec4a5fa059870b431da028855b387129ff"
 WRONG_DISC = ("This is not a disc image of Spider-Man 2: Enter Electro for PlayStation. "
               "Choose the .cue or .bin file of the European disc (SLES-03623).")
 DAMAGED = "Sector %d of the disc image is damaged. Make a new image of your disc and try again."
@@ -312,6 +316,18 @@ def validate_sm2_dir(folder):
         return path
     except (OSError, AttributeError, json.JSONDecodeError, UnicodeDecodeError) as error:
         raise AssetError("Cannot read the Enter Electro files: %s" % error) from error
+
+
+def check_thor(selected):
+    """Check the file of the Thor scene and return its path."""
+    path = Path(selected).expanduser().resolve()
+    try:
+        if path.stat().st_size == THOR_SIZE and hashlib.sha256(path.read_bytes()).hexdigest() == THOR_SHA256:
+            return path
+    except OSError as error:
+        raise AssetError("Cannot read the file with the Thor scene: %s" % error) from error
+    raise AssetError("This is not the original file of the Thor scene. It is a .mov file with 4,717,862 bytes. "
+                     "Converted or upscaled copies do not work.")
 
 
 def import_disc(selected, destination, progress=None, cancelled=None):

@@ -88,7 +88,7 @@ function open(name) {
 	$('hint').hidden = $('home').hidden;
 	$('start').classList.toggle('sub', name !== '');
 	const has = name in settings.groups;
-	settings.show($('settings'), name, save.settings);
+	settings.show($('settings'), name, save.settings, game);
 	$('settings').hidden = $('reset').hidden = !has;
 	const keys = name === 'keys';
 	$('more').hidden = name !== 'controls';
@@ -274,7 +274,7 @@ $('file').onchange = async () => {
 $('reset').onclick = () => {
 	const values = settings.defaults();
 	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
-	settings.show($('settings'), screen, save.settings);
+	settings.show($('settings'), screen, save.settings, game);
 	showLayout();
 };
 

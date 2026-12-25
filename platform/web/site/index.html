@@ -119,7 +119,7 @@
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
-			<div id="settings"></div>
+			<div id="settings"{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
 			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
 			<div id="save">
 				<p id="save-info"></p>

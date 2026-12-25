@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Enter Electro has a setting for the lost scene with Thor. It plays after the
+  last fight, before the normal ending. You need the file of the scene.
+- Servers need the game files sent again once for this version, see step 5 of
+  docs/DEPLOYING.md.
+
 ## v0.1.0, OpenSpidey
 
 - Spider-Man 2: Enter Electro runs on the same engine. This is experimental. You

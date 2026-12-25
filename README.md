@@ -76,6 +76,10 @@ All levels are in, but the game was mostly tested by scripts. Expect bugs.
    file leaves out parts of the voices and movies.
 4. Press **Start game**. The import needs about 650 MB of free space.
 
+**Play the Thor ending** adds the scene with Thor after the last fight. It is not
+on the disc, you need the file from the old Activision website. See
+[docs/ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md).
+
 Setup remembers which game you chose and starts it the next time. Open the
 settings app to switch.
 

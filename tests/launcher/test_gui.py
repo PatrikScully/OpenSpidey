@@ -177,6 +177,24 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertFalse(self.window.busy)
         self.assertIn("Enter Electro disc", self.window.status.get())
 
+    def test_thor_ending_needs_the_original_file(self):
+        self.window.vars["source_path"].set(str(self.path))
+        self.window.vars["sm2_source_path"].set(str(self.path / "electro.cue"))
+        self.window.pick_game("sm2")
+        clip = self.path / "thor.mov"
+        clip.write_bytes(b"not the clip")
+        self.window.vars["thor_ending"].set(True)
+        with mock.patch.object(launcher.threading, "Thread") as thread:
+            self.window.start()
+            self.assertIn("Choose the file of the Thor scene", self.window.status.get())
+            self.window.vars["thor_path"].set(str(clip))
+            self.window.start()
+            self.assertIn("not the original file", self.window.status.get())
+            thread.assert_not_called()
+            self.window.vars["thor_ending"].set(False)
+            self.window.start()
+            thread.assert_called_once()
+
     def test_both_games_are_set_up_in_one_go(self):
         self.window.pick_game("sm2")
         self.window.vars["source_path"].set(str(self.path / "spidey.iso"))

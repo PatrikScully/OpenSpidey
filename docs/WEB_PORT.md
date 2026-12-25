@@ -35,6 +35,10 @@ the desktop app works too.
 Without compose, add `--build-context sm2=/path/to/enter-electro` to
 `docker build`. It makes the image about 150 MB bigger to download.
 
+For the Thor ending, put its `.mov` file into the same folder. The page then has a
+setting for it under Controls. [ENTER_ELECTRO.md](ENTER_ELECTRO.md) says which
+file it is.
+
 Without this folder the page shows only the first game, with no choice.
 
 **The image contains the game. Do not push it to a public registry.** The game

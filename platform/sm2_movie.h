@@ -19,7 +19,9 @@ enum Sm2Cinema
 	SM2_E3M3, SM2_E3M3END,
 	SM2_E4M1, SM2_E4M2, SM2_E4M2END,
 	SM2_E5M1, SM2_E5M4, SM2_E5M4END, SM2_E5M6, SM2_E5M6END1, SM2_E5M6END2,
-	SM2_E6M1, SM2_E6M4, SM2_E6M4END
+	SM2_E6M1, SM2_E6M4, SM2_E6M4END,
+	// Not in the table of the program, see Sm2Movie_LevelDone.
+	SM2_THOR
 };
 
 enum Sm2Headline
@@ -29,7 +31,8 @@ enum Sm2Headline
 	SM2_HL_E1M4, SM2_HL_E2M3, SM2_HL_E3M3, SM2_HL_E4M2, SM2_HL_E5M4, SM2_HL_E6M4
 };
 
-// Path in the game folder, 0 for an unknown id.
+// Path in the game folder, 0 for an unknown id. The Thor scene can be anywhere,
+// SPIDEY_THOR_ENDING has its path.
 const char* Sm2Movie_Path(u8 id);
 
 // Set by GameFMV_PlayMovie: 1 when the player skipped the last movie. A
