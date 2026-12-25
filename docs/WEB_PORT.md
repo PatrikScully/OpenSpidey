@@ -36,7 +36,8 @@ Without compose, add `--build-context sm2=/path/to/enter-electro` to
 `docker build`. It makes the image about 150 MB bigger to download.
 
 For the Thor ending, put its `.mov` file into the same folder. The page then has a
-setting for it under Controls. [ENTER_ELECTRO.md](ENTER_ELECTRO.md) says which
+setting for it under Controls, and asks once when a player starts a new game
+without a save. The answer is in the downloaded save. [ENTER_ELECTRO.md](ENTER_ELECTRO.md) says which
 file it is.
 
 Without this folder the page shows only the first game, with no choice.

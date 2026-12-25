@@ -195,6 +195,20 @@ class LauncherGuiTests(unittest.TestCase):
             self.window.start()
             thread.assert_called_once()
 
+    def test_download_button_turns_the_thor_ending_on(self):
+        self.window.pick_game("sm2")
+        clip = self.path / "movies/thor.mov"
+        with mock.patch.object(launcher, "download_thor", return_value=clip) as download:
+            self.window.thor_button.invoke()
+            self.assertTrue(self.window.busy)
+            deadline = time.monotonic() + 5
+            while self.window.busy and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(0.01)
+        self.assertEqual(download.call_args.args, (clip,))
+        self.assertEqual((self.window.vars["thor_path"].get(), self.window.vars["thor_ending"].get()), (str(clip), True))
+        self.assertEqual(str(self.window.start_button["state"]), "normal")
+
     def test_both_games_are_set_up_in_one_go(self):
         self.window.pick_game("sm2")
         self.window.vars["source_path"].set(str(self.path / "spidey.iso"))

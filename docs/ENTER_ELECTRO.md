@@ -133,7 +133,8 @@ file:
 
 - QuickTime (SVQ1, IMA ADPCM), 240 x 180, 15 fps, 76 seconds, 4717862 bytes
 - SHA-256 `ccff5149533e91a43f416c70b7fc6dec4a5fa059870b431da028855b387129ff`
-- The Internet Archive has it as `alternateSpider-Manending.mov`
+- The Internet Archive has it as `alternateSpider-Manending.mov`. **Download it**
+  in Setup gets it from there into `movies/` in the user data folder
 
 `SPIDEY_THOR_ENDING=<path of the file>` turns it on without Setup. Only the
 original file works, `platform/movie.cpp` knows it by its size.

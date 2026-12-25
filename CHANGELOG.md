@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Enter Electro has a setting for the lost scene with Thor. It plays after the
-  last fight, before the normal ending. You need the file of the scene.
+  last fight, before the normal ending. Setup can download the original file
+  from the Internet Archive. The browser version asks about it when you start
+  without a save.
 - Servers need the game files sent again once for this version, see step 5 of
   docs/DEPLOYING.md.
 

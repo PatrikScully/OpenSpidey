@@ -17,8 +17,9 @@ const EVENT_KEY = 1, EVENT_FOCUS = 2, EVENT_PAD = 3;
 
 let state = null;		// Int32Array on the memory of the game
 let module = null;
-// Each game has its own save and settings. fresh: it saved after the last download
-const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false }]));
+// Each game has its own save and settings. fresh: it saved after the last download,
+// asked: no question about the ending any more
+const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false, asked: false }]));
 let game = '';			// sm1 or sm2, nothing while the picker is open
 let save = slots.sm1;
 let sound = null;		// AudioContext
@@ -97,11 +98,12 @@ function open(name) {
 	showLayout();
 	$('save').hidden = name !== 'upload';
 	$('legal').hidden = name !== 'about';
+	$('ending')?.toggleAttribute('hidden', name !== 'ending');
 	document.querySelector('footer').hidden = name !== '';
 	$('progress').hidden = name !== 'play';
 	$('buttons').hidden = name === 'play';
 	if (name) {
-		$('title').textContent = $(name).textContent;
+		$('title').textContent = $(name).dataset.title ?? $(name).textContent;
 		$('title').focus();
 		scrollTo(0, 0);
 	} else (last === 'about' ? $('about') : game ? marked : card).focus({ preventScroll: true });
@@ -258,7 +260,7 @@ $('file').onchange = async () => {
 		const { game: id, ...content } = await saves.unpack(file, slots);
 		if (id !== game && !picker) throw new Error(`This save is from ${games[id].name}. This server does not have that game.`);
 		if (slots[id].fresh && !confirm('Your new save is not downloaded yet. Replace it?')) return;
-		Object.assign(slots[id], content, { fresh: false });
+		Object.assign(slots[id], content, { fresh: false, asked: true });
 		const other = id !== game;
 		if (other) {
 			history.pushState(null, '', address(id));
@@ -296,8 +298,26 @@ function problem() {
 const why = problem();
 const screenTurns = typeof window.screen.orientation?.lock === 'function';
 
+// The question about the ending is for a new game. The page only has it when the
+// server has the scene.
+const asks = () => $('ending') && game === 'sm2' && !save.asked && !(games.sm2.save in save.files)
+	&& !save.settings.thor_ending && !save.settings.skip_movies;
+for (const [id, thor] of [['ending-normal', false], ['ending-thor', true]]) {
+	if ($(id)) $(id).onclick = () => {
+		save.settings.thor_ending = thor;
+		save.asked = true;
+		$('play').click();
+	};
+}
+
 $('play').onclick = () => {
 	if (why || running) return say(why);
+	if (asks()) {
+		say('');
+		open('ending');
+		$('ending-normal').focus();
+		return;
+	}
 	open('play');
 	progress(0);
 	say('Starting the game');

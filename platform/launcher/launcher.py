@@ -11,7 +11,7 @@ import threading
 
 from config import DEFAULTS, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
-from enter_electro import ImageMissing, check_thor, import_disc, validate_sm2_dir
+from enter_electro import ImageMissing, check_thor, download_thor, import_disc, validate_sm2_dir
 
 GAMES = {"sm1": ("Spider-Man", "The first game, 2000, PC version"),
          "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
@@ -381,7 +381,9 @@ class SetupWindow:
         self.hint(second, 4, "This game is experimental. All levels are in, but expect bugs.")
         self.ttk.Checkbutton(second, text="Play the Thor ending", variable=self.vars["thor_ending"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
         self.location(second, 6, "thor_path", "Thor scene", self.browse_thor)
-        self.hint(second, 8, "Spider-Man meets Thor after the last fight, then the normal ending follows. This scene is not on the disc. It was a download on the Activision website in 2001, so you need that file (.mov).")
+        self.thor_button = self.ttk.Button(second, text="Download it", command=self.start_thor)
+        self.thor_button.grid(row=7, column=0, sticky="w", pady=(p(4), p(16)))
+        self.hint(second, 8, "Spider-Man meets Thor after the last fight, then the normal ending follows. This scene is not on the disc. It was on the Activision website in 2001. Download it gets the original file from the Internet Archive (5 MB).")
         self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
         for key in ("game", "source_path"):
             self.vars[key].trace_add("write", lambda *unused: self.update_picker())
@@ -590,6 +592,32 @@ class SetupWindow:
             self.vars["thor_path"].set(selected)
             self.vars["thor_ending"].set(True)
 
+    def start_thor(self):
+        if self.busy:
+            return
+        self.busy = True
+        self.cancelled.clear()
+        self.start_button.configure(state="disabled")
+        self.thor_button.configure(state="disabled")
+        self.cancel_button.configure(text="Cancel")
+        self.status.set("Downloading the Thor scene…")
+        threading.Thread(target=self.get_thor, daemon=False).start()
+
+    def get_thor(self):
+        try:
+            # not in games/sm2, a new import replaces that folder
+            self.events.put(("thor", download_thor(self.data_path / "movies/thor.mov", progress=self.report_progress,
+                                                    cancelled=self.cancelled.is_set)))
+        except Exception as error:
+            self.events.put(("error", error))
+
+    def set_idle(self):
+        self.busy = False
+        self.progress["value"] = 0
+        self.start_button.configure(state="normal")
+        self.thor_button.configure(state="normal")
+        self.cancel_button.configure(text="Close")
+
     def read_values(self):
         values = {key: variable.get() for key, variable in self.vars.items()}
         values["window_mode"] = MODES[self.mode_label.get()]
@@ -711,11 +739,16 @@ class SetupWindow:
                         self.result = value
                     self.root.destroy()
                     return
+                elif kind == "thor":
+                    self.set_idle()
+                    if self.closing:
+                        self.root.destroy()
+                        return
+                    self.vars["thor_path"].set(str(value))
+                    self.vars["thor_ending"].set(True)
+                    self.status.set("The Thor scene is ready. It plays after the last fight.")
                 else:
-                    self.busy = False
-                    self.progress["value"] = 0
-                    self.start_button.configure(state="normal")
-                    self.cancel_button.configure(text="Close")
+                    self.set_idle()
                     self.status.set(str(value))
                     if self.closing:
                         self.root.destroy()
