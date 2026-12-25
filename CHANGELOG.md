@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.0, OpenSpidey
 
 - Spider-Man 2: Enter Electro runs on the same engine. This is experimental. You
   need an image of your own European PlayStation disc and the PC files of the
@@ -12,7 +12,14 @@
   work. A server without the second game shows no choice.
 - The browser version no longer takes more and more memory while you play. This
   made phones very slow after a short time.
+- The browser version draws faster, and phones start with light settings and at
+  most 720 lines.
+- The browser version has touch controls for phones and tablets, and a page
+  with all keys.
 - Phones with a pen start with the light settings for phones too.
+- The picture on some moving textures no longer has stripes.
+- Fire no longer blinks when its light gets dark.
+- The spider-sense arrows show on every side.
 - Servers need the game files sent again once for this version, see step 5 of
   docs/DEPLOYING.md.
 

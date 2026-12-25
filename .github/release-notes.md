@@ -1,7 +1,7 @@
-# OpenSpidey v0.0.6
+# OpenSpidey v0.1.0
 
-This version runs in the browser and fixes the look of the buildings on the
-rooftop levels.
+This version adds the second game, Spider-Man 2: Enter Electro, as an
+experiment. The browser version runs better, most of all on phones.
 
 ## Install
 
@@ -10,15 +10,23 @@ Download the Linux or Windows app below, extract the whole archive, open
 installed game folder, and press **Start game**. You need your own copy of the
 PC game.
 
+For Enter Electro you also need a BIN/CUE image of your own European
+PlayStation disc. Choose **Enter Electro** on the Game files page of setup.
+
 ## What is new
 
-- You can play in the browser at [openspidey.com](https://openspidey.com). You
-  can download your save and settings as one file and load them again later.
-- On the rooftop levels the foot of the buildings fades into the sky color again,
-  like in the original game. In v0.0.5 the ends of the buildings showed.
-- Near buildings on the rooftop levels keep their full color.
+- Spider-Man 2: Enter Electro runs on the same engine. This is experimental. All
+  levels are in, mostly tested by scripts.
+- You can play both games in the browser at
+  [openspidey.com](https://openspidey.com). Each game has its own save and
+  settings. Old save files still work.
+- The browser version no longer takes more and more memory while you play, and
+  it draws faster.
+- Phones and tablets have touch controls in the browser.
+- The picture on some moving textures no longer has stripes, fire no longer
+  blinks, and the spider-sense arrows show on every side.
 
-Your settings and saved games from v0.0.5 stay.
+Your settings and saved games from v0.0.6 stay.
 
 The [changelog](https://github.com/PatrikScully/OpenSpidey/blob/main/CHANGELOG.md)
 has the full list.
@@ -26,7 +34,7 @@ has the full list.
 ## Please note
 
 This is still a development preview. The levels load and run in automated tests,
-but the whole story has not been played through yet. The Windows app has been
+but nobody has played either story from start to finish yet. The Windows app has been
 tested under Wine and in CI, and needs testing on real Windows computers.
 
 If something goes wrong, please
@@ -35,15 +43,15 @@ the level, what you did last and the game log.
 
 ## Files
 
-- `openspidey-v0.0.6-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
+- `openspidey-v0.1.0-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
   glibc 2.35 or newer.
-- `openspidey-v0.0.6-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
+- `openspidey-v0.1.0-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
   or newer.
-- `openspidey-v0.0.6-windows-binkw32.zip`: a DLL for developers that runs inside
+- `openspidey-v0.1.0-windows-binkw32.zip`: a DLL for developers that runs inside
   the original game.
-- `openspidey-v0.0.6-linux-runtime-source.tar.xz`: source of the libraries that
+- `openspidey-v0.1.0-linux-runtime-source.tar.xz`: source of the libraries that
   come with the Linux app.
-- `openspidey-v0.0.6-source.zip` and `.tar.gz`: the source of OpenSpidey.
+- `openspidey-v0.1.0-source.zip` and `.tar.gz`: the source of OpenSpidey.
 
 OpenSpidey is built on
 [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).
