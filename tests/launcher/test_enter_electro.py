@@ -1,6 +1,7 @@
 """Small synthetic BIN/CUE discs cover the Enter Electro import without game files."""
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -103,7 +104,7 @@ class EnterElectroTests(unittest.TestCase):
         self.destination = self.root / "data/games/sm2"
         self.starts = make_disc(self.bin)
         self.write_cue()
-        supported = mock.patch.object(enter_electro, "PROGRAM_SHA256", hashlib.sha256(PROGRAM).hexdigest())
+        supported = mock.patch.object(enter_electro.ELECTRO, "sha256", hashlib.sha256(PROGRAM).hexdigest())
         supported.start()
         self.addCleanup(supported.stop)
 
@@ -244,6 +245,28 @@ class EnterElectroTests(unittest.TestCase):
                 make_disc(self.bin, changes)
                 self.assert_rejected(message)
 
+    def test_disc_of_the_first_game(self):
+        disc = enter_electro.SPIDER_MAN
+        target = self.root / "data/games/sm1-ps1"
+        with self.assertRaisesRegex(assets.AssetError, "SLES_036.23.*SLES-02886"):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+        self.assertFalse(target.exists())
+        make_disc(self.bin, {"SYSTEM.CNF": CNF.replace(b"SLES_036.23", b"SLES_028.86"), "SLES_036.23": None, "SLES_028.86": PROGRAM,
+                             "COMPILED.XA": None, "HEADLINE/HL_E1M4.STR": None})
+        with self.assertRaisesRegex(assets.AssetError, "damaged or changed.*SLES-02886"):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+        with mock.patch.object(disc, "sha256", hashlib.sha256(PROGRAM).hexdigest()):
+            enter_electro.import_disc(self.cue, target, disc=disc)
+            self.assertEqual(enter_electro.validate_ps1_dir(target), target)
+            with self.assertRaises(assets.AssetError):
+                enter_electro.validate_sm2_dir(target)
+            self.assertEqual((target / "CD.WAD").read_bytes(), WAD)
+            (target / "CINEMAS/E1M0.STR").unlink()
+            with self.assertRaisesRegex(assets.AssetError, "E1M0.STR is missing"):
+                enter_electro.validate_ps1_dir(target)
+        with self.assertRaisesRegex(assets.AssetError, "PlayStation version of Spider-Man is not installed"):
+            enter_electro.validate_ps1_dir("")
+
     def test_damaged_sectors(self):
         for name, sector, offset in (("data", self.starts["CD.WAD"] + 1, 100), ("EDC", self.starts["CD.WAD"], 2072),
                                      ("sync", self.starts["COMPILED.XA"], 5), ("address", self.starts["COMPILED.XA"] + 1, 14),
@@ -279,6 +302,45 @@ class EnterElectroTests(unittest.TestCase):
         (self.destination / assets.MANIFEST_NAME).write_text("[]")
         with self.assertRaises(assets.AssetError):
             enter_electro.validate_sm2_dir(self.destination)
+
+
+class ThorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.target = Path(self.temp.name) / "movies/thor.mov"
+        self.clip = b"thor" * 50000
+        for name, value in (("THOR_SIZE", len(self.clip)), ("THOR_SHA256", hashlib.sha256(self.clip).hexdigest())):
+            patch = mock.patch.object(enter_electro, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def download(self, data, **arguments):
+        with mock.patch.object(enter_electro.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(data)) as opened:
+            try:
+                return enter_electro.download_thor(self.target, **arguments)
+            finally:
+                self.opened = opened.call_count
+
+    def test_download_is_checked_and_kept(self):
+        steps = []
+        self.assertEqual(self.download(self.clip, progress=lambda *step: steps.append(step)), self.target)
+        self.assertEqual(self.target.read_bytes(), self.clip)
+        self.assertEqual(steps[-1][:2], (len(self.clip), len(self.clip)))
+        self.download(self.clip)
+        self.assertEqual(self.opened, 0)
+
+    def test_bad_downloads_leave_nothing(self):
+        for data in (b"", self.clip[:-1], self.clip + b"x", b"x" * len(self.clip)):
+            with self.assertRaises(enter_electro.AssetError):
+                self.download(data)
+            self.assertEqual(list(self.target.parent.iterdir()), [])
+        with self.assertRaises(enter_electro.ImportCancelled):
+            self.download(self.clip, cancelled=lambda: True)
+        with mock.patch.object(enter_electro.urllib.request, "urlopen", side_effect=OSError("no network")):
+            with self.assertRaisesRegex(enter_electro.AssetError, "no network.*browser"):
+                enter_electro.download_thor(self.target)
+        self.assertEqual(list(self.target.parent.iterdir()), [])
 
 
 if __name__ == "__main__":

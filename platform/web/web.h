@@ -76,7 +76,7 @@ extern "C"
 	void spidey_play(const char* what, i32 number, const char* file, f64 volume, f64 left, f64 right);
 	void spidey_save(const char* path, const void* data, i32 size);
 	// downloads data.pkr, and CD.WAD for the second game
-	void spidey_prepare_files(i32 second, void (*ready)(void));
+	void spidey_prepare_files(i32 archive, void (*ready)(void));
 	// which: 0 = data.pkr, 1 = CD.WAD
 	void spidey_register_backend(void* backend, i32 which);
 }

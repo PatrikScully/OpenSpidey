@@ -1,6 +1,7 @@
-"""Read the user's Enter Electro PlayStation disc image (BIN/CUE) and install its files.
+"""Read a PlayStation disc image (BIN/CUE) of the user and install its files.
 
-The install layout is described in docs/ENTER_ELECTRO.md.
+Two discs work: Enter Electro (docs/ENTER_ELECTRO.md), and the first game for
+its PlayStation version (docs/PLAYSTATION_VERSION.md).
 """
 
 import hashlib
@@ -8,19 +9,47 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 import struct
+import urllib.request
 
-from assets import (AssetError, BLOCK_SIZE, CHUNK_SIZE, MANIFEST_NAME, RAW_SECTOR_START,
+from assets import (AssetError, BLOCK_SIZE, CHUNK_SIZE, ImportCancelled, MANIFEST_NAME, RAW_SECTOR_START,
                     _scan_iso, _source_state, install_files)
 
 
 SECTOR_SIZE = 2352
-PROGRAM = "SLES_036.23"
-PROGRAM_SHA256 = "66ad0f8c9d23d2ce627907f5c55d6e1aa345370a9ef5374670f35a1e0261c32d"
-VOICES = "COMPILED.XA"
-MOVIE_FOLDERS = ("CINEMAS", "HEADLINE")
-WRONG_DISC = ("This is not a disc image of Spider-Man 2: Enter Electro for PlayStation. "
-              "Choose the .cue or .bin file of the European disc (SLES-03623).")
+
+
+class Disc:
+    """What one game has on its disc, and its names in messages."""
+
+    def __init__(self, title, short, installed, program, sha256, voices, movie_folders):
+        self.short, self.installed = short, installed
+        self.program, self.sha256 = program, sha256
+        self.serial = program.replace("_", "-").replace(".", "")
+        self.voices, self.movie_folders = voices, movie_folders
+        self.plain_files = ("SYSTEM.CNF", program, "CD.HED", "CD.WAD")
+        # Upper limits for the small files that are read into memory.
+        self.small_files = {"SYSTEM.CNF": BLOCK_SIZE, program: 16 * CHUNK_SIZE, "CD.HED": CHUNK_SIZE}
+        self.wrong = ("This is not a disc image of %s for PlayStation. "
+                      "Choose the .cue or .bin file of the European disc (%s)." % (title, self.serial))
+
+
+ELECTRO = Disc("Spider-Man 2: Enter Electro", "Enter Electro", "Enter Electro", "SLES_036.23",
+               "66ad0f8c9d23d2ce627907f5c55d6e1aa345370a9ef5374670f35a1e0261c32d",
+               ("COMPILED.XA",), ("CINEMAS", "HEADLINE"))
+# The voices of the first game come from the PC files.
+SPIDER_MAN = Disc("Spider-Man (2000)", "Spider-Man", "The PlayStation version of Spider-Man", "SLES_028.86",
+                  "4925fb3110315111086548312f18fe281d22f9e6807f62c78a875cfb2eb5c582", (), ("CINEMAS",))
+# The scene with Thor, a download on the website of Activision in 2001. It is
+# not on the disc. platform/movie.cpp knows this file by its size.
+THOR_SIZE = 4717862
+THOR_SHA256 = "ccff5149533e91a43f416c70b7fc6dec4a5fa059870b431da028855b387129ff"
+THOR_URL = "https://archive.org/download/thorcutscene/alternateSpider-Manending.mov"
+# The packaged app looks for certificates where Ubuntu has them. These are the
+# places of Fedora, openSUSE and Arch.
+CERTIFICATES = ("/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem",
+                "/etc/ssl/certs/ca-certificates.crt")
 DAMAGED = "Sector %d of the disc image is damaged. Make a new image of your disc and try again."
 
 
@@ -73,10 +102,10 @@ class SectorReader:
     movie sector should not block the import.
     """
 
-    def __init__(self, stream, raw=False, wrong_disc=WRONG_DISC):
+    def __init__(self, stream, raw=False, disc=ELECTRO):
         self.stream = stream
+        self.disc = disc
         self.raw = raw
-        self.wrong_disc = wrong_disc
         self.position = 0
 
     def seek(self, position):
@@ -98,7 +127,7 @@ class SectorReader:
             if sector[:12] != RAW_SECTOR_START or sector[12:15] != _sector_address(number):
                 raise AssetError(DAMAGED % number)
             if sector[15] != 2:
-                raise AssetError(self.wrong_disc)
+                raise AssetError(self.disc.wrong)
             if not self.raw:
                 if sector[18] & 0x20 or _edc(sector) != struct.unpack_from("<I", sector, 2072)[0]:
                     raise AssetError(DAMAGED % number)
@@ -128,7 +157,7 @@ def _cue_file(folder, name):
     return path
 
 
-def read_cue(path, wrong_disc=WRONG_DISC):
+def read_cue(path, disc=ELECTRO):
     """Return the image of the data track and its length in sectors, or None for the whole file."""
     path = Path(path).resolve()
     with path.open("rb") as stream:
@@ -165,10 +194,10 @@ def read_cue(path, wrong_disc=WRONG_DISC):
         raise AssetError("The CUE file does not list a track.")
     data_track = tracks[0]
     if data_track["mode"] != "MODE2/2352" or data_track["kind"] != "BINARY":
-        raise AssetError("The CUE file describes a %s %s image. OpenSpidey needs a raw BIN/CUE image "
-                         "(MODE2/2352)." % (data_track["mode"], data_track["kind"]))
+        raise AssetError("The CUE file describes a %s %s image. %s needs a raw BIN/CUE image "
+                         "(MODE2/2352)." % (data_track["mode"], data_track["kind"], disc.short))
     if any(track["mode"] != "AUDIO" for track in tracks[1:]):
-        raise AssetError("The CUE file has more than one data track. " + wrong_disc)
+        raise AssetError("The CUE file has more than one data track. " + disc.wrong)
     if data_track["indexes"].get(1) != 0:
         raise AssetError("The data track in the CUE file does not start at 00:00:00.")
     # A later audio track in the same file ends the data track.
@@ -205,13 +234,12 @@ def parse_hed(data, archive_size):
     return records
 
 
-def _check_program(data, name=PROGRAM, sha256=PROGRAM_SHA256):
-    if hashlib.sha256(data).hexdigest() != sha256:
-        raise AssetError("%s is damaged or changed. Use an unpatched image of the European disc (%s)."
-                         % (name, name.replace("_", "-").replace(".", "")))
+def _check_program(data, disc):
+    if hashlib.sha256(data).hexdigest() != disc.sha256:
+        raise AssetError("%s is damaged or changed. Use an unpatched image of the European disc (%s)." % (disc.program, disc.serial))
 
 
-def _open_kind(stream, size, wrong_disc):
+def _open_kind(stream, size, disc):
     """Explain an image that is not raw 2352 byte sectors."""
     stream.seek(0)
     if stream.read(12) == RAW_SECTOR_START:
@@ -221,45 +249,28 @@ def _open_kind(stream, size, wrong_disc):
     stream.seek(16 * BLOCK_SIZE + 1)
     if stream.read(5) == b"CD001":
         raise AssetError("This is an ISO image with 2048 byte sectors. It leaves out parts of the voices and "
-                         "movies. OpenSpidey needs a BIN/CUE image of the disc.")
-    raise AssetError("This file is not a BIN/CUE disc image. " + wrong_disc)
+                         "movies. %s needs a BIN/CUE image of the disc." % disc.short)
+    raise AssetError("This file is not a BIN/CUE disc image. " + disc.wrong)
 
 
-def _movies(entries, unused):
-    names = []
-    for folder in MOVIE_FOLDERS:
-        movies = sorted(key.upper() for key, entry in entries.items()
-                        if re.fullmatch(folder.casefold() + r"/[^/]+\.str", key) and not entry["directory"])
-        if not movies:
-            raise AssetError("The %s movies are missing on this disc image." % folder)
-        names += movies
-    return names
-
-
-def inspect_disc(selected):
-    return inspect_image(selected, {PROGRAM: PROGRAM_SHA256}, WRONG_DISC, lambda *disc: [VOICES] + _movies(*disc))
-
-
-def inspect_image(selected, programs, wrong_disc, raw_names):
+def inspect_disc(selected, disc=ELECTRO, others=()):
     """Find the files to install. Takes a .cue file or the .bin file itself.
 
-    programs has the name and hash of the program of every disc that fits.
-    raw_names(entries, program) gives the files to copy with whole sectors.
-    """
+    others are more discs that fit too, the result has the one that was found."""
     path = Path(selected).expanduser().resolve()
     try:
         _source_state(path)
         limit = None
         if path.suffix.lower() == ".cue":
-            path, limit = read_cue(path, wrong_disc)
+            path, limit = read_cue(path, disc)
         source = _source_state(path)
         with path.open("rb") as stream:
-            _open_kind(stream, source["size"], wrong_disc)
+            _open_kind(stream, source["size"], disc)
             sectors = source["size"] // SECTOR_SIZE
             if limit is not None:
                 sectors = min(sectors, limit)
-            reader = SectorReader(stream, False, wrong_disc)
-            entries, descriptor_hash = _scan_iso(reader, sectors * BLOCK_SIZE, wrong_disc)
+            reader = SectorReader(stream, disc=disc)
+            entries, descriptor_hash = _scan_iso(reader, sectors * BLOCK_SIZE, disc.wrong)
 
             def find(name):
                 entry = entries.get(name.casefold())
@@ -269,68 +280,131 @@ def inspect_image(selected, programs, wrong_disc, raw_names):
                     raise AssetError("%s uses unsupported disc storage." % name)
                 return entry
 
-            def load(name, limit):
+            def load(name):
                 entry = find(name)
-                if entry["size"] > limit:
+                if entry["size"] > disc.small_files[name]:
                     raise AssetError("%s is too large." % name)
                 reader.seek(entry["offset"])
                 return reader.read(entry["size"])
 
             if "system.cnf" not in entries:
-                raise AssetError(wrong_disc)
-            boot = re.search(rb"^\s*BOOT\s*=\s*cdrom:\\*([\w.\\]{1,64})", load("SYSTEM.CNF", BLOCK_SIZE),
-                             re.IGNORECASE | re.MULTILINE)
+                raise AssetError(disc.wrong)
+            boot = re.search(rb"^\s*BOOT\s*=\s*cdrom:\\*([\w.\\]{1,64})", load("SYSTEM.CNF"), re.IGNORECASE | re.MULTILINE)
             if boot is None:
-                raise AssetError(wrong_disc)
-            program = boot.group(1).decode("ascii").upper()
-            if program not in programs:
-                raise AssetError("This disc (%s) is not supported. %s" % (program, wrong_disc))
-            _check_program(load(program, 16 * CHUNK_SIZE), program, programs[program])
-            parse_hed(load("CD.HED", CHUNK_SIZE), find("CD.WAD")["size"])
-            files = {name: dict(find(name), raw=False) for name in ("SYSTEM.CNF", program, "CD.HED", "CD.WAD")}
-            for name in raw_names(entries, program):
+                raise AssetError(disc.wrong)
+            boot = boot.group(1).decode("ascii").upper()
+            found = next((other for other in (disc, *others) if other.program == boot), None)
+            if others and found is None:
+                raise AssetError("This disc (%s) is not supported. %s" % (boot, disc.wrong))
+            if found is None:
+                raise AssetError("This disc (%s) is not supported. Only the European version of %s, "
+                                 "%s, works for now." % (boot, disc.short, disc.serial))
+            disc = found
+            _check_program(load(disc.program), disc)
+            parse_hed(load("CD.HED"), find("CD.WAD")["size"])
+            files = {name: dict(find(name), raw=False) for name in disc.plain_files}
+            raw_names = list(disc.voices)
+            for folder in disc.movie_folders:
+                movies = sorted(key.upper() for key, entry in entries.items()
+                                if re.fullmatch(folder.casefold() + r"/[^/]+\.str", key) and not entry["directory"])
+                if not movies:
+                    raise AssetError("The %s movies are missing on this disc image." % folder)
+                raw_names += movies
+            for name in raw_names:
                 entry = find(name)
                 files[name] = {"offset": entry["offset"] // BLOCK_SIZE * SECTOR_SIZE, "raw": True,
                                "size": (entry["size"] + BLOCK_SIZE - 1) // BLOCK_SIZE * SECTOR_SIZE}
         if _source_state(path) != source:
             raise AssetError("The disc image changed while it was being checked. Try again.")
         source["descriptors_sha256"] = descriptor_hash
-        return {"source": source, "program": program, "files": files, "total_bytes": sum(entry["size"] for entry in files.values()),
-                "reader": lambda stream, entry: SectorReader(stream, entry["raw"], wrong_disc)}
+        return {"source": source, "disc": disc, "files": files, "total_bytes": sum(entry["size"] for entry in files.values()),
+                "reader": lambda stream, entry: SectorReader(stream, entry["raw"], disc)}
     except OSError as error:
         raise AssetError("Cannot read the selected disc image: %s" % error) from error
 
 
-def validate_sm2_dir(folder):
+def validate_disc_dir(folder, disc):
     """Check an installed copy without reading the large files."""
-    path = validate_disc_dir(folder, "Enter Electro", {PROGRAM: PROGRAM_SHA256}, lambda unused: (VOICES,))[0]
-    if not os.access(path, os.W_OK):
-        raise AssetError("The Enter Electro folder must be writable so progress can be saved.")
-    return path
-
-
-def validate_disc_dir(folder, title, programs, raw_names):
-    """Return the folder and the name of its program. raw_names(program) must be there too."""
     path = Path(folder).expanduser().resolve()
-    again = " Import your %s disc image again." % title
+    again = " Import your %s disc image again." % disc.short
     try:
         manifest = path / MANIFEST_NAME
         if not folder or not manifest.is_file():
-            raise AssetError("%s is not installed. Choose its BIN/CUE disc image." % title)
+            raise AssetError("%s is not installed. Choose its BIN/CUE disc image." % disc.installed)
         sizes = json.loads(manifest.read_text(encoding="utf-8")).get("sizes")
-        program = next((name for name in programs if isinstance(sizes, dict) and name in sizes), None)
-        if program is None or not {"SYSTEM.CNF", "CD.HED", "CD.WAD", *raw_names(program)} <= set(sizes):
-            raise AssetError("The %s install record is damaged." % title + again)
+        if not isinstance(sizes, dict) or not set(disc.plain_files + disc.voices) <= set(sizes):
+            raise AssetError("The %s install record is damaged." % disc.short + again)
         for name, size in sizes.items():
             asset = path / name
             if not asset.is_file() or asset.stat().st_size != size:
                 raise AssetError("%s is missing or damaged." % name + again)
-        _check_program((path / program).read_bytes(), program, programs[program])
+        _check_program((path / disc.program).read_bytes(), disc)
         parse_hed((path / "CD.HED").read_bytes(), sizes["CD.WAD"])
-        return path, program
+        if not os.access(path, os.W_OK):
+            raise AssetError("The %s folder must be writable." % disc.short)
+        return path
     except (OSError, AttributeError, json.JSONDecodeError, UnicodeDecodeError) as error:
-        raise AssetError("Cannot read the %s files: %s" % (title, error)) from error
+        raise AssetError("Cannot read the %s files: %s" % (disc.short, error)) from error
 
 
-def import_disc(selected, destination, progress=None, cancelled=None):
-    return install_files(inspect_disc(selected), destination, validate_sm2_dir, progress, cancelled)
+def validate_sm2_dir(folder):
+    return validate_disc_dir(folder, ELECTRO)
+
+
+def validate_ps1_dir(folder):
+    return validate_disc_dir(folder, SPIDER_MAN)
+
+
+def check_thor(selected):
+    """Check the file of the Thor scene and return its path."""
+    path = Path(selected).expanduser().resolve()
+    try:
+        if path.stat().st_size == THOR_SIZE and hashlib.sha256(path.read_bytes()).hexdigest() == THOR_SHA256:
+            return path
+    except OSError as error:
+        raise AssetError("Cannot read the file with the Thor scene: %s" % error) from error
+    raise AssetError("This is not the original file of the Thor scene. It is a .mov file with 4,717,862 bytes. "
+                     "Converted or upscaled copies do not work.")
+
+
+def download_thor(destination, progress=None, cancelled=None):
+    """Get the Thor scene from the Internet Archive and return its path."""
+    path = Path(destination).expanduser().absolute()
+    try:
+        return check_thor(path)
+    except AssetError:
+        pass
+    part = path.with_name(path.name + ".part")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        context = ssl.create_default_context()
+        for name in CERTIFICATES:
+            if os.name != "nt" and os.path.isfile(name):
+                context.load_verify_locations(name)
+                break
+        with urllib.request.urlopen(THOR_URL, timeout=30, context=context) as source, part.open("wb") as output:
+            done = 0
+            # one byte more than the file has shows that it is another one
+            while done <= THOR_SIZE:
+                if cancelled and cancelled():
+                    raise ImportCancelled("Download cancelled.")
+                block = source.read(min(65536, THOR_SIZE + 1 - done))
+                if not block:
+                    break
+                output.write(block)
+                done += len(block)
+                if progress:
+                    progress(min(done, THOR_SIZE), THOR_SIZE, "the Thor scene")
+        check_thor(part)
+        os.replace(part, path)
+        return path
+    except OSError as error:
+        raise AssetError("The Thor scene could not be downloaded: %s. You can also get it in your browser from "
+                         "archive.org/details/thorcutscene and choose the .mov file here." % error) from error
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def import_disc(selected, destination, progress=None, cancelled=None, disc=ELECTRO):
+    return install_files(inspect_disc(selected, disc), destination, lambda folder: validate_disc_dir(folder, disc),
+                         progress, cancelled)

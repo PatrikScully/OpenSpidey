@@ -8,12 +8,22 @@ is what the game asks for. media.pkr itself is reduced to its file list.
 The second game is optional. Its folder has the BIN/CUE image of the disc, or
 is the games/sm2 folder of the desktop version. The files go to sm2/ in the
 output: movies with their name, voices with the number of the track. An empty
-folder is the same as none.
+folder is the same as none. A .mov file in it is the scene with Thor, it becomes
+thor.webm and the page then has a setting for it.
+
+The PlayStation disc of the first game is optional too. It works the same way,
+its files go to ps1/.
+
+The folder of the languages can have the French, German, Italian and Spanish
+PlayStation discs of the first game, or be the languages folder of the desktop
+version. Each one gets a folder in lang/: the few files with texts and pictures,
+and for the dubbed ones (French, German) their voices and movies.
 
 usage: prepare_assets.py <game folder or folder with one .iso> <output folder>
-                         [<Enter Electro folder>]
+                         [<Enter Electro folder> [<PlayStation disc folder> [<languages folder>]]]
 """
 import concurrent.futures
+import gzip
 import hashlib
 import os
 from pathlib import Path
@@ -27,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "launcher"))
 import assets  # noqa: E402
 import enter_electro  # noqa: E402
+import languages  # noqa: E402
 
 HEADER = struct.Struct("<II")
 FOOTER = struct.Struct("<iII")
@@ -39,6 +50,10 @@ XA_GROUPS, XA_CHANNELS, XA_BLOCK = 51, 16, 16
 XA_STARTS, XA_LENGTHS = 0x800A47F8, 0x800A48C4
 EXE_LOAD, EXE_HEADER = 0x80010000, 0x800
 SECTOR = enter_electro.SECTOR_SIZE
+# The same tables of the dubbed discs and the size of their numbers, the same as
+# in platform/language.cpp.
+LANGUAGE_VOICES = {"fr": (0x80098C1C, 0x80098D58, "i"), "de": (0x80098950, 0x800989F0, "h")}
+LANGUAGE_GROUPS = 79
 
 
 # Realtime VP8 is quick and plays everywhere.
@@ -103,23 +118,22 @@ def check(game):
                 assets._validate_archive(f, 0, path.stat().st_size, name)
 
 
-def find_second(source, work):
-    """The installed files of Enter Electro, or None when there are none."""
+def find_disc(source, game, disc):
+    """The installed files of a PlayStation disc, or None when there are none."""
     entries = [p for p in source.iterdir() if not p.name.startswith(".")]
     if (source / assets.MANIFEST_NAME).is_file():
         # the check wants a writable folder
-        game = work / "sm2"
         game.mkdir()
         for path in [*entries, source / assets.MANIFEST_NAME]:
             (game / path.name).symlink_to(path.resolve())
-        return enter_electro.validate_sm2_dir(game)
+        return enter_electro.validate_disc_dir(game, disc)
     if not entries:
         return None
     images = [p for p in entries if p.suffix.lower() == ".cue"] or [p for p in entries if p.suffix.lower() == ".bin"]
     if len(images) != 1:
-        raise SystemExit("Put one BIN/CUE image of Enter Electro in its folder.")
+        raise SystemExit(f"Put one BIN/CUE image of {disc.short} ({disc.serial}) in its folder.")
     print(f"Reading {images[0].name}", flush=True)
-    return enter_electro.import_disc(images[0], work / "sm2")
+    return enter_electro.import_disc(images[0], game, disc=disc)
 
 
 def ffmpeg(source, target, arguments, before=()):
@@ -184,24 +198,114 @@ def voice_tracks(program):
             yield track, starts[track // XA_CHANNELS] * XA_BLOCK, length * XA_BLOCK
 
 
-def second_jobs(game, output):
+def movie_jobs(game, media, disc):
+    # half the size of the movies of the first game on PC
+    video = [*VIDEO, "-b:v", "1500k"]
+    return [(path.name, path.stat().st_size, convert_str, path, media / f"{path.stem.lower()}.webm", video)
+            for folder in disc.movie_folders for path in sorted((game / folder).iterdir())]
+
+
+def ps1_jobs(game, output):
+    """The same for the PlayStation disc of the first game. Its voices are not used."""
+    media = output / "media"
+    media.mkdir(parents=True, exist_ok=True)
+    for name in ("CD.HED", "CD.WAD"):
+        shutil.copyfile(game / name, output / name)
+    return movie_jobs(game, media, enter_electro.SPIDER_MAN)
+
+
+def second_jobs(game, output, thor):
     """Copies the small files of Enter Electro, returns the files to convert."""
     media = output / "media"
     media.mkdir(parents=True, exist_ok=True)
     for name in ("SLES_036.23", "CD.HED", "CD.WAD"):
         shutil.copyfile(game / name, output / name)
-    jobs = []
-    # half the size of the movies of the first game
-    video = [*VIDEO, "-b:v", "1500k"]
-    for folder in enter_electro.MOVIE_FOLDERS:
-        for path in sorted((game / folder).iterdir()):
-            jobs.append((path.name, path.stat().st_size,
-                         convert_str, path, media / f"{path.stem.lower()}.webm", video))
+    jobs = movie_jobs(game, media, enter_electro.ELECTRO)
+    if thor:
+        jobs.append((thor.name, thor.stat().st_size, ffmpeg, thor, media / "thor.webm", [*VIDEO, "-b:v", "1500k"]))
     voice = [*VOICE[:-2], "-ac", "1", "-f", "mp3"]
     for track, first, count in voice_tracks((game / "SLES_036.23").read_bytes()):
         jobs.append((f"voice {track}", count * SECTOR // XA_CHANNELS, convert_xa, game / "COMPILED.XA",
                      first, count, track % XA_CHANNELS, media / f"voice-{track}.mp3", voice))
     return jobs
+
+
+def find_languages(source, work):
+    """Installs the discs of the folder. Returns the folders by code."""
+    found = {}
+    work.mkdir()
+    for manifest in sorted(source.rglob(assets.MANIFEST_NAME)):
+        code = next((code for code, disc in languages.DISCS.items() if (manifest.parent / disc.program).is_file()), None)
+        if code:
+            found[code] = find_disc(manifest.parent, work / code, languages.DISCS[code])
+    images = sorted(p for p in source.rglob("*") if p.suffix.lower() == ".cue")
+    images += sorted(p for p in source.rglob("*") if p.suffix.lower() == ".bin"
+                     and not any(cue.parent == p.parent for cue in images))
+    for image in images:
+        print(f"Reading {image.name}", flush=True)
+        code = languages.import_language(image, work)
+        found[code] = work / code
+    return found
+
+
+def language_archive(game, output, code):
+    """The files that platform/language.cpp reads, 11 MB of the 63."""
+    suffix = {"fr": "pf", "de": "pg", "it": "pi", "es": "ps"}[code]
+    wanted = (suffix + ".rle", suffix + ".bmr", "_t.trg")
+    listing, data, seen = bytearray(), bytearray(), set()
+    archive = (game / "CD.WAD").read_bytes()
+    for name, offset, size in enter_electro.parse_hed((game / "CD.HED").read_bytes(), len(archive)):
+        key = name.lower()
+        if key in seen or not (key.endswith(wanted) or key in ("charbio.dat", "shell.bin", "training.bin")):
+            continue
+        seen.add(key)
+        raw = name.encode("latin-1") + b"\0"
+        listing += raw.ljust((len(raw) + 3) & ~3, b"\0") + struct.pack("<II", len(data), size)
+        data += archive[offset:offset + size].ljust((size + 3) & ~3, b"\0")
+    (output / "CD.HED").write_bytes(listing + b"\xff")
+    (output / "CD.WAD").write_bytes(data)
+    # the server sends this one, it is less than half
+    (output / "CD.WAD.gz").write_bytes(gzip.compress(bytes(data), 9, mtime=0))
+
+
+def dub(movie, sound, target, start):
+    """The movie of the PC version with the sound of a disc."""
+    return ffmpeg(movie, target, ["-f", "psxstr", "-i", str(sound), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                                  "-af", f"atrim=start={start},asetpts=PTS-STARTPTS,apad", "-shortest",
+                                  "-c:a", "libvorbis", "-q:a", "5", "-ac", "2", "-f", "webm"])
+
+
+def language_jobs(game, output, code, movies, ps1):
+    """Copies the small files. Returns the files to convert, and those that need the converted PC movies."""
+    disc = languages.DISCS[code]
+    media = output / "lang" / code / "media"
+    media.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(game / disc.program, media.parent / disc.program)
+    language_archive(game, media.parent, code)
+    if not disc.voices:
+        return [], []
+    jobs, later = [], []
+    program = (game / disc.program).read_bytes()
+    starts, lengths, kind = LANGUAGE_VOICES[code]
+
+    def table(address, count):
+        return struct.unpack_from(f"<{count}{kind}", program, address - EXE_LOAD + EXE_HEADER)
+    starts = table(starts, LANGUAGE_GROUPS)
+    voices = game / disc.voices[0]
+    for track, length in enumerate(table(lengths, LANGUAGE_GROUPS * XA_CHANNELS)):
+        if length > 0:
+            first, channel = starts[track // XA_CHANNELS] * XA_BLOCK, track % XA_CHANNELS
+            jobs.append((f"{code} voice {track}", length * XA_BLOCK * SECTOR // XA_CHANNELS, convert_xa, voices, first,
+                         length * XA_BLOCK, channel, media / f"voice-{first}-{channel}.mp3", VOICE))
+    for path in sorted((game / "CINEMAS").iterdir()):
+        name = path.stem.lower()
+        if ps1:
+            jobs.append((path.name, path.stat().st_size, convert_str, path, media / f"ps1-{name}.webm", [*VIDEO, "-b:v", "1500k"]))
+        if name in movies:
+            # the same places as Lang_MovieSound in platform/language.cpp
+            later.append((f"{code} {path.name}", path.stat().st_size, dub, movies[name], path, media / f"{name}.webm",
+                          1.1 if name == "l1m1" else 0.033))
+    return jobs, later
 
 
 def run(jobs):
@@ -255,11 +359,29 @@ def main():
                 if method == STORED:
                     jobs.append((name, size, convert, game / archive, offset, size,
                                  media / f"{kind}-{offset}{suffix}", arguments))
-        second = find_second(Path(sys.argv[3]), Path(work)) if len(sys.argv) > 3 else None
+        second = find_disc(Path(sys.argv[3]), Path(work) / "sm2", enter_electro.ELECTRO) if len(sys.argv) > 3 else None
+        ps1 = find_disc(Path(sys.argv[4]), Path(work) / "ps1", enter_electro.SPIDER_MAN) if len(sys.argv) > 4 else None
+        found = find_languages(Path(sys.argv[5]), Path(work) / "lang") if len(sys.argv) > 5 else {}
         if second:
-            jobs += second_jobs(second, output / "sm2")
+            clips = [p for p in Path(sys.argv[3]).iterdir() if p.suffix.lower() == ".mov"]
+            if len(clips) > 1:
+                raise SystemExit("Put only one .mov file in the Enter Electro folder, the scene with Thor.")
+            jobs += second_jobs(second, output / "sm2", enter_electro.check_thor(clips[0]) if clips else None)
+        if ps1:
+            jobs += ps1_jobs(ps1, output / "ps1")
+        later = []
+        converted = {name.lower().rpartition(".")[0]: media / f"movie-{offset}.webm"
+                     for _, name, offset, _, method in movies if method == STORED}
+        for code, folder in found.items():
+            now, then = language_jobs(folder, output, code, converted, bool(ps1))
+            jobs += now
+            later += then
+        print("Languages: English" + "".join(", " + languages.LANGUAGES[code][1] for code in found), flush=True)
+        print("With the PlayStation version" if ps1 else "Without the PlayStation version", flush=True)
         print("With Enter Electro" if second else "Without Enter Electro", flush=True)
         failed = run(jobs)
+        if later:
+            failed += run(later)
         # blank.bik has no sound at all, more than a few failures are a problem
         if failed > 5:
             raise SystemExit(f"{failed} files could not be converted")
@@ -268,6 +390,12 @@ def main():
     if second:
         # last, the page shows the second game when this file is there
         write_version(output / "sm2" / "CD.WAD")
+    if ps1:
+        # the same for the question about the version
+        write_version(output / "ps1" / "CD.WAD")
+    for code in found:
+        # the page offers the languages that have this file
+        write_version(output / "lang" / code / "CD.WAD")
     print("Game files are ready", flush=True)
 
 

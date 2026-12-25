@@ -53,20 +53,24 @@ static void wadOpen(void)
 		return;
 	gWadReady = 1;
 
-	FILE* hed = fopen("CD.HED", "rb");
+	// "" for Enter Electro, whose files are in the game folder
+	char path[1100];
+	snprintf(path, sizeof(path), "%sCD.HED", Plat_Ps1Dir());
+	FILE* hed = fopen(path, "rb");
 	if (!hed)
 	{
-		puts("SM2: CD.HED not found");
+		puts("WAD: CD.HED not found");
 		return;
 	}
 	static u8 data[kMaxHedSize];
 	u32 length = static_cast<u32>(fread(data, 1, sizeof(data), hed));
 	fclose(hed);
 
-	gWadFile = fopen("CD.WAD", "rb");
+	snprintf(path, sizeof(path), "%sCD.WAD", Plat_Ps1Dir());
+	gWadFile = fopen(path, "rb");
 	if (!gWadFile)
 	{
-		puts("SM2: CD.WAD not found");
+		puts("WAD: CD.WAD not found");
 		return;
 	}
 	fseek(gWadFile, 0, SEEK_END);
@@ -82,7 +86,7 @@ static void wadOpen(void)
 		u32 next = (end + 4) & ~3u;
 		if (end - p >= sizeof(gWadEntries[0].name) || next + 8 > length)
 		{
-			printf("SM2: CD.HED is damaged at %u\n", p);
+			printf("WAD: CD.HED is damaged at %u\n", p);
 			broken = 1;
 			break;
 		}
@@ -92,14 +96,14 @@ static void wadOpen(void)
 		entry->size = wadU32(data + next + 4);
 		if (entry->offset > wadSize || entry->size > wadSize - entry->offset)
 		{
-			printf("SM2: %s lies outside CD.WAD, ignored\n", entry->name);
+			printf("WAD: %s lies outside CD.WAD, ignored\n", entry->name);
 			broken = 1;
 		}
 		else
 			gWadCount++;
 		p = next + 8;
 	}
-	printf("SM2: CD.WAD has %d files\n", gWadCount);
+	printf("WAD: CD.WAD has %d files\n", gWadCount);
 	gWadWhole = !broken && gWadCount && p < length && data[p] == 0xFF;
 }
 
@@ -394,7 +398,7 @@ static u8* wadMenuFile(const char* name, u32* size)
 // walls, roofs and lawns see-through polys. Those have no depth, so others were
 // painted over them. Files of the first game keep the PC rule.
 // @Bogus
-static void wadSolidBlack(u8* data, u32 size)
+void Sm2_WadSolidBlack(u8* data, u32 size)
 {
 	if (size < 16)
 		return;
@@ -451,7 +455,7 @@ u8* Sm2_LoadGameFile(const char* name, u32* size)
 	u8* menu = wadMenuFile(name, size);
 	if (menu)
 	{
-		wadSolidBlack(menu, *size);
+		Sm2_WadSolidBlack(menu, *size);
 		return menu;
 	}
 	if (wadUseFirstGame(name))
@@ -468,6 +472,6 @@ u8* Sm2_LoadGameFile(const char* name, u32* size)
 		Sm2_CostumeAdapt(data, *size);
 	size_t length = strlen(name);
 	if (length > 4 && wadSameName(name + length - 4, ".psx"))
-		wadSolidBlack(data, *size);
+		Sm2_WadSolidBlack(data, *size);
 	return data;
 }

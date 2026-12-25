@@ -5648,6 +5648,17 @@ static const SMainMenuEntry gMainMenuTable[8] =
 	{ 400, 202, "gallery", 7, 0x00554AA8, 0, 0, 256, -16, 700 },
 };
 
+#ifdef SPIDEY_STANDALONE
+// A translation must not run off the side of the screen. Shell_DrawTitleBar
+// ends this.
+// @Bogus
+static void MainMenu_FitText(i32 entry)
+{
+	i32 x = gMainMenuTable[entry].x;
+	Lang_SetMaxWidth(2 * (x < 256 ? x : 512 - x) - 16);
+}
+#endif
+
 // CDummy animation tracks (original .rdata 0x552F2C..0x552FE0), u16 lists
 // terminated by 0xffff. case1 = idle (constructor + "new game"), case2 = walk
 // ("continue"), case5 = "training".
@@ -5790,6 +5801,9 @@ i32 Shell_MainMenu(EShellResult a1)
 				Mess_SetRGB(0x1A, 0x17, 0x29, 0);
 				Mess_SetRGBBottom(0xF, 13, 24);
 			}
+#ifdef SPIDEY_STANDALONE
+			MainMenu_FitText(k);
+#endif
 			if (k != line)
 				Mess_DrawText(gMainMenuTable[k].x, gMainMenuTable[k].y, gMainMenuTable[k].text, 0, 0x1000);
 		}
@@ -5797,6 +5811,9 @@ i32 Shell_MainMenu(EShellResult a1)
 		PShell_NormalFont();
 		PShell_DefaultText();
 		Mess_ShadowsOn();
+#ifdef SPIDEY_STANDALONE
+		MainMenu_FitText(line);
+#endif
 		Shell_DrawTitleBar(gMainMenuTable[line].x, gMainMenuTable[line].y, gMainMenuTable[line].text, 0,
 			line >= 4 ? 512 : 0, 80, -20, 29);
 

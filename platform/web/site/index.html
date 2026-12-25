@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 {{- /* Caddy fills this in. The second game is only on the page when the server has its files. */ -}}
 {{$two := fileExists "/assets/sm2/version.txt"}}
+{{- $ps1 := fileExists "/assets/ps1/version.txt"}}
+{{- $languages := ""}}
+{{- range $code := list "fr" "de" "it" "es"}}{{if fileExists (print "/assets/lang/" $code "/version.txt")}}{{$languages = print $languages " " $code}}{{end}}{{end}}
 {{- $game := .OriginalReq.URL.Query.Get "game"}}
 {{- $pick := and $two (ne $game "spider-man") (ne $game "enter-electro")}}
 <html lang="en">
@@ -119,16 +122,21 @@
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
-			<div id="settings"></div>
+			<div id="settings"{{if $ps1}} data-ps1{{end}}{{if $languages}} data-languages="{{trim $languages}}"{{end}}{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
 			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
+			<div id="fresh">
+				<p id="fresh-text"></p>
+				<div id="fresh-answers"></div>
+				<p id="fresh-note"></p>
+			</div>
 			<div id="save">
 				<p id="save-info"></p>
 				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>
 				<button id="choose" class="primary">Choose a file</button>
 			</div>
 			<div id="legal">
-				<p><strong>OpenSpidey is a free fan project.</strong> It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft{{if $two}}, Vicarious Visions, Sony{{end}} or LTI Gray Matter, and it has no connection to them.</p>
-				{{if $two}}<p>The games, their characters,{{else}}<p>The game, its characters,{{end}} pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original {{if $two}}first {{end}}game:</p>
+				<p><strong>OpenSpidey is a free fan project.</strong> {{if $two}}It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft, Vicarious Visions, Sony or LTI Gray Matter, and it has no connection to them.{{else}}It is not made, approved or supported by Marvel, Disney, Activision, Microsoft, Neversoft or LTI Gray Matter, and it has no connection to them.{{end}}</p>
+				<p>{{if $two}}The games, their characters, pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original first game:{{else}}The game, its characters, pictures, music, voices and movies belong to their owners. This project claims no rights to them. The notice of the original game:{{end}}</p>
 				<blockquote>MARVEL and SPIDER-MAN TM &amp; © 2001 Marvel Characters, Inc. © 2001 Activision Inc. and its affiliates. Activision ® is a registered trademark of Activision, Inc. and its affiliates. All rights reserved. All other trademarks and trade names are the properties of their respective owners.</blockquote>
 				{{- if $two}}
 				<p>The notice of Enter Electro:</p>
@@ -138,9 +146,9 @@
 				<h3>For rights holders</h3>
 				<p>Do you own rights to something on this page and want it removed? Please write to the <a id="contact" href="https://github.com/PatrikScully/OpenSpidey/issues">contact of this site</a>. Say what it is and that you own it or act for the owner.</p>
 				<h3>Privacy</h3>
-				<p>No accounts, no cookies, no tracking. Your save stays on your computer. The browser keeps a copy of the game data, so the next start is faster. You can delete it with the site data in your browser.</p>
+				<p>No accounts, no cookies, no tracking. <span>Your save stays on your computer. The browser keeps a copy of the game data, so the next start is faster. You can delete it with the site data in your browser.</span></p>
 				<h3>Credits</h3>
-				<p>Spider-Man was made by Neversoft and published by Activision. LTI Gray Matter made the PC version. {{if $two}}Spider-Man 2: Enter Electro was made by Vicarious Visions and published by Activision. {{end}}OpenSpidey is built on <a href="https://github.com/krystalgamer/spidey-decomp">spidey-decomp</a> by krystalgamer and contributors. It uses SDL, zlib, Emscripten, Caddy and the Archivo font (<a href="archivo-license.txt">license</a>). See all <a href="https://github.com/PatrikScully/OpenSpidey/blob/main/packaging/THIRD_PARTY.md">licenses</a>.</p>
+				<p><span>Spider-Man was made by Neversoft and published by Activision. LTI Gray Matter made the PC version.</span>{{if $two}} <span>Spider-Man 2: Enter Electro was made by Vicarious Visions and published by Activision.</span>{{end}} OpenSpidey is built on <a href="https://github.com/krystalgamer/spidey-decomp">spidey-decomp</a> by krystalgamer and contributors. It uses SDL, zlib, Emscripten, Caddy and the Archivo font (<a href="archivo-license.txt">license</a>). See all <a href="https://github.com/PatrikScully/OpenSpidey/blob/main/packaging/THIRD_PARTY.md">licenses</a>.</p>
 			</div>
 			<div id="progress"><div><div></div></div></div>
 		</div>
@@ -160,21 +168,29 @@
 	</footer>
 </div>
 <section id="info" tabindex="-1">
-	<h2>{{if $two}}Play Spider-Man (2000) and Enter Electro{{else}}Play Spider-Man (2000){{end}} in your browser</h2>
-	<p>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000. {{if $two}}It also runs the second game, Spider-Man 2: Enter Electro for PlayStation. Both run{{else}}It runs{{end}} on this page. There is nothing to install and nothing to pay. {{if $two}}Choose a game and press{{else}}Press{{end}} Play to start.</p>
+	<h2>{{if $two}}Play Spider-Man (2000) and Enter Electro in your browser{{else}}Play Spider-Man (2000) in your browser{{end}}</h2>
+	<p><span>OpenSpidey brings back the PC version of Spider-Man, the game that Neversoft made in 2000.</span> {{if $two}}It also runs the second game, Spider-Man 2: Enter Electro for PlayStation. Both run on this page. There is nothing to install and nothing to pay. Choose a game and press Play to start.{{else}}It runs on this page. There is nothing to install and nothing to pay. Press Play to start.{{end}}</p>
 	{{- if $two}}
 	<h3>How good is Enter Electro?</h3>
 	<p>It is experimental. All levels are in, but they were mostly tested by scripts, so expect bugs. It is the European version for PlayStation. The first game is further along.</p>
 	{{- end}}
 	<p>It is a free fan project. The game code was rebuilt in C++ from the original program, and everybody can read it <a href="https://github.com/PatrikScully/OpenSpidey">on GitHub</a>.</p>
 	<h3>What do I need?</h3>
-	<p>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways. The first start downloads about 160 MB{{if $two}}, and about 65 MB more for Enter Electro{{end}}. After that the game starts faster.</p>
+	<p><span>A computer with a current Chrome, Edge or Firefox. You can play with keyboard and mouse or with a gamepad. On a phone or tablet you get touch controls, hold it sideways.</span> {{if $two}}The first start downloads about 160 MB, and about 65 MB more for Enter Electro. After that the game starts faster.{{else}}The first start downloads about 160 MB. After that the game starts faster.{{end}}</p>
 	<h3>How do I keep my progress?</h3>
-	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} Each game has its own save file and its own settings.{{end}}</p>
+	<p>Save in the game, then choose Download save. The next time, choose Upload save and go on where you stopped.{{if $two}} <span>Each game has its own save file and its own settings.</span>{{end}}</p>
+	{{- if $ps1}}
+	<h3>What is the PlayStation version?</h3>
+	<p>The first game can show the characters, costumes and cutscenes of the PlayStation game. The page asks when you start without a save, and you can change it under Graphics. The levels, menus and sounds stay the same, and your save works in both. The first start of it downloads about 50 MB more.</p>
+	{{- end}}
+	{{- if $languages}}
+	<h3>Can I play in another language?</h3>
+	<p><span>Yes, the first game can also be played in these languages, with the texts of the PlayStation discs:</span>{{range $i, $code := splitList " " (trim $languages)}}{{if $i}},{{end}} <span>{{get (dict "fr" "French" "de" "German" "it" "Italian" "es" "Spanish") $code}}</span>{{end}}<span>. French and German have dubbed voices too.</span> <span>The page asks when you start without a save, and you can change it under Graphics. The page then uses the same language. Your save keeps it.</span></p>
+	{{- end}}
 	<h3>What is better than in the original?</h3>
 	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Graphics and Effects.</p>
 	<h3>Can I play without the browser?</h3>
-	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.{{if $two}} For Enter Electro you also need an image of your own European PlayStation disc.{{end}}</p>
+	<p>Yes. There is an <a href="https://github.com/PatrikScully/OpenSpidey/releases">app for Windows and Linux</a>. For the app you need your own copy of the PC game.{{if $two}} <span>For Enter Electro you also need an image of your own European PlayStation disc.</span>{{end}}</p>
 </section>
 <div id="stage" hidden>
 	<canvas id="picture"></canvas>

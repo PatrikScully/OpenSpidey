@@ -2,14 +2,25 @@
 // names. Each one becomes a variable of the game. What a browser does by itself
 // is left out: the game folder, and showing the setup at every start.
 
+import { tr } from './language.js';
+
 const flag = (key, env, label, value = true) => ({ key, env, label, value, options: [[false, 'Off'], [true, 'On']], type: 'flag' });
 const choice = (key, env, label, value, options) => ({ key, env, label, value, options, type: 'choice' });
 const volume = (key, env, label) => ({ key, env, label, value: 100, type: 'volume' });
 const same = (list) => list.map((value) => [value, String(value)]);
 
+// a row for one game, shown when index.html has this data attribute
+const only = (game, needs, setting) => ({ ...setting, game, needs });
+
 // by the id of the menu entry
 export const groups = {
 	display: [
+		// Only the languages of the discs that the server has. The page uses it too,
+		// Enter Electro itself is only in English.
+		{ ...choice('language', null, 'Language', 'en', [['en', 'English'], ['fr', 'Français'],
+			['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español']]), needs: 'languages', offered: 'languages', labels: { sm2: 'Page language' } },
+		// only when the server has the PlayStation disc, the page gives the game its files
+		only('sm1', 'ps1', choice('version', null, 'Version', 'pc', [['pc', 'PC'], ['ps1', 'PlayStation']])),
 		// the page does these two, the game only gets the size
 		choice('window_mode', null, 'Display mode', 'windowed', [['windowed', 'Window'], ['fullscreen', 'Fullscreen']]),
 		choice('resolution', null, 'Resolution', 'auto', [['auto', 'Automatic'], ...same(['640x480', '800x600', '1024x768',
@@ -43,6 +54,8 @@ export const groups = {
 		choice('mouse_sensitivity', 'SPIDEY_MOUSE_SENSITIVITY', 'Mouse and touch speed', 3, same([0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20])),
 		flag('invert_mouse_y', 'SPIDEY_INVERT_MOUSE_Y', 'Invert vertical mouse look', false),
 		flag('skip_movies', 'SPIDEY_SKIP_MOVIES', 'Skip all movies', false),
+		// only in Enter Electro, and only when the server has the movie
+		only('sm2', 'thor', flag('thor_ending', null, 'Thor ending', false)),
 	],
 };
 
@@ -71,7 +84,15 @@ export function environment(values) {
 	const result = { SPIDEY_WINDOW_MODE: 'windowed' };
 	for (const s of all) if (s.env) result[s.env] = String(Number(values[s.key]));
 	result.SPIDEY_FPS = values.fps60 ? '60' : '30';
+	// the game makes sm2/media/thor.webm of this
+	if (values.thor_ending) result.SPIDEY_THOR_ENDING = 'CINEMAS/THOR.MOV';
 	return result;
+}
+
+// the options that this server has, the first one is always there
+export function offers(s, container, options = s.options) {
+	const there = (container.dataset[s.offered] ?? '').split(' ');
+	return s.offered ? options.filter(([value], i) => !i || there.includes(value)) : options;
 }
 
 function arrow(label, path, step) {
@@ -82,15 +103,17 @@ function arrow(label, path, step) {
 	return button;
 }
 
-// Builds the rows of one menu entry. They write into values.
-export function show(container, group, values) {
-	container.replaceChildren(...(groups[group] ?? []).map((s) => {
+// Builds the rows of one menu entry. They write into values, then changed gets
+// the key.
+export function show(container, group, values, game, changed = () => {}) {
+	const fits = (s) => (!s.game || s.game === game) && (!s.needs || s.needs in container.dataset);
+	container.replaceChildren(...(groups[group] ?? []).filter(fits).map((s) => {
 		const row = document.createElement('div');
 		row.className = 'row';
 		row.dataset.key = s.key;
 		const label = document.createElement('span');
 		label.id = `label-${s.key}`;
-		label.textContent = s.label;
+		const words = label.textContent = tr(s.labels?.[game] ?? s.label);
 		const control = document.createElement('div');
 		const text = document.createElement('output');
 		if (s.type === 'volume') {
@@ -101,15 +124,18 @@ export function show(container, group, values) {
 			input.oninput = () => { text.textContent = values[s.key] = input.valueAsNumber; };
 			control.append(input, text);
 		} else {
+			const options = offers(s, container);
 			const step = (by) => {
-				const now = s.options.findIndex(([value]) => value === values[s.key]);
-				const [value, name] = s.options[(now + by + s.options.length) % s.options.length];
+				const now = Math.max(options.findIndex(([value]) => value === values[s.key]), 0);
+				const [value, name] = options[(now + by + options.length) % options.length];
+				text.textContent = tr(name);
+				if (!by) return;
 				values[s.key] = value;
-				text.textContent = name;
+				changed(s.key);
 			};
 			step(0);
-			control.append(arrow(`${s.label}, previous`, 'M14 1 2 9l12 8z', () => step(-1)), text,
-				arrow(`${s.label}, next`, 'm2 1 12 8-12 8z', () => step(1)));
+			control.append(arrow(tr('{name}, previous', { name: words }), 'M14 1 2 9l12 8z', () => step(-1)), text,
+				arrow(tr('{name}, next', { name: words }), 'm2 1 12 8-12 8z', () => step(1)));
 		}
 		row.append(label, control);
 		return row;

@@ -156,3 +156,11 @@ them with another decoder. Keep that folder out of the repository.
 
 `SPIDEY_TRACE_SFX=1` prints every Enter Electro bank and sound the game
 starts, `SPIDEY_TRACE_MUSIC=1` the state of the music stream.
+
+The language test needs no game files, SDL3 or display. It makes a small disc
+folder and checks the texts, the choice, the voices and damaged files:
+
+```sh
+g++ -m32 -g -fsanitize=address,undefined -w -DSPIDEY_STANDALONE \
+  tests/platform/language.cpp -o language && ./language
+```

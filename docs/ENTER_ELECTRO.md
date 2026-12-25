@@ -120,6 +120,25 @@ The scripts also use other RunCinema numbers. The program has no movie for
 them. A headline stays on screen until a button is pressed. When the first
 movie of a pair is skipped, the second one does not play.
 
+### The Thor ending
+
+The newspaper in the normal ending says that Thor saved Manhattan, but the game
+never shows it. Activision had the missing scene on its website in 2001. It was
+lost until September 2025. It is on no known disc, also not in the known
+versions from before the release.
+
+With the setting "Thor ending" it plays right after the last fight, before
+`HL_E6M5` and `E6M4END`. It is off by default. The project does not include the
+file:
+
+- QuickTime (SVQ1, IMA ADPCM), 240 x 180, 15 fps, 76 seconds, 4717862 bytes
+- SHA-256 `ccff5149533e91a43f416c70b7fc6dec4a5fa059870b431da028855b387129ff`
+- The Internet Archive has it as `alternateSpider-Manending.mov`. **Download it**
+  in Setup gets it from there into `movies/` in the user data folder
+
+`SPIDEY_THOR_ENDING=<path of the file>` turns it on without Setup. Only the
+original file works, `platform/movie.cpp` knows it by its size.
+
 `GameFMV_PlayMovie` takes the cinema number (0 to 25), or 0x80 plus the
 headline number. Size, length and speed come from the STR sector headers. The
 shown headlines are kept in `gSm2HeadlinesSeen` and go into the save when a

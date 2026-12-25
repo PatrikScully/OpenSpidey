@@ -11,12 +11,14 @@ import threading
 
 from config import DEFAULTS, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
-from enter_electro import ImageMissing, import_disc, validate_sm2_dir
+from enter_electro import (SPIDER_MAN, ImageMissing, check_thor, download_thor, import_disc, validate_ps1_dir,
+                           validate_sm2_dir)
 from languages import LANGUAGES, import_language, installed_languages, read_language, save_language
 
-GAMES = {"sm1": ("Spider-Man", "The first game, 2000, PC version"),
+GAMES = {"sm1": ("Spider-Man", "The first game, 2000"),
          "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
 FIRST_GAME_NEEDED = "Enter Electro uses files from the first game. Choose your Spider-Man (2000) files first."
+VERSIONS = {"PC version": "pc", "PlayStation version": "ps1"}
 MODES = {"Windowed": "windowed", "Borderless fullscreen": "borderless", "Fullscreen": "fullscreen"}
 ANTIALIASING = {"Off": 0, "2x": 2, "4x (recommended)": 4, "8x": 8}
 TEXTURE_FILTERING = {"Standard": 1, "2x": 2, "4x": 4, "8x (recommended)": 8, "16x": 16}
@@ -68,7 +70,11 @@ def game_folder(settings):
         if settings["game"] == "sm2":
             raise AssetError("%s\n\n%s" % (FIRST_GAME_NEEDED, error)) from error
         raise
-    return validate_sm2_dir(settings["sm2_dir"]) if settings["game"] == "sm2" else first
+    if settings["game"] == "sm2":
+        return validate_sm2_dir(settings["sm2_dir"])
+    if settings["sm1_version"] == "ps1":
+        validate_ps1_dir(settings["ps1_dir"])
+    return first
 
 
 def language_folder(data_path):
@@ -147,6 +153,7 @@ class SetupWindow:
         self.antialiasing_label = tk.StringVar(root, next(label for label, value in ANTIALIASING.items() if value == settings["msaa"]))
         self.filtering_label = tk.StringVar(root, next(label for label, value in TEXTURE_FILTERING.items() if value == settings["anisotropy"]))
         self.source_label = tk.StringVar(root, "ISO disc image" if settings["source_mode"] == "iso" else "Installed game folder")
+        self.version_label = tk.StringVar(root, next(label for label, value in VERSIONS.items() if value == settings["sm1_version"]))
         self.languages = language_folder(data_path)
         self.language_label = tk.StringVar(root, language_name(read_language(self.languages)))
         self.status = tk.StringVar(root, message or "Choose your game files, then press Start game.")
@@ -381,10 +388,17 @@ class SetupWindow:
         self.choice(first, 0, "Game source", self.source_label, ("ISO disc image", "Installed game folder"))
         self.location(first, 1, "source_path")
         self.hint(first, 3, "ISO files are imported once. Keep the disc image anywhere you like. No mounting or Windows installer is needed.")
-        self.language_choice = self.choice(first, 4, "Language", self.language_label, ())
+        self.choice(first, 4, "Version", self.version_label, tuple(VERSIONS))
+        self.version_hint = self.hint(first, 5, "")
+        self.disc_panel = self.ttk.Frame(first)
+        self.disc_panel.grid(row=6, column=0, columnspan=2, sticky="ew")
+        self.disc_panel.columnconfigure(0, weight=1)
+        self.location(self.disc_panel, 0, "ps1_source_path", "PlayStation disc")
+        self.version_label.trace_add("write", lambda *unused: self.update_picker())
+        self.language_choice = self.choice(first, 7, "Language", self.language_label, ())
         self.language_button = self.ttk.Button(first, text="Add language disc…", command=self.add_language)
-        self.language_button.grid(row=5, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
-        self.hint(first, 6, "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
+        self.language_button.grid(row=8, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
+        self.hint(first, 9, "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
         self.refresh_languages()
         self.notice = self.tk.Frame(second, background=PALETTE["red"])
         self.notice.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(p(4), p(12)))
@@ -396,21 +410,28 @@ class SetupWindow:
         self.location(second, 1, "sm2_source_path")
         self.hint(second, 3, "Choose the .cue or .bin file of your European disc (SLES-03623). An ISO file does not work for this game, because it leaves out parts of the voices and movies.")
         self.hint(second, 4, "This game is experimental. All levels are in, but expect bugs.")
+        self.ttk.Checkbutton(second, text="Play the Thor ending", variable=self.vars["thor_ending"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
+        self.location(second, 6, "thor_path", "Thor scene", self.browse_thor)
+        self.thor_button = self.ttk.Button(second, text="Download it", command=self.start_thor)
+        self.thor_button.grid(row=7, column=0, sticky="w", pady=(p(4), p(16)))
+        self.hint(second, 8, "Spider-Man meets Thor after the last fight, then the normal ending follows. This scene is not on the disc. It was on the Activision website in 2001. Download it gets the original file from the Internet Archive (5 MB).")
         self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
         for key in ("game", "source_path"):
             self.vars[key].trace_add("write", lambda *unused: self.update_picker())
         self.refresh_states()
 
-    def location(self, panel, row, key):
+    def location(self, panel, row, key, text="Location", command=None):
         p = self.pixels
-        frame, label = self.form_row(panel, row, "Location")
+        frame, label = self.form_row(panel, row, text)
         entry = self.ttk.Entry(frame, textvariable=self.vars[key], font=self.fonts["body"], width=18)
         entry.grid(row=0, column=1, sticky="ew")
         self.form_rows.append((frame, label, entry))
-        self.ttk.Button(panel, text="Browse…", command=self.browse).grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
+        self.ttk.Button(panel, text="Browse…", command=command or (lambda: self.browse(key))).grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
 
     def hint(self, parent, row, text):
-        self.ttk.Label(parent, text=text, style="Hint.TLabel", wraplength=self.pixels(600)).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, self.pixels(10)))
+        label = self.ttk.Label(parent, text=text, style="Hint.TLabel", wraplength=self.pixels(600))
+        label.grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, self.pixels(10)))
+        return label
 
     def build_picker(self, page):
         p = self.pixels
@@ -463,6 +484,7 @@ class SetupWindow:
         self.cancelled.clear()
         self.start_button.configure(state="disabled")
         self.language_button.configure(state="disabled")
+        self.thor_button.configure(state="disabled")
         self.cancel_button.configure(text="Cancel")
         self.status.set(text)
 
@@ -471,6 +493,7 @@ class SetupWindow:
         self.progress["value"] = 0
         self.start_button.configure(state="normal")
         self.language_button.configure(state="normal")
+        self.thor_button.configure(state="normal")
         self.cancel_button.configure(text="Close")
         self.status.set(text)
 
@@ -503,6 +526,12 @@ class SetupWindow:
                 panel.grid()
             else:
                 panel.grid_remove()
+        if VERSIONS[self.version_label.get()] == "ps1":
+            self.version_hint.configure(text="Characters, costumes and cutscenes from the PlayStation game. The levels, menus and sounds stay the PC version, so the PC files are needed too. Choose the .cue or .bin file of your European disc (SLES-02886).")
+            self.disc_panel.grid()
+        else:
+            self.version_hint.configure(text="Characters, costumes and cutscenes of the PC game. You can switch any time and keep your saved games.")
+            self.disc_panel.grid_remove()
         if self.installed["sm1"]:
             self.notice.grid_remove()
             return
@@ -616,14 +645,13 @@ class SetupWindow:
                 if widget.grid_info()["column"] == 1:
                     widget.configure(wraplength=max(p(90), width - key_width - p(28)))
 
-    def browse(self):
+    def browse(self, key):
         from tkinter import filedialog
         if self.busy:
             return
-        key = "source_path"
-        if self.vars["game"].get() == "sm2":
-            key = "sm2_source_path"
-            selected = filedialog.askopenfilename(parent=self.root, title="Choose your Enter Electro disc image", filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
+        if key != "source_path":
+            title = "Choose your Enter Electro disc image" if key == "sm2_source_path" else "Choose your Spider-Man PlayStation disc image"
+            selected = filedialog.askopenfilename(parent=self.root, title=title, filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
         elif self.source_label.get() == "ISO disc image":
             selected = filedialog.askopenfilename(parent=self.root, title="Choose your Spider-Man PC disc image", filetypes=(("ISO disc images", "*.iso *.ISO"), ("All files", "*")))
         else:
@@ -632,11 +660,35 @@ class SetupWindow:
             self.vars[key].set(selected)
             self.status.set("Ready to check your game files.")
 
+    def browse_thor(self):
+        from tkinter import filedialog
+        if self.busy:
+            return
+        selected = filedialog.askopenfilename(parent=self.root, title="Choose the file of the Thor scene", filetypes=(("QuickTime movies", "*.mov *.MOV"), ("All files", "*")))
+        if selected:
+            self.vars["thor_path"].set(selected)
+            self.vars["thor_ending"].set(True)
+
+    def start_thor(self):
+        if self.busy:
+            return
+        self.set_busy("Downloading the Thor scene…")
+        threading.Thread(target=self.get_thor, daemon=False).start()
+
+    def get_thor(self):
+        try:
+            # not in games/sm2, a new import replaces that folder
+            self.events.put(("thor", download_thor(self.data_path / "movies/thor.mov", progress=self.report_progress,
+                                                    cancelled=self.cancelled.is_set)))
+        except Exception as error:
+            self.events.put(("error", error))
+
     def read_values(self):
         values = {key: variable.get() for key, variable in self.vars.items()}
         values["window_mode"] = MODES[self.mode_label.get()]
         values["msaa"] = ANTIALIASING[self.antialiasing_label.get()]
         values["anisotropy"] = TEXTURE_FILTERING[self.filtering_label.get()]
+        values["sm1_version"] = VERSIONS[self.version_label.get()]
         values["source_mode"] = "iso" if self.source_label.get() == "ISO disc image" else "directory"
         return normalise_settings(values)
 
@@ -654,7 +706,8 @@ class SetupWindow:
                 self.source_label.set("Installed game folder")
             elif source.is_file():
                 self.source_label.set("ISO disc image")
-        self.vars["sm2_source_path"].set(self.vars["sm2_source_path"].get().strip())
+        for key in ("sm2_source_path", "ps1_source_path", "thor_path"):
+            self.vars[key].set(self.vars[key].get().strip())
         values = self.read_values()
         second = values["game"] == "sm2"
         if not values["source_path"]:
@@ -665,6 +718,19 @@ class SetupWindow:
             self.show_page("Game files")
             self.status.set("Choose the .cue or .bin file of your Enter Electro disc first.")
             return
+        if not second and values["sm1_version"] == "ps1" and not values["ps1_source_path"]:
+            self.show_page("Game files")
+            self.status.set("Choose the .cue or .bin file of your PlayStation disc first, or pick the PC version.")
+            return
+        if second and values["thor_ending"]:
+            try:
+                if not values["thor_path"]:
+                    raise AssetError("Choose the file of the Thor scene, or turn off the Thor ending.")
+                check_thor(values["thor_path"])
+            except AssetError as error:
+                self.show_page("Game files")
+                self.status.set(str(error))
+                return
         self.set_busy("Checking game files…")
         threading.Thread(target=self.prepare_assets, args=(values, self.language_code()), daemon=False).start()
 
@@ -686,37 +752,55 @@ class SetupWindow:
             return validate_game_dir(self.settings["game_dir"])
         return import_iso(source, self.data_path / "game", progress=self.report_progress, cancelled=self.cancelled.is_set)
 
-    def prepare_second(self, values):
-        source = values["sm2_source_path"]
-        installed = self.settings["sm2_dir"] if source == self.settings["sm2_source_path"] else ""
+    def prepare_disc(self, values, name, folder, validate, **disc):
+        source = values[name + "_source_path"]
+        installed = self.settings[name + "_dir"] if source == self.settings[name + "_source_path"] else ""
         if installed and not Path(source).expanduser().exists():
-            return validate_sm2_dir(installed)
+            return validate(installed)
         try:
-            return import_disc(source, self.data_path / "games/sm2", progress=self.report_progress, cancelled=self.cancelled.is_set)
+            return import_disc(source, self.data_path / folder, progress=self.report_progress, cancelled=self.cancelled.is_set, **disc)
         except ImageMissing:
             if not installed:
                 raise
-            return validate_sm2_dir(installed)
+            return validate(installed)
 
-    def prepare_assets(self, values, language):
+    def prepare_second(self, values):
+        return self.prepare_disc(values, "sm2", "games/sm2", validate_sm2_dir)
+
+    def prepare_ps1(self, values):
+        return self.prepare_disc(values, "ps1", "games/sm1-ps1", validate_ps1_dir, disc=SPIDER_MAN)
+
+    def prepare_assets(self, values, language=None):
         try:
-            # The saved Enter Electro path always belongs to the installed copy.
-            unchanged = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
+            # A saved disc path always belongs to the installed copy.
+            electro = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
+            disc = {key: self.settings[key] for key in ("ps1_source_path", "ps1_dir")}
+            second = values["game"] == "sm2"
+            ps1 = not second and values["sm1_version"] == "ps1"
             directory = self.prepare_first(values)
             values["game_dir"] = str(directory.resolve())
-            if values["game"] == "sm2":
+            if second or ps1:
                 if any(values[key] != self.settings[key] for key in ("source_mode", "source_path", "game_dir")):
                     # Keep the first game even if the second import fails.
-                    saved = dict(values, **unchanged)
+                    saved = dict(values, **electro, **disc)
+                    if ps1:
+                        saved["sm1_version"] = self.settings["sm1_version"]
                     save_settings(self.config_path, saved)
                     self.events.put(("saved", saved))
+            if second:
                 values["sm2_dir"] = str(self.prepare_second(values).resolve())
             else:
-                values.update(unchanged)
+                values.update(electro)
+            if ps1:
+                values["ps1_dir"] = str(self.prepare_ps1(values).resolve())
+            else:
+                values.update(disc)
+                if not values["ps1_dir"]:
+                    values["sm1_version"] = "pc"
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
             save_settings(self.config_path, values)
-            if language != read_language(self.languages):
+            if language and language != read_language(self.languages):
                 save_language(self.languages, language)
             self.events.put(("ready", values))
         except Exception as error:
@@ -748,6 +832,13 @@ class SetupWindow:
                         self.result = value
                     self.root.destroy()
                     return
+                elif kind == "thor":
+                    self.set_idle("The Thor scene is ready. It plays after the last fight.")
+                    if self.closing:
+                        self.root.destroy()
+                        return
+                    self.vars["thor_path"].set(str(value))
+                    self.vars["thor_ending"].set(True)
                 else:
                     self.set_idle(str(value))
                     if self.closing:

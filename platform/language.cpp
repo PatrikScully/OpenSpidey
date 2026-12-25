@@ -657,10 +657,12 @@ i32 Lang_MovieSound(const char* bikName, char path[1024], i32* offset)
 	char name[32];
 	snprintf(name, sizeof(name), "CINEMAS/L%cM%c.STR", bikName[1], bikName[3]);
 	languagePath(path, gLang, name);
+#ifndef __EMSCRIPTEN__   // there the page plays it, the game has no file
 	FILE* file = fopen(path, "rb");
 	if (!file)
 		return 0;
 	fclose(file);
+#endif
 	// The pictures of both versions start together, only the PC intro leaves
 	// out the first second. The sound of the discs starts one frame late.
 	*offset = bikName[1] == '1' && bikName[3] == '1' ? 1100 : 33;

@@ -31,6 +31,15 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
+	header /assets/ps1/media/* {
+		Cache-Control "public, max-age=604800"
+		defer
+	}
+	@dubbed path /assets/lang/*/media/*
+	header @dubbed {
+		Cache-Control "public, max-age=604800"
+		defer
+	}
 	@heroes path /spider-man.webp /enter-electro.webp /icon-*.webp
 	header @heroes {
 		Cache-Control "public, max-age=86400"

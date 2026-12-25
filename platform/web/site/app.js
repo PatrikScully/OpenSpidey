@@ -1,3 +1,5 @@
+import * as language from './language.js';
+import { tr } from './language.js';
 import * as saves from './save.js';
 import * as settings from './settings.js';
 import * as touch from './touch.js';
@@ -17,8 +19,9 @@ const EVENT_KEY = 1, EVENT_FOCUS = 2, EVENT_PAD = 3;
 
 let state = null;		// Int32Array on the memory of the game
 let module = null;
-// Each game has its own save and settings. fresh: it saved after the last download
-const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false }]));
+// Each game has its own save and settings. fresh: it saved after the last download,
+// asked: no question before the start any more
+const slots = Object.fromEntries(Object.keys(games).map((id) => [id, { settings: settings.defaults(), files: {}, fresh: false, asked: false }]));
 let game = '';			// sm1 or sm2, nothing while the picker is open
 let save = slots.sm1;
 let sound = null;		// AudioContext
@@ -49,13 +52,15 @@ const unsaved = () => [game, ...Object.keys(games)].filter((id) => slots[id]?.fr
 const reminder = () => {
 	const [first] = unsaved();
 	if (!first) return '';
-	return `You have a new save${first === game ? '' : ` in ${games[first].name}`}. Download it before you close this page.`;
+	return first === game ? tr('You have a new save. Download it before you close this page.')
+		: tr('You have a new save in {game}. Download it before you close this page.', { game: games[first].name });
 };
 
 const menu = [...document.querySelectorAll('#home button')];
 let marked = menu[0];
 // so the pictures are there when an entry is marked
 const icons = menu.slice(1).map(({ id }) => Object.assign(new Image(), { fetchPriority: 'low', src: `icon-${id}.webp` }));
+const title = document.title;	// in English
 let screen = '';		// the open menu entry, nothing on the main menu
 
 // The leg of the entry lights up. The pictures are for the right side.
@@ -88,7 +93,7 @@ function open(name) {
 	$('hint').hidden = $('home').hidden;
 	$('start').classList.toggle('sub', name !== '');
 	const has = name in settings.groups;
-	settings.show($('settings'), name, save.settings);
+	showSettings();
 	$('settings').hidden = $('reset').hidden = !has;
 	const keys = name === 'keys';
 	$('more').hidden = name !== 'controls';
@@ -97,11 +102,12 @@ function open(name) {
 	showLayout();
 	$('save').hidden = name !== 'upload';
 	$('legal').hidden = name !== 'about';
+	$('fresh').hidden = name !== 'fresh';
 	document.querySelector('footer').hidden = name !== '';
 	$('progress').hidden = name !== 'play';
 	$('buttons').hidden = name === 'play';
 	if (name) {
-		$('title').textContent = $(name).textContent;
+		showTitle();
 		$('title').focus();
 		scrollTo(0, 0);
 	} else (last === 'about' ? $('about') : game ? marked : card).focus({ preventScroll: true });
@@ -136,15 +142,41 @@ function choose(id) {
 	const cards = [...picker.querySelectorAll('a')];
 	card = cards.find((other) => other.dataset.pick === id) ?? card;
 	$('current').querySelector('strong').textContent = games[id]?.name ?? '';
-	document.title = id ? `${games[id].name} | OpenSpidey` : title;
+	showTitle();
 }
-const title = document.title;
+
+function showTitle() {
+	document.title = picker && game ? `${games[game].name} | OpenSpidey` : tr(title);
+	if (screen) $('title').textContent = screen === 'fresh' ? tr(asking.title) : $(screen).textContent;
+}
+
+function showSettings() {
+	settings.show($('settings'), screen, save.settings, game, (key) => {
+		if (key === 'language') speak(save.settings.language);
+	});
+}
+
+// The page and the game have one language, also in the other game and its save.
+// Without the disc on the server both stay English.
+async function speak(code) {
+	for (const slot of Object.values(slots)) slot.settings.language = code;
+	const there = $('settings').dataset.languages?.split(' ').includes(code);
+	await language.use(there ? code : 'en').catch((error) => console.warn(error));
+	// the rows are new, the arrow with the focus too
+	const button = document.activeElement.closest('#settings button');
+	const at = button && [...$('settings').querySelectorAll('button')].indexOf(button);
+	showSettings();
+	if (button) $('settings').querySelectorAll('button')[at].focus();
+	showTitle();
+	showSave();
+	$('hint').textContent = marked.dataset.hint;
+}
 
 function go(id) {
 	if (id === game) return;
 	history.pushState(null, '', address(id));
 	choose(id);
-	say(why || reminder());
+	say(tr(why) || reminder());
 	open('');
 	scrollTo(0, 0);
 }
@@ -167,7 +199,7 @@ if (picker) {
 			return;
 		}
 		choose(id);
-		say(why || reminder());
+		say(tr(why) || reminder());
 		open('');
 	});
 }
@@ -179,8 +211,8 @@ function showLayout() {
 
 function showSave() {
 	const there = games[game]?.save in save.files;
-	$('save-info').textContent = there ? `Your save is ready. In the game, choose ${games[game].loadWith}, to load it.`
-		: 'No save loaded. The game starts from the beginning.';
+	$('save-info').textContent = there ? tr('Your save is ready. In the game, choose {menu}, to load it.', { menu: tr(games[game].loadWith) })
+		: tr('No save loaded. The game starts from the beginning.');
 }
 
 for (const button of menu) {
@@ -201,7 +233,7 @@ $('back').onclick = () => {
 		$('show-keys').focus();
 		return;
 	}
-	say(why || reminder());
+	say(tr(why) || reminder());
 	open('');
 };
 // Without the picture of the game.
@@ -243,7 +275,7 @@ function download() {
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 	save.fresh = false;
-	if (!running) say('Saved to your downloads. Upload it the next time you play.');
+	if (!running) say(tr('Saved to your downloads. Upload it the next time you play.'));
 }
 $('download').onclick = $('bar-download').onclick = download;
 
@@ -256,16 +288,18 @@ $('file').onchange = async () => {
 	if (!file) return;
 	try {
 		const { game: id, ...content } = await saves.unpack(file, slots);
-		if (id !== game && !picker) throw new Error(`This save is from ${games[id].name}. This server does not have that game.`);
-		if (slots[id].fresh && !confirm('Your new save is not downloaded yet. Replace it?')) return;
-		Object.assign(slots[id], content, { fresh: false });
+		if (id !== game && !picker) throw new Error(tr('This save is from {game}. This server does not have that game.', { game: games[id].name }));
+		if (slots[id].fresh && !confirm(tr('Your new save is not downloaded yet. Replace it?'))) return;
+		Object.assign(slots[id], content, { fresh: false, asked: true });
+		await speak(content.settings.language);
 		const other = id !== game;
 		if (other) {
 			history.pushState(null, '', address(id));
 			choose(id);
 			open('upload');
 		}
-		say(`Loaded ${file.name}.${other ? ` It is from ${games[id].name}, so that game is open now.` : ''}`);
+		say(other ? tr('Loaded {file}. It is from {game}, so that game is open now.', { file: file.name, game: games[id].name })
+			: tr('Loaded {file}.', { file: file.name }));
 	} catch (error) {
 		say(error.message);
 	}
@@ -273,8 +307,9 @@ $('file').onchange = async () => {
 };
 $('reset').onclick = () => {
 	const values = settings.defaults();
-	for (const { key } of settings.groups[screen]) save.settings[key] = values[key];
-	settings.show($('settings'), screen, save.settings);
+	// the language is a choice of the player, not a way the game works
+	for (const { key } of settings.groups[screen]) if (key !== 'language') save.settings[key] = values[key];
+	showSettings();
 	showLayout();
 };
 
@@ -296,11 +331,59 @@ function problem() {
 const why = problem();
 const screenTurns = typeof window.screen.orientation?.lock === 'function';
 
+// The questions before a new game: the language and the version of the first one,
+// the ending of the second one. The answers are normal settings.
+function questions() {
+	if (save.asked || games[game].save in save.files) return [];
+	const defaults = settings.defaults();
+	return games[game].questions.filter(({ needs, setting, movie }) => needs in $('settings').dataset
+		&& save.settings[setting] === defaults[setting] && !(movie && save.settings.skip_movies));
+}
+
+let asking = null;		// the open question
+
+function ask([question, ...others]) {
+	asking = question;
+	say('');
+	open('fresh');
+	$('fresh-text').textContent = tr(question.text);
+	$('fresh-note').textContent = tr(question.note);
+	const answers = [...settings.offers(question, $('settings'), question.answers)];
+	if (question.setting === 'language') {
+		// so the answer changes the page at once, and Play still has its click
+		language.prepare().catch(() => {});
+		// the language of the browser comes first
+		const own = navigator.languages.map((tag) => tag.slice(0, 2)).find((code) => answers.some(([value]) => value === code));
+		answers.sort(([a], [b]) => (b === own) - (a === own));
+	}
+	$('fresh-answers').replaceChildren(...answers.map(([value, name, text]) => {
+		const button = document.createElement('button'), more = document.createElement('small');
+		button.className = 'primary';
+		if (question.setting === 'language') button.lang = value;
+		more.textContent = tr(text);
+		button.append(tr(name), more);
+		button.onclick = async () => {
+			save.settings[question.setting] = value;
+			const spoken = question.setting === 'language' && speak(value);
+			if (others.length) {
+				await spoken;
+				return ask(others);
+			}
+			save.asked = true;
+			$('play').click();
+		};
+		return button;
+	}));
+	$('fresh-answers').firstChild.focus();
+}
+
 $('play').onclick = () => {
-	if (why || running) return say(why);
+	if (why || running) return say(tr(why));
+	const first = questions();
+	if (first.length) return ask(first);
 	open('play');
 	progress(0);
-	say('Starting the game');
+	say(tr('Starting the game'));
 	// these need the click, later they would stay silent
 	movie.load();
 	sound = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
@@ -338,7 +421,7 @@ function stop(text) {
 	say(`${text} ${reminder()}`.trim());
 }
 $('bar-leave').onclick = () => {
-	if (confirm('Leave the game? Progress after the last save is lost.')) stop('');
+	if (confirm(tr('Leave the game? Progress after the last save is lost.'))) stop('');
 };
 $('bar-fullscreen').onclick = () => fullscreen(!document.fullscreenElement);
 // the iPhone has no fullscreen for pages
@@ -357,15 +440,27 @@ function fullscreen(on) {
 
 async function load(name) {
 	const response = await fetch(`assets/${name}`);
-	if (!response.ok) throw new Error(`The server has no ${name} (${response.status}).`);
+	if (!response.ok) throw new Error(tr('The server has no {file} ({status}).', { file: name, status: response.status }));
 	return new Uint8Array(await response.arrayBuffer());
 }
 
 const loaded = {};		// the small files, by name
 
 async function start() {
-	const { files, environment: extra } = games[game];
-	await Promise.all(files.map(async (name) => { loaded[name] ??= await load(name); }));
+	const { files, environment: own, playstation, languages = {} } = games[game], there = $('settings').dataset;
+	const extra = { ...own };
+	// the folder in the game of each file
+	const places = Object.fromEntries(files.map((name) => [name, '']));
+	if (playstation && 'ps1' in there && save.settings.version === 'ps1') {
+		for (const name of playstation.files) places[name] = 'ps1';
+		Object.assign(extra, playstation.environment);
+	}
+	const { language } = save.settings;
+	if (language in languages && there.languages?.split(' ').includes(language)) {
+		for (const name of [languages[language], 'CD.HED', 'CD.WAD']) places[`lang/${language}/${name}`] = `languages/${language}`;
+		Object.assign(extra, { SPIDEY_LANGUAGE: language, SPIDEY_LANGUAGE_DIR: '/languages' });
+	}
+	await Promise.all(Object.keys(places).map(async (name) => { loaded[name] ??= await load(name); }));
 	running = true;
 	const environment = { ...settings.environment(save.settings), ...extra };
 	// ?SPIDEY_NAME=value in the address, the test aids of the desktop version
@@ -374,7 +469,10 @@ async function start() {
 	module = await createOpenSpidey({
 		preRun: [(m) => {
 			Object.assign(m.ENV, environment);
-			for (const name of files) m.FS.createDataFile('/', name.split('/').pop(), loaded[name], true, true);
+			for (const [name, folder] of Object.entries(places)) {
+				if (folder) m.FS.createPath('/', folder, true, true);
+				m.FS.createDataFile(`/${folder}`, name.split('/').pop(), loaded[name], true, true);
+			}
 			m.FS.createPath('/', 'save', true, true);
 			for (const [path, data] of Object.entries(save.files)) {
 				const parts = path.split('/'), name = parts.pop();
@@ -383,7 +481,7 @@ async function start() {
 		}],
 		print: (text) => console.log(text),
 		printErr: (text) => console.warn(text),
-		onAbort: (what) => { if (running) stop(`The game stopped: ${what}`); },
+		onAbort: (what) => { if (running) stop(tr('The game stopped: {error}', { error: what })); },
 		spideyMessage: receive,
 	});
 	state = new Int32Array(module.HEAP32.buffer, module._spidey_state(), STATE_SIZE);
@@ -397,24 +495,26 @@ async function start() {
 
 // a crash in the thread of the game
 addEventListener('error', (event) => {
-	if (running && module) stop(`The game crashed: ${event.message}. You can still download your last save.`);
+	if (running && module) stop(tr('The game crashed: {error}. You can still download your last save.', { error: event.message }));
 });
 
 const handlers = {
-	ended: ({ a }) => stop(a ? `The game stopped with error ${a}.` : 'Thank you for playing.'),
+	ended: ({ a }) => stop(a ? tr('The game stopped with error {error}.', { error: a }) : tr('Thank you for playing.')),
 	progress({ done, total, part, parts }) {
 		const mb = (bytes) => Math.round(bytes / 1048576);
-		say(total && parts > 1 ? `Getting the game, only this once: file ${part} of ${parts}, ${mb(done)} of ${mb(total)} MB` : total ? `Getting the game, only this once: ${mb(done)} of ${mb(total)} MB` : `Getting the game: ${mb(done)} MB`);
+		const values = { part, parts, done: mb(done), total: mb(total) };
+		say(total && parts > 1 ? tr('Getting the game, only this once: file {part} of {parts}, {done} of {total} MB', values)
+			: total ? tr('Getting the game, only this once: {done} of {total} MB', values) : tr('Getting the game: {done} MB', values));
 		progress(total ? done / total : 1);
 	},
-	failed: ({ text }) => stop(`Cannot load the game: ${text}`),
+	failed: ({ text }) => stop(tr('Cannot load the game: {error}', { error: text })),
 	started() {
 		$('start').hidden = true;
 		stage.hidden = false;
 		resize();
 		document.activeElement?.blur();
 		useTouch(touchOnly);
-		if (touchOnly) notice(`Tap Jump for Enter.${innerHeight > innerWidth ? ' Turn your phone sideways for a bigger picture.' : ''}`);
+		if (touchOnly) notice(innerHeight > innerWidth ? tr('Tap Jump for Enter. Turn your phone sideways for a bigger picture.') : tr('Tap Jump for Enter.'));
 	},
 	picture({ bitmap }) {
 		// more than two waiting means the page was busy, skip the oldest
@@ -428,8 +528,8 @@ const handlers = {
 		save.files[path] = data;
 		if (path !== games[game].save) return;
 		save.fresh = true;
-		notice(byTouch ? 'Game saved. To keep it, tap the three dots at the top and choose Download save.'
-			: 'Game saved. To keep it, press Escape and choose Download save at the top.');
+		notice(byTouch ? tr('Game saved. To keep it, tap the three dots at the top and choose Download save.')
+			: tr('Game saved. To keep it, press Escape and choose Download save at the top.'));
 	},
 	mouse: ({ a }) => {
 		wantMouse = a !== 0;
@@ -783,4 +883,4 @@ function setPad(bits, axes) {
 
 choose(fromAddress());
 showSave();
-say(why);
+say(tr(why));

@@ -11,6 +11,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
 #include "../platform/sm2_wad.h"
+#include "../platform/ps1_files.h"
 #endif
 
 #ifdef _WIN32
@@ -119,10 +120,11 @@ HANDLE gdFsOpen(
 {
 #ifdef SPIDEY_STANDALONE
 	// Enter Electro: its own archive first, then the first game's data.pkr
-	if (PLAT_IS_SM2)
+	// PlayStation version: the characters of the disc
+	if (PLAT_IS_SM2 || PLAT_IS_PS1)
 	{
 		u32 size;
-		u8* pData = Sm2_LoadGameFile(pFileName, &size);
+		u8* pData = PLAT_IS_SM2 ? Sm2_LoadGameFile(pFileName, &size) : Ps1_LoadGameFile(pFileName, &size);
 		if (pData)
 		{
 			i32 nFile = nextFile();

@@ -31,6 +31,8 @@ jobs:
         sudo apt-get install -y python3-tk xvfb
         xvfb-run -a python -m unittest discover -s tests/launcher -v
         python -m unittest discover -s tests/packaging -v
+    - name: Check the texts of the browser version
+      run: node tests/web/texts.mjs
 
   build-linux-check:
     needs: validate-repo
@@ -52,6 +54,11 @@ jobs:
       run: cmake --build out -j"$(nproc)"
     - name: Run
       run: ./out/spider
+    - name: Check the languages
+      run: |
+        g++ -m32 -g -fsanitize=address,undefined -w -DSPIDEY_STANDALONE \
+          tests/platform/language.cpp -o out/language
+        ./out/language
     - name: Check native sound-bank playback
       run: |
         g++ -m32 -std=c++98 -fpermissive -ffunction-sections -fdata-sections \

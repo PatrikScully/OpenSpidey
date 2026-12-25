@@ -89,6 +89,12 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 #keys-list.old .classic { display: inline; }
 #more { padding-block: 0 22px; }
 #save { display: grid; gap: 18px; padding-block: 26px; justify-items: start; }
+/* the question before a new game */
+#fresh { display: grid; gap: 22px; padding-block: 26px; }
+#fresh-text { color: #fff; }
+#fresh-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px 22px; }
+#fresh button { display: grid; align-content: center; gap: 2px; min-height: 76px; padding: 12px 22px; text-align: left; }
+#fresh button small { font-size: 14px; }
 .primary, #back, #bar button { min-height: 48px; padding: 0 26px; background: var(--red); color: #fff; }
 .primary:hover, #bar button:hover { background: var(--red-light); }
 #back { background: var(--night); border: 2px solid #b9aff2; }
@@ -122,7 +128,7 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 @media (max-height: 589px) { #start:has(#pick:not([hidden])) h1 img { width: min(320px, 88vw); } }
 @media (max-width: 879px) {
 	#start { --size: 1; justify-content: start; }
-	#home { width: 100%; height: auto; padding: 14px 16px; grid-template-columns: 1fr; gap: 4px; }
+			#home { width: 100%; height: auto; padding: 14px 16px; grid-template-columns: 1fr; gap: 4px; }
 	.legs { display: none; }
 	#current { position: static; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; padding: 8px 16px 0; }
 	#oval { order: -1; width: 132px; height: 160px; margin: 0 auto 10px; }
@@ -141,6 +147,8 @@ h2 { padding: 6px 24px 6px max(24px, 50vw - 410px); font-size: clamp(26px, 3vw, 
 /* --b is the size of one button */
 #touch { --b: clamp(44px, 15vmin, 76px); position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #touch button { position: absolute; display: grid; place-content: center; width: var(--b); height: var(--b); padding: 0; border: 2px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(26 18 88 / .42); color: #fff; font-size: calc(var(--b) * .19); line-height: 1.1; letter-spacing: 0; text-align: center; }
+/* longer words */
+html:not([lang=en]) #touch button { font-size: calc(var(--b) * .155); }
 #touch small { font-size: .8em; opacity: .8; }
 #touch svg { width: calc(var(--b) * .45); fill: #fff; pointer-events: none; }
 #touch button.held, #touch button:active { background: rgb(211 21 44 / .85); border-color: #fff; }

@@ -20,6 +20,18 @@ i32 Plat_GameId(void)
 }
 
 // @Bogus
+static void readFolder(const char* variable, char* path, u32 room)
+{
+	const char* value = getenv(variable);
+	if (!value || !value[0] || strlen(value) >= room - 1)
+		return;
+	strcpy(path, value);
+	char last = path[strlen(path) - 1];
+	if (last != '/' && last != '\\')
+		strcat(path, "/");
+}
+
+// @Bogus
 const char* Plat_BaseDir(void)
 {
 	static char path[1024];
@@ -27,14 +39,21 @@ const char* Plat_BaseDir(void)
 	if (!ready)
 	{
 		ready = 1;
-		const char* base = getenv("SPIDEY_BASE_DIR");
-		if (base && base[0] && strlen(base) < sizeof(path) - 1)
-		{
-			strcpy(path, base);
-			char last = path[strlen(path) - 1];
-			if (last != '/' && last != '\\')
-				strcat(path, "/");
-		}
+		readFolder("SPIDEY_BASE_DIR", path, sizeof(path));
+	}
+	return path;
+}
+
+// @Bogus
+const char* Plat_Ps1Dir(void)
+{
+	static char path[1024];
+	static i32 ready;
+	if (!ready)
+	{
+		ready = 1;
+		if (!PLAT_IS_SM2)
+			readFolder("SPIDEY_PS1_DIR", path, sizeof(path));
 	}
 	return path;
 }

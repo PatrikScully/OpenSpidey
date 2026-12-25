@@ -3,7 +3,8 @@
 #include "../src/my_types.h"
 
 // Enter Electro's asset archive: CD.HED (index) + CD.WAD (data) in the game
-// folder. See docs/ENTER_ELECTRO.md. Names are matched without case.
+// folder. See docs/ENTER_ELECTRO.md. The disc of the first game has the same
+// kind of archive, the PlayStation version reads it from Plat_Ps1Dir(). Names are matched without case.
 // Every function is safe to call when the archive is missing (nothing found).
 
 // 1 when both files are there and every entry of the index is inside CD.WAD.
@@ -22,6 +23,10 @@ u8* Sm2_WadLoad(const char* name, u32* size);
 // The number our code uses for animation anim of a disc model (name without
 // the extension). Differs for the models that get animations put back.
 u16 Sm2_PcAnimNumber(const char* model, u16 anim);
+
+// Changes the palettes of a PSX file from a PlayStation disc: black is solid
+// there, only magenta is a hole.
+void Sm2_WadSolidBlack(u8* data, u32 size);
 
 // The file as the game code should see it: chooses between both games and
 // adapts the files PC code indexes by number. Null = use data.pkr.

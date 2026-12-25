@@ -64,6 +64,32 @@ Only the original PC executable is supported for now. Setup tells you if yours
 is a different version. For this game, BIN/CUE disc images have to be converted
 to ISO first.
 
+### The PlayStation version of Spider-Man
+
+The first game can show the characters, costumes and cutscenes of the
+PlayStation game. The levels, menus and sounds stay the PC ones.
+
+1. Choose **Spider-Man** and your PC files as above.
+2. Set **Version** to **PlayStation version**.
+3. Choose the `.cue` or `.bin` file of your disc image. Only the European disc
+   (SLES-02886) works, as a raw BIN/CUE image.
+
+You can switch back at any time, both versions use the same saves.
+[PLAYSTATION_VERSION.md](docs/PLAYSTATION_VERSION.md) has the details.
+
+### French, German, Italian and Spanish
+
+The PC version is only in English. The first game can take four more languages
+from the PlayStation discs that were sold in those countries.
+
+1. Choose **Spider-Man** and your PC files as above.
+2. Press **Add language disc** and choose the `.cue` or `.bin` file of your disc
+   image (SLES-02887 to SLES-02890).
+3. Pick the **Language**. You can also change it in the game, under Options.
+
+French and German have dubbed voices and movies too.
+[LANGUAGES.md](docs/LANGUAGES.md) has the details.
+
 ### Enter Electro (experimental)
 
 All levels are in, but the game was mostly tested by scripts. Expect bugs.
@@ -75,6 +101,10 @@ All levels are in, but the game was mostly tested by scripts. Expect bugs.
    (SLES-03623) works for now. It has to be a raw BIN/CUE image, because an ISO
    file leaves out parts of the voices and movies.
 4. Press **Start game**. The import needs about 650 MB of free space.
+
+**Play the Thor ending** adds the scene with Thor after the last fight. It is not
+on the disc. **Download it** gets the original file from the Internet Archive. See
+[docs/ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md).
 
 Setup remembers which game you chose and starts it the next time. Open the
 settings app to switch.
@@ -177,7 +207,7 @@ If the game crashes, a message shows where the log is. Please add it to your
 | Folder | What is in it |
 | --- | --- |
 | `src/` | The decompiled game, one file per original source file |
-| `platform/` | The new part: window, graphics, sound, input, movies and the setup app. `sm2_*` is Enter Electro, `web/` the browser version |
+| `platform/` | The new part: window, graphics, sound, input, movies and the setup app. `sm2_*` is Enter Electro, `ps1_files` the PlayStation version of the first game, `web/` the browser version |
 | `tests/` | Tests for the setup app, the platform code and gameplay scenarios |
 | `tools/` | Scripts that compare our functions with the original, and their data |
 | `packaging/` | Builds the Linux and Windows downloads |

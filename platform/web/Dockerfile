@@ -12,6 +12,10 @@
 #
 # For the second game, Enter Electro, add --build-context sm2=/path/to/folder.
 # The folder has the BIN/CUE image of the European PlayStation disc.
+# For the PlayStation version of the first game, add --build-context ps1=/path
+# with the BIN/CUE image of its European disc.
+# For French, German, Italian and Spanish, add --build-context lang=/path with the
+# BIN/CUE images of those PlayStation discs of the first game.
 
 FROM emscripten/emsdk:7.0.5 AS build
 WORKDIR /src
@@ -28,16 +32,21 @@ RUN emcmake cmake -B out -DCMAKE_BUILD_TYPE=Release -DSPIDEY_STANDALONE=ON -DSPI
 
 # stands for the second game when nobody gives a folder for it
 FROM scratch AS sm2
+# and for the PlayStation disc of the first game
+FROM scratch AS ps1
+# and for the discs with other languages
+FROM scratch AS lang
 
 FROM python:3.13-slim-trixie AS assets
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg brotli \
  && rm -rf /var/lib/apt/lists/*
-COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
+COPY platform/launcher/assets.py platform/launcher/enter_electro.py platform/launcher/languages.py /tools/launcher/
 COPY platform/web/prepare_assets.py /tools/web/
 # only read, the original files do not end up in a layer
 RUN --mount=type=bind,from=game,target=/game --mount=type=bind,from=sm2,target=/sm2 \
-    python3 /tools/web/prepare_assets.py /game /assets /sm2
+    --mount=type=bind,from=ps1,target=/ps1 --mount=type=bind,from=lang,target=/lang \
+    python3 /tools/web/prepare_assets.py /game /assets /sm2 /ps1 /lang
 # names the version of the converted files, deploy.sh compares it
 RUN cd /tools && cat launcher/*.py web/prepare_assets.py | sha256sum | cut -c1-16 > /assets.key
 
@@ -45,7 +54,7 @@ FROM python:3.13-slim-trixie AS site
 RUN apt-get update \
  && apt-get install -y --no-install-recommends brotli \
  && rm -rf /var/lib/apt/lists/*
-COPY platform/launcher/assets.py platform/launcher/enter_electro.py /tools/launcher/
+COPY platform/launcher/assets.py platform/launcher/enter_electro.py platform/launcher/languages.py /tools/launcher/
 COPY platform/web/prepare_assets.py /tools/web/
 RUN cd /tools && cat launcher/*.py web/prepare_assets.py | sha256sum | cut -c1-16 > /assets.key
 COPY --from=build /site /site

@@ -22,9 +22,11 @@
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/ps1_files.h"
 
 // @Ok
-// The blend of a see-through face of Enter Electro. Bits 7 and 8 of the face
+// The blend of a see-through face of Enter Electro, and of the models on the
+// disc of the first game. Bits 7 and 8 of the face
 // flags are the blend of the PS1 GPU (0x80088FF4 moves them into the texture
 // page): half and half, add, subtract, add a quarter. The files of the first
 // PC game only use the first two, with the strength in the texture.
@@ -1791,7 +1793,7 @@ fogScanDone:
 			alphaMask = ((packedFaceFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 		}
 #ifdef SPIDEY_STANDALONE
-		if (PLAT_IS_SM2 && (packedFaceFlags & 0x40) != 0)
+		if ((packedFaceFlags & 0x40) != 0 && (PLAT_IS_SM2 || Ps1_IsDiscTexture(*(u16*)(pFaceCursor - 10))))
 			Sm2_FaceBlend(packedFaceFlags, alphaMode, alphaMask);
 #endif
 		if ((overrideMask & 0x40) != 0)
@@ -1992,7 +1994,7 @@ fogScanDone:
 				alphaMask = ((packedFaceFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 			}
 #ifdef SPIDEY_STANDALONE
-			if (PLAT_IS_SM2 && (packedFaceFlags & 0x40) != 0)
+			if ((packedFaceFlags & 0x40) != 0 && (PLAT_IS_SM2 || Ps1_IsDiscTexture(*(u16*)(pFaceCursor - 10))))
 				Sm2_FaceBlend(packedFaceFlags, alphaMode, alphaMask);
 #endif
 			if ((overrideMask & 0x40) != 0)
@@ -2317,7 +2319,8 @@ void DC_PSXModel_RenderModel(SModel const *pModel, matrix4x4 const *pTransform, 
 					alphaMask = ((packedFlags & 0x80) != 0) ? 0x80000000u : 0xFF000000u;
 				}
 #ifdef SPIDEY_STANDALONE
-				if (PLAT_IS_SM2 && (packedFlags & 0x40) != 0)
+				if ((packedFlags & 0x40) != 0 && (PLAT_IS_SM2 ||
+					((packedFlags & 1) != 0 && Ps1_IsDiscTexture(*(u16*)(*(u8**)(pFaceCursor + 16) + 2)))))
 					Sm2_FaceBlend(packedFlags, alphaMode, alphaMask);
 #endif
 				if ((overrideMask & 0x40) != 0)

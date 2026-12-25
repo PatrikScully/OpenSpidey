@@ -49,6 +49,15 @@ class LauncherConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.normalise_settings({"schema": 2})
 
+    def test_thor_ending_is_only_for_enter_electro(self):
+        values = dict(config.DEFAULTS, game="sm2", game_dir="/games/first", thor_ending=True, thor_path="/clips/thor.mov")
+        old = {"SPIDEY_THOR_ENDING": "/old.mov"}
+        path = config.game_environment(values, "/app/spider", old)["SPIDEY_THOR_ENDING"]
+        self.assertEqual(Path(path), Path("/clips/thor.mov").resolve())
+        for change in ({"game": "sm1"}, {"thor_ending": False}, {"thor_path": ""}):
+            self.assertNotIn("SPIDEY_THOR_ENDING", config.game_environment(dict(values, **change), "/app/spider", old))
+        self.assertIs(config.normalise_settings({})["thor_ending"], False)
+
     def test_platform_paths_and_child_environment(self):
         settings, data = config.user_paths({"HOME": "/users/test", "XDG_CONFIG_HOME": "relative"}, windows=False)
         self.assertEqual(settings, Path("/users/test/.config/openspidey/settings.json"))
@@ -91,6 +100,19 @@ class LauncherConfigTests(unittest.TestCase):
         env = config.game_environment(dict(values, game="sm2"), "/app/spider", stale)
         self.assertEqual((env["SPIDEY_GAME"], env["SPIDEY_BASE_DIR"], env["SPIDEY_EXE"]),
                          ("sm2", str(base), str(base / "SpideyPC.exe")))
+
+    def test_playstation_version_is_only_for_the_first_game(self):
+        values = dict(config.DEFAULTS, game_dir="/first", ps1_dir="/disc", sm1_version="ps1")
+        stale = {"SPIDEY_PS1_DIR": "/old"}
+        self.assertEqual(config.game_environment(values, "/app/spider", stale)["SPIDEY_PS1_DIR"], str(Path("/disc").resolve()))
+        for other in (dict(values, sm1_version="pc"), dict(values, game="sm2"), dict(values, sm1_version="ps5")):
+            self.assertNotIn("SPIDEY_PS1_DIR", config.game_environment(other, "/app/spider", stale))
+        with mock.patch("launcher.validate_game_dir", return_value=Path("/first")), \
+             mock.patch("launcher.validate_ps1_dir", side_effect=launcher.AssetError("no disc")) as check:
+            with self.assertRaisesRegex(launcher.AssetError, "no disc"):
+                launcher.game_folder(values)
+            self.assertEqual(launcher.game_folder(dict(values, sm1_version="pc")), Path("/first"))
+            check.assert_called_once_with("/disc")
 
     def test_enter_electro_runs_in_its_folder_and_needs_both_games(self):
         values = dict(config.DEFAULTS, game="sm2", game_dir="/first", sm2_dir="/second")

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- The first game can be played in French, German, Italian and Spanish. The texts
+  and pictures come from an image of your own PlayStation disc of that language.
+  French and German also have dubbed voices and movies. Add the disc in setup,
+  then choose the language there or in the game under Options. The browser version
+  asks when you start without a save, and the save keeps the answer. The page then
+  uses the same language. See docs/LANGUAGES.md.
+- The first game has a PlayStation version. It shows the characters, costumes
+  and cutscenes of the PlayStation game. The levels, menus and sounds stay the
+  PC ones, and saves work in both. You need an image of your own European
+  PlayStation disc and the PC files. Choose it in setup under Version. The
+  browser version asks when you start without a save, and it is in the Graphics
+  menu. See docs/PLAYSTATION_VERSION.md.
+- Enter Electro has a setting for the lost scene with Thor. It plays after the
+  last fight, before the normal ending. Setup can download the original file
+  from the Internet Archive. The browser version asks about it when you start
+  without a save.
+- Servers need the game files sent again once for this version, see step 5 of
+  docs/DEPLOYING.md.
+
 ## v0.1.0, OpenSpidey
 
 - Spider-Man 2: Enter Electro runs on the same engine. This is experimental. You

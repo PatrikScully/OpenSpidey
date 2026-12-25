@@ -100,6 +100,12 @@ int main(int argc, char** argv)
 	if (PLAT_IS_SM2 && !enterElectroFilesOk())
 		return 1;
 
+	if (PLAT_IS_PS1 && !Sm2_WadIsWhole())
+	{
+		fprintf(stderr, "CD.HED or CD.WAD of the PlayStation version is missing or damaged in %s\n", Plat_Ps1Dir());
+		return 1;
+	}
+
 	const char* exe = getenv("SPIDEY_EXE");
 	char basePath[1100];
 	if (!exe)

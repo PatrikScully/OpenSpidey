@@ -21,13 +21,13 @@ class LanguageTests(unittest.TestCase):
         self.folder = Path(temporary.name).resolve()
         self.root = self.folder / "data/languages"
         self.bin = self.folder / "disc.bin"
-        programs = {name: hashlib.sha256(PROGRAM).hexdigest() for name in languages.PROGRAMS}
-        supported = mock.patch.object(languages, "PROGRAMS", programs)
-        supported.start()
-        self.addCleanup(supported.stop)
+        for disc in languages.DISCS.values():
+            supported = mock.patch.object(disc, "sha256", hashlib.sha256(PROGRAM).hexdigest())
+            supported.start()
+            self.addCleanup(supported.stop)
 
     def disc(self, code, **changes):
-        program = languages.LANGUAGES[code][2]
+        program = languages.DISCS[code].program
         files = {"SLES_036.23": None, "HEADLINE/HL_E1M4.STR": None, "CINEMAS/E1M0.STR": None,
                  "SYSTEM.CNF": b"BOOT = cdrom:\\%s;1\r\n" % program.encode(), program: PROGRAM,
                  "CINEMAS/L1M1.STR": FORM2}
@@ -36,15 +36,15 @@ class LanguageTests(unittest.TestCase):
         return self.bin
 
     def test_every_disc_goes_to_its_own_folder(self):
-        for code, language in languages.LANGUAGES.items():
+        for code, disc in languages.DISCS.items():
             with self.subTest(code=code):
                 self.assertEqual(languages.import_language(self.disc(code), self.root), code)
                 folder = self.root / code
-                self.assertEqual((folder / language[2]).read_bytes(), PROGRAM)
+                self.assertEqual((folder / disc.program).read_bytes(), PROGRAM)
                 self.assertTrue((folder / "CD.WAD").is_file())
                 # the Italian and Spanish discs have the English voices
-                self.assertEqual((folder / "COMPILED.XA").exists(), language[4])
-                self.assertEqual((folder / "CINEMAS/L1M1.STR").exists(), language[4])
+                self.assertEqual((folder / "COMPILED.XA").exists(), bool(disc.voices))
+                self.assertEqual((folder / "CINEMAS/L1M1.STR").exists(), bool(disc.voices))
         self.assertEqual(languages.installed_languages(self.root), list(languages.LANGUAGES))
 
     def test_other_discs_are_refused(self):
