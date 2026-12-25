@@ -291,7 +291,7 @@ def main():
         # last, the page shows the second game when this file is there
         write_version(output / "sm2" / "CD.WAD")
     if ps1:
-        # the same for the switch
+        # the same for the question about the version
         write_version(output / "ps1" / "CD.WAD")
     print("Game files are ready", flush=True)
 

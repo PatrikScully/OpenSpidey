@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The first game has a PlayStation version. It shows the characters, costumes
+  and cutscenes of the PlayStation game. The levels, menus and sounds stay the
+  PC ones, and saves work in both. You need an image of your own European
+  PlayStation disc and the PC files. Choose it in setup under Version. The
+  browser version asks when you start without a save, and it is in the Graphics
+  menu. See docs/PLAYSTATION_VERSION.md.
 - Enter Electro has a setting for the lost scene with Thor. It plays after the
   last fight, before the normal ending. Setup can download the original file
   from the Internet Archive. The browser version asks about it when you start

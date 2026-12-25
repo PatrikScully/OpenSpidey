@@ -37,6 +37,10 @@ the folder with the files above. Without it the game is the PC version. Enter
 Electro ignores it. Code for this version checks `PLAT_IS_PS1`
 (`platform/game_id.h`).
 
+In the browser the files are in `/ps1`, and `prepare_assets.py` converts the
+movies. The page asks for the version before a new game, see
+[WEB_PORT.md](WEB_PORT.md).
+
 ## What the code does
 
 `platform/ps1_files.cpp` has a table with the characters. When the game opens

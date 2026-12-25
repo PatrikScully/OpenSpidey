@@ -42,6 +42,18 @@ file it is.
 
 Without this folder the page shows only the first game, with no choice.
 
+### With the PlayStation version of the first game
+
+This is optional too. It needs a folder with the BIN/CUE image of your own
+European PlayStation disc of Spider-Man (SLES-02886). Set `PS1_DIR` to it, or add
+`--build-context ps1=/path/to/disc` to `docker build`. The installed
+`games/sm1-ps1` folder of the desktop app works too.
+
+The page then asks for the version when a player starts without a save. The answer
+is the setting Version under Graphics, and the save keeps it. Without this folder
+there is no question and no setting. [PLAYSTATION_VERSION.md](PLAYSTATION_VERSION.md)
+says what is different in this version.
+
 **The image contains the game. Do not push it to a public registry.** The game
 still belongs to its owners. The page says so under "About and legal", but that is
 not a permission. A public server shares the game with everybody, and the owners
@@ -99,7 +111,8 @@ have a picture with the name of their button, such as `site/icon-sound.webp`.
 None of them are from the game files.
 
 The browser does keep a copy of `data.pkr` (159 MB) and, for Enter Electro, of
-`CD.WAD` (64 MB), so the second start is fast. That is only game data.
+`CD.WAD` (64 MB), so the second start is fast. The PlayStation version of the
+first game keeps its own `CD.WAD` (63 MB). That is only game data.
 
 ## How it works
 

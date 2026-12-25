@@ -18,7 +18,8 @@ Think about a password (step 6) until you have settled this.
   80 and 443. 1 CPU, 1 GB of memory and 10 GB of free disk are enough
 - a domain that points to it. The examples use `openspidey.com`
 - Docker on your computer, and your own game files: `SpideyPC.exe`, `data.pkr`, `media.pkr`, `texture.dat`.
-  For Enter Electro also the BIN/CUE image of your European PlayStation disc
+  For Enter Electro also the BIN/CUE image of your European PlayStation disc,
+  and the same for the PlayStation version of the first game
 
 Commands with `pc$` run on your computer, the ones with `server#` run as root on
 the server. Do not copy these two marks. Replace `SERVER` with its address.
@@ -88,7 +89,10 @@ You only do this again when a version converts the files in another way. The
 deploy then stops and says so, and the old version keeps running. The version that
 brings Enter Electro is one of these, with or without the second game.
 
-To add or remove Enter Electro later, do this step again and then step 6 or a
+For the PlayStation version of the first game add
+`--build-context ps1=/path/to/disc` in the same way. It is about 190 MB more.
+
+To add or remove one of these later, do this step again and then step 6 or a
 new deploy. The page shows the choice when the files are there.
 
 ## 6. First start
