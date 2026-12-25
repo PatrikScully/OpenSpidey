@@ -86,6 +86,17 @@ static u32* pictureDouble(const u16* pixels, i32 w, i32 h)
 	return out;
 }
 
+// The slot keeps its own picture until now.
+// @Bogus
+static void pictureSwap(i32 id, const u32* pixels, i32 w, i32 h)
+{
+	SPCTexture* slot = &G_GLOBAL_TEXTURES[id];
+	Plat_TexDestroy(reinterpret_cast<PlatTexture*>(slot->mD3DTex));
+	PlatTexture* texture = Plat_TexCreate(w, h, PLAT_TEX_ARGB8888);
+	Plat_TexUpload(texture, pixels, w * 4);
+	slot->mD3DTex = reinterpret_cast<IDirectDrawSurface7*>(texture);
+}
+
 // A texture slot of the PC code whose picture is 32 bit and as large as
 // needed. The slot is made with an 8 x 8 dummy first, PCTex_ReleaseTexture
 // frees both.
@@ -96,13 +107,9 @@ static i32 pictureTexture(const u32* pixels, i32 w, i32 h, const char* name)
 	i32 id = PCTex_CreateTexturePVR(8, 8, 0x901, dummy, 1, name, 0);
 	if (id < 0)
 		return -1;
-	SPCTexture* slot = &G_GLOBAL_TEXTURES[id];
-	if (!slot->mD3DTex)
+	if (!G_GLOBAL_TEXTURES[id].mD3DTex)
 		return -1;
-	Plat_TexDestroy(reinterpret_cast<PlatTexture*>(slot->mD3DTex));
-	PlatTexture* texture = Plat_TexCreate(w, h, PLAT_TEX_ARGB8888);
-	Plat_TexUpload(texture, pixels, w * 4);
-	slot->mD3DTex = reinterpret_cast<IDirectDrawSurface7*>(texture);
+	pictureSwap(id, pixels, w, h);
 	return id;
 }
 
@@ -142,16 +149,10 @@ static void pictureUnpack(const u8* data, u32 size, u16* out, u32 count)
 	}
 }
 
+// The caller frees the pixels with delete[].
 // @Bogus
-i32 Sm2_PictureLoad(const char* name)
+static u32* pictureRead(const u8* data, u32 size)
 {
-	u32 size = 0;
-	u8* data = Sm2_WadLoad(name, &size);
-	if (!data)
-	{
-		printf("SM2: picture %s not found\n", name);
-		return -1;
-	}
 	const u32 count = PICTURE_W * PICTURE_H;
 	u16* pixels = new u16[count];
 	memset(pixels, 0, count * sizeof(u16));
@@ -162,12 +163,36 @@ i32 Sm2_PictureLoad(const char* name)
 		for (u32 i = 0; i < count && 2 * i + 2 <= size; i++)
 			pixels[i] = static_cast<u16>(data[2 * i] | (data[2 * i + 1] << 8));
 	}
-	delete[] data;
 	u32* big = pictureDouble(pixels, PICTURE_W, PICTURE_H);
 	delete[] pixels;
+	return big;
+}
+
+// @Bogus
+i32 Sm2_PictureLoad(const char* name)
+{
+	u32 size = 0;
+	u8* data = Sm2_WadLoad(name, &size);
+	if (!data)
+	{
+		printf("SM2: picture %s not found\n", name);
+		return -1;
+	}
+	u32* big = pictureRead(data, size);
+	delete[] data;
 	i32 id = pictureTexture(big, PICTURE_W * 2, PICTURE_H * 2, name);
 	delete[] big;
 	return id;
+}
+
+// @Bogus
+void Sm2_PictureReplace(i32 id, const u8* data, u32 size)
+{
+	if (!G_GLOBAL_TEXTURES[id].mD3DTex)
+		return;
+	u32* big = pictureRead(data, size);
+	pictureSwap(id, big, PICTURE_W * 2, PICTURE_H * 2);
+	delete[] big;
 }
 
 // @Bogus

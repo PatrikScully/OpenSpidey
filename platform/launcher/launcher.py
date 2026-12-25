@@ -12,6 +12,7 @@ import threading
 from config import DEFAULTS, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
 from enter_electro import ImageMissing, import_disc, validate_sm2_dir
+from languages import LANGUAGES, import_language, installed_languages, read_language, save_language
 
 GAMES = {"sm1": ("Spider-Man", "The first game, 2000, PC version"),
          "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
@@ -70,12 +71,21 @@ def game_folder(settings):
     return validate_sm2_dir(settings["sm2_dir"]) if settings["game"] == "sm2" else first
 
 
+def language_folder(data_path):
+    return Path(data_path).resolve() / "languages"
+
+
+def language_name(code):
+    return LANGUAGES[code][0] if code in LANGUAGES else "English"
+
+
 def run_game(binary, settings, data_path):
     directory = game_folder(settings)
     logs = Path(data_path) / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     log = logs / ("game-%s.log" % datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     env = game_environment(settings, binary)
+    env["SPIDEY_LANGUAGE_DIR"] = str(language_folder(data_path))
     frozen_windows = getattr(sys, "frozen", False) and os.name == "nt"
     if frozen_windows:
         import ctypes
@@ -137,6 +147,8 @@ class SetupWindow:
         self.antialiasing_label = tk.StringVar(root, next(label for label, value in ANTIALIASING.items() if value == settings["msaa"]))
         self.filtering_label = tk.StringVar(root, next(label for label, value in TEXTURE_FILTERING.items() if value == settings["anisotropy"]))
         self.source_label = tk.StringVar(root, "ISO disc image" if settings["source_mode"] == "iso" else "Installed game folder")
+        self.languages = language_folder(data_path)
+        self.language_label = tk.StringVar(root, language_name(read_language(self.languages)))
         self.status = tk.StringVar(root, message or "Choose your game files, then press Start game.")
         self.shell = ttk.Frame(root)
         self.shell.pack(fill="both", expand=True)
@@ -369,6 +381,11 @@ class SetupWindow:
         self.choice(first, 0, "Game source", self.source_label, ("ISO disc image", "Installed game folder"))
         self.location(first, 1, "source_path")
         self.hint(first, 3, "ISO files are imported once. Keep the disc image anywhere you like. No mounting or Windows installer is needed.")
+        self.language_choice = self.choice(first, 4, "Language", self.language_label, ())
+        self.language_button = self.ttk.Button(first, text="Add language disc…", command=self.add_language)
+        self.language_button.grid(row=5, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
+        self.hint(first, 6, "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
+        self.refresh_languages()
         self.notice = self.tk.Frame(second, background=PALETTE["red"])
         self.notice.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(p(4), p(12)))
         body = self.tk.Frame(self.notice, background=PALETTE["field"], padx=p(14), pady=p(10))
@@ -419,6 +436,43 @@ class SetupWindow:
             for key in ("<Left>", "<Up>", "<Right>", "<Down>"):
                 radio.bind(key, lambda event, name=game: self.pick_game("sm2" if name == "sm1" else "sm1"))
             self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state, "tag": tag if game == "sm2" else None}
+
+    def refresh_languages(self):
+        self.language_choice.configure(values=["English"] + [language_name(code) for code in installed_languages(self.languages)])
+
+    def language_code(self):
+        return next((code for code in LANGUAGES if language_name(code) == self.language_label.get()), "en")
+
+    def add_language(self):
+        from tkinter import filedialog
+        if self.busy:
+            return
+        selected = filedialog.askopenfilename(parent=self.root, title="Choose your PlayStation language disc image", filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
+        if selected:
+            self.set_busy("Checking the language disc…")
+            threading.Thread(target=self.prepare_language, args=(selected,), daemon=False).start()
+
+    def prepare_language(self, selected):
+        try:
+            self.events.put(("language", import_language(selected, self.languages, self.report_progress, self.cancelled.is_set)))
+        except Exception as error:
+            self.events.put(("error", error))
+
+    def set_busy(self, text):
+        self.busy = True
+        self.cancelled.clear()
+        self.start_button.configure(state="disabled")
+        self.language_button.configure(state="disabled")
+        self.cancel_button.configure(text="Cancel")
+        self.status.set(text)
+
+    def set_idle(self, text):
+        self.busy = False
+        self.progress["value"] = 0
+        self.start_button.configure(state="normal")
+        self.language_button.configure(state="normal")
+        self.cancel_button.configure(text="Close")
+        self.status.set(text)
 
     def pick_game(self, game):
         if not self.busy:
@@ -611,12 +665,8 @@ class SetupWindow:
             self.show_page("Game files")
             self.status.set("Choose the .cue or .bin file of your Enter Electro disc first.")
             return
-        self.busy = True
-        self.cancelled.clear()
-        self.start_button.configure(state="disabled")
-        self.cancel_button.configure(text="Cancel")
-        self.status.set("Checking game files…")
-        threading.Thread(target=self.prepare_assets, args=(values,), daemon=False).start()
+        self.set_busy("Checking game files…")
+        threading.Thread(target=self.prepare_assets, args=(values, self.language_code()), daemon=False).start()
 
     def report_progress(self, done, total, name):
         self.events.put(("progress", (done, total, name)))
@@ -648,7 +698,7 @@ class SetupWindow:
                 raise
             return validate_sm2_dir(installed)
 
-    def prepare_assets(self, values):
+    def prepare_assets(self, values, language):
         try:
             # The saved Enter Electro path always belongs to the installed copy.
             unchanged = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
@@ -666,6 +716,8 @@ class SetupWindow:
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
             save_settings(self.config_path, values)
+            if language != read_language(self.languages):
+                save_language(self.languages, language)
             self.events.put(("ready", values))
         except Exception as error:
             self.events.put(("error", error))
@@ -683,6 +735,13 @@ class SetupWindow:
                     self.settings = dict(value)
                     self.vars["game_dir"].set(value["game_dir"])
                     self.refresh_states()
+                elif kind == "language":
+                    self.set_idle("%s is installed." % language_name(value))
+                    if self.closing:
+                        self.root.destroy()
+                        return
+                    self.refresh_languages()
+                    self.language_label.set(language_name(value))
                 elif kind == "ready":
                     self.busy = False
                     if not self.closing:
@@ -690,16 +749,12 @@ class SetupWindow:
                     self.root.destroy()
                     return
                 else:
-                    self.busy = False
-                    self.progress["value"] = 0
-                    self.start_button.configure(state="normal")
-                    self.cancel_button.configure(text="Close")
-                    self.status.set(str(value))
+                    self.set_idle(str(value))
                     if self.closing:
                         self.root.destroy()
                         return
                     if not isinstance(value, ImportCancelled):
-                        messagebox.showerror("Game files could not be prepared", str(value), parent=self.root)
+                        messagebox.showerror("The files could not be prepared", str(value), parent=self.root)
         except queue.Empty:
             pass
         self.poll_timer = self.root.after(75, self.poll)

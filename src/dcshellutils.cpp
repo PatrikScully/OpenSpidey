@@ -4,6 +4,9 @@
 #include "SpideyDX.h"
 #include "PCGfx.h"
 #include "PCTex.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/language.h"
+#endif
 
 i32 gDcSpriteRedAmount[256];
 i32 gDcSpriteGreenAmount[256];
@@ -112,6 +115,9 @@ Sprite2::Sprite2(
 	else
 		Texture256 = PCTex_CreateTexture16(v20, v19, v18, 0, a2, 0, 0, 1u);
 	this->field_18 = Texture256;
+#ifdef SPIDEY_STANDALONE
+	Lang_Picture(a2, Texture256);
+#endif
 
 	if (a6 & 8)
 	{

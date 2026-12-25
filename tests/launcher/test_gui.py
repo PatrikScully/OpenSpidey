@@ -85,6 +85,45 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertIsNotNone(self.window.result)
         self.assertEqual(config.load_settings(self.path / "settings.json")[0]["game_dir"], str(self.path / "game"))
 
+    def wait_until(self, done):
+        deadline = time.monotonic() + 3
+        while not done() and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(0.01)
+        self.assertTrue(done())
+
+    def test_language_disc_is_added_and_chosen(self):
+        languages = self.path / "languages"
+        self.assertEqual(self.window.language_choice.cget("values"), ("English",))
+        def importer(selected, root, progress, cancelled):
+            self.assertEqual((selected, root), ("disc.cue", languages))
+            progress(1, 2, "CD.WAD")
+            (languages / "de").mkdir(parents=True)
+            (languages / "de/SLES_028.88").write_bytes(b"program")
+            return "de"
+        with mock.patch("launcher.import_language", side_effect=importer), mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"):
+            self.window.add_language()
+            self.assertEqual(str(self.window.start_button.cget("state")), "disabled")
+            self.wait_until(lambda: not self.window.busy)
+        self.assertEqual(self.window.language_choice.cget("values"), ("English", "Deutsch"))
+        self.assertEqual(self.window.language_label.get(), "Deutsch")
+        self.assertEqual(str(self.window.start_button.cget("state")), "normal")
+        self.window.vars["source_path"].set(str(self.path / "disc.iso"))
+        with mock.patch("launcher.import_iso", side_effect=lambda source, destination, progress, cancelled: Path(destination)):
+            self.window.start()
+            self.wait_until(lambda: self.window.result is not None)
+        self.assertEqual((languages / "selected.txt").read_text(), "de\n")
+
+    def test_wrong_language_disc_keeps_the_window_usable(self):
+        with mock.patch("launcher.import_language", side_effect=launcher.AssetError("wrong disc")), \
+                mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"), mock.patch("tkinter.messagebox.showerror") as shown:
+            self.window.add_language()
+            self.wait_until(lambda: not self.window.busy)
+        shown.assert_called_once()
+        self.assertEqual(self.window.language_label.get(), "English")
+        self.assertEqual(str(self.window.language_button.cget("state")), "normal")
+        self.assertFalse((self.path / "languages").exists())
+
     def test_source_kind_follows_the_chosen_path(self):
         folder = self.path / "installed"
         folder.mkdir()

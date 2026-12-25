@@ -1,6 +1,7 @@
 #include "sm2_searchlight.h"
 #include "sm2_smoke.h"
 #include "sm2_script.h"
+#include "language.h"
 #include "sm2_thug.h"
 #include "sm2_credits.h"
 #include "sm2_game.h"
@@ -153,8 +154,9 @@ char* Sm2_KeyNamesInText(const char* text)
 			PCINPUT_GetKeyboardMappingForAction(button->mAction, &key);
 			if (key && key != 0x4000)
 				DXINPUT_GetKeyName(static_cast<u8>(key), name);
-			for (i32 i = 0; name[i] && n < max; i++)
-				out[n++] = name[i];
+			const char* shown = Lang_Text(name);
+			for (i32 i = 0; shown[i] && n < max; i++)
+				out[n++] = shown[i];
 			// 0xFF is the space behind a glyph
 			if (*reinterpret_cast<const u8*>(p) == 0xFF)
 			{

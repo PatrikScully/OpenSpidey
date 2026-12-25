@@ -131,7 +131,7 @@ class LauncherConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="launcher path ") as temp:
             root = Path(temp)
             binary = root / "spider"
-            binary.write_text("#!/usr/bin/env python3\nimport json,os,sys\nprint(json.dumps({'argv':sys.argv,'cwd':os.getcwd(),'volume':os.getenv('SPIDEY_MASTER_VOLUME')}))\n")
+            binary.write_text("#!/usr/bin/env python3\nimport json,os,sys\nprint(json.dumps({'argv':sys.argv,'cwd':os.getcwd(),'volume':os.getenv('SPIDEY_MASTER_VOLUME'),'languages':os.getenv('SPIDEY_LANGUAGE_DIR')}))\n")
             binary.chmod(0o700)
             values = dict(config.DEFAULTS, game_dir=str(root), master_volume=37)
             with mock.patch("launcher.validate_game_dir", return_value=root):
@@ -141,6 +141,7 @@ class LauncherConfigTests(unittest.TestCase):
             self.assertEqual(result["argv"], [str(binary), "."])
             self.assertEqual(result["cwd"], str(root))
             self.assertEqual(result["volume"], "37")
+            self.assertEqual(result["languages"], str(root / "languages"))
             binary.write_text("#!/bin/sh\nexit 7\n")
             with mock.patch("launcher.validate_game_dir", return_value=root), self.assertRaisesRegex(RuntimeError, "code 7"):
                 launcher.run_game(binary, values, root)

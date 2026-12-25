@@ -99,7 +99,7 @@ def save_settings(path, values):
 def game_environment(values, binary, environ=None):
     values = normalise_settings(values)
     env = dict(os.environ if environ is None else environ)
-    for key in ("SPIDEY_GAME_DIR", "SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE"):
+    for key in ("SPIDEY_GAME_DIR", "SPIDEY_GAME", "SPIDEY_BASE_DIR", "SPIDEY_EXE", "SPIDEY_FULLSCREEN", "SPIDEY_SCALE", "SPIDEY_LANGUAGE"):
         env.pop(key, None)
     width, height = values["resolution"].split("x")
     mapped = {"SPIDEY_WINDOW_MODE": values["window_mode"], "SPIDEY_WIDTH": width,

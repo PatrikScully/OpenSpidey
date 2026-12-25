@@ -57,6 +57,7 @@
 #include "powerup.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/language.h"
 #include "../platform/sm2_game.h"
 #endif
 
@@ -2758,6 +2759,17 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 				{
 					Mess_SimpleMessage(Sm2_KeyNamesInText(pMessage),
 							messageArg0, messageArg1, messageArg2);
+					break;
+				}
+#endif
+
+#ifdef SPIDEY_STANDALONE
+				const char* translated = Lang_Message(pMessage);
+				if (translated)
+				{
+					if (translated[0])
+						Mess_SimpleMessage(const_cast<char*>(translated),
+								messageArg0, messageArg1, messageArg2);
 					break;
 				}
 #endif

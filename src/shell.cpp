@@ -1,6 +1,7 @@
 #include "shell.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/language.h"
 #include "../platform/sm2_game.h"
 #include "../platform/sm2_picture.h"
 #include "../platform/sm2_exe.h"
@@ -3323,6 +3324,12 @@ denied:
 // normal pose. x, y and the scale (0..256) come from the caller.
 void Shell_DrawKiddy(SAnimFrame* pAnim, i32 x, i32 y, i32 kidMode, i32 scale)
 {
+#ifdef SPIDEY_STANDALONE
+	// he stands behind the words "kid mode", which can be longer now
+	i32 longer = Mess_TranslationGrowth("kid mode");
+	if (longer > 0)
+		x += longer / 2;
+#endif
 	scale = (pAnim[1].Height * scale) >> 8;
 	y -= scale;
 
@@ -3715,38 +3722,111 @@ static i32 DoShell_FindBioDesc(const char *pName)
 	return result;
 }
 
-// @NotOk
-// 658 mnemonic diffs against 0x4A1A80.
-void Shell_DoShell(const u32 *a1,u32 *)
+#ifdef SPIDEY_STANDALONE
+// Result of Shell_Options for the language menu. Not in the original.
+const i32 SHELL_LANGUAGE = 22;
+
+// Language menu. Returns 1 when another language was chosen.
+// @Bogus
+static i32 Shell_Language(void)
+{
+	PShell_NormalFont();
+	const i32 count = Lang_Count();
+	CMenu* pMenu = new CMenu(256, 0, 0, 256, 256, 20);
+	for (i32 i = 0; i < count; i++)
+		pMenu->AddEntry(Lang_Name(i));
+	pMenu->CentreY();
+	pMenu->SetLine(Lang_Current());
+	pMenu->Zoom(0);
+
+	i32 titleX = 0;
+	i32 chosen = -1;
+	while (*gShellMenuAbort == 0)
+	{
+		Db_FlipClear();
+		CalcPolyBufferEnd();
+		i32 vblanks = G_VBLANKS;
+		if (G_SCENE_RELATED == 0)
+			PCGfx_BeginScene(1, -1);
+		Shell_DrawBackground();
+		Shell_DrawTitleBar(titleX, 38, "language", 1, 0, 150, -21, 29);
+		pMenu->Display();
+		if (pMenu->FinishedZooming())
+		{
+			PShell_InstructionalText();
+			Mess_DrawText(256, 198, count > 1 ? "choose the language of the game"
+				: "add a language disc in the setup app", 0, 0x1000);
+		}
+		PCSHELL_DrawMouseCursor();
+		if (G_SCENE_RELATED != 0)
+			PCGfx_EndScene(1);
+		titleX = PShell_MoveTowards(titleX, 128);
+		Pad_Update();
+		CheckForPadUnplugged();
+		PShell_NormalFont();
+		pMenu->Update();
+		if (PCSHELL_CheckTriggers(131616, 1, 1))
+		{
+			SFX_Play(0x23, 0x2000, 0);
+			break;
+		}
+		i32 clicked = 0;
+		if (PCSHELL_CheckTriggers(256, 1, 1))
+		{
+			const char* name = pMenu->mEntry[pMenu->mLine].name;
+			i32 x, y;
+			pMenu->GetEntryXY(name, &x, &y);
+			clicked = PCSHELL_IsMouseOverText(name, x, y, pMenu->mJustification);
+		}
+		if (clicked || PCSHELL_CheckTriggers(65552, 1, 1))
+		{
+			SFX_Play(0x1F, 0x2000, 0);
+			chosen = pMenu->mLine;
+			break;
+		}
+		if (G_VBLANKS == vblanks)
+			Pause(1);
+		DoVblankProcessing = 0;
+		Pause(1);
+		if (DoVblankProcessing == 0)
+		{
+			Utils_VblankProcessing();
+			DoVblankProcessing = 1;
+		}
+		PCSHELL_Relax();
+	}
+	delete pMenu;
+	Pad_ClearTriggers(G_SCONTROL);
+	if (chosen < 0 || chosen == Lang_Current())
+		return 0;
+	Lang_Select(chosen);
+	return 1;
+}
+#endif
+
+// Loads charbio.dat and finds the texts of the characters and costumes.
+// @Bogus
+static void DoShell_LoadBiographies(void)
 {
 #ifdef SPIDEY_STANDALONE
-	// Enter Electro has its own title, main menu and gallery
-	if (PLAT_IS_SM2 && Sm2_ExeReady())
+	if (gBiographies)
+		Mem_Delete(gBiographies);
+	u32 size = 0;
+	u8* translated = Lang_File("charbio.dat", &size);
+	if (translated)
 	{
-		Sm2_DoShell(reinterpret_cast<const i32*>(a1));
-		return;
+		gBiographies = DCMem_New(size, 1, 1, 0, 1);
+		memcpy(gBiographies, translated, size);
+		delete[] translated;
 	}
+	else
 #endif
-	// The original takes a single pointer param which points to an array of
-	// two flags: *a1 = fromGame, *(a1+1) = rollCredits. The repo stub uses
-	// (const u32*,u32*) for the function table; we read the two flags from
-	// the first param and ignore the second.
-	const i32 *pFlags = (const i32*)a1;
-	i32 fromGame = pFlags[0];
-	i32 rollCredits = pFlags[1];
-
-	DXINIT_SetDisplayOptions(640, 480, 16, gLowGraphics, gBrightnessRelated);
-	PCINPUT_SetMouseBounds(0, 0, 608, 448);
-	PCINPUT_SetMousePosition(304, 224);
-	gShellFromGame = 0;
-	PShell_Initialise();
-	Spidey_LoadAlternativeTextureSet(gAltTextureSet, (i32)(u8)G_SAVE_GAME.field_7C + 1);
-	print_if_false(gBiographies == 0, "pBios not NULL?");
-
-	i32 fileHandle = FileIO_Open("charbio.dat");
-	gBiographies = DCMem_New((u32)fileHandle, 1, 1, 0, 1);
-	FileIO_Load(gBiographies);
-	FileIO_Sync();
+	{
+		i32 fileHandle = FileIO_Open("charbio.dat");
+		gBiographies = DCMem_New((u32)fileHandle, 1, 1, 0, 1);
+		FileIO_Load(gBiographies);
+		FileIO_Sync();
+	}
 
 	// Parse biographies (27-entry table, 68-byte stride, name at offset -8).
 	{
@@ -3777,6 +3857,37 @@ void Shell_DoShell(const u32 *a1,u32 *)
 			pCostumeDesc[3 * i] = DoShell_FindBioDesc(gCostumeDescNames[i]);
 		}
 	}
+}
+
+// @NotOk
+// 658 mnemonic diffs against 0x4A1A80.
+void Shell_DoShell(const u32 *a1,u32 *)
+{
+#ifdef SPIDEY_STANDALONE
+	// Enter Electro has its own title, main menu and gallery
+	if (PLAT_IS_SM2 && Sm2_ExeReady())
+	{
+		Sm2_DoShell(reinterpret_cast<const i32*>(a1));
+		return;
+	}
+#endif
+	// The original takes a single pointer param which points to an array of
+	// two flags: *a1 = fromGame, *(a1+1) = rollCredits. The repo stub uses
+	// (const u32*,u32*) for the function table; we read the two flags from
+	// the first param and ignore the second.
+	const i32 *pFlags = (const i32*)a1;
+	i32 fromGame = pFlags[0];
+	i32 rollCredits = pFlags[1];
+
+	DXINIT_SetDisplayOptions(640, 480, 16, gLowGraphics, gBrightnessRelated);
+	PCINPUT_SetMouseBounds(0, 0, 608, 448);
+	PCINPUT_SetMousePosition(304, 224);
+	gShellFromGame = 0;
+	PShell_Initialise();
+	Spidey_LoadAlternativeTextureSet(gAltTextureSet, (i32)(u8)G_SAVE_GAME.field_7C + 1);
+	print_if_false(gBiographies == 0, "pBios not NULL?");
+
+	DoShell_LoadBiographies();
 
 	// Movie-name matching (21-entry table at 0x55444C, 16-byte stride).
 	// Each entry: [level_movie_code, movie_index, count, description].
@@ -3936,6 +4047,12 @@ void Shell_DoShell(const u32 *a1,u32 *)
 						case 19:
 							Shell_ScreenAdjust();
 							break;
+#ifdef SPIDEY_STANDALONE
+						case SHELL_LANGUAGE:
+							if (Shell_Language())
+								DoShell_LoadBiographies();
+							break;
+#endif
 						default:
 							break;
 					}
@@ -4096,6 +4213,11 @@ void Shell_DrawTitleBar(
 	if (a4)
 		PShell_BigFont();
 	Mess_SetSort(4094);
+#ifdef SPIDEY_STANDALONE
+	// the titles are centred on the left quarter of the screen
+	if (a4)
+		Lang_SetMaxWidth(240);
+#endif
 	Mess_DrawText(a1, a2, a3, 0, 0x1000u);
 
 	i32 v8;
@@ -4105,6 +4227,9 @@ void Shell_DrawTitleBar(
 		v8 = a1 - Mess_TextWidth(a3) / 2 - a5 - a6;
 	PShell_DrawHighlight(a5, a7 + a2, v8, a8);
 	Mess_SetSort(0);
+#ifdef SPIDEY_STANDALONE
+	Lang_SetMaxWidth(0);
+#endif
 	if (a4)
 		PShell_NormalFont();
 }
@@ -6164,12 +6289,21 @@ i32 Shell_Options(EShellResult a1)
 	pMenu->AddEntry("music and sound");
 	pMenu->AddEntry("display options");
 	pMenu->AddEntry("file system");
+#ifdef SPIDEY_STANDALONE
+	pMenu->AddEntry("language");
+#ifdef __EMSCRIPTEN__
+	pMenu->EntryOff("language");   // the browser version has no language discs yet
+#endif
+#endif
 	i32 v4 = 18;
 	if (PCINPUT_GetNumControllerButtons() == 0)
 	{
 		pMenu->EntryOff("joystick configuration");
 		v4 = 0;
 	}
+#ifdef SPIDEY_STANDALONE
+	v4 = 18;   // there is one entry more
+#endif
 	switch (a1)
 	{
 	case 3:
@@ -6190,6 +6324,11 @@ i32 Shell_Options(EShellResult a1)
 	case 17:
 		pMenu->SetLine(3);
 		break;
+#ifdef SPIDEY_STANDALONE
+	case SHELL_LANGUAGE:
+		pMenu->SetLine(5);
+		break;
+#endif
 	default:
 		print_if_false(0, "Bad default sent to Shell_Config");
 		break;
@@ -6232,6 +6371,11 @@ i32 Shell_Options(EShellResult a1)
 			case 4:
 				Mess_DrawText(256, v4 + 180, "load or save a game", 0, 0x1000);
 				break;
+#ifdef SPIDEY_STANDALONE
+			case 5:
+				Mess_DrawText(256, v4 + 180, "choose the language of the game", 0, 0x1000);
+				break;
+#endif
 			default:
 				break;
 			}
@@ -6294,6 +6438,10 @@ i32 Shell_Options(EShellResult a1)
 		v9 = 15;
 	if (pMenu->ChoiceIs("music and sound"))
 		v9 = 16;
+#ifdef SPIDEY_STANDALONE
+	if (pMenu->ChoiceIs("language"))
+		v9 = SHELL_LANGUAGE;
+#endif
 
 done:
 	delete pMenu;

@@ -9,6 +9,8 @@
 // -1 when the file is missing or broken.
 i32 Sm2_PictureLoad(const char* name);
 void Sm2_PictureFree(i32* id);
+// Puts the picture of such a file into a texture that the game has already.
+void Sm2_PictureReplace(i32 id, const u8* data, u32 size);
 // Draws it over the whole menu screen (512 x 240). tint 128 is normal.
 void Sm2_PictureDraw(i32 id, i32 tint);
 

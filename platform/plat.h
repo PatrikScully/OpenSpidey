@@ -249,6 +249,9 @@ i32 Plat_SndBufferRate(PlatSoundBuffer*);
 // SPIDEY_SKIP_MOVIES does not apply while this is set (movie viewer)
 extern i32 gPlatPlayAnyMovie;
 i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes);
+// Sound for the next movie from another file. offset is how much later (in ms)
+// things happen in that file.
+void Plat_MovieSetSound(const char* path, i32 offset);
 i32 Plat_MovieNextFrame(void);
 // Keep showing the last frame of the open movie until Plat_MovieStop.
 void Plat_MovieHoldLast(void);
@@ -273,6 +276,8 @@ void Plat_MovieDrawFrame(const u8* bgra, i32 width, i32 height);
 i32 Plat_MusicOpen(const char* path, u32 offset, u32 bytes);
 // Enter Electro: a track of COMPILED.XA, numbered group * 16 + channel.
 i32 Plat_MusicOpenXa(i32 track);
+// Sectors first..end-1 of a raw XA file.
+i32 Plat_MusicOpenXaFile(const char* path, u32 first, u32 end, i32 channel);
 i32 Plat_MusicIsPlaying(void);
 void Plat_MusicStop(void);
 void Plat_MusicPause(i32 paused);

@@ -11,6 +11,17 @@
 #include <cstring>
 #include "my_assert.h"
 
+// Translations can be longer than the 64 characters of the original, and have
+// accents that its character map gets wrong.
+#ifdef SPIDEY_STANDALONE
+#include "../platform/language.h"
+#define FONT_MAX_CHARS 128
+#define GLYPH_OF(c) (this->glyphOf(c))
+#else
+#define FONT_MAX_CHARS 64
+#define GLYPH_OF(c) (this->field_5F[c])
+#endif
+
 // @Ok
 #ifndef SPIDEY_STANDALONE
 Font* FontManager::FontTab[NUM_FONTS_TAB];
@@ -267,11 +278,18 @@ void Font::draw(
 	if (this->field_34 == 0 && this->field_30 == 0)
 		return;
 
+#ifdef SPIDEY_STANDALONE
+	pStr = Lang_Text(pStr);
+	const i32 scaleBefore = this->field_34;
+	if (!this->field_30)
+		this->field_34 = Lang_FitScale(this->textWidth(pStr), scaleBefore);
+#endif
+
 	// per-character metrics, one slot per character (assert below caps this at 64)
-	i32 arrWidthBefore[64];   // width accumulated before this glyph (only used by the field_54 callback)
-	i32 arrBaseline[64];      // running -max(Baseline*field_34) seen so far on this line
-	i32 arrBaselinePos[64];   // same value, positive (only used by the field_54 callback)
-	i32 arrWidthAt[64];       // width accumulated before this glyph (used by pass 2 to place the glyph)
+	i32 arrWidthBefore[FONT_MAX_CHARS];   // width accumulated before this glyph (only used by the field_54 callback)
+	i32 arrBaseline[FONT_MAX_CHARS];      // running -max(Baseline*field_34) seen so far on this line
+	i32 arrBaselinePos[FONT_MAX_CHARS];   // same value, positive (only used by the field_54 callback)
+	i32 arrWidthAt[FONT_MAX_CHARS];       // width accumulated before this glyph (used by pass 2 to place the glyph)
 
 	const char* p = pStr;
 	i32 charIndex = 0;
@@ -301,10 +319,10 @@ void Font::draw(
 				continue;
 			}
 
-			print_if_false(charIndex < 64, "too many characters");
+			print_if_false(charIndex < FONT_MAX_CHARS, "too many characters");
 
 			c = *p;
-			u32 tmp = this->field_5F[c];
+			u32 tmp = GLYPH_OF(c);
 
 			if ((i32)tmp != 0x000000FF)
 			{
@@ -434,7 +452,7 @@ void Font::draw(
 				continue;
 			}
 
-			u32 tmp = this->field_5F[c];
+			u32 tmp = GLYPH_OF(c);
 
 			if ((i32)tmp == 0x000000FF)
 			{
@@ -501,6 +519,9 @@ void Font::draw(
 			p++;
 		} while (*p);
 	}
+#ifdef SPIDEY_STANDALONE
+	this->field_34 = scaleBefore;
+#endif
 }
 
 // @Ok
@@ -922,6 +943,9 @@ Font* FontManager::LoadFont(const char* pName)
 // @Note: see comment for heightAboveBaseline
 INLINE i32 Font::heightBelowBaseline(char* pStr)
 {
+#ifdef SPIDEY_STANDALONE
+	pStr = const_cast<char*>(Lang_Text(pStr));
+#endif
 	i32 max_h = 0;
 	i32 i = 0;
 	
@@ -930,7 +954,7 @@ INLINE i32 Font::heightBelowBaseline(char* pStr)
 		i32 c = pStr[i];
 		if (c != 0x000000FF)
 		{
-			u32 tmp = this->field_5F[c];
+			u32 tmp = GLYPH_OF(c);
 
 			if ((i32)tmp != 0x000000FF)
 			{
@@ -952,6 +976,9 @@ INLINE i32 Font::heightBelowBaseline(char* pStr)
 // not sure what's up with that to be honest. i think it's a bug somewhere because on the PPC version, it does the same checks but with i8 not i32
 INLINE i32 Font::heightAboveBaseline(char* pStr)
 {
+#ifdef SPIDEY_STANDALONE
+	pStr = const_cast<char*>(Lang_Text(pStr));
+#endif
 	i32 max_h = 0;
 	i32 i = 0;
 	
@@ -960,7 +987,7 @@ INLINE i32 Font::heightAboveBaseline(char* pStr)
 		i32 c = pStr[i];
 		if (c != 0x000000FF)
 		{
-			u32 tmp = this->field_5F[c];
+			u32 tmp = GLYPH_OF(c);
 
 			if ((i32)tmp != 0x000000FF)
 			{
@@ -986,10 +1013,40 @@ i32 Font::height(char* txt)
 	return this->heightAboveBaseline(txt) + this->heightBelowBaseline(txt);
 }
 
+#ifdef SPIDEY_STANDALONE
+// @Bogus
+i32 Font::glyphOf(i32 c)
+{
+	i32 glyph = Lang_Glyph(this->NumChars, static_cast<u8>(c));
+	return glyph >= 0 ? glyph : this->field_5F[c];
+}
+
+// Width of the text as it is, before a long translation is made smaller.
+// @Bogus
+i32 Font::textWidth(const char* pStr)
+{
+	i32 width = 0;
+	for (; *pStr; pStr++)
+	{
+		i32 glyph = GLYPH_OF(*pStr);
+		if (glyph != 0xFF)
+			width += this->field_C + this->pCharTab[glyph].W;
+		else if (!this->isEscapeChar(*pStr))
+			width += 80 * this->pCharTab[0].W / 100;
+	}
+	return (width * this->field_34) >> 12;
+}
+#endif
+
 // @Ok
 // @Matching
 i32 Font::width(const char* pStr)
 {
+#ifdef SPIDEY_STANDALONE
+	pStr = Lang_Text(pStr);
+	i32 full = this->textWidth(pStr);
+	return full * Lang_FitScale(full, 4096) / 4096;
+#endif
 	i32 width = 0;
 	while (*pStr)
 	{

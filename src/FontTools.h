@@ -38,6 +38,10 @@ class Font : public CClass
 		EXPORT char getCharIndex(char);
 		EXPORT int height(char*);
 		EXPORT i32 width(const char*);
+#ifdef SPIDEY_STANDALONE
+		i32 textWidth(const char*);
+		i32 glyphOf(i32);
+#endif
 		EXPORT void unload(void);
 		EXPORT i32 heightBelowBaseline(char*);
 		EXPORT i32 heightAboveBaseline(char*);

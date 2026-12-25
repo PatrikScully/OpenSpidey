@@ -69,6 +69,9 @@ EXPORT void Mess_ShadowsOff(void);
 EXPORT void Mess_ShadowsOn(void);
 EXPORT SSimpleMessage* Mess_SimpleMessage(const char *,u32,u32,u32);
 EXPORT i32 Mess_TextWidth(const char *);
+#ifdef SPIDEY_STANDALONE
+i32 Mess_TranslationGrowth(const char*);
+#endif
 EXPORT void Mess_UnloadAllFonts(void);
 EXPORT void Mess_Update(void);
 

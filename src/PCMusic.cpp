@@ -10,6 +10,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/game_id.h"
+#include "../platform/language.h"
 
 #include "../platform/interp.h"
 #include "pkr.h"
@@ -210,6 +211,12 @@ u8 PCMUSIC_Play(i32 a1)
 		return Plat_MusicOpenXa(a1) != 0;
 	if (a1 < 0 || a1 >= 1264)
 		return 0;
+#ifndef __EMSCRIPTEN__
+	char voice[1024];
+	u32 first, end;
+	if (Lang_Voice(a1, voice, &first, &end) && Plat_MusicOpenXaFile(voice, first, end, a1 % 16))
+		return 1;
+#endif
 	char* name = MUSICTRACKS_GetTrackName(a1);
 	if (!strcmp(name, "blank.bik"))
 		return 0;

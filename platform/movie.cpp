@@ -20,9 +20,13 @@ struct MovieState
 	u32 frame, filled, frameBytes, startedAt, openedAt, lastDataAt, traceAt;
 	i32 started, audioEnded, audioEnabled, videoEnded, trace;
 	i32 holdLast, holding;
+	i32 audioSkip;   // bytes to drop from the sound, below 0 is silence to add
 };
 
 static MovieState gMovie;
+// sound file and offset for the next movie, see Plat_MovieSetSound
+static char gSoundPath[1024];
+static i32 gSoundOffset;
 i32 gPlatPlayAnyMovie;
 
 // @Bogus
@@ -62,6 +66,13 @@ void Plat_MovieStop(void)
 #endif
 }
 
+// @Bogus
+void Plat_MovieSetSound(const char* path, i32 offset)
+{
+	snprintf(gSoundPath, sizeof(gSoundPath), "%s", path);
+	gSoundOffset = offset;
+}
+
 // Start the decoders for path. name is only for the log.
 // @Bogus
 static i32 startMovie(const char* name, const char* path, i32 audio)
@@ -78,12 +89,17 @@ static i32 startMovie(const char* name, const char* path, i32 audio)
 	if (audio)
 	{
 		gMovie.audioEnabled = Plat_MovieAudio(PLAT_MOVIE_AUDIO_OPEN, 0, 0);
-		if (!startDecoder(&gMovie.audio, path, 1))
+		if (gSoundPath[0])
+			gMovie.audioSkip = gSoundOffset * 441 / 10 * 4;
+		if (!startDecoder(&gMovie.audio, gSoundPath[0] ? gSoundPath : path, 1))
 		{
 			Plat_MovieStop();
 			return 0;
 		}
 	}
+	if (gSoundPath[0])
+		fprintf(stderr, "Movie: sound from %s, %d ms\n", gSoundPath, gSoundOffset);
+	gSoundPath[0] = 0;
 	gMovie.openedAt = gMovie.lastDataAt = Plat_Ticks();
 	fprintf(stderr, "Movie: %s, %ux%u, %u/%u fps, %u frames\n",
 		name, gMovie.width, gMovie.height, gMovie.fps, gMovie.fpsDen, gMovie.frames);
@@ -195,11 +211,22 @@ static void feedMovieAudio(void)
 	if (queued < 0)
 		queued = 0;
 	u8 pcm[8192];
+	while (gMovie.audioSkip < 0)
+	{
+		i32 count = -gMovie.audioSkip < (i32)sizeof(pcm) ? -gMovie.audioSkip : sizeof(pcm);
+		memset(pcm, 0, count);
+		if (gMovie.audioEnabled)
+			Plat_MovieAudio(PLAT_MOVIE_AUDIO_QUEUE, pcm, count);
+		gMovie.audioSkip += count;
+		queued += count;
+	}
 	while (queued < 44100)
 	{
 		i32 room = (44100 - queued) & ~3;
 		if (room <= 0)
 			break;
+		if (gMovie.audioSkip && room > gMovie.audioSkip)
+			room = gMovie.audioSkip;
 		i32 count = Plat_DecoderRead(&gMovie.audio, pcm, room < sizeof(pcm) ? room : sizeof(pcm));
 		if (count == 0 || (count < 0 && errno != EAGAIN && errno != EINTR))
 		{
@@ -208,6 +235,11 @@ static void feedMovieAudio(void)
 		}
 		if (count < 0)
 			break;
+		if (gMovie.audioSkip)
+		{
+			gMovie.audioSkip -= count;
+			continue;
+		}
 		if (gMovie.audioEnabled)
 			Plat_MovieAudio(PLAT_MOVIE_AUDIO_QUEUE, pcm, count);
 		queued += count;

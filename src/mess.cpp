@@ -326,6 +326,15 @@ INLINE i32 Mess_TextWidth(const char* pMessage)
 	return G_MESS_FONT.width(pMessage);
 }
 
+#ifdef SPIDEY_STANDALONE
+// How much wider the translation of a text is.
+// @Bogus
+i32 Mess_TranslationGrowth(const char* pMessage)
+{
+	return Mess_TextWidth(pMessage) - G_MESS_FONT.textWidth(pMessage);
+}
+#endif
+
 // @Ok
 // @Matching
 void Mess_UnloadAllFonts(void)

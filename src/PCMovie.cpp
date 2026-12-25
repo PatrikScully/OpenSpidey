@@ -2,6 +2,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/game_id.h"
+#include "../platform/language.h"
 #endif
 #include "pkr.h"
 #include "non_win32.h"
@@ -433,6 +434,13 @@ u8 PCMOVIE_Play(char *a1, i32 a2)
 	// Enter Electro has loose STR files, not media.pkr
 	if (PLAT_IS_SM2)
 		return Plat_MovieOpen(a1, 0, 0) != 0;
+#ifndef __EMSCRIPTEN__
+	char sound[1024];
+	i32 offset;
+	if (!Lang_MovieSound(a1, sound, &offset))
+		sound[0] = offset = 0;
+	Plat_MovieSetSound(sound, offset);
+#endif
 	if (!G_MEDIA_PKR)
 	{
 		char mediaPath[512];

@@ -158,18 +158,30 @@ static i32 startMusicThread(void)
 	return 1;
 }
 
+// Plays the file that is open in gMusic.xa.
 // @Bogus
-i32 Plat_MusicOpenXa(i32 track)
+static i32 playXa(void)
 {
-	Plat_MusicStop();
-	if (!Sm2_XaOpen(&gMusic.xa, track))
-		return 0;
 	if (!Plat_MusicAudio(PLAT_MUSIC_AUDIO_OPEN, 0, gMusic.xa.rate))
 	{
 		Plat_MusicStop();
 		return 0;
 	}
 	return startMusicThread();
+}
+
+// @Bogus
+i32 Plat_MusicOpenXa(i32 track)
+{
+	Plat_MusicStop();
+	return Sm2_XaOpen(&gMusic.xa, track) && playXa();
+}
+
+// @Bogus
+i32 Plat_MusicOpenXaFile(const char* path, u32 first, u32 end, i32 channel)
+{
+	Plat_MusicStop();
+	return Sm2_XaOpenFile(&gMusic.xa, path, first, end, channel) && playXa();
 }
 
 // @Bogus
