@@ -2,6 +2,7 @@
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
 #include "../platform/game_id.h"
+#include "../platform/ps1_files.h"
 #endif
 #include "validate.h"
 #include "mem.h"
@@ -275,7 +276,7 @@ u8 ConvertPSXPaletteToPC(const u16* a1,
 #ifdef SPIDEY_STANDALONE
 	// On the PS1 only the colour 0 is a hole. The code below also makes a hole
 	// for 0x8000 (black) and for colours without red like 0x7C00.
-	if (PLAT_IS_SM2)
+	if (PLAT_IS_SM2 || Ps1_DiscTextures())
 	{
 		u8 holes = 0;
 		for (u32 h = 0; h < a3; h++)
@@ -753,7 +754,7 @@ i32 PCTex_CreateTexture16(
 	}
 
 #ifdef SPIDEY_STANDALONE
-	if (PLAT_IS_SM2 && !usesClearColor(static_cast<const u8*>(a3), a1 / 2 * a2, a4, true))
+	if ((PLAT_IS_SM2 || Ps1_DiscTextures()) && !usesClearColor(static_cast<const u8*>(a3), a1 / 2 * a2, a4, true))
 		a8 &= 0xFFFFFFFE;
 #endif
 
@@ -869,6 +870,9 @@ i32 PCTex_CreateTexture16(
 		G_CREATE_TEXTURE_CLUT = pClut;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	Ps1_MarkTexture(textureHandleIndex);
+#endif
 	Mem_Delete(pBmpBuf);
 
 	return textureHandleIndex;
@@ -1043,7 +1047,7 @@ i32 PCTex_CreateTexture256(
 	}
 
 #ifdef SPIDEY_STANDALONE
-	if (PLAT_IS_SM2 && !usesClearColor(static_cast<const u8*>(a3), a1 * a2, a4, false))
+	if ((PLAT_IS_SM2 || Ps1_DiscTextures()) && !usesClearColor(static_cast<const u8*>(a3), a1 * a2, a4, false))
 		a5 &= 0xFFFFFFFE;
 #endif
 
@@ -1153,6 +1157,9 @@ i32 PCTex_CreateTexture256(
 		G_CREATE_TEXTURE_CLUT = pClut;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	Ps1_MarkTexture(textureHandleIndex);
+#endif
 	Mem_Delete(pBmpBuf);
 
 	return textureHandleIndex;
@@ -1210,6 +1217,7 @@ i32 PCTex_CreateTexturePVRInId(
 {
 	void *v83 = a5;
 #ifdef SPIDEY_STANDALONE
+	Ps1_MarkTexture(a1);
 	if (!PLAT_IS_SM2)
 #endif
 	print_if_false( (a2 & (a2 - 1)) == 0 && a2 &&

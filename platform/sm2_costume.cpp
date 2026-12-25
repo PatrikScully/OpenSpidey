@@ -7,6 +7,7 @@
 #include "sm2_save.h"
 #include "sm2_wad.h"
 #include "game_id.h"
+#include "psx_file.h"
 #include "../src/spool.h"
 #include "../src/spidey.h"
 #include "../src/utils.h"
@@ -45,81 +46,6 @@ void Sm2_ClearPowers(void)
 	memset(gSm2Power, 0, sizeof(gSm2Power));
 }
 
-// @Bogus
-static u32 fileU32(const u8* data, u32 size, u32 p)
-{
-	if (p > size || size - p < 4)
-		return 0;
-	return data[p] | (data[p + 1] << 8) | (data[p + 2] << 16) | (static_cast<u32>(data[p + 3]) << 24);
-}
-
-struct SPsxTail
-{
-	u32 names, numNames;
-	u32 pal16, num16;
-	u32 pal256, num256;
-	u32 textures, numTextures;
-};
-
-// Finds the tables behind the models of a PSX file.
-// @Bogus
-static i32 psxTail(const u8* data, u32 size, SPsxTail* tail)
-{
-	u32 p = fileU32(data, size, 4);
-	while (p < size && fileU32(data, size, p) != 0xFFFFFFFFu)
-	{
-		u32 length = fileU32(data, size, p + 4);
-		if (length > size)
-			return 0;
-		p += 8 + length;
-	}
-	u32 objects = fileU32(data, size, 8);
-	if (p >= size || objects > 0x1000)
-		return 0;
-	p += 4 + 4 * fileU32(data, size, 12 + 36 * objects);
-	const u32 steps[4] = { 4, 0x24, 0x204, 4 };
-	u32* out = &tail->names;
-	for (i32 i = 0; i < 4; i++)
-	{
-		u32 count = fileU32(data, size, p);
-		if (p >= size || count > (size - p) / steps[i])
-			return 0;
-		out[2 * i] = p + 4;
-		out[2 * i + 1] = count;
-		p += 4 + steps[i] * count;
-	}
-	return 1;
-}
-
-// @Bogus
-static u32 psxPalette(const u8* data, u32 size, const SPsxTail* tail, u32 colours, u32 name)
-{
-	u32 table = colours == 16 ? tail->pal16 : tail->pal256;
-	u32 step = colours == 16 ? 0x24 : 0x204;
-	u32 count = colours == 16 ? tail->num16 : tail->num256;
-	for (u32 i = 0; i < count; i++)
-		if (fileU32(data, size, table + step * i) == name)
-			return table + step * i + 4;
-	return 0;
-}
-
-// The texture with this name in the file, 0 = none
-// @Bogus
-static u32 psxTexture(const u8* data, u32 size, const SPsxTail* tail, u32 checksum)
-{
-	for (u32 i = 0; i < tail->numTextures; i++)
-	{
-		u32 t = fileU32(data, size, tail->textures + 4 * i);
-		if (t < size && size - t > 20)
-		{
-			u32 name = fileU32(data, size, t + 12);
-			if (name < tail->numNames && fileU32(data, size, tail->names + 4 * name) == checksum)
-				return t;
-		}
-	}
-	return 0;
-}
-
 // costxsum.dat has 20 names for each texture: the one in spidey.psx and the
 // ones in the 19 costume files. The sizes are the same everywhere.
 // @Bogus
@@ -132,25 +58,14 @@ static void costumeTextures(u8* data, u32 size)
 	u8* set = Sm2_WadLoad(name, &setSize);
 	u8* sums = Sm2_WadLoad("costxsum.dat", &sumSize);
 	SPsxTail to, from;
-	if (set && sums && psxTail(data, size, &to) && psxTail(set, setSize, &from))
+	if (set && sums && Psx_Tail(data, size, &to) && Psx_Tail(set, setSize, &from))
 	{
-		for (u32 row = 0; row + 80 <= sumSize && fileU32(sums, sumSize, row) != 0xFFFFFFFFu; row += 80)
+		for (u32 row = 0; row + 80 <= sumSize && Psx_U32(sums, sumSize, row) != 0xFFFFFFFFu; row += 80)
 		{
-			u32 a = psxTexture(data, size, &to, fileU32(sums, sumSize, row));
-			u32 b = psxTexture(set, setSize, &from, fileU32(sums, sumSize, row + 4 + 4 * gCostume));
-			u32 colours = a ? fileU32(data, size, a + 4) : 0;
-			// same colours, width and height
-			if (!a || !b || fileU32(set, setSize, b + 4) != colours ||
-				fileU32(set, setSize, b + 16) != fileU32(data, size, a + 16))
-				continue;
-			u32 w = data[a + 16] | (data[a + 17] << 8), h = data[a + 18] | (data[a + 19] << 8);
-			u32 bytes = (colours == 16 ? (w + 3) / 4 * 2 : (w + 1) / 2 * 2) * h;
-			u32 pa = psxPalette(data, size, &to, colours, fileU32(data, size, a + 8));
-			u32 pb = psxPalette(set, setSize, &from, colours, fileU32(set, setSize, b + 8));
-			if (!pa || !pb || bytes > size - a - 20 || bytes > setSize - b - 20)
-				continue;
-			memcpy(data + a + 20, set + b + 20, bytes);
-			memcpy(data + pa, set + pb, colours * 2);
+			u32 a = Psx_Texture(data, size, &to, Psx_U32(sums, sumSize, row));
+			u32 b = Psx_Texture(set, setSize, &from, Psx_U32(sums, sumSize, row + 4 + 4 * gCostume));
+			if (a && b)
+				Psx_CopyTexture(data, size, &to, a, set, setSize, &from, b);
 		}
 	}
 	else
@@ -164,16 +79,13 @@ static void costumeTextures(u8* data, u32 size)
 // @Bogus
 static void costumeModel(u8* data, u32 size, i32 model, i32 scale, u32 points)
 {
-	u32 table = 12 + 36 * fileU32(data, size, 8);
-	u32 at = fileU32(data, size, table + 4 + 4 * model);
-	if (static_cast<u32>(model) >= fileU32(data, size, table) || at >= size || size - at < 0x1C)
-		return;
-	u32 count = data[at + 2] | (data[at + 3] << 8);
+	u32 count;
+	u32 first = Psx_ModelPoints(data, size, model, &count);
 	if (points && count > static_cast<u32>(HEAD_POINTS))
 		count = HEAD_POINTS;
-	for (u32 i = 0; i < count && at + 0x1C + 8 * i + 8 <= size; i++)
+	for (u32 i = 0; i < count; i++)
 	{
-		u8* v = data + at + 0x1C + 8 * i;
+		u8* v = data + first + 8 * i;
 		if (v[6] & 0x12)
 			continue;
 		for (i32 k = 0; k < 3; k++)

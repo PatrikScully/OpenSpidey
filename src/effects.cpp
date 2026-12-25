@@ -891,9 +891,19 @@ CSkinGoo::CSkinGoo(CSuper* pSuper, SSkinGooSource* pSources, i32 numSources, SSk
 	void *model = G_PSXREGION[pSuper->mRegion].ppModels[modelIndex];
 
 	i32 vertA = source[1];
+#ifdef SPIDEY_STANDALONE
+	// the list is for the PC model, the PlayStation one has fewer points
+	if (PLAT_IS_PS1)
+		vertA %= *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2);
+#endif
 	print_if_false(vertA < *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2), "Bad VertA");
 
 	i32 vertB = source[2];
+#ifdef SPIDEY_STANDALONE
+	// the list is for the PC model, the PlayStation one has fewer points
+	if (PLAT_IS_PS1)
+		vertB %= *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2);
+#endif
 	print_if_false(vertB < *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2), "Bad VertB");
 
 	u8 flip = source[3];
@@ -1009,9 +1019,19 @@ CSkinGoo::CSkinGoo(CSuper* pSuper, SSkinGooSource2* pSources, i32 numSources, SS
 	void *model = G_PSXREGION[pSuper->mRegion].ppModels[modelIndex];
 
 	i32 vertA = source[1];
+#ifdef SPIDEY_STANDALONE
+	// the list is for the PC model, the PlayStation one has fewer points
+	if (PLAT_IS_PS1)
+		vertA %= *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2);
+#endif
 	print_if_false(vertA < *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2), "Bad VertA");
 
 	i32 vertB = source[2];
+#ifdef SPIDEY_STANDALONE
+	// the list is for the PC model, the PlayStation one has fewer points
+	if (PLAT_IS_PS1)
+		vertB %= *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2);
+#endif
 	print_if_false(vertB < *reinterpret_cast<u16*>(reinterpret_cast<u8*>(model) + 2), "Bad VertB");
 
 	u8 flip = source[3];

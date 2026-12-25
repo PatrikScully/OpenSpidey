@@ -21,6 +21,7 @@
 
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/ps1_files.h"
 #include "../platform/sm2_picture.h"
 #include "shell.h"
 #include "../platform/plat.h"
@@ -2176,7 +2177,8 @@ void PCGfx_ProcessTexture(
 #ifdef SPIDEY_STANDALONE
 		// The glass of Enter Electro has its strength in the vertices, also when
 		// the texture has no holes (Sm2_FaceBlend).
-		else if (PLAT_IS_SM2 && a3 != DCGfx_BlendingMode_0)
+		// Same for textures from the disc of the first game.
+		else if ((PLAT_IS_SM2 || Ps1_IsDiscTexture(a2)) && a3 != DCGfx_BlendingMode_0)
 			gProcessedTextureFlags |= 8;
 #endif
 

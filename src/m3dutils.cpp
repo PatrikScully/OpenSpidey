@@ -5,6 +5,9 @@
 #include "decomp.h"
 
 #include "my_assert.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/ps1_files.h"
+#endif
 
 // @Ok
 // @Matching
@@ -492,6 +495,9 @@ void M3dUtils_GetHookPosition(VECTOR* pOut, CSuper* pSuper, i32 hookIndex)
 void M3dUtils_GetDynamicHookPosition(VECTOR* pOut, CSuper* pSuper, SHook* pHook)
 {
 	u16 PartIndex = pHook->Offset;
+#ifdef SPIDEY_STANDALONE
+	PartIndex = Ps1_PartNumber(G_PSXREGION[pSuper->mRegion].Filename, PartIndex);
+#endif
 	u16 Anim = pSuper->mAnim;
 
 	print_if_false(G_PSXREGION[pSuper->mRegion].ppModels != NULL,

@@ -16,6 +16,10 @@
 #include "m3dinit.h"
 #include "m3dzone.h"
 #include "dcmodel.h"
+#ifdef SPIDEY_STANDALONE
+#include "../platform/game_id.h"
+#include "../platform/ps1_files.h"
+#endif
 
 #include <cstring>
 #include <cstdlib>
@@ -233,6 +237,9 @@ i32 Spool_PSX(
 	FileIO_Load(v9);
 	FileIO_Sync();
 	ProcessNewPSX(openSpot);
+#ifdef SPIDEY_STANDALONE
+	Ps1_EndFile();
+#endif
 
 	if (IsEnviro)
 	{
@@ -874,7 +881,12 @@ void ProcessNewPSX(i32 a1)
 				if (checksum == 0xB159E2AB || checksum == 0x68B7B136)
 					flags |= 1;
 
+#ifdef SPIDEY_STANDALONE
+				// not for the PlayStation version, each costume is a file there
+				if (!G_LOWGRAPHICS && !PLAT_IS_PS1)
+#else
 				if (!G_LOWGRAPHICS)
+#endif
 				{
 					// High-graphics-only costume/paintable-texture
 					// registration. This exact group of 13 checksums (plus

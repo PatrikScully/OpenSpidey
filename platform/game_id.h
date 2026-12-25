@@ -14,3 +14,9 @@ i32 Plat_GameId(void);
 // Folder with SpideyPC.exe, data.pkr, media.pkr and texture.dat, ending in a
 // slash. "" (the current folder) unless SPIDEY_BASE_DIR is set.
 const char* Plat_BaseDir(void);
+
+// Folder with the files of the PlayStation disc of the first game, ending in a
+// slash, from SPIDEY_PS1_DIR. "" for the PC version and for Enter Electro.
+// See ps1_files.h.
+const char* Plat_Ps1Dir(void);
+#define PLAT_IS_PS1 (Plat_Ps1Dir()[0] != 0)
