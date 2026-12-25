@@ -8,7 +8,8 @@ is what the game asks for. media.pkr itself is reduced to its file list.
 The second game is optional. Its folder has the BIN/CUE image of the disc, or
 is the games/sm2 folder of the desktop version. The files go to sm2/ in the
 output: movies with their name, voices with the number of the track. An empty
-folder is the same as none.
+folder is the same as none. A .mov file in it is the scene with Thor, it becomes
+thor.webm and the page then has a setting for it.
 
 usage: prepare_assets.py <game folder or folder with one .iso> <output folder>
                          [<Enter Electro folder>]
@@ -184,7 +185,7 @@ def voice_tracks(program):
             yield track, starts[track // XA_CHANNELS] * XA_BLOCK, length * XA_BLOCK
 
 
-def second_jobs(game, output):
+def second_jobs(game, output, thor):
     """Copies the small files of Enter Electro, returns the files to convert."""
     media = output / "media"
     media.mkdir(parents=True, exist_ok=True)
@@ -197,6 +198,8 @@ def second_jobs(game, output):
         for path in sorted((game / folder).iterdir()):
             jobs.append((path.name, path.stat().st_size,
                          convert_str, path, media / f"{path.stem.lower()}.webm", video))
+    if thor:
+        jobs.append((thor.name, thor.stat().st_size, ffmpeg, thor, media / "thor.webm", video))
     voice = [*VOICE[:-2], "-ac", "1", "-f", "mp3"]
     for track, first, count in voice_tracks((game / "SLES_036.23").read_bytes()):
         jobs.append((f"voice {track}", count * SECTOR // XA_CHANNELS, convert_xa, game / "COMPILED.XA",
@@ -257,7 +260,10 @@ def main():
                                  media / f"{kind}-{offset}{suffix}", arguments))
         second = find_second(Path(sys.argv[3]), Path(work)) if len(sys.argv) > 3 else None
         if second:
-            jobs += second_jobs(second, output / "sm2")
+            clips = [p for p in Path(sys.argv[3]).iterdir() if p.suffix.lower() == ".mov"]
+            if len(clips) > 1:
+                raise SystemExit("Put only one .mov file in the Enter Electro folder, the scene with Thor.")
+            jobs += second_jobs(second, output / "sm2", enter_electro.check_thor(clips[0]) if clips else None)
         print("With Enter Electro" if second else "Without Enter Electro", flush=True)
         failed = run(jobs)
         # blank.bik has no sound at all, more than a few failures are a problem

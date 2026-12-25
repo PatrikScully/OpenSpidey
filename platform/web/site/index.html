@@ -119,8 +119,18 @@
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
-			<div id="settings"></div>
+			<div id="settings"{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
 			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
+			{{- if fileExists "/assets/sm2/media/thor.webm"}}
+			<div id="ending" data-title="Choose your ending">
+				<p>In 2001 a scene with Thor was cut from the end of this game. It was lost for 24 years. Do you want to see it after the last fight, before the normal ending?</p>
+				<div>
+					<button id="ending-normal" class="primary">Normal ending</button>
+					<button id="ending-thor" class="primary">With the Thor scene</button>
+				</div>
+				<p>Your save keeps the answer. You can change it under Controls.</p>
+			</div>
+			{{- end}}
 			<div id="save">
 				<p id="save-info"></p>
 				<p>Nothing is stored for you here. After you play, download your save. It has your progress and all settings. Upload it the next time.</p>

@@ -62,6 +62,10 @@ void Plat_MovieStop(void)
 #endif
 }
 
+// The scene with Thor from the website of Activision, a QuickTime file. There is
+// only this one, so its size is enough to know it.
+enum { THOR_BYTES = 4717862, THOR_WIDTH = 240, THOR_HEIGHT = 180, THOR_FPS = 15, THOR_FRAMES = 1140 };
+
 // Start the decoders for path. name is only for the log.
 // @Bogus
 static i32 startMovie(const char* name, const char* path, i32 audio)
@@ -124,6 +128,16 @@ i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 			return 0;
 		}
 		bytes = (u32)size;
+	}
+	if (!offset && bytes == THOR_BYTES)
+	{
+		fclose(source);
+		gMovie.width = THOR_WIDTH;
+		gMovie.height = THOR_HEIGHT;
+		gMovie.fps = THOR_FPS;
+		gMovie.fpsDen = 1;
+		gMovie.frames = THOR_FRAMES;
+		return startMovie(path, path, 1);
 	}
 	StrInfo str;
 	i32 isStr = offset ? 0 : Str_Probe(source, bytes, &str);

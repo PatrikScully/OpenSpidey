@@ -43,6 +43,8 @@ export const groups = {
 		choice('mouse_sensitivity', 'SPIDEY_MOUSE_SENSITIVITY', 'Mouse and touch speed', 3, same([0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20])),
 		flag('invert_mouse_y', 'SPIDEY_INVERT_MOUSE_Y', 'Invert vertical mouse look', false),
 		flag('skip_movies', 'SPIDEY_SKIP_MOVIES', 'Skip all movies', false),
+		// only in Enter Electro, and only when the server has the movie
+		flag('thor_ending', null, 'Thor ending', false),
 	],
 };
 
@@ -71,6 +73,8 @@ export function environment(values) {
 	const result = { SPIDEY_WINDOW_MODE: 'windowed' };
 	for (const s of all) if (s.env) result[s.env] = String(Number(values[s.key]));
 	result.SPIDEY_FPS = values.fps60 ? '60' : '30';
+	// the game makes sm2/media/thor.webm of this
+	if (values.thor_ending) result.SPIDEY_THOR_ENDING = 'CINEMAS/THOR.MOV';
 	return result;
 }
 
@@ -83,8 +87,9 @@ function arrow(label, path, step) {
 }
 
 // Builds the rows of one menu entry. They write into values.
-export function show(container, group, values) {
-	container.replaceChildren(...(groups[group] ?? []).map((s) => {
+export function show(container, group, values, game) {
+	const thor = game === 'sm2' && 'thor' in container.dataset;
+	container.replaceChildren(...(groups[group] ?? []).filter((s) => thor || s.key !== 'thor_ending').map((s) => {
 		const row = document.createElement('div');
 		row.className = 'row';
 		row.dataset.key = s.key;

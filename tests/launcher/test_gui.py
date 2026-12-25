@@ -177,6 +177,38 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertFalse(self.window.busy)
         self.assertIn("Enter Electro disc", self.window.status.get())
 
+    def test_thor_ending_needs_the_original_file(self):
+        self.window.vars["source_path"].set(str(self.path))
+        self.window.vars["sm2_source_path"].set(str(self.path / "electro.cue"))
+        self.window.pick_game("sm2")
+        clip = self.path / "thor.mov"
+        clip.write_bytes(b"not the clip")
+        self.window.vars["thor_ending"].set(True)
+        with mock.patch.object(launcher.threading, "Thread") as thread:
+            self.window.start()
+            self.assertIn("Choose the file of the Thor scene", self.window.status.get())
+            self.window.vars["thor_path"].set(str(clip))
+            self.window.start()
+            self.assertIn("not the original file", self.window.status.get())
+            thread.assert_not_called()
+            self.window.vars["thor_ending"].set(False)
+            self.window.start()
+            thread.assert_called_once()
+
+    def test_download_button_turns_the_thor_ending_on(self):
+        self.window.pick_game("sm2")
+        clip = self.path / "movies/thor.mov"
+        with mock.patch.object(launcher, "download_thor", return_value=clip) as download:
+            self.window.thor_button.invoke()
+            self.assertTrue(self.window.busy)
+            deadline = time.monotonic() + 5
+            while self.window.busy and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(0.01)
+        self.assertEqual(download.call_args.args, (clip,))
+        self.assertEqual((self.window.vars["thor_path"].get(), self.window.vars["thor_ending"].get()), (str(clip), True))
+        self.assertEqual(str(self.window.start_button["state"]), "normal")
+
     def test_both_games_are_set_up_in_one_go(self):
         self.window.pick_game("sm2")
         self.window.vars["source_path"].set(str(self.path / "spidey.iso"))
