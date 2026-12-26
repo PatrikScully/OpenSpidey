@@ -5,6 +5,8 @@
 - On the rooftops of the first game, the sky fades into the color below it.
   Before, there was a hard edge. The flat strips that hung in the air far
   outside of the city are gone.
+- Enemies of Enter Electro look right from far away. The game used simple models
+  for them, made for the PlayStation, and their arms and legs came apart.
 
 ## v0.2.1, OpenSpidey
 

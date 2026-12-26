@@ -3817,6 +3817,17 @@ void RenderSuperItem(CItem *pItem, bool a2)
 			if (static_cast<i16>(superDist) > pModel->zMax * zoom / 191
 					&& pModel->NextLOD == 0xFFFF)
 				break;
+
+#ifdef SPIDEY_STANDALONE
+			// Enter Electro: the simple models were for the PlayStation and
+			// look broken on a large screen. They still say how far away
+			// somebody can be seen.
+			if (PLAT_IS_SM2)
+			{
+				modelIndex = part;
+				pModel = ppModels[part];
+			}
+#endif
 		}
 
 		MATRIX worldTransform;
