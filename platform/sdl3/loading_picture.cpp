@@ -293,9 +293,9 @@ static void onThread(f32 t, f32 radius, f32* x, f32* y)
 	f32 p[2][2];
 	for (i32 k = 0; k < 2; k++)
 	{
-		f32 far = radius * (0.1f + 0.82f * (i + k) / (SPOKES * TURNS)) * gSpokeLong[(i + k) % SPOKES];
-		p[k][0] = cosf(spokeAngle(i + k)) * far;
-		p[k][1] = sinf(spokeAngle(i + k)) * far;
+		f32 reach = radius * (0.1f + 0.82f * (i + k) / (SPOKES * TURNS)) * gSpokeLong[(i + k) % SPOKES];
+		p[k][0] = cosf(spokeAngle(i + k)) * reach;
+		p[k][1] = sinf(spokeAngle(i + k)) * reach;
 	}
 	// it hangs a little towards the middle
 	f32 sag = 1.0f - 0.45f * part * (1.0f - part);
@@ -347,8 +347,8 @@ static void web(f32 x, f32 y, f32 radius, f32 thick, f32 bright, u32 ms)
 	for (i32 i = 0; i < SPOKES; i++)
 	{
 		f32 grown = smooth(now / SPOKE_MS * 1.6f - 0.6f * ((i * 5) % SPOKES) / SPOKES);
-		f32 far = radius * gSpokeLong[i] * grown, angle = spokeAngle(i);
-		line(x, y, x + cosf(angle) * far, y + sinf(angle) * far, thick, 0.8f);
+		f32 reach = radius * gSpokeLong[i] * grown, angle = spokeAngle(i);
+		line(x, y, x + cosf(angle) * reach, y + sinf(angle) * reach, thick, 0.8f);
 	}
 
 	f32 all = SPOKES * TURNS - 0.01f;
