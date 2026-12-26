@@ -1140,13 +1140,27 @@ void Plat_GfxDrawFan(const SDXPolyField* v, i32 count)
 	}
 	// See-through polys come after the haze. What is far away fades out here.
 	f32 clear[16];
+	SShadowPoint points[16];
 	bool hazy = false;
 	bool canFade = gBlend && gDepthTest && gPlatWideScene && !flatShape && count <= 16
 		&& gDrawMark != PLAT_POLY_PANEL_LEFT && gDrawMark != PLAT_POLY_PANEL_RIGHT && gDrawMark != PLAT_POLY_SIGN;
 	for (i32 i = 0; canFade && i < count; i++)
 	{
-		clear[i] = Effects_HazeClear(pointOf(v[i], 1.0f));
+		points[i] = pointOf(v[i], 1.0f);
+		clear[i] = Effects_HazeClear(points[i]);
 		hazy = hazy || clear[i] < 0.999f;
+	}
+	if (hazy && gBlendMode == 1)
+	{
+		bool plain = true;
+		for (i32 i = 1; plain && i < count; i++)
+			plain = v[i].field_10 == v[0].field_10;
+		if (plain && Effects_LooseMist(points, count))
+		{
+			gAddrU = addrU;
+			gAddrV = addrV;
+			return;
+		}
 	}
 	// the vertex alpha has to count for that
 	const i32 texAlpha = gTexAlphaModulate;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- On the rooftops of the first game, the sky fades into the color below it.
+  Before, there was a hard edge. The flat strips that hung in the air far
+  outside of the city are gone.
+
 ## v0.2.1, OpenSpidey
 
 - Both games have a loading screen between levels. The last picture turns blue

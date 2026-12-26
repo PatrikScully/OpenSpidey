@@ -271,6 +271,7 @@ static const char* const HAZE =
 	// up: the world's up direction, .w is 1 in the levels with mist
 	// ground: up from the street, which may be a slope, .w is the camera's
 	// height above it
+	// skyColor: the background, .w is 1 when the painted sky fades into it
 	"uniform vec4 up, ground, skyColor;\n"
 	// see SPlatSkyFoot, raisedBy is 0 for the ones not in use
 	"uniform vec4 axisX, axisZ, raised0, raised1, raised2, raised3, raisedBy;\n"
@@ -316,7 +317,10 @@ static const char* const HAZE =
 	"		vec3 s = texture2D(tex, p).rgb, d = abs(s - c);\n"
 	"		if (max(d.r, max(d.g, d.b)) < 0.014 && sky(p)) { sum += s; count += 1.0; }\n"
 	"	}\n"
-	"	gl_FragColor = vec4(addFoot(sum / count, dir, down) + (n - 0.5) / 255.0, 1.0);\n"
+	// The painted sky of the first game ends 13 to 15 degrees below the horizon,
+	// in another color than the background. It goes over to that color before.
+	"	c = mix(sum / count, skyColor.rgb, skyColor.w * smoothstep(0.06, 0.21, down));\n"
+	"	gl_FragColor = vec4(addFoot(c, dir, down) + (n - 0.5) / 255.0, 1.0);\n"
 	"}\n";
 
 // The same color over the painted city. The pieces of it lie over each other, so
@@ -1221,6 +1225,32 @@ f32 Effects_HazeClear(const SShadowPoint& point)
 	return clear;
 }
 
+// Some rooftop levels of the first game have five flat layers of mist in one
+// color, far outside of the city. They do not have the color of the background,
+// so they look like boards in the air.
+bool Effects_LooseMist(const SShadowPoint* points, i32 count)
+{
+	if (!gHazeNow.on || !gHazeNow.misty || PLAT_IS_SM2)
+		return false;
+	f32 low[3] = { 0.0f, 0.0f, 0.0f }, high[3] = { 0.0f, 0.0f, 0.0f };
+	for (i32 i = 0; i < count; i++)
+	{
+		if (!(points[i].rhw > 0.0f))
+			return false;
+		const f32 z = gHazeNow.rhwScale / points[i].rhw;
+		if (z < 3000.0f || z > 400000.0f)
+			return false;
+		const f32 x = points[i].viewX * gHazeNow.scaleX * z, y = points[i].viewY * gHazeNow.scaleY * z;
+		const f32 at[3] = { x, z, x * gHazeNow.up[0] + y * gHazeNow.up[1] + z * gHazeNow.up[2] };
+		for (i32 k = 0; k < 3; k++)
+		{
+			low[k] = i == 0 || at[k] < low[k] ? at[k] : low[k];
+			high[k] = i == 0 || at[k] > high[k] ? at[k] : high[k];
+		}
+	}
+	return (high[0] - low[0] > 1000.0f || high[1] - low[1] > 1000.0f) && high[2] - low[2] < 20.0f;
+}
+
 static void setFoot(GLuint program, const SPlatSkyFoot* foot)
 {
 	p_glUniform4f(p_glGetUniformLocation(program, "sun"), foot ? foot->sun[0] : 0.0f, foot ? foot->sun[1] : 0.0f, foot ? foot->sun[2] : 0.0f, foot ? foot->alone ? 2.0f : 1.0f : 0.0f);
@@ -1275,7 +1305,7 @@ void Plat_GfxHaze(f32 nearPlane, f32 depthRange, f32 rhwScale, f32 focal, const 
 		f32 size = gH / 1080.0f;
 		p_glUniform2f(p_glGetUniformLocation(gHazeProgram, "texel"), size / gW, size / gH);
 		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "up"), up[0], up[1], up[2], ground ? 1.0f : 0.0f);
-		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "skyColor"), gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], 1.0f);
+		p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "skyColor"), gEffectsSkyColor[0], gEffectsSkyColor[1], gEffectsSkyColor[2], ground && !PLAT_IS_SM2 ? 1.0f : 0.0f);
 		setFoot(gHazeProgram, foot);
 		if (ground)
 			p_glUniform4f(p_glGetUniformLocation(gHazeProgram, "ground"), ground[0], ground[1], ground[2], ground[3]);

@@ -34,6 +34,8 @@ void Effects_AddWorldFace(u32 texture, const SPlatWorldPoint* corners);
 void Effects_TexturesChanged(void);
 void Effects_AddShadowPoint(const SShadowPoint& point, bool caster);
 f32 Effects_HazeClear(const SShadowPoint& point);
+// true for a layer of mist that has nothing around it and must not be drawn
+bool Effects_LooseMist(const SShadowPoint* points, i32 count);
 
 // Draws the polys that wait in the batch of plat_sdl3.cpp. Call it before any
 // change of the OpenGL state.
