@@ -29,6 +29,8 @@
   without a save.
 - The Mysterio fight has its original speed. His lasers and turns were 1.5 times
   too fast, and health and web items disappeared after 6 seconds, not 9 (#3).
+- Rhino turns at his original speed in his fight, and the health and web items in
+  the Doc Ock fight stay 14 seconds, not 9, like on the PlayStation.
 - Servers need the game files sent again once for this version, see step 5 of
   docs/DEPLOYING.md.
 
