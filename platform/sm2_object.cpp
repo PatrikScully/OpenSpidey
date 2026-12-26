@@ -48,9 +48,8 @@ void Sm2_ObjectInit(CManipOb* object, u16* data)
 	if (flags & 0x100)
 		object->mHoldDistance = static_cast<u8>(*next++);
 
-	// another model for the kid mode
-	static const u8* const practice = reinterpret_cast<u8*>(0x0060CFC7);
-	if ((flags & 0x400) && *practice)
+	// another model for the what if mode
+	if ((flags & 0x400) && gWhatIf)
 	{
 		i32* words = reinterpret_cast<i32*>((reinterpret_cast<u32>(next) + 3) & ~3u);
 		object->mModel = static_cast<u16>(Spool_GetModel(*words++, gObjFileRegion));
