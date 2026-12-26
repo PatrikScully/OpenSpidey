@@ -449,7 +449,11 @@ i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
 		pTurret->Hit(&info);
 	}
 #endif
+#ifdef SPIDEY_STANDALONE
+	else if (hitWorld && !PLAT_IS_SM2)
+#else
 	else if (hitWorld)
+#endif
 	{
 		CVector spot;
 		spot.vx = 0;
@@ -472,6 +476,22 @@ i32 CTurretLaser::SetPos(CVector* pPos, CSVector* pAngles)
 			pSmoke->mFrigDeltaZ = 0;
 		}
 	}
+
+#ifdef SPIDEY_STANDALONE
+	// PS1 0x80720368: smoke at everything the beam hits
+	if (PLAT_IS_SM2 && (hitPlayer || pTurret || hitWorld))
+	{
+		CVector spot = end;
+		if (this->mHaveLastHit)
+			spot = this->mLastHit + (((end - this->mLastHit) * Rnd(256)) >> 8);
+		this->mLastHit = end;
+		this->mHaveLastHit = 1;
+
+		CSmokeGenerator *pSmoke = new CSmokeGenerator(
+				&spot, 1, 2, 100, 0, 128, 5, 20, 1000, 700);
+		pSmoke->mFrigDeltaZ = 0;
+	}
+#endif
 
 	i32 numPoints = this->mpRibbon->mNumPoints;
 

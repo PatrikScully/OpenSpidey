@@ -13,6 +13,8 @@
   original. A cover pulled out of a ceiling broke up there before.
 - A training level without a challenge no longer crashes at the end. It shows
   the menu without a score table.
+- The turret lasers of Enter Electro make smoke wherever they hit, also on you
+  and on other turrets.
 
 ## v0.2.1, OpenSpidey
 
