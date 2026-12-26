@@ -9,6 +9,8 @@
   for them, made for the PlayStation, and their arms and legs came apart.
 - The laser turrets of Enter Electro can kill you. Before, you stayed alive with
   no health left. In Mission: Spidey their lasers also destroy other turrets.
+- Objects in Enter Electro that you pull with a web fall down like in the
+  original. A cover pulled out of a ceiling broke up there before.
 
 ## v0.2.1, OpenSpidey
 

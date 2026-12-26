@@ -2,6 +2,9 @@
 // (SLES-03623) does on top of CManipOb of the first game.
 
 #include "sm2_object.h"
+
+#include <cstring>
+
 #include "sm2_player.h"
 #include "../src/manipob.h"
 #include "../src/spidey.h"
@@ -15,6 +18,21 @@
 #include "../src/spool.h"
 #include "../src/trig.h"
 #include "../src/utils.h"
+
+// @Ok
+i32 Sm2_GetLevelGround(const CVector* pos, i32 above, i32 below)
+{
+	SLineInfo line;
+	memset(static_cast<void*>(&line), 0, sizeof(line));
+	line.StartCoords = *pos;
+	line.StartCoords.vy -= above << 12;
+	line.EndCoords = *pos;
+	line.EndCoords.vy += below << 12;
+	M3dColij_InitLineInfo(&line);
+	line.RecordTriggerZoneHits = 0;
+	M3dZone_LineToItem(&line, 0);
+	return line.pItem ? line.Position.vy : -1;
+}
 
 // @Ok
 // The end of 0x80060A38.
@@ -151,7 +169,7 @@ void Sm2_ObjectSlide(CManipOb* object)
 	// the height is not in the units of the position, so it does very little
 	i32 height = object->field_108;
 	i32 range = (height >> 12) + 100;
-	i32 ground = Utils_GetGroundHeight(&object->mPos, range, range, 0);
+	i32 ground = Sm2_GetLevelGround(&object->mPos, range, range);
 	i32 smashed = 0;
 	if (ground != -1)
 	{
@@ -268,7 +286,7 @@ i32 Sm2_ObjectBounce(CManipOb* object, SLineInfo* line)
 		object->field_106 = 0;
 		object->field_10C &= ~1;
 		object->mFlags &= ~0x20;
-		i32 ground = Utils_GetGroundHeight(&object->mPos, 0, 0x200, 0);
+		i32 ground = Sm2_GetLevelGround(&object->mPos, 0, 0x200);
 		if (ground != -1)
 			object->mPos.vy = ground;
 	}

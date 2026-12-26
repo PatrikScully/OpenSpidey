@@ -4,6 +4,7 @@
 
 class CManipOb;
 class CPlayer;
+class CVector;
 struct SLineInfo;
 
 // Objects that can be picked up, thrown and pulled in Enter Electro.
@@ -30,3 +31,6 @@ void Sm2_ObjectSlide(CManipOb* object);
 i32 Sm2_ObjectBounce(CManipOb* object, SLineInfo* line);
 // The throw in state 0x200000 of the player (0x80045C0C).
 void Sm2_ThrowObject(CPlayer* player, i32 heavy);
+// Utils_GetGroundHeight with 1 as the last argument (0x8006A0C4): the objects do
+// not count as ground. A pulled object would stand on itself without that.
+i32 Sm2_GetLevelGround(const CVector* pos, i32 above, i32 below);

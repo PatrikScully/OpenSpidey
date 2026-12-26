@@ -163,8 +163,16 @@ u8 CManipOb::TugImpulse(
 {
 	this->field_110 = *a2 - this->mPos;
 
+#ifdef SPIDEY_STANDALONE
+	i32 fall = this->mVel.vy;
+#endif
 	this->mVel = *a3;
 	this->mAcc.vy = 4096;
+#ifdef SPIDEY_STANDALONE
+	// 0x800625F0 leaves the height out, so a cover in a ceiling falls down
+	if (PLAT_IS_SM2)
+		this->mVel.vy = fall;
+#endif
 
 	this->mAngVel.vx = 64 - Rnd(128);
 	this->mAngVel.vy = 64 - Rnd(128);
@@ -495,7 +503,12 @@ void CManipOb::Chunk(SLineInfo *pLineInfo, CVector*)
 	}
 
 	CVector shakePos = this->mPos;
+#ifdef SPIDEY_STANDALONE
+	i32 groundY = PLAT_IS_SM2 ? Sm2_GetLevelGround(&this->mPos, 0, 700)
+		: Utils_GetGroundHeight(&this->mPos, 0, 700, 0);
+#else
 	i32 groundY = Utils_GetGroundHeight(&this->mPos, 0, 700, 0);
+#endif
 	if (groundY != -1)
 	{
 		shakePos.vy = groundY - 204800;

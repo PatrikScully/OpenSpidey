@@ -1,5 +1,6 @@
 #include "sm2_specweb.h"
 #include "sm2_turret.h"
+#include "sm2_object.h"
 #include "sm2_beams.h"
 #include "sm2_script.h"
 #include "sm2_objects.h"
@@ -165,7 +166,7 @@ CSm2Turret::CSm2Turret(i16* pData, i32 node, i32 type)
 	this->mAngFric.vz = 2;
 	this->RunAnim(0, 0, -1);
 
-	i32 ground = Utils_GetGroundHeight(&this->mPos, 0x100, 0x1000, 0);
+	i32 ground = Sm2_GetLevelGround(&this->mPos, 0x100, 0x1000);
 	if (ground != -1)
 		this->mPos.vy = ground - (this->field_21E << 12);
 
