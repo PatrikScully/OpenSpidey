@@ -122,6 +122,14 @@ cmake --build out -j8
 ./out/spider
 ```
 
+The pictures and the font of the setup app are in `platform/launcher/art`. They
+are made from the files of the web page. After a change there, make them again
+(needs Pillow, fontTools, Brotli and a headless Chromium):
+
+```sh
+python3 tools/launcher_art.py <path of chrome-headless-shell>
+```
+
 Run launcher and tag checks:
 
 ```sh

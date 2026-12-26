@@ -26,10 +26,10 @@ needed, the levels come from there.
 
 ## Choose a language
 
-- In setup, press **Add language** on the Game files page and choose the
-  `.cue` or `.bin` file. The language is then in the list. A dubbed disc needs
-  about 670 MB, the other two about 60 MB. Each game has its own button and its
-  own choice.
+- In setup, open **Language** and press **Choose disc** next to the language.
+  Choose the `.cue` or `.bin` file. Setup then uses this language, and you can
+  pick another one in the list. A dubbed disc needs about 670 MB, the other two
+  about 60 MB. Each game has its own list and its own choice.
 - In the game, open **Options**, then **Language**. The change is there at once,
   and the next start uses it too.
 - In the browser, the page asks before a new game. It is also the setting

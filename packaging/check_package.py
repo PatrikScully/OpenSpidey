@@ -8,7 +8,7 @@ from pe_imports import missing_dlls
 
 root = Path(sys.argv[1])
 info = json.loads((root / 'build-info.json').read_text())
-required = ['_internal/_tcl_data/init.tcl', '_internal/_tk_data/tk.tcl', 'START_HERE.txt', 'README.md', 'licenses/THIRD_PARTY.md', 'licenses/ffmpeg/ffmpeg-8.0.1.tar.xz', 'licenses/ffmpeg/COPYING.LGPLv2.1', 'licenses/SDL3.txt', 'licenses/tcl8.6.txt', 'licenses/tk8.6.txt', 'licenses/PyInstaller.txt', '_internal']
+required = ['_internal/_tcl_data/init.tcl', '_internal/_tk_data/tk.tcl', 'START_HERE.txt', 'README.md', 'licenses/THIRD_PARTY.md', 'licenses/ffmpeg/ffmpeg-8.0.1.tar.xz', 'licenses/ffmpeg/COPYING.LGPLv2.1', 'licenses/SDL3.txt', 'licenses/tcl8.6.txt', 'licenses/tk8.6.txt', 'licenses/PyInstaller.txt', 'licenses/Archivo.txt', '_internal/art/menu.ttf', '_internal/art/frame-437.png', '_internal']
 if info['platform'] == 'windows':
     required += ['OpenSpidey.exe', 'OpenSpidey Settings.exe', 'spider.exe', 'SDL3.dll', 'ffmpeg.exe']
 else:

@@ -27,7 +27,7 @@ the PlayStation program. The repository and the downloads contain no game files.
 · [How the decompilation works](docs/DECOMPILING.md)
 · [Report a problem](https://github.com/PatrikScully/OpenSpidey/issues/new/choose)
 
-![The setup window, with pages for game files, video, sound and controls](docs/images/setup.png)
+![The setup app, with a menu for the game files, language, graphics, sound and controls](docs/images/setup.png)
 
 ## Play
 
@@ -51,14 +51,16 @@ and your own game files. Enter Electro is optional there.
    [release page](https://github.com/PatrikScully/OpenSpidey/releases) and
    extract the whole archive into one folder.
 2. Open `OpenSpidey` on Linux or `OpenSpidey.exe` on Windows.
-3. Choose **Spider-Man** and the ISO image of your PC disc, or the folder where
-   the game is installed. For the second game, see below.
-4. Press **Start game**.
+3. Choose **Spider-Man**. Then choose the ISO image of your PC disc, or the
+   folder where the game is installed. For the second game, see below.
+4. Press **Play**.
 
 Setup copies the files it needs out of the ISO, so you do not have to mount
 the disc or run the old installer. The next start goes straight to the game.
 To change something later, open `OpenSpidey-Settings` on Linux or
-`OpenSpidey Settings.exe` on Windows.
+`OpenSpidey Settings.exe` on Windows. It has the same menu as the browser
+version, and works with the mouse or the keyboard (arrows, Tab, Enter and
+Escape). Turn on **Show this menu at every start** to always see it first.
 
 Only the original PC executable is supported for now. Setup tells you if yours
 is a different version. For this game, BIN/CUE disc images have to be converted
@@ -70,7 +72,7 @@ The first game can show the characters, costumes and cutscenes of the
 PlayStation game. The levels, menus and sounds stay the PC ones.
 
 1. Choose **Spider-Man** and your PC files as above.
-2. Set **Version** to **PlayStation version**.
+2. Open **Game files** and set **Version** to **PlayStation**.
 3. Choose the `.cue` or `.bin` file of your disc image. Only the European disc
    (SLES-02886) works, as a raw BIN/CUE image.
 
@@ -83,10 +85,11 @@ The PC version is only in English. The first game can take four more languages
 from the PlayStation discs that were sold in those countries.
 
 1. Choose **Spider-Man** and your PC files as above.
-2. Press **Add language** and choose the `.cue` or `.bin` file of your disc
-   image (SLES-02887 to SLES-02890).
-3. Pick the **Language**. Enter Electro has the same button for its French and
-   German discs. You can also change it in the game, under Options.
+2. Open **Language** and press **Choose disc** next to your language. Choose
+   the `.cue` or `.bin` file of your disc image (SLES-02887 to SLES-02890).
+3. Setup then uses this language. You can pick another one in the same list, or
+   in the game, under Options. Enter Electro has its own list, for its French
+   and German discs.
 
 French and German have dubbed voices and movies too.
 [LANGUAGES.md](docs/LANGUAGES.md) has the details.
@@ -97,18 +100,18 @@ All levels are in, but the game was mostly tested by scripts. Expect bugs.
 
 1. You need the first game too, because Enter Electro uses files from it. Setup
    can prepare both in one go.
-2. Choose **Enter Electro** on the Game files page.
+2. Choose **Enter Electro**. If the menu is open, press **Change game** first.
 3. Choose the `.cue` or `.bin` file of your disc image. Only the European disc
    (SLES-03623) works for now. It has to be a raw BIN/CUE image, because an ISO
    file leaves out parts of the voices and movies.
-4. Press **Start game**. The import needs about 650 MB of free space.
+4. Press **Play**. The import needs about 650 MB of free space.
 
-**Play the Thor ending** adds the scene with Thor after the last fight. It is not
-on the disc. **Download it** gets the original file from the Internet Archive. See
-[docs/ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md).
+**Thor ending**, under Game files, adds the scene with Thor after the last fight.
+It is not on the disc. The download button gets the original file from the
+Internet Archive. See [docs/ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md).
 
 Setup remembers which game you chose and starts it the next time. Open the
-settings app to switch.
+settings app and press **Change game** to switch.
 
 ### What the app needs
 

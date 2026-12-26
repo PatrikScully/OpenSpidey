@@ -150,6 +150,7 @@ if (SPIDEY_STANDALONE)
 			get_filename_component(LAUNCHER_NAME "${LAUNCHER_SCRIPT}" NAME)
 			configure_file("${LAUNCHER_SCRIPT}" "${CMAKE_CURRENT_BINARY_DIR}/launcher/${LAUNCHER_NAME}" COPYONLY)
 		endforeach()
+		file(COPY "${CMAKE_SOURCE_DIR}/platform/launcher/art" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/launcher")
 		find_package(PkgConfig REQUIRED)
 		if (UNIX AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
 			# 32 bit build on a 64 bit host: ask pkg-config for the i386 libs

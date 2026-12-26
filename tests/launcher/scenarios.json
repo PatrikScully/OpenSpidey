@@ -29,8 +29,8 @@
       "steps": [
         "Open OpenSpidey without arguments.",
         "Choose the ISO through the native file dialog.",
-        "Visit Game files, Video, Sound and Controls.",
-        "Choose output size and volume, then press Start.",
+        "Visit Game files, Language, Keys, Graphics, Effects, Sound and Controls.",
+        "Choose output size and volume, then press Play.",
         "Wait for import progress and launch."
       ],
       "expected": [
@@ -442,7 +442,7 @@
         "The child uses the newly saved setting."
       ],
       "automated_tests": [
-        "test_gui.LauncherGuiTests.test_pages_and_controls_save_values"
+        "test_gui.LauncherGuiTests.test_every_setting_can_be_changed_and_is_saved"
       ],
       "verification": {
         "status": "passed",
@@ -718,7 +718,7 @@
         "A short scripted key attempt alone does not prove attack visibility, collision or damage."
       ],
       "automated_tests": [
-        "test_gui.LauncherGuiTests.test_pages_and_controls_save_values",
+        "test_gui.LauncherGuiTests.test_every_setting_can_be_changed_and_is_saved",
         "test_config.LauncherConfigTests.test_platform_paths_and_child_environment"
       ],
       "verification": {

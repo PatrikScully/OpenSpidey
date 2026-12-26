@@ -13,11 +13,11 @@ for the event-pumping regression; `SPIDEY_KEYS` alone cannot prove it fixed.
 ## Setup on a large desktop
 
 1. Open Settings on a 4K desktop with 200% font scaling. Visit Game files,
-   Video, Sound and Controls. Check labels, selectors, buttons and focus rings
-   for clipping. On a smaller desktop, scroll to every setting and the Start
-   button using both pointer and keyboard.
-2. Select borderless fullscreen. The resolution selector must be disabled;
-   Start must use the current desktop mode and pixel density. Return to windowed
+   Language, Keys, Graphics, Effects, Sound and Controls. Check labels, arrows,
+   buttons and focus rings for clipping. On a smaller desktop, scroll to every
+   setting using both pointer and keyboard. Back and Play must stay visible.
+2. Select borderless fullscreen. The resolution must be locked;
+   Play must use the current desktop mode and pixel density. Return to windowed
    mode and check that the saved window size is available again.
 3. Import an ISO or select an installation. Start without developer tools.
    Confirm the renderer and audio device reported in the log. The Linux app

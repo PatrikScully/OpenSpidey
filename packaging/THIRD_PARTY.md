@@ -26,7 +26,9 @@ The browser version has SDL and also:
 - Caddy, Apache 2.0, the web server in the Docker image:
   https://github.com/caddyserver/caddy/blob/master/LICENSE
 - Archivo font, SIL Open Font License 1.1: https://github.com/Omnibus-Type/Archivo
-  The license is in `platform/web/site/archivo-license.txt`.
+  The license is in `platform/web/site/archivo-license.txt`, and in
+  `licenses/Archivo.txt` of the apps. The setup app has a version of the font
+  with wider spacing, named OpenSpidey Menu.
 
 The Python and Tcl/Tk libraries are included by PyInstaller. Linux packages
 include matching Mesa graphics drivers and a software rendering fallback.

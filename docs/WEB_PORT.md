@@ -111,7 +111,7 @@ second game `openspidey-enter-electro-<date>.json`) and uploads it the next time
 
 - the save of the game, all 8 slots
 - the options of the game itself (keys, volumes, brightness)
-- the settings of the page, the same ones as in the desktop launcher
+- the settings of the page, the same ones as in the desktop setup app
 
 An uploaded save is loaded in the game with Options, File System. In Enter
 Electro it is Memory Card in the main menu. The page also takes `SPIDRMAN.DAT` or

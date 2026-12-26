@@ -6,12 +6,12 @@ experiment. The browser version runs better, most of all on phones.
 ## Install
 
 Download the Linux or Windows app below, extract the whole archive, open
-**OpenSpidey**, choose the ISO of your Spider-Man (2000) PC disc or your
-installed game folder, and press **Start game**. You need your own copy of the
-PC game.
+**OpenSpidey**, choose **Spider-Man** and the ISO of your Spider-Man (2000) PC
+disc or your installed game folder, and press **Play**. You need your own copy
+of the PC game.
 
 For Enter Electro you also need a BIN/CUE image of your own European
-PlayStation disc. Choose **Enter Electro** on the Game files page of setup.
+PlayStation disc. Choose **Enter Electro** when the app asks for the game.
 
 ## What is new
 

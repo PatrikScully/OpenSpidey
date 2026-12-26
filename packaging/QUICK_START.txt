@@ -2,9 +2,9 @@ OpenSpidey
 
 1. Extract the whole archive into a folder you can write to.
 2. Open OpenSpidey (OpenSpidey.exe on Windows).
-3. Choose the ISO of your Spider-Man (2000) PC disc, or your installed game
-   folder.
-4. Press Start game.
+3. Choose Spider-Man, then the ISO of your Spider-Man (2000) PC disc, or your
+   installed game folder.
+4. Press Play.
 
 With an ISO, setup copies the files it needs and leaves the ISO unchanged. An
 installed game folder is used directly.

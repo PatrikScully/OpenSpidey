@@ -30,45 +30,80 @@ class LauncherGuiTests(unittest.TestCase):
             pass
         self.temp.cleanup()
 
-    def test_pages_and_controls_save_values(self):
-        for name in self.window.pages:
-            self.window.show_page(name)
-            self.root.update()
-            self.assertTrue(self.window.pages[name].winfo_ismapped())
-        self.window.mode_label.set("Borderless fullscreen")
+    def use(self, name):
+        """Use a control like Enter does."""
+        self.root.update()
+        self.window.controls[name].press()
+        self.root.update()
+
+    def step(self, name, by=1):
+        self.root.update()
+        self.window.controls[name].step(by)
+        self.root.update()
+
+    def test_every_setting_can_be_changed_and_is_saved(self):
+        before = self.window.read_values()
+        seen = set()
+        for screen, rows in launcher.SETTINGS.items():
+            self.window.show(screen)
+            for setting in rows:
+                # borderless would lock the resolution
+                self.step(setting.key, 1 if setting.options and setting.key != "window_mode" else -1)
+                self.assertNotEqual(self.window.read_values()[setting.key], before[setting.key], setting.key)
+                seen.add(setting.key)
+        # what the player can change elsewhere, and what is not a setting
+        others = {"schema", "source_mode", "source_path", "game_dir", "game", "sm2_source_path", "sm2_dir", "sm1_version",
+                  "ps1_source_path", "ps1_dir", "thor_ending", "thor_path", "show_setup"}
+        self.assertEqual(seen | others, set(config.DEFAULTS))
+        self.window.show("sound")
+        self.use("reset")
+        self.assertEqual(self.window.read_values()["master_volume"], 100)
+        self.assertNotEqual(self.window.read_values()["vsync"], before["vsync"])
+
+    def test_choices_go_around_and_keep_unknown_values(self):
+        self.window.show("display")
+        for unused in range(3):
+            self.step("window_mode")
+        self.assertEqual(self.window.read_values()["window_mode"], "windowed")
+        self.step("window_mode", -1)
+        self.assertEqual(self.window.read_values()["window_mode"], "fullscreen")
+        self.window.vars["resolution"].set("1111x777")
+        self.step("resolution")
+        self.step("resolution", -1)
+        self.assertEqual(self.window.read_values()["resolution"], "3840x2160")
+
+    def test_borderless_preserves_the_chosen_resolution(self):
         self.window.vars["resolution"].set("1920x1080")
-        self.window.antialiasing_label.set("Off")
-        self.window.filtering_label.set("16x")
-        self.window.vars["master_volume"].set(43)
-        self.window.vars["mouse_sensitivity"].set(5)
-        self.window.vars["invert_mouse_y"].set(True)
-        self.window.vars["widescreen"].set(False)
-        self.window.vars["effects"].set(False)
-        self.window.vars["wide_panel"].set(False)
-        self.window.vars["haze"].set(False)
-        self.window.vars["shadows"].set(False)
-        self.window.vars["soft_smoke"].set(False)
-        self.window.vars["smooth_light"].set(False)
-        for name in ("world_shadows", "lights", "reflections"):
-            self.window.vars[name].set(False)
-        self.assertTrue(self.window.read_values()["fps60"])
-        self.window.vars["fps60"].set(False)
-        values = self.window.read_values()
-        self.assertFalse(values["fps60"])
-        self.assertEqual(values["window_mode"], "borderless")
-        self.assertEqual((values["msaa"], values["anisotropy"]), (0, 16))
-        self.assertEqual(values["master_volume"], 43)
-        self.assertEqual(values["mouse_sensitivity"], 5)
-        self.assertTrue(values["invert_mouse_y"])
-        self.assertEqual((values["widescreen"], values["wide_panel"], values["effects"]), (False, False, False))
-        self.assertEqual((values["haze"], values["soft_smoke"], values["shadows"], values["smooth_light"]), (False, False, False, False))
-        self.assertEqual((values["world_shadows"], values["lights"], values["reflections"]), (False, False, False))
-        self.assertLess(self.window.start_button.winfo_rooty() + self.window.start_button.winfo_height(), self.root.winfo_rooty() + self.root.winfo_height())
+        self.window.show("display")
+        self.step("window_mode")
+        self.assertIsNone(self.window.controls["resolution"].step)
+        self.assertEqual(self.window.read_values()["resolution"], "1920x1080")
+        self.step("window_mode")
+        self.step("resolution")
+        self.assertEqual(self.window.read_values()["resolution"], "1920x1200")
+
+    def test_settings_are_kept_without_a_start(self):
+        path = self.path / "settings.json"
+        saved = dict(config.DEFAULTS, source_path="/first.iso", game_dir="/installed")
+        config.save_settings(path, saved)
+        self.window.settings = config.load_settings(path)[0]
+        self.window.vars["vsync"].set(False)
+        self.window.vars["source_path"].set("/other.iso")
+        self.window.vars["game"].set("sm2")
+        self.window.close()
+        self.assertEqual(config.load_settings(path)[0], dict(saved, vsync=False))
+
+    def test_closing_before_the_setup_saves_nothing(self):
+        self.window.vars["vsync"].set(False)
+        self.window.close()
+        self.assertFalse((self.path / "settings.json").exists())
 
     def test_missing_source_does_not_save_or_start(self):
         self.window.start()
         self.assertFalse(self.window.busy)
         self.assertIsNone(self.window.result)
+        self.assertEqual(self.window.screen, "files")
+        self.assertIn("PC game first", self.window.message)
         self.assertFalse((self.path / "settings.json").exists())
 
     def test_worker_reports_progress_and_saves_after_validation(self):
@@ -95,8 +130,11 @@ class LauncherGuiTests(unittest.TestCase):
     def test_language_disc_is_added_and_chosen(self):
         for game, folder, program in (("sm1", "languages", "SLES_028.88"), ("sm2", "languages/sm2", "SLES_036.25")):
             languages = self.path / folder
-            choice, label = self.window.language_choices[game], self.window.language_labels[game]
-            self.assertEqual(choice.cget("values"), ("English",))
+            self.window.vars["game"].set(game)
+            self.window.show("language")
+            self.root.update()
+            self.assertEqual({name for name in self.window.controls if name.startswith("language-")},
+                             {"language-" + code for code in ("en", *launcher.LANGUAGE_DISCS[game])})
 
             def importer(selected, root, progress, cancelled, discs):
                 self.assertEqual((selected, root, discs), ("disc.cue", languages, launcher.LANGUAGE_DISCS[game]))
@@ -105,14 +143,17 @@ class LauncherGuiTests(unittest.TestCase):
                 (languages / "de" / program).write_bytes(b"program")
                 return "de"
             with mock.patch("launcher.import_language", side_effect=importer), mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"):
-                self.window.add_language(game)
-                self.assertEqual(str(self.window.start_button.cget("state")), "disabled")
+                self.window.controls["language-de"].press()
+                self.assertEqual((self.window.busy, self.window.screen), (True, "progress"))
                 self.wait_until(lambda: not self.window.busy)
-            self.assertEqual(choice.cget("values"), ("English", "Deutsch"))
-            self.assertEqual(label.get(), "Deutsch")
-            self.assertEqual(str(self.window.start_button.cget("state")), "normal")
+            self.assertEqual((self.window.screen, self.window.language[game].get()), ("language", "de"))
+            self.use("language-en")
+            self.assertEqual(self.window.language[game].get(), "en")
+            self.use("language-de")
+            self.assertEqual(self.window.language[game].get(), "de")
         # each game keeps its own choice
-        self.window.language_labels["sm1"].set("English")
+        self.window.language["sm1"].set("en")
+        self.window.vars["game"].set("sm1")
         self.window.vars["source_path"].set(str(self.path / "disc.iso"))
         with mock.patch("launcher.import_iso", side_effect=lambda source, destination, progress, cancelled: Path(destination)):
             self.window.start()
@@ -121,14 +162,13 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertFalse((self.path / "languages/selected.txt").exists())
 
     def test_wrong_language_disc_keeps_the_window_usable(self):
+        self.window.show("language")
         with mock.patch("launcher.import_language", side_effect=launcher.AssetError("wrong disc")), \
-                mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"), mock.patch("tkinter.messagebox.showerror") as shown:
+                mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"):
             self.window.add_language("sm2")
             self.wait_until(lambda: not self.window.busy)
-        shown.assert_called_once()
-        for game in ("sm1", "sm2"):
-            self.assertEqual(self.window.language_labels[game].get(), "English")
-            self.assertEqual(str(self.window.language_buttons[game].cget("state")), "normal")
+        self.assertEqual((self.window.screen, self.window.message), ("language", "wrong disc"))
+        self.assertEqual([code.get() for code in self.window.language.values()], ["en", "en"])
         self.assertFalse((self.path / "languages").exists())
 
     def test_source_kind_follows_the_chosen_path(self):
@@ -141,6 +181,7 @@ class LauncherGuiTests(unittest.TestCase):
         for chosen, mode, path in ((" %s " % folder, "directory", folder), (disc, "iso", disc), (program, "directory", folder)):
             with mock.patch("launcher.threading.Thread") as worker:
                 self.window.busy = False
+                self.window.show("home")
                 self.window.vars["source_path"].set(str(chosen))
                 self.window.start()
             values = worker.call_args.kwargs["args"][0]
@@ -185,43 +226,154 @@ class LauncherGuiTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertFalse(self.window.busy)
 
-    def test_picker_works_with_the_keyboard(self):
-        first, second = (self.window.cards[game] for game in ("sm1", "sm2"))
-        self.assertEqual((first["state"]["text"], second["state"]["text"]), ("Not installed", "Not installed"))
-        first["radio"].focus_force()
+    def test_cancel_goes_back_to_the_screen_before(self):
+        self.window.vars["source_path"].set(str(self.path / "disc.iso"))
+        self.window.show("files")
+
+        def importer(source, destination, progress, cancelled):
+            while not cancelled():
+                time.sleep(0.005)
+            raise launcher.ImportCancelled("Import cancelled.")
+        with mock.patch("launcher.import_iso", side_effect=importer):
+            self.use("start")
+            self.assertEqual(self.window.screen, "progress")
+            self.use("back")
+            self.wait()
+        self.assertEqual((self.window.screen, self.window.message, self.window.closing), ("files", "", False))
+
+    def key(self, name):
+        self.window.view.event_generate("<%s>" % name)
         self.root.update()
-        first["radio"].event_generate("<Right>")
+
+    def test_game_choice_works_with_the_keyboard(self):
+        self.assertEqual(self.window.screen, "pick")
+        self.window.view.focus_force()
         self.root.update()
-        self.assertEqual(self.window.vars["game"].get(), "sm2")
-        self.assertEqual(self.root.focus_get(), second["radio"])
-        self.assertTrue(self.window.game_panels["sm2"].winfo_ismapped())
-        self.assertFalse(self.window.game_panels["sm1"].winfo_ismapped())
-        second["radio"].event_generate("<Left>")
+        self.key("Tab")
+        self.assertEqual(self.window.focus, "sm1")
+        self.key("Right")
+        self.assertEqual(self.window.focus, "sm2")
+        self.key("Left")
+        self.assertEqual(self.window.focus, "sm1")
+        self.key("Right")
+        self.key("Return")
+        # nothing is installed, so the next question is where the files are
+        self.assertEqual((self.window.read_values()["game"], self.window.screen), ("sm2", "files"))
+        self.assertEqual({"source_path", "sm2_source_path"} - set(self.window.controls), set())
+
+    def test_menu_works_with_the_keyboard(self):
+        self.window.vars["source_path"].set("/disc.iso")
+        self.window.show("home")
+        self.window.view.focus_force()
         self.root.update()
-        self.assertEqual(self.window.read_values()["game"], "sm1")
-        second["detail"].event_generate("<Button-1>")
+        self.assertEqual(self.window.focus, "play")
+        for key, name in (("Down", "files"), ("Down", "language"), ("Right", "sound"), ("Up", "effects"), ("Left", "files")):
+            self.key(key)
+            self.assertEqual((self.window.focus, self.window.on), (name, name))
+        self.key("Right")
+        self.key("Return")
+        self.assertEqual(self.window.screen, "effects")
+        self.key("Down")
+        self.assertEqual(self.window.focus, "smooth_light")
+        self.key("Right")
+        self.assertFalse(self.window.read_values()["smooth_light"])
+        self.key("Left")
+        self.assertTrue(self.window.read_values()["smooth_light"])
+        self.key("space")
+        self.assertFalse(self.window.read_values()["smooth_light"])
+        self.key("Escape")
+        self.assertEqual((self.window.screen, self.window.on), ("home", "effects"))
+
+    def click(self, name, part=0.5):
+        """Press and release the mouse on a control, part is how far to the right."""
         self.root.update()
-        self.assertEqual(self.window.read_values()["game"], "sm2")
+        control = self.window.controls[name]
+        x, y = control.box[0] + (control.box[2] - control.box[0]) * part, (control.box[1] + control.box[3]) / 2
+        if control.canvas is self.window.view:
+            y -= self.window.scroll
+        for event in ("<Motion>", "<Button-1>", "<ButtonRelease-1>"):
+            if self.root.winfo_exists():
+                control.canvas.event_generate(event, x=round(x), y=round(y))
+        self.root.update()
+
+    def test_mouse(self):
+        self.click("sm1")
+        self.assertEqual(self.window.screen, "files")
+        self.click("back")
+        self.assertEqual(self.window.screen, "home")
+        self.click("sound")
+        self.assertEqual(self.window.screen, "sound")
+        self.click("master_volume", 0.75)
+        self.assertTrue(0 < self.window.vars["master_volume"].get() < 100)
+        self.click("back")
+        self.click("display")
+        self.click("window_mode", 0.98)
+        self.assertEqual(self.window.vars["window_mode"].get(), "borderless")
+        control = self.window.controls["window_mode"]
+        left = control.zones[0][0]
+        self.click("window_mode", ((left[0] + left[2]) / 2 - control.box[0]) / (control.box[2] - control.box[0]))
+        self.assertEqual(self.window.vars["window_mode"].get(), "windowed")
+        self.click("window_mode", 0.02)
+        self.assertEqual(self.window.vars["window_mode"].get(), "windowed")
+        self.click("back")
+        self.click("show_setup")
+        self.assertTrue(self.window.read_values()["show_setup"])
+        self.click("change")
+        self.assertEqual(self.window.screen, "pick")
+
+    def test_text_field(self):
+        self.window.show("files")
+        self.root.update()
+        field = self.window.entries["source_path"][0]
+        self.window.view.focus_force()
+        self.window.on_tab(1)
+        self.root.update()
+        self.assertEqual((self.window.focus, self.root.focus_get()), ("source_path", field))
+        field.insert("end", "/my disc.iso")
+        self.root.update()
+        self.assertEqual(self.window.vars["source_path"].get(), "/my disc.iso")
+        # the field is still the same one, and has the focus
+        self.assertEqual((self.window.entries["source_path"][0], self.root.focus_get()), (field, field))
+        field.event_generate("<Tab>")
+        self.root.update()
+        self.assertEqual((self.window.focus, self.root.focus_get()), ("source_path-browse", self.window.view))
+        self.window.show("home")
+        self.root.update()
+        self.assertFalse(field.winfo_ismapped())
+
+    def test_browse_buttons_fill_the_field(self):
+        self.window.show("files")
+        with mock.patch("tkinter.filedialog.askopenfilename", return_value="/a.iso"):
+            self.use("source_path-browse")
+        self.assertEqual(self.window.vars["source_path"].get(), "/a.iso")
+        with mock.patch("tkinter.filedialog.askdirectory", return_value="/folder"):
+            self.use("source_path-folder")
+        self.assertEqual(self.window.vars["source_path"].get(), "/folder")
+        with mock.patch("tkinter.filedialog.askopenfilename", return_value=""):
+            self.use("source_path-browse")
+        self.assertEqual(self.window.vars["source_path"].get(), "/folder")
+        self.step("sm1_version")
+        with mock.patch("tkinter.filedialog.askopenfilename", return_value="/ps1.cue"):
+            self.use("ps1_source_path-browse")
+        self.assertEqual(self.window.vars["ps1_source_path"].get(), "/ps1.cue")
 
     def test_enter_electro_explains_that_the_first_game_is_missing(self):
         self.window.pick_game("sm2")
         self.window.vars["sm2_source_path"].set("/discs/electro.cue")
         self.root.update()
-        self.assertTrue(self.window.notice_button.winfo_ismapped())
+        self.assertIn("source_path", self.window.controls)
         self.window.start()
         self.assertFalse(self.window.busy)
-        self.assertIn("first game", self.window.status.get())
-        self.window.notice_button.invoke()
-        self.assertEqual(self.window.vars["game"].get(), "sm1")
+        self.assertIn("first game", self.window.message)
         self.window.vars["source_path"].set("/discs/spidey.iso")
-        self.window.pick_game("sm2")
-        self.root.update()
-        self.assertFalse(self.window.notice_button.winfo_ismapped())
-        self.assertIn("sets it up first", self.window.notice_text["text"])
         self.window.vars["sm2_source_path"].set("  ")
         self.window.start()
         self.assertFalse(self.window.busy)
-        self.assertIn("Enter Electro disc", self.window.status.get())
+        self.assertIn("Enter Electro disc", self.window.message)
+        self.window.installed["sm1"] = True
+        self.window.show("files")
+        self.root.update()
+        self.assertNotIn("source_path", self.window.controls)
 
     def test_thor_ending_needs_the_original_file(self):
         self.window.vars["source_path"].set(str(self.path))
@@ -232,10 +384,10 @@ class LauncherGuiTests(unittest.TestCase):
         self.window.vars["thor_ending"].set(True)
         with mock.patch.object(launcher.threading, "Thread") as thread:
             self.window.start()
-            self.assertIn("Choose the file of the Thor scene", self.window.status.get())
+            self.assertIn("Choose the file of the Thor scene", self.window.message)
             self.window.vars["thor_path"].set(str(clip))
             self.window.start()
-            self.assertIn("not the original file", self.window.status.get())
+            self.assertIn("not the original file", self.window.message)
             thread.assert_not_called()
             self.window.vars["thor_ending"].set(False)
             self.window.start()
@@ -243,9 +395,11 @@ class LauncherGuiTests(unittest.TestCase):
 
     def test_download_button_turns_the_thor_ending_on(self):
         self.window.pick_game("sm2")
+        self.assertNotIn("thor", self.window.controls)
+        self.step("thor_ending")
         clip = self.path / "movies/thor.mov"
         with mock.patch.object(launcher, "download_thor", return_value=clip) as download:
-            self.window.thor_button.invoke()
+            self.window.controls["thor"].press()
             self.assertTrue(self.window.busy)
             deadline = time.monotonic() + 5
             while self.window.busy and time.monotonic() < deadline:
@@ -253,7 +407,7 @@ class LauncherGuiTests(unittest.TestCase):
                 time.sleep(0.01)
         self.assertEqual(download.call_args.args, (clip,))
         self.assertEqual((self.window.vars["thor_path"].get(), self.window.vars["thor_ending"].get()), (str(clip), True))
-        self.assertEqual(str(self.window.start_button["state"]), "normal")
+        self.assertEqual((self.window.screen, self.window.message), ("files", ""))
 
     def test_both_games_are_set_up_in_one_go(self):
         self.window.pick_game("sm2")
@@ -272,18 +426,17 @@ class LauncherGuiTests(unittest.TestCase):
 
     def test_playstation_version_of_the_first_game(self):
         self.window.vars["source_path"].set(str(self.path / "spidey.iso"))
+        self.window.show("files")
         self.root.update()
-        self.assertFalse(self.window.disc_panel.winfo_ismapped())
-        self.window.version_label.set("PlayStation version")
-        self.root.update()
-        self.assertTrue(self.window.disc_panel.winfo_ismapped())
+        self.assertNotIn("ps1_source_path", self.window.controls)
+        self.step("sm1_version")
+        self.assertIn("ps1_source_path", self.window.controls)
         self.window.start()
         self.assertFalse(self.window.busy)
-        self.assertIn("PlayStation disc", self.window.status.get())
+        self.assertIn("PlayStation disc", self.window.message)
         self.window.vars["ps1_source_path"].set(str(self.path / "spidey.cue"))
         with mock.patch("launcher.import_iso", return_value=self.path / "game"), \
              mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
-             mock.patch("tkinter.messagebox.showerror"), \
              mock.patch("launcher.import_disc", side_effect=launcher.AssetError("bad disc")):
             self.window.start()
             self.wait()
@@ -314,14 +467,14 @@ class LauncherGuiTests(unittest.TestCase):
         self.window.vars["sm2_source_path"].set(str(self.path / "electro.cue"))
         with mock.patch("launcher.import_iso", return_value=self.path / "game") as first, \
              mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
-             mock.patch("launcher.import_disc", side_effect=launcher.AssetError("bad disc")), \
-             mock.patch("tkinter.messagebox.showerror") as shown:
+             mock.patch("launcher.import_disc", side_effect=launcher.AssetError("bad disc")):
             self.window.start()
             self.wait()
-            self.assertEqual(self.window.cards["sm1"]["state"]["text"], "Installed")
+            self.assertEqual((self.window.screen, self.window.message), ("files", "bad disc"))
+            self.assertEqual(self.window.state("sm1", "source_path"), "Installed")
             self.window.start()
             self.wait()
-        self.assertEqual((first.call_count, shown.call_count), (1, 2))
+        self.assertEqual((first.call_count, self.window.message), (1, "bad disc"))
         self.assertIsNone(self.window.result)
         saved = config.load_settings(self.path / "settings.json")[0]
         self.assertEqual((saved["game_dir"], saved["sm2_dir"], saved["sm2_source_path"]), (str(self.path / "game"), "", ""))

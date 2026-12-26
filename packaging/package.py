@@ -93,6 +93,7 @@ def package(args):
                     '--distpath', str(work / 'dist'), '--workpath', str(work / 'work'),
                     '--icon', str(ROOT / 'packaging/icon/openspidey.ico'),
                     '--add-data', str(ROOT / 'packaging/icon/openspidey.png') + os.pathsep + '.',
+                    '--add-data', str(ROOT / 'platform/launcher/art') + os.pathsep + 'art',
                     '--specpath', str(work), str(ROOT / 'platform/launcher/launcher.py')], check=True)
     shutil.copytree(work / 'dist/OpenSpidey', args.output, symlinks=True)
     game_name = 'spider.exe' if args.platform == 'windows' else 'spider.bin'
@@ -101,6 +102,7 @@ def package(args):
     copy_file(args.ffmpeg_prefix / 'bin' / ffmpeg_name, args.output / ffmpeg_name)
     shutil.copytree(args.ffmpeg_prefix / 'share/openspidey/ffmpeg', args.output / 'licenses/ffmpeg', dirs_exist_ok=True)
     copy_file(ROOT / 'packaging/THIRD_PARTY.md', args.output / 'licenses/THIRD_PARTY.md')
+    copy_file(ROOT / 'platform/web/site/archivo-license.txt', args.output / 'licenses/Archivo.txt')
     copy_file(ROOT / 'README.md', args.output / 'README.md')
     copy_file(ROOT / 'packaging/QUICK_START.txt', args.output / 'START_HERE.txt')
     if args.platform == 'windows':

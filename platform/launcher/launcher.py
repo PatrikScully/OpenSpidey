@@ -1,6 +1,7 @@
 """First-run setup and launch for OpenSpidey. Game assets are supplied by the user."""
 
 import argparse
+from collections import namedtuple
 from datetime import datetime
 import os
 from pathlib import Path
@@ -13,22 +14,85 @@ from config import DEFAULTS, VERSION, game_environment, load_settings, normalise
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
 from enter_electro import (SPIDER_MAN, ImageMissing, check_thor, download_thor, import_disc, validate_ps1_dir,
                            validate_sm2_dir)
-from languages import GAMES as LANGUAGE_DISCS, LANGUAGES, game_folder as language_game_folder, import_language, installed_languages, read_language, save_language
+from languages import (GAMES as LANGUAGE_DISCS, LANGUAGES, game_folder as language_game_folder, import_language,
+                       installed_languages, read_language, save_language)
+from menu import DARK_RED, INK, LINE, MENU_SIZES, NIGHT, PANEL, RED, RED_LIGHT, TEXT, VIOLET, WHITE, Menu
 
-GAMES = {"sm1": ("Spider-Man", "The first game, 2000"),
-         "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
+GAMES = {"sm1": ("Spider-Man", "The first game, 2000, PC"),
+         "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation")}
 FIRST_GAME_NEEDED = "Enter Electro uses files from the first game. Choose your Spider-Man (2000) files first."
-VERSIONS = {"PC version": "pc", "PlayStation version": "ps1"}
-MODES = {"Windowed": "windowed", "Borderless fullscreen": "borderless", "Fullscreen": "fullscreen"}
-ANTIALIASING = {"Off": 0, "2x": 2, "4x (recommended)": 4, "8x": 8}
-TEXTURE_FILTERING = {"Standard": 1, "2x": 2, "4x": 4, "8x (recommended)": 8, "16x": 16}
-RESOLUTIONS = ("640x480", "800x600", "1024x768", "1280x720", "1280x960", "1600x900",
-               "1600x1200", "1920x1080", "1920x1440", "2560x1440", "2560x1920", "3840x2160")
+
+Setting = namedtuple("Setting", "key label hint options")
 
 
-PALETTE = {"paper": "#f7f3eb", "field": "#fffdf8", "ink": "#152132", "muted": "#657080",
-           "red": "#da3342", "red_active": "#bc2534", "line": "#dedbd3",
-           "sidebar_text": "#b6bfcc", "sidebar_active": "#253449", "web": "#344055"}
+def switch(key, label, hint):
+    return Setting(key, label, hint, ((False, "Off"), (True, "On")))
+
+
+def same(values):
+    return tuple((value, "%g" % value if type(value) is float else value) for value in values)
+
+
+# the same rows as on the web page
+SETTINGS = {
+    "display": (
+        Setting("window_mode", "Display mode", "Borderless uses the resolution of your desktop",
+                (("windowed", "Window"), ("borderless", "Borderless"), ("fullscreen", "Fullscreen"))),
+        Setting("resolution", "Resolution", "For the window and for fullscreen",
+                same(("640x480", "800x600", "1024x768", "1280x720", "1280x960", "1366x768", "1600x900", "1600x1200", "1920x1080", "1920x1200",
+                      "1920x1440", "2560x1080", "2560x1440", "2560x1920", "3440x1440", "3840x2160"))),
+        Setting("msaa", "Antialiasing", "Smooths jagged edges. Lower it if the game is slow", ((0, "Off"), (2, "2x"), (4, "4x"), (8, "8x"))),
+        Setting("anisotropy", "Texture filtering", "Sharpens distant streets and walls", ((1, "Off"), (2, "2x"), (4, "4x"), (8, "8x"), (16, "16x"))),
+        switch("mipmaps", "Smooth distant textures", "Less flicker far away"),
+        switch("vsync", "VSync", "Reduces screen tearing"),
+        switch("fps60", "60 FPS", "Turn it off on a slow computer"),
+        switch("widescreen", "Widescreen", "See more at the sides on a wide display"),
+        switch("wide_panel", "Health panel in the corners", "For a wide display")),
+    "effects": (
+        switch("smooth_light", "Smooth light", "On walls and characters"),
+        switch("effects", "Contact shadows and glow", "Extra lighting"),
+        switch("haze", "Distance haze", "And a smoother sky"),
+        switch("soft_smoke", "Soft smoke and fire", "No hard edges where they touch a wall"),
+        switch("shadows", "Character shadows", "Replace the round shadow"),
+        switch("world_shadows", "Building shadows", "In outdoor levels"),
+        switch("lights", "Explosions light up the area", "Fire and energy too"),
+        switch("reflections", "Reflections on floors and water", "On shiny floors")),
+    "sound": (
+        Setting("master_volume", "Master volume", "Set it to 0 to mute everything, movies too", None),
+        Setting("music_volume", "Music and voices", "The music and all voices", None),
+        Setting("sfx_volume", "Sound effects", "Punches, webs and explosions", None)),
+    "controls": (
+        switch("modern_controls", "Modern controls", "WASD and mouse look. Off is the original keyboard"),
+        Setting("mouse_sensitivity", "Mouse speed", "How fast you look around", same((0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 20.0))),
+        switch("invert_mouse_y", "Invert vertical mouse look", "Move the mouse up to look down"),
+        switch("skip_movies", "Skip all movies", "Go straight into the levels"))}
+VERSION_ROW = Setting("sm1_version", "Version", "PlayStation has its own characters, costumes and cutscenes", (("pc", "PC"), ("ps1", "PlayStation")))
+THOR_ROW = switch("thor_ending", "Thor ending", "Spider-Man meets Thor after the last fight")
+MENU = (("play", "Play", "Start the game"),
+        ("files", "Game files", "Show OpenSpidey where your own copy is"),
+        ("language", "Language", "Choose the language of the game"),
+        ("keys", "Keys", "See the keys. Gamepads work too"),
+        ("display", "Graphics", "Change the picture"),
+        ("effects", "Effects", "Change light, shadows and smoke"),
+        ("sound", "Sound", "Change music and sound volume"),
+        ("controls", "Controls", "Change the controls and the mouse"))
+TITLES = {screen: label for screen, label, hint in MENU}
+# the screens with their own method, the others are rows of settings
+OWN_SCREENS = ("home", "pick", "files", "language", "keys", "progress")
+HINTS = {"files": "Your files stay on this computer", "language": "You can also change it in the game, under Options",
+         "pick": "You can change the game any time"}
+LANGUAGE_TEXT = {
+    "sm1": "The PC version is English only. The other languages come from the PlayStation disc of that language. French and German have voices too.",
+    "sm2": "French and German are on their own PlayStation discs, with voices. Your European disc is still needed."}
+# action, modern controls, original keyboard, gamepad, only in this game
+KEYS = (("Move", "WASD or arrows", "Arrows", "Left stick", ""), ("Look around", "Mouse", "-", "Right stick", ""),
+        ("Jump", "Space", "Numpad 2", "A", ""), ("Punch", "Left mouse", "Numpad 4", "X", ""), ("Kick", "F", "Numpad 6", "B", ""),
+        ("Shoot webs", "Right mouse", "Numpad 8", "Y", ""), ("Swing, in the air", "Left Shift", "Numpad 9", "RT", ""),
+        ("Zip line up", "E", "Numpad 3", "RB", ""), ("Aim, hold", "Q", "Numpad 7", "LT", ""),
+        ("Lock on an enemy", "T or middle mouse", "T or middle mouse", "Press a stick", "sm2"),
+        ("Select in menus", "Enter", "Enter", "A", ""), ("Pause, skip a movie", "Escape", "Escape", "Start", ""))
+OTHER_KEYS = (("Fullscreen", "Alt + Enter"), ("Free the mouse", "F1"), ("FPS counter", "F3"), ("Screenshot", "F9"), ("Quit", "F12"))
+DISC_FILES = (("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*"))
 
 
 class GameStopped(RuntimeError):
@@ -112,378 +176,541 @@ def run_game(binary, settings, data_path):
     return result
 
 
-class SetupWindow:
+class SetupWindow(Menu):
     def __init__(self, root, settings, config_path, data_path, message=""):
-        import tkinter as tk
-        from tkinter import ttk
-        self.tk, self.ttk = tk, ttk
-        self.root, self.config_path, self.data_path = root, config_path, data_path
+        super().__init__(root)
+        tk, p = self.tk, self.p
+        self.config_path, self.data_path = config_path, data_path
         self.settings = dict(settings)
         self.result = None
         self.events = queue.Queue()
         self.cancelled = threading.Event()
-        self.busy = False
-        self.closing = False
-        self.form_rows = []
-        self.configure_style()
-        p = self.pixels
-        root.title("OpenSpidey • Setup")
+        self.busy = self.closing = False
+        self.busy_text, self.progress = "", None
+        self.back, self.on = "home", "play"
+        root.title("OpenSpidey")
         show_icon(root)
         screen_width, screen_height = root.winfo_screenwidth(), root.winfo_screenheight()
-        width = min(p(1000), max(320, screen_width - p(32)))
+        width = min(p(1180), max(320, screen_width - p(32)))
         height = min(p(760), max(320, screen_height - p(56)))
         root.minsize(min(p(580), width), min(p(420), height))
         root.geometry("%dx%d+%d+%d" % (width, height, max(0, (screen_width - width) // 2), max(0, (screen_height - height) // 2)))
-        root.configure(background=PALETTE["paper"])
+        root.configure(background=NIGHT)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.vars = {}
         for key, value in settings.items():
-            if key == "schema":
-                continue
-            if type(value) is bool:
-                var_type = tk.BooleanVar
-            elif key == "mouse_sensitivity":
-                var_type = tk.DoubleVar
-            elif type(value) is int:
-                var_type = tk.IntVar
-            else:
-                var_type = tk.StringVar
-            self.vars[key] = var_type(root, value=value)
-        self.mode_label = tk.StringVar(root, next(label for label, value in MODES.items() if value == settings["window_mode"]))
-        self.antialiasing_label = tk.StringVar(root, next(label for label, value in ANTIALIASING.items() if value == settings["msaa"]))
-        self.filtering_label = tk.StringVar(root, next(label for label, value in TEXTURE_FILTERING.items() if value == settings["anisotropy"]))
-        self.source_label = tk.StringVar(root, "ISO disc image" if settings["source_mode"] == "iso" else "Installed game folder")
-        self.version_label = tk.StringVar(root, next(label for label, value in VERSIONS.items() if value == settings["sm1_version"]))
+            if key != "schema":
+                self.vars[key] = {bool: tk.BooleanVar, int: tk.IntVar, float: tk.DoubleVar}.get(type(value), tk.StringVar)(root, value=value)
         self.languages = language_folder(data_path)
         # each game has its own discs and its own choice
-        self.language_labels = {game: tk.StringVar(root, language_name(self.saved_language(game))) for game in LANGUAGE_DISCS}
-        self.language_choices, self.language_buttons = {}, {}
-        self.status = tk.StringVar(root, message or "Choose your game files, then press Start game.")
-        self.shell = ttk.Frame(root)
-        self.shell.pack(fill="both", expand=True)
-        self.sidebar_width = max(p(220), self.fonts["brand"].measure("SPIDEY") + p(48))
-        self.sidebar = tk.Frame(self.shell, background=PALETTE["ink"], width=self.sidebar_width)
-        self.sidebar.pack(side="left", fill="y")
-        self.sidebar.pack_propagate(False)
-        tk.Frame(self.sidebar, background=PALETTE["red"], height=p(6)).pack(fill="x")
-        tk.Label(self.sidebar, text="OPEN", background=PALETTE["ink"], foreground=PALETTE["paper"], font=self.fonts["brand"], anchor="w").pack(anchor="w", padx=p(24), pady=(p(34), 0))
-        tk.Label(self.sidebar, text="SPIDEY", background=PALETTE["ink"], foreground=PALETTE["red"], font=self.fonts["brand"], anchor="w").pack(anchor="w", padx=p(24))
-        tk.Label(self.sidebar, text="SPIDER-MAN\n+ ENTER ELECTRO", background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], font=self.fonts["small"], justify="left", anchor="w").pack(anchor="w", padx=p(24), pady=(p(12), p(36)))
-        self.pages, self.navigation, self.compact_navigation = {}, {}, {}
-        self.topbar = tk.Frame(self.shell, background=PALETTE["ink"])
-        tk.Label(self.topbar, text="OPENSPIDEY", background=PALETTE["ink"], foreground=PALETTE["paper"], font=self.fonts["nav"], anchor="w").pack(side="left", padx=p(16), pady=p(12))
-        top_navigation = tk.Frame(self.topbar, background=PALETTE["ink"])
-        top_navigation.pack(side="right", fill="x", expand=True, padx=(0, p(8)), pady=p(8))
-        self.content = ttk.Frame(self.shell, padding=p(32))
-        self.content.pack(side="right", fill="both", expand=True)
-        self.content.rowconfigure(0, weight=1)
-        self.content.columnconfigure(0, weight=1)
-        scroll_area = ttk.Frame(self.content)
-        scroll_area.grid(row=0, column=0, sticky="nsew")
-        self.canvas = tk.Canvas(scroll_area, background=PALETTE["paper"], highlightthickness=0, yscrollincrement=p(22), width=1, height=1)
-        scrollbar = ttk.Scrollbar(scroll_area, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y", padx=(p(10), 0))
-        self.canvas.pack(side="left", fill="both", expand=True)
-        self.page_container = ttk.Frame(self.canvas)
-        self.page_container.columnconfigure(0, weight=1)
-        page_item = self.canvas.create_window((0, 0), window=self.page_container, anchor="nw")
-        self.canvas.bind("<Configure>", lambda event: self.resize_pages(event.width, page_item))
-        self.page_container.bind("<Configure>", lambda event: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        for number, title in enumerate(("Game files", "Video", "Sound", "Controls"), 1):
-            page = ttk.Frame(self.page_container)
-            page.columnconfigure(0, weight=1)
-            self.pages[title] = page
-            button = tk.Button(self.sidebar, text="%02d   %s" % (number, title), anchor="w", relief="flat", borderwidth=0,
-                               highlightthickness=p(2), highlightbackground=PALETTE["ink"], highlightcolor=PALETTE["paper"],
-                               background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], activebackground=PALETTE["sidebar_active"], activeforeground="white",
-                               font=self.fonts["nav"], padx=p(24), pady=p(14), cursor="hand2", command=lambda name=title: self.show_page(name))
-            button.pack(fill="x")
-            self.navigation[title] = button
-            button = tk.Button(top_navigation, text=title, relief="flat", borderwidth=0,
-                               highlightthickness=p(1), highlightbackground=PALETTE["ink"], highlightcolor=PALETTE["paper"],
-                               background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], activebackground=PALETTE["sidebar_active"], activeforeground="white",
-                               font=self.fonts["small"], padx=p(10), pady=p(8), cursor="hand2", command=lambda name=title: self.show_page(name))
-            button.pack(side="left", fill="x", expand=True)
-            self.compact_navigation[title] = button
-        tk.Label(self.sidebar, text="OPENSPIDEY  /  " + VERSION, background=PALETTE["ink"], foreground=PALETTE["sidebar_text"], font=self.fonts["small"], anchor="w", wraplength=self.sidebar_width - p(48)).pack(side="bottom", anchor="w", padx=p(24), pady=p(24))
-        self.draw_web()
-        self.build_files()
-        self.build_video()
-        self.build_sound()
-        self.build_controls()
-        self.footer = ttk.Frame(self.content)
-        self.footer.grid(row=1, column=0, sticky="ew", pady=(p(20), 0))
-        self.footer.columnconfigure(0, weight=1)
-        progress_track = ttk.Frame(self.footer, height=p(3))
-        progress_track.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, p(12)))
-        progress_track.pack_propagate(False)
-        self.progress = ttk.Progressbar(progress_track, maximum=100)
-        self.progress.pack(fill="both", expand=True)
-        self.status_label = tk.Label(self.footer, textvariable=self.status, background=PALETTE["paper"], foreground=PALETTE["muted"], font=self.fonts["small"], height=2, anchor="nw", justify="left")
-        self.status_label.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, p(14)))
-        self.setup_check = ttk.Checkbutton(self.footer, text="Show setup every time", variable=self.vars["show_setup"])
-        self.setup_check.grid(row=2, column=0, sticky="w")
-        self.actions = ttk.Frame(self.footer)
-        self.actions.grid(row=2, column=1, sticky="e")
-        self.cancel_button = ttk.Button(self.actions, text="Close", command=self.close)
-        self.cancel_button.pack(side="left", padx=(0, p(10)))
-        self.start_button = ttk.Button(self.actions, text="Start game", style="Start.TButton", command=self.start)
-        self.start_button.pack(side="left")
-        self.current_page = "Game files"
-        self.show_page(self.current_page)
-        self.compact = None
-        self.resize_layout(width)
-        root.bind("<Configure>", lambda event: self.resize_layout(event.width) if event.widget == root else None)
-        root.bind("<Escape>", lambda event: self.close())
-        root.bind("<MouseWheel>", self.scroll_pages)
-        root.bind("<Button-4>", self.scroll_pages)
-        root.bind("<Button-5>", self.scroll_pages)
-        root.bind("<FocusIn>", self.reveal_focus, add="+")
-        root.bind("<Destroy>", self.stop_poll, add="+")
+        self.language = {game: tk.StringVar(root, self.saved_language(game)) for game in LANGUAGE_DISCS}
+        self.refresh_states()
+        for variable in (*self.vars.values(), *self.language.values()):
+            variable.trace_add("write", self.changed)
+        self.vars["thor_path"].trace_add("write", self.look_at_thor)
+        self.look_at_thor()
+        root.bind("<Escape>", lambda event: self.go_back())
+        root.bind("<Destroy>", self.stop_timers, add="+")
+        self.show("home" if message or self.vars["source_path"].get() else "pick", message)
         self.poll_timer = root.after(75, self.poll)
 
-    def configure_style(self):
-        from tkinter import font
-        available = set(font.families(self.root))
-        body = next((name for name in ("Aptos", "Noto Sans", "Calibri", "DejaVu Sans") if name in available), "TkDefaultFont")
-        display = next((name for name in ("Bahnschrift", "Franklin Gothic Demi Cond", "Liberation Sans Narrow", "DejaVu Sans") if name in available), body)
-        self.fonts = {name: font.Font(self.root, family=family, size=size, weight=weight) for name, family, size, weight in (
-            ("body", body, 11, "normal"), ("small", body, 9, "normal"), ("nav", body, 11, "bold"),
-            ("title", display, 28, "bold"), ("brand", display, 28, "bold"), ("eyebrow", body, 9, "bold"))}
-        # Font metrics also catch desktop font scaling that Tk's DPI does not report.
-        self.scale = max(1.0, self.root.winfo_fpixels("1i") / 96.0, self.fonts["body"].metrics("linespace") / 20.0)
-        p = self.pixels
-        style = self.ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure(".", font=self.fonts["body"], background=PALETTE["paper"], foreground=PALETTE["ink"])
-        style.configure("TFrame", background=PALETTE["paper"])
-        style.configure("TLabel", background=PALETTE["paper"], foreground=PALETTE["ink"], font=self.fonts["body"])
-        style.configure("Title.TLabel", font=self.fonts["title"])
-        style.configure("Hint.TLabel", foreground=PALETTE["muted"], font=self.fonts["small"])
-        style.configure("Eyebrow.TLabel", foreground=PALETTE["red"], font=self.fonts["eyebrow"])
-        style.configure("TButton", padding=(p(18), p(11)), font=self.fonts["nav"], background=PALETTE["ink"], foreground="white", borderwidth=0, relief="flat", focuscolor=PALETTE["red"])
-        style.map("TButton", background=[("disabled", PALETTE["line"]), ("active", PALETTE["sidebar_active"])], foreground=[("disabled", PALETTE["muted"])])
-        style.configure("Start.TButton", background=PALETTE["red"], foreground="white", padding=(p(24), p(11)))
-        style.map("Start.TButton", background=[("disabled", PALETTE["line"]), ("active", PALETTE["red_active"])])
-        style.configure("TEntry", padding=(p(10), p(9)), fieldbackground=PALETTE["field"], bordercolor=PALETTE["line"], lightcolor=PALETTE["line"], darkcolor=PALETTE["line"], insertcolor=PALETTE["ink"])
-        style.map("TEntry", bordercolor=[("focus", PALETTE["red"])], lightcolor=[("focus", PALETTE["red"])], darkcolor=[("focus", PALETTE["red"])])
-        style.configure("TCombobox", padding=(p(10), p(9)), arrowsize=p(14), fieldbackground=PALETTE["field"], background=PALETTE["field"], bordercolor=PALETTE["line"], lightcolor=PALETTE["line"], darkcolor=PALETTE["line"], arrowcolor=PALETTE["ink"])
-        style.map("TCombobox", fieldbackground=[("disabled", PALETTE["paper"]), ("readonly", PALETTE["field"])], foreground=[("disabled", PALETTE["muted"])], background=[("active", PALETTE["line"])], bordercolor=[("focus", PALETTE["red"])])
-        style.configure("TCheckbutton", font=self.fonts["body"], background=PALETTE["paper"], indicatorsize=p(16), indicatormargin=(0, 0, p(9), 0), indicatorbackground=PALETTE["field"], indicatorforeground="white", upperbordercolor=PALETTE["line"], lowerbordercolor=PALETTE["line"], focuscolor=PALETTE["red"])
-        style.map("TCheckbutton", background=[("active", PALETTE["paper"])], indicatorbackground=[("selected", PALETTE["red"]), ("active", PALETTE["line"])])
-        style.configure("Card.TRadiobutton", font=self.fonts["nav"], background=PALETTE["field"], indicatorsize=p(16), indicatormargin=(0, 0, p(9), 0), indicatorbackground=PALETTE["field"], indicatorforeground=PALETTE["red"], upperbordercolor=PALETTE["muted"], lowerbordercolor=PALETTE["muted"], focuscolor=PALETTE["red"])
-        style.map("Card.TRadiobutton", background=[("active", PALETTE["field"])], indicatorbackground=[("active", PALETTE["paper"])])
-        style.configure("Horizontal.TScale", background=PALETTE["red"], troughcolor=PALETTE["line"], bordercolor=PALETTE["red"], lightcolor=PALETTE["red"], darkcolor=PALETTE["red"], sliderlength=p(20), sliderthickness=p(18), borderwidth=0)
-        style.configure("Horizontal.TProgressbar", background=PALETTE["red"], troughcolor=PALETTE["line"], lightcolor=PALETTE["red"], darkcolor=PALETTE["red"], borderwidth=0, thickness=p(3))
-        style.configure("Vertical.TScrollbar", background=PALETTE["line"], troughcolor=PALETTE["paper"], bordercolor=PALETTE["paper"], lightcolor=PALETTE["line"], darkcolor=PALETTE["line"], arrowcolor=PALETTE["muted"], arrowsize=p(10), borderwidth=0)
-        self.root.option_add("*TCombobox*Listbox.font", self.fonts["body"])
-        self.root.option_add("*TCombobox*Listbox.background", PALETTE["field"])
-        self.root.option_add("*TCombobox*Listbox.foreground", PALETTE["ink"])
-        self.root.option_add("*TCombobox*Listbox.selectBackground", PALETTE["red"])
-
-    def pixels(self, value):
-        return max(1, round(value * self.scale))
-
-    def draw_web(self):
-        p = self.pixels
-        web = self.tk.Canvas(self.sidebar, width=self.sidebar_width, height=p(160), background=PALETTE["ink"], highlightthickness=0)
-        web.pack(side="bottom", fill="x")
-        origin = (self.sidebar_width + p(12), p(172))
-        for x, y in ((0, p(145)), (0, p(62)), (p(70), 0), (p(155), 0), (self.sidebar_width, 0)):
-            web.create_line(*origin, x, y, fill=PALETTE["web"], width=p(1))
-        for radius in (46, 84, 122, 160, 198):
-            web.create_arc(origin[0] - p(radius), origin[1] - p(radius), origin[0] + p(radius), origin[1] + p(radius), start=90, extent=95, style="arc", outline=PALETTE["web"], width=p(1))
-
-    def resize_layout(self, width):
-        p = self.pixels
-        compact = width < self.sidebar_width + p(600)
-        if compact != self.compact:
-            self.compact = compact
-            if compact:
-                self.sidebar.pack_forget()
-                self.topbar.pack(side="top", fill="x", before=self.content)
-            else:
-                self.topbar.pack_forget()
-                self.sidebar.pack(side="left", fill="y", before=self.content)
-            self.content.configure(padding=p(16) if compact else p(32))
-        content_width = width - (0 if compact else self.sidebar_width) - p(32 if compact else 64)
-        check_width = self.fonts["body"].measure("Show setup every time") + p(32)
-        action_width = self.fonts["nav"].measure("CloseStart game") + p(94)
-        stacked = content_width < check_width + action_width + p(16)
-        self.actions.grid_configure(row=3 if stacked else 2, column=0 if stacked else 1, sticky="e", pady=(p(12), 0) if stacked else 0)
-        self.setup_check.grid_configure(columnspan=2 if stacked else 1)
-        self.status_label.configure(wraplength=max(p(100), content_width))
-
-    def form_row(self, page, row, text):
-        p = self.pixels
-        frame = self.ttk.Frame(page)
-        frame.grid(row=row, column=0, columnspan=2, sticky="ew", pady=p(8))
-        frame.columnconfigure(1, weight=1)
-        label = self.ttk.Label(frame, text=text)
-        label.grid(row=0, column=0, sticky="w", padx=(0, p(20)))
-        return frame, label
-
-    def update_display_mode(self, *args):
-        borderless = self.mode_label.get() == "Borderless fullscreen"
-        self.resolution_choice.configure(state="disabled" if borderless else "readonly")
-        self.resolution_hint.configure(text="Borderless fullscreen uses your desktop resolution automatically." if borderless else "Resolution applies to windowed and fullscreen modes.")
-
-    def scroll_pages(self, event):
-        if getattr(event, "num", None) in (4, 5):
-            steps = -1 if event.num == 4 else 1
-        else:
-            delta = event.delta
-            steps = max(1, abs(delta) // 120) if delta else 0
-            if delta > 0:
-                steps = -steps
-        self.canvas.yview_scroll(steps, "units")
-
-    def reveal_focus(self, event):
-        widget = event.widget
-        if widget != self.root.focus_get():
-            return
-        ancestor = widget
-        while ancestor != self.page_container:
-            ancestor = getattr(ancestor, "master", None)
-            if ancestor is None:
-                return
-        top = widget.winfo_rooty() - self.canvas.winfo_rooty()
-        bottom = top + widget.winfo_height()
-        view_height = self.canvas.winfo_height()
-        if top < 0 or bottom > view_height:
-            position = self.canvas.canvasy(0) + (top if top < 0 else bottom - view_height)
-            total = max(1, self.page_container.winfo_height())
-            self.canvas.yview_moveto(max(0, position) / total)
-
-    def stop_poll(self, event):
+    def stop_timers(self, event):
         if event.widget == self.root:
-            timer = getattr(self, "poll_timer", None)
-            if timer is not None:
-                self.root.after_cancel(timer)
+            for name in ("poll_timer", "pending"):
+                timer = getattr(self, name, None)
+                if timer is not None:
+                    self.root.after_cancel(timer)
+                    setattr(self, name, None)
 
-    def heading(self, page, title, description):
-        p = self.pixels
-        name = next(name for name, candidate in self.pages.items() if candidate == page)
-        number = tuple(self.pages).index(name) + 1
-        self.ttk.Label(page, text="%02d / %s" % (number, name.upper()), style="Eyebrow.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, p(14)))
-        self.ttk.Label(page, text=title, style="Title.TLabel").grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, p(12)))
-        self.ttk.Label(page, text=description, style="Hint.TLabel", wraplength=p(600)).grid(row=2, column=0, columnspan=2, sticky="w", pady=(0, p(28)))
+    # what is installed and chosen
 
-    def choice(self, page, row, text, variable, options):
-        frame, label = self.form_row(page, row, text)
-        widget = self.ttk.Combobox(frame, textvariable=variable, values=options, state="readonly", width=16, font=self.fonts["body"])
-        widget.grid(row=0, column=1, sticky="ew")
-        self.form_rows.append((frame, label, widget))
-        return widget
-
-    def build_files(self):
-        p = self.pixels
-        page = self.pages["Game files"]
-        self.heading(page, "Let's swing.", "Choose a game and point setup to your own copy.")
-        self.build_picker(page)
-        first, second = (self.ttk.Frame(page) for unused in GAMES)
-        self.game_panels = {"sm1": first, "sm2": second}
-        for panel in self.game_panels.values():
-            panel.grid(row=4, column=0, columnspan=2, sticky="ew")
-            panel.columnconfigure(0, weight=1)
-        self.choice(first, 0, "Game source", self.source_label, ("ISO disc image", "Installed game folder"))
-        self.location(first, 1, "source_path")
-        self.hint(first, 3, "ISO files are imported once. Keep the disc image anywhere you like. No mounting or Windows installer is needed.")
-        self.choice(first, 4, "Version", self.version_label, tuple(VERSIONS))
-        self.version_hint = self.hint(first, 5, "")
-        self.disc_panel = self.ttk.Frame(first)
-        self.disc_panel.grid(row=6, column=0, columnspan=2, sticky="ew")
-        self.disc_panel.columnconfigure(0, weight=1)
-        self.location(self.disc_panel, 0, "ps1_source_path", "PlayStation disc")
-        self.version_label.trace_add("write", lambda *unused: self.update_picker())
-        self.language_row(first, 7, "sm1", "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
-        self.notice = self.tk.Frame(second, background=PALETTE["red"])
-        self.notice.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(p(4), p(12)))
-        body = self.tk.Frame(self.notice, background=PALETTE["field"], padx=p(14), pady=p(10))
-        body.pack(fill="both", expand=True, padx=(p(4), 0))
-        self.notice_text = self.tk.Label(body, background=PALETTE["field"], foreground=PALETTE["ink"], font=self.fonts["body"], justify="left", anchor="w")
-        self.notice_text.pack(fill="x")
-        self.notice_button = self.ttk.Button(body, text="Choose files", command=lambda: self.pick_game("sm1"))
-        self.location(second, 1, "sm2_source_path")
-        self.hint(second, 3, "Choose the .cue or .bin file of your European disc (SLES-03623). An ISO file does not work for this game, because it leaves out parts of the voices and movies.")
-        self.hint(second, 4, "This game is experimental. All levels are in, but expect bugs.")
-        self.ttk.Checkbutton(second, text="Play the Thor ending", variable=self.vars["thor_ending"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.location(second, 6, "thor_path", "Thor scene", self.browse_thor)
-        self.thor_button = self.ttk.Button(second, text="Download it", command=self.start_thor)
-        self.thor_button.grid(row=7, column=0, sticky="w", pady=(p(4), p(16)))
-        self.hint(second, 8, "Spider-Man meets Thor after the last fight, then the normal ending follows. This scene is not on the disc. It was on the Activision website in 2001. Download it gets the original file from the Internet Archive (5 MB).")
-        self.language_row(second, 9, "sm2", "French and German are on their own PlayStation discs of this game. Choose the .cue or .bin file of that disc. Your European disc is still needed. You can also change the language in the game, under Options.")
-        self.refresh_languages()
-        self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
-        for key in ("game", "source_path"):
-            self.vars[key].trace_add("write", lambda *unused: self.update_picker())
-        self.refresh_states()
-
-    def language_row(self, panel, row, game, text):
-        p = self.pixels
-        self.language_choices[game] = self.choice(panel, row, "Language", self.language_labels[game], ())
-        button = self.language_buttons[game] = self.ttk.Button(panel, text="Add language…", command=lambda: self.add_language(game))
-        button.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
-        self.hint(panel, row + 2, text)
-
-    def location(self, panel, row, key, text="Location", command=None):
-        p = self.pixels
-        frame, label = self.form_row(panel, row, text)
-        entry = self.ttk.Entry(frame, textvariable=self.vars[key], font=self.fonts["body"], width=18)
-        entry.grid(row=0, column=1, sticky="ew")
-        self.form_rows.append((frame, label, entry))
-        self.ttk.Button(panel, text="Browse…", command=command or (lambda: self.browse(key))).grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
-
-    def hint(self, parent, row, text):
-        label = self.ttk.Label(parent, text=text, style="Hint.TLabel", wraplength=self.pixels(600))
-        label.grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, self.pixels(10)))
-        return label
-
-    def build_picker(self, page):
-        p = self.pixels
-        self.picker = self.ttk.Frame(page)
-        self.picker.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, p(16)))
-        self.cards = {}
-        for game, (title, subtitle) in GAMES.items():
-            card = self.tk.Frame(self.picker, background=PALETTE["field"], highlightthickness=p(2), padx=p(14), pady=p(12), cursor="hand2")
-            card.columnconfigure(1, weight=1)
-            radio = self.ttk.Radiobutton(card, text=title, value=game, variable=self.vars["game"], style="Card.TRadiobutton")
-            radio.grid(row=0, column=0, columnspan=2, sticky="w")
-            detail = self.tk.Label(card, text=subtitle, background=PALETTE["field"], foreground=PALETTE["muted"], font=self.fonts["small"], justify="left", anchor="w")
-            detail.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(p(2), p(10)))
-            state = self.tk.Label(card, background=PALETTE["field"], font=self.fonts["eyebrow"], anchor="w")
-            state.grid(row=2, column=0, sticky="w")
-            widgets = [card, detail, state]
-            if game == "sm2":
-                tag = self.tk.Label(card, text="Experimental", background=PALETTE["ink"], foreground="white", font=self.fonts["eyebrow"], padx=p(8), pady=p(2))
-                tag.grid(row=2, column=1, sticky="e", padx=(p(10), 0))
-                widgets.append(tag)
-            for widget in widgets:
-                widget.bind("<Button-1>", lambda event, name=game: self.pick_game(name))
-            for key in ("<Left>", "<Up>", "<Right>", "<Down>"):
-                radio.bind(key, lambda event, name=game: self.pick_game("sm2" if name == "sm1" else "sm1"))
-            self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state, "tag": tag if game == "sm2" else None}
+    @property
+    def game(self):
+        return self.vars["game"].get()
 
     def saved_language(self, game):
         return read_language(language_game_folder(self.languages, game), LANGUAGE_DISCS[game])
 
-    def refresh_languages(self):
-        for game, discs in LANGUAGE_DISCS.items():
-            installed = installed_languages(language_game_folder(self.languages, game), discs)
-            self.language_choices[game].configure(values=["English"] + [language_name(code) for code in installed])
+    def has_languages(self, game):
+        return installed_languages(language_game_folder(self.languages, game), LANGUAGE_DISCS[game])
 
-    def language_codes(self):
-        return {game: next((code for code in LANGUAGES if language_name(code) == label.get()), "en")
-                for game, label in self.language_labels.items()}
+    def refresh_states(self):
+        """Look at the saved folders again and see which games are installed."""
+        self.installed = {}
+        for name, key, validate in (("sm1", "game_dir", validate_game_dir), ("sm2", "sm2_dir", validate_sm2_dir),
+                                    ("ps1", "ps1_dir", validate_ps1_dir)):
+            try:
+                self.installed[name] = bool(self.settings[key]) and bool(validate(self.settings[key]))
+            except (AssetError, OSError, ValueError):
+                self.installed[name] = False
+        self.changed()
+
+    def look_at_thor(self, *unused):
+        path = self.vars["thor_path"].get().strip()
+        try:
+            self.thor_ready = bool(path) and bool(check_thor(path))
+        except (AssetError, OSError, ValueError, RuntimeError):
+            self.thor_ready = False
+
+    def state(self, name, key):
+        path = self.vars[key].get().strip()
+        if name == "thor":
+            return "Ready" if self.thor_ready else "Not the original file" if path else "Not chosen yet"
+        if self.installed[name] and path == self.settings[key]:
+            return "Installed"
+        return "Play sets it up" if path else "Not chosen yet"
+
+    # the screens
+
+    def draw_page(self, width, height):
+        self.tags = ("page",)
+        return getattr(self, "draw_" + (self.screen if self.screen in OWN_SCREENS else "rows"))(width, height)
+
+    def logo(self, width, height):
+        """Draw the logo and return its bottom."""
+        picture = self.picture("logo", height)
+        self.image(self.view, width // 2, self.p(16), picture, "n")
+        return self.p(16) + (picture.height() if picture else self.p(10))
+
+    def menu_size(self, width, height):
+        """How large the frame of the main menu can be, or 0 for a small window."""
+        fits = [size for size in MENU_SIZES if 1300 * size <= width and 700 * size + self.p(24) <= height]
+        return fits[-1] if fits and fits[-1] >= MENU_SIZES[0] * self.scale * 0.99 else 0
+
+    def draw_home(self, width, height):
+        p = self.p
+        size = self.menu_size(width, height)
+        if not size:
+            return self.draw_small_home(width, height)
+        logo = self.picture("logo", 184 * size)
+        space = (logo.width() if logo else p(400)) // 2
+        name = GAMES[self.game][0]
+        self.text(self.view, p(22), p(18), name, p(17), width=width // 2 - space - p(40))
+        self.change_game(p(22), p(44), width // 2 - space - p(40))
+        top = self.logo(width, 184 * size)
+        middle, center = width // 2, top + (height - top) // 2
+        self.image(self.view, middle, center, self.picture("frame", round(520 * size)))
+        number = next(number for number, item in enumerate(MENU) if item[0] == self.on)
+        row, side = number % 4, 1 if number > 3 else -1
+        leg = self.picture("leg-top" if row in (0, 3) else "leg-mid", round(260 * size), (side, 1 if row < 2 else -1))
+        self.image(self.view, middle, center, leg, ("s" if row < 2 else "n") + ("w" if side > 0 else "e"))
+        for number, (screen, label, hint) in enumerate(MENU):
+            side, row = 1 if number > 3 else -1, number % 4
+            y = center + round((row - 1.5) * 88 * size)
+            half = round(32 * size)
+            end = middle + side * round((604 if row in (0, 3) else 626) * size)
+            box = (end, y - half, middle - round(196 * size), y + half) if side < 0 else (middle + round(196 * size), y - half, end, y + half)
+            self.text(self.view, middle + side * round((538 if row in (0, 3) else 582) * size), y, label, 26 * size,
+                      WHITE if screen == self.on else TEXT, "e" if side > 0 else "w", round(330 * size))
+            self.add(screen, self.view, box, self.start if screen == "play" else lambda screen=screen: self.show(screen), hint=hint, ring=False)
+        self.image(self.view, middle, center, self.picture(self.on, round(240 * size)) or self.picture(self.game, 491 * size))
+        return height
+
+    def draw_small_home(self, width, height):
+        p = self.p
+        y = self.logo(width, p(60)) + p(4)
+        left, gap = p(24), p(14)
+        wide = (width - 2 * left - gap) // 2
+        line = p(44)
+        total = line + 4 * p(51)
+        y += max(0, height - y - total) // 2
+        self.text(self.view, left, y + line // 2, GAMES[self.game][0], p(17), anchor="w", width=wide)
+        self.change_game(left + wide + gap, y, wide)
+        y += line
+        for number in (0, 4, 1, 5, 2, 6, 3, 7):
+            screen, label, hint = MENU[number]
+            x, top = left + (wide + gap) * (number // 4), y + number % 4 * p(51)
+            chosen = screen == self.on
+            self.view.create_rectangle(x, top, x + wide, top + p(45), fill=RED if chosen else DARK_RED, outline="#0a0424", width=p(3), tags=("page",))
+            self.text(self.view, x + p(16), top + p(23), label, p(19), WHITE if chosen else TEXT, "w", wide - p(28))
+            self.add(screen, self.view, (x, top, x + wide, top + p(45)), self.start if screen == "play" else lambda screen=screen: self.show(screen),
+                     hint=hint)
+        return y + 4 * p(51)
+
+    def change_game(self, x, y, width):
+        p = self.p
+        arrow = self.picture("arrow", p(18))
+        self.image(self.view, x, y + p(22), arrow, "w")
+        left = x + (arrow.width() if arrow else 0) + p(7)
+        self.text(self.view, left, y + p(22), "Change game", p(14), TEXT, "w", x + width - left)
+        right = min(x + width, left + self.measure("Change game", p(14)) + p(8))
+        self.add("change", self.view, (x - p(4), y + p(4), right, y + p(40)), lambda: self.show("pick"), hint="Play the other game")
+
+    def draw_pick(self, width, height):
+        p = self.p
+        small = width < p(860) or height < p(560)
+        y = self.logo(width, p(60) if small else p(140)) + p(8)
+        self.text(self.view, width // 2, y, "Choose your game", p(22) if small else p(32), anchor="n", width=width - p(40))
+        y += p(36) if small else p(56)
+        gap = p(28)
+        wide = (min(width - p(56), p(832)) - gap) // 2
+        # the name and two lines, and the tag below them in a small window
+        texts = p(12) + self.font(p(20) if small else p(28)).metrics("linespace") + 2 * self.font(p(14)).metrics("linespace") + (p(28) if small else 0)
+        hero = max(p(90), min(p(420), height - y - texts - p(44)))
+        tall = hero + texts + p(28)
+        left = width // 2 - wide - gap // 2
+        y += max(0, height - y - tall - p(16)) // 2
+        for number, (game, (name, about)) in enumerate(GAMES.items()):
+            x = left + number * (wide + gap)
+            chosen = game in (self.hover, self.focus)
+            edge = p(4)
+            self.view.create_rectangle(x - edge, y - edge, x + wide + edge, y + tall + edge, fill="#0d0630", outline="", tags=("page",))
+            self.view.create_rectangle(x, y, x + wide, y + tall, fill=RED_LIGHT if chosen else VIOLET, outline="", tags=("page",))
+            inner = p(5)
+            self.view.create_rectangle(x + inner, y + inner, x + wide - inner, y + tall - inner, fill="#6a1328" if chosen else "#26228a",
+                                       outline="#0d0630", width=edge, tags=("page",))
+            middle = x + wide // 2
+            self.image(self.view, middle, y + p(16) + hero, self.picture(game, hero), "s")
+            line = y + p(20) + hero
+            room = wide - p(32)
+            line = self.text(self.view, middle, line, name, p(20) if small else p(28), anchor="n", width=room) + p(3)
+            line = self.text(self.view, middle, line, about, p(14), TEXT, "n", room) + p(3)
+            self.text(self.view, middle, line, "Installed" if self.playable(game) else "Needs your own disc", p(14), anchor="n", width=room)
+            if game == "sm2":
+                size = p(12)
+                label = self.measure("Experimental", size) + p(20)
+                at = (x + p(12), y + p(12)) if not small else (middle - label // 2, y + tall - p(36))
+                self.view.create_rectangle(at[0], at[1], at[0] + label, at[1] + p(24), fill=RED, outline="", tags=("page",))
+                self.text(self.view, at[0] + label // 2, at[1] + p(12), "Experimental", size, anchor="center")
+            self.add(game, self.view, (x - edge, y - edge, x + wide + edge, y + tall + edge), lambda game=game: self.pick_game(game),
+                     hint="All levels are in, but expect bugs" if game == "sm2" else "The complete first game")
+        return y + tall + p(12)
+
+    def playable(self, game):
+        return self.installed["sm1"] and (game == "sm1" or self.installed["sm2"])
+
+    def panel(self, title, width, height, draw):
+        """A title and a see-through panel. draw paints the inside and returns its bottom."""
+        p = self.p
+        top = self.logo(width, p(60) if width < p(860) or height < p(480) else p(80)) + p(12)
+        first = len(self.controls)
+        self.tags = ("page", "body")
+        wide = min(width, p(860)) - 2 * p(20)
+        left = (width - wide) // 2
+        band = p(48)
+
+        def fade(count):
+            end = count * 0.62
+            return b"".join(bytes((122, 77, 255, max(0, round(255 * (1 - x / end))))) for x in range(count))
+        self.image(self.view, 0, top, self.fill("title", width, band, fade), "nw")
+        self.text(self.view, left, top + band // 2, title, p(30), anchor="w", width=wide)
+        start = top + band + p(16)
+        y = start + p(8)
+        if self.message:
+            y += p(6)
+            box = self.view.create_rectangle(0, 0, 0, 0, fill=RED, outline="", tags=self.tags)
+            bottom = self.text(self.view, left + p(14), y + p(10), self.message, p(15), wrap=True, width=wide - p(28), face="body", tags=self.tags)
+            self.view.coords(box, left, y, left + wide, bottom + p(10))
+            y = bottom + p(20)
+        bottom = draw(left, y, wide) + p(8)
+        back = self.image(self.view, 0, start, self.fill("panel", width, bottom - start, lambda count: bytes(PANEL) * count), "nw")
+        if back:
+            self.view.tag_lower(back)
+            if self.view.find_withtag("city"):
+                self.view.tag_raise(back, "city")
+        for y in (start, bottom):
+            self.view.create_line(0, y, width, y, fill=LINE, width=p(2), tags=self.tags)
+        bottom += p(12)
+        if bottom < height:
+            self.center(first, (height - bottom) // 2)
+            return height
+        return bottom
+
+    def draw_rows(self, width, height):
+        def rows(x, y, wide):
+            for setting in SETTINGS[self.screen]:
+                y = self.row(setting, x, y, wide)
+            return y
+        return self.panel(TITLES[self.screen], width, height, rows)
+
+    def row(self, setting, x, y, wide):
+        """One setting. Returns the bottom of it."""
+        p = self.p
+        variable, line = self.vars[setting.key], p(45)
+        control = p(278 if wide >= p(660) else 200)
+        top, middle = y, y + line // 2
+        room = wide - control - p(20)
+        if self.measure(setting.label, p(17)) * 0.75 > room:
+            self.text(self.view, x, y + p(20), setting.label, p(17), TEXT, "w", wide)
+            middle = y + p(34) + line // 2
+        else:
+            self.text(self.view, x, middle, setting.label, p(17), TEXT, "w", room)
+        right, left = x + wide, x + wide - control
+        box = x, top, right, middle + line // 2 + 1
+        if setting.options is None:
+            value = variable.get()
+            start, end = left + p(8), right - p(66)
+            self.view.create_rectangle(start, middle - p(4), end, middle + p(4), fill=NIGHT, outline=INK, tags=self.tags)
+            at = start + (end - start) * value // 100
+            self.view.create_rectangle(start, middle - p(4), at, middle + p(4), fill=RED_LIGHT, outline="", tags=self.tags)
+            self.view.create_rectangle(at - p(6), middle - p(12), at + p(6), middle + p(12), fill=WHITE, outline=INK, width=p(2), tags=self.tags)
+            self.text(self.view, right, middle, str(value), p(17), anchor="e")
+            self.add(setting.key, self.view, box, step=lambda by: variable.set(max(0, min(100, variable.get() + 5 * by))), hint=setting.hint,
+                     drag=lambda at: variable.set(max(0, min(100, round((at - start) * 100 / (end - start))))))
+            return box[3]
+        # The desktop decides it for a borderless window.
+        locked = setting.key == "resolution" and self.vars["window_mode"].get() == "borderless"
+        options = list(setting.options)
+        value = variable.get()
+        if value not in [option for option, label in options]:
+            options.append((value, "%g" % value if type(value) is float else str(value)))
+        number = [option for option, label in options].index(value)
+        self.text(self.view, (left + right) // 2, middle, "Desktop" if locked else options[number][1], p(17), anchor="center", width=control - p(92))
+        if locked:
+            self.add(setting.key, self.view, box, hint=setting.hint, zones=[((0, 0, 0, 0), None)])
+            return box[3]
+
+        def step(by):
+            variable.set(options[(number + by) % len(options)][0])
+        for at, flip in ((left + p(22), 1), (right - p(22), -1)):
+            self.image(self.view, at, middle, self.picture("arrow", p(20), (flip, 1)), tags=self.tags)
+        self.add(setting.key, self.view, box, step=step, hint=setting.hint,
+                 zones=[((left, middle - p(22), left + p(44), middle + p(22)), lambda: step(-1)),
+                        ((left + p(44), middle - p(22), right, middle + p(22)), lambda: step(1))])
+        return box[3]
+
+    def draw_files(self, width, height):
+        def files(x, y, wide):
+            if self.game == "sm1":
+                y = self.first_file(x, y, wide)
+                y = self.row(VERSION_ROW, x, y, wide)
+                if self.vars["sm1_version"].get() == "ps1":
+                    y = self.file("ps1", "ps1_source_path", "Your PlayStation disc", "The .cue or .bin file of your European disc (SLES-02886). "
+                                  "The PC files are needed too.", x, y, wide)
+                return y
+            if not self.installed["sm1"]:
+                y = self.first_file(x, y, wide)
+            y = self.file("sm2", "sm2_source_path", "Your Enter Electro disc", "The .cue or .bin file of your European disc (SLES-03623). An ISO file "
+                          "does not work, because it leaves out parts of the voices and movies.", x, y, wide)
+            y = self.row(THOR_ROW, x, y, wide)
+            if self.vars["thor_ending"].get():
+                y = self.file("thor", "thor_path", "Thor scene", "This scene is not on the disc. It was on the Activision website in 2001. "
+                              "The download comes from the Internet Archive.", x, y, wide,
+                              [("thor", "Download, 5 MB", self.start_thor, "red"), ("thor-browse", "Choose file…", self.browse_thor, "dark")])
+            return y
+        return self.panel("Game files", width, height, files)
+
+    def first_file(self, x, y, wide):
+        text = "The disc image (.iso) or the folder where the game is installed. A disc image is imported once."
+        if self.game == "sm2":
+            text = "Enter Electro uses files of the first game. " + text
+        return self.file("sm1", "source_path", "Your Spider-Man PC game", text, x, y, wide,
+                         [("source_path-browse", "Disc image…", lambda: self.browse("source_path"), "dark"),
+                          ("source_path-folder", "Folder…", lambda: self.browse("source_path", folder=True), "dark")])
+
+    def file(self, name, key, label, text, x, y, wide, buttons=None):
+        """A field for a file, with its state and buttons."""
+        p = self.p
+        buttons = buttons or [(key + "-browse", "Disc image…", lambda: self.browse(key), "dark")]
+        state = self.state(name, key)
+        room = self.measure(state, p(14))
+        self.text(self.view, x + wide, y + p(20), state, p(14), TEXT, "e")
+        self.text(self.view, x, y + p(20), label, p(17), anchor="w", width=wide - room - p(20))
+        y += p(38)
+        sizes = [self.button_width(button[1], 15) for button in buttons]
+        across = sum(sizes) + p(10) * len(sizes)
+        below = wide - across < p(260)
+        self.entry(key, x, y, wide if below else wide - across, self.vars[key], hint="Type the path or choose the file")
+        left = x if below else x + wide - across + p(10)
+        if below:
+            y += p(56)
+        for (button, caption, press, kind), size in zip(buttons, sizes):
+            self.button(self.view, button, left, y, caption, press, kind=kind, size=15, width=size)
+            left += size + p(10)
+        return self.text(self.view, x, y + p(54), text, p(14), "#e6e1ff", wrap=True, width=wide, face="body") + p(16)
+
+    def draw_language(self, width, height):
+        p, game = self.p, self.game
+
+        def languages(x, y, wide):
+            installed = self.has_languages(game)
+            y = self.text(self.view, x, y + p(6), LANGUAGE_TEXT[game], p(14), "#e6e1ff", wrap=True, width=wide, face="body") + p(8)
+            chosen = self.language[game].get()
+            for code in ("en", *LANGUAGE_DISCS[game]):
+                line, ready = p(56), code == "en" or code in installed
+                middle = y + line // 2
+                right = x + wide
+                if ready:
+                    state = "Chosen" if code == chosen else "Installed" if code != "en" else ""
+                    self.text(self.view, right, middle, state, p(14), TEXT, "e")
+                    self.add("language-" + code, self.view, (x - p(6), y, right + p(6), y + line), lambda code=code: self.language[game].set(code),
+                             hint="Play in " + ("English" if code == "en" else LANGUAGES[code][1]))
+                else:
+                    size = self.button_width("Choose disc…", 15)
+                    self.button(self.view, "language-" + code, right - size, middle - p(23), "Choose disc…", lambda: self.add_language(game),
+                                hint="It needs its own PlayStation disc", size=15)
+                if code == chosen:
+                    self.image(self.view, x + p(10), middle, self.picture("arrow", p(20), (-1, 1)), tags=self.tags)
+                self.text(self.view, x + p(34), middle, language_name(code), p(19), WHITE if code == chosen else TEXT, "w", wide - p(230))
+                y += line
+            return y
+        return self.panel("Language", width, height, languages)
+
+    def draw_keys(self, width, height):
+        p = self.p
+        modern = self.vars["modern_controls"].get()
+        rows = [(action, new if modern else old, pad if modern or old != "-" else "-") for action, new, old, pad, game in KEYS
+                if game in ("", self.game)]
+
+        gap, line = p(22), p(29)
+        first = ("Action", "Keys and mouse", "Gamepad"), *rows
+        second = ("Any time", "Key"), *OTHER_KEYS
+
+        def columns(lines, size):
+            return [max(self.measure(row[n], size) for row in lines) + gap for n in range(len(lines[0]))]
+
+        def table(x, y, lines, size):
+            wide = columns(lines, size)
+            for row in lines:
+                at = x
+                for n, cell in enumerate(row):
+                    self.text(self.view, at, y + line // 2, cell, size, TEXT if n == 0 or row is lines[0] else WHITE, "w")
+                    at += wide[n]
+                y += line
+            return y
+
+        def tables(x, y, wide):
+            y += p(4)
+            size, smallest = p(14), p(12)
+            while size > smallest and sum(columns(first, size) + columns(second, size)) > wide:
+                size -= 1
+            if sum(columns(first, size) + columns(second, size)) <= wide:
+                table(x + wide - sum(columns(second, size)) + gap, y, second, size)
+                return table(x, y, first, size) + p(4)
+            size = p(14)
+            while size > p(8) and sum(columns(first, size)) - gap > wide:
+                size -= 1
+            return table(x, table(x, y, first, size) + p(14), second, size) + p(4)
+        return self.panel("Keys", width, height, tables)
+
+    def draw_progress(self, width, height):
+        p = self.p
+
+        def progress(x, y, wide):
+            y += p(24)
+            done = self.progress
+            self.text(self.view, x, y, self.busy_text, p(17), width=wide - p(90))
+            if done is not None:
+                self.text(self.view, x + wide, y, "%d%%" % (done * 100), p(17), anchor="ne")
+            y += p(38)
+            self.view.create_rectangle(x, y, x + wide, y + p(26), fill=NIGHT, outline=INK, width=p(3), tags=self.tags)
+            if done:
+                self.view.create_rectangle(x + p(2), y + p(2), x + p(2) + (wide - p(4)) * done, y + p(24), fill=RED_LIGHT, outline="", tags=self.tags)
+            return self.text(self.view, x, y + p(40), "Files are only copied once. Your disc image is never changed.", p(14), "#e6e1ff",
+                             wrap=True, width=wide, face="body") + p(20)
+        return self.panel("Getting ready", width, height, progress)
+
+    # the bar at the bottom
+
+    def draw_bar(self, width):
+        p, bar = self.p, self.bar
+        self.tags = ("page",)
+        menu = self.screen in ("home", "pick")
+        y = p(6)
+        if menu and self.message:
+            self.hint_area = None
+            y = self.text(bar, width // 2, y, self.message, p(15), wrap=True, width=min(p(820), width - p(40)), face="body", anchor="n") + p(4)
+        else:
+            self.hint_area = width // 2, y, width - p(40)
+            y += p(28)
+        if not menu:
+            buttons = [("back", "Cancel" if self.busy else "Back", self.go_back, "dark")]
+            if self.screen in SETTINGS:
+                buttons.append(("reset", "Default settings", self.reset, "plain"))
+            if self.screen == "files":
+                buttons.append(("start", "Play", self.start, "red"))
+            total = sum(self.button_width(button[1]) for button in buttons) + p(16) * (len(buttons) - 1)
+            x = (width - total) // 2
+            y += p(8)
+            for name, label, press, kind in buttons:
+                x = self.button(bar, name, x, y, label, press, kind=kind, height=48,
+                                hint="Start the game" if name == "start" else "") + p(16)
+            return y + p(48) + p(16)
+        # What does not fit goes to the next line.
+        size, gap, square = p(13), p(26), p(20)
+        always = self.vars["show_setup"].get()
+        words = ["Show this menu at every start"]
+        if not always:
+            words.append("Later: open %s" % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
+        words += ["Version " + VERSION, "Unofficial fan project"]
+        lines = [[]]
+        for number, word in enumerate(words):
+            if word.startswith("Version"):
+                lines.append([])
+            wide = self.measure(word, size) + (square + p(10) if number == 0 else 0)
+            if lines[-1] and sum(item[1] + gap for item in lines[-1]) + wide > width - p(40):
+                lines.append([])
+            lines[-1].append((word, wide, number == 0))
+        for line in lines:
+            x = (width - sum(item[1] + gap for item in line) + gap) // 2
+            for word, wide, check in line:
+                middle = y + p(15)
+                if check:
+                    bar.create_rectangle(x, middle - square // 2, x + square, middle + square // 2, fill=RED if always else NIGHT, outline=LINE,
+                                         width=p(2), tags=("page",))
+                    if always:
+                        bar.create_line(x + square * 0.25, middle, x + square * 0.45, middle + square * 0.22, x + square * 0.78, middle - square * 0.25,
+                                        fill=WHITE, width=p(3), tags=("page",))
+                    self.add("show_setup", bar, (x - p(6), y, x + wide + p(6), y + p(30)), lambda: self.vars["show_setup"].set(not self.vars["show_setup"].get()),
+                             hint="When this is off, OpenSpidey starts your game right away")
+                self.text(bar, x + wide, middle, word, size, TEXT, "e")
+                x += wide + gap
+            y += p(28)
+        return y + p(8)
+
+    def show_hint(self, text):
+        self.bar.delete("hint")
+        if self.hint_area:
+            x, y, width = self.hint_area
+            text = text or (next(item[2] for item in MENU if item[0] == self.on) if self.screen == "home" else HINTS.get(self.screen, ""))
+            self.text(self.bar, x, y, text, self.p(16), anchor="n", width=width, tags=("hint",))
+
+    def mark(self, name):
+        if self.screen == "home" and name != self.on and any(item[0] == name for item in MENU):
+            self.on = name
+            self.draw()
+        elif self.screen == "pick":
+            self.draw()
+        else:
+            self.show_marks()
+
+    # what the player does
+
+    def show(self, screen, message=""):
+        super().show(screen, message)
+        if screen == "home":
+            self.focus = self.on  # Enter and the arrow keys work at once
+
+    def go_back(self):
+        if self.busy:
+            self.cancelled.set()
+            self.busy_text = "Cancelling"
+            self.changed()
+        elif self.screen == "home":
+            self.close()
+        else:
+            if any(item[0] == self.screen for item in MENU):
+                self.on = self.screen
+            self.show("home")
+
+    def pick_game(self, game):
+        if self.busy:
+            return
+        self.vars["game"].set(game)
+        self.on = "play"
+        self.show("home" if self.missing()[0] is None else "files")
+
+    def reset(self):
+        for setting in SETTINGS[self.screen]:
+            self.vars[setting.key].set(DEFAULTS[setting.key])
 
     def add_language(self, game):
         from tkinter import filedialog
         if self.busy:
             return
-        selected = filedialog.askopenfilename(parent=self.root, title="Choose your PlayStation language disc image", filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
+        selected = filedialog.askopenfilename(parent=self.root, title="Choose your PlayStation language disc image", filetypes=DISC_FILES)
         if selected:
-            self.set_busy("Checking the language disc…")
+            self.set_busy("Checking the language disc")
             threading.Thread(target=self.prepare_language, args=(selected, game), daemon=False).start()
 
     def prepare_language(self, selected, game):
@@ -497,185 +724,29 @@ class SetupWindow:
     def set_busy(self, text):
         self.busy = True
         self.cancelled.clear()
-        self.start_button.configure(state="disabled")
-        for button in self.language_buttons.values():
-            button.configure(state="disabled")
-        self.thor_button.configure(state="disabled")
-        self.cancel_button.configure(text="Cancel")
-        self.status.set(text)
+        self.busy_text, self.progress = text, None
+        self.back = self.screen
+        self.show("progress")
 
-    def set_idle(self, text):
+    def set_idle(self, message=""):
         self.busy = False
-        self.progress["value"] = 0
-        self.start_button.configure(state="normal")
-        for button in self.language_buttons.values():
-            button.configure(state="normal")
-        self.thor_button.configure(state="normal")
-        self.cancel_button.configure(text="Close")
-        self.status.set(text)
+        # an error about the files is next to the files
+        self.show("files" if message and self.back in ("home", "pick") else self.back, message)
 
-    def pick_game(self, game):
-        if not self.busy:
-            self.vars["game"].set(game)
-            self.cards[game]["radio"].focus_set()
-        return "break"
-
-    def refresh_states(self):
-        """Look at the saved folders again and show which games are installed."""
-        self.installed = {}
-        for game, key, validate in (("sm1", "game_dir", validate_game_dir), ("sm2", "sm2_dir", validate_sm2_dir)):
-            try:
-                self.installed[game] = bool(self.settings[key]) and bool(validate(self.settings[key]))
-            except (AssetError, OSError, ValueError):
-                self.installed[game] = False
-        self.update_picker()
-
-    def update_picker(self):
-        p = self.pixels
-        chosen = self.vars["game"].get()
-        for game, card in self.cards.items():
-            color = PALETTE["red"] if game == chosen else PALETTE["line"]
-            card["frame"].configure(highlightbackground=color, highlightcolor=color)
-            installed = self.installed[game]
-            card["state"].configure(text="Installed" if installed else "Not installed", foreground=PALETTE["ink"] if installed else PALETTE["muted"])
-        for game, panel in self.game_panels.items():
-            if game == chosen:
-                panel.grid()
-            else:
-                panel.grid_remove()
-        if VERSIONS[self.version_label.get()] == "ps1":
-            self.version_hint.configure(text="Characters, costumes and cutscenes from the PlayStation game. The levels, menus and sounds stay the PC version, so the PC files are needed too. Choose the .cue or .bin file of your European disc (SLES-02886).")
-            self.disc_panel.grid()
-        else:
-            self.version_hint.configure(text="Characters, costumes and cutscenes of the PC game. You can switch any time and keep your saved games.")
-            self.disc_panel.grid_remove()
-        if self.installed["sm1"]:
-            self.notice.grid_remove()
-            return
-        self.notice.grid()
-        if self.vars["source_path"].get().strip():
-            self.notice_text.configure(text="Spider-Man (2000) is not installed yet. Start game sets it up first, from the files you chose.")
-            self.notice_button.pack_forget()
-        else:
-            self.notice_text.configure(text=FIRST_GAME_NEEDED)
-            self.notice_button.pack(anchor="w", pady=(p(10), 0))
-
-    def build_video(self):
-        p = self.pixels
-        page = self.pages["Video"]
-        self.heading(page, "The city. Your screen.", "Choose your display and fine-tune the picture.")
-        self.choice(page, 3, "Display mode", self.mode_label, tuple(MODES))
-        self.resolution_choice = self.choice(page, 4, "Resolution", self.vars["resolution"], RESOLUTIONS)
-        self.resolution_hint = self.ttk.Label(page, style="Hint.TLabel", wraplength=p(600))
-        self.resolution_hint.grid(row=5, column=0, columnspan=2, sticky="w", pady=(0, p(12)))
-        self.mode_label.trace_add("write", self.update_display_mode)
-        self.update_display_mode()
-        self.choice(page, 6, "Antialiasing", self.antialiasing_label, tuple(ANTIALIASING))
-        self.choice(page, 7, "Texture filtering", self.filtering_label, tuple(TEXTURE_FILTERING))
-        self.ttk.Label(page, text="Antialiasing smooths jagged edges. Texture filtering sharpens distant streets and walls. Lower both if the game runs slowly.", style="Hint.TLabel", wraplength=p(600)).grid(row=8, column=0, columnspan=2, sticky="w", pady=(p(12), p(16)))
-        self.ttk.Checkbutton(page, text="Smooth distant textures", variable=self.vars["mipmaps"]).grid(row=9, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="VSync (reduce screen tearing)", variable=self.vars["vsync"]).grid(row=10, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="60 FPS (turn off on a slow computer)", variable=self.vars["fps60"]).grid(row=11, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Widescreen (see more at the sides on a wide display)", variable=self.vars["widescreen"]).grid(row=12, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Health panel in the corners of a wide display", variable=self.vars["wide_panel"]).grid(row=13, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Smooth light on walls and characters", variable=self.vars["smooth_light"]).grid(row=14, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Extra lighting (contact shadows and glow)", variable=self.vars["effects"]).grid(row=15, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Distance haze and smoother sky", variable=self.vars["haze"]).grid(row=16, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Soft smoke and fire", variable=self.vars["soft_smoke"]).grid(row=17, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Character shadows (replace the round shadow)", variable=self.vars["shadows"]).grid(row=18, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Building shadows outdoors", variable=self.vars["world_shadows"]).grid(row=19, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Fire, explosions and energy light up the area", variable=self.vars["lights"]).grid(row=20, column=0, columnspan=2, sticky="w", pady=p(3))
-        self.ttk.Checkbutton(page, text="Reflections on shiny floors and water", variable=self.vars["reflections"]).grid(row=21, column=0, columnspan=2, sticky="w", pady=p(3))
-
-    def build_sound(self):
-        p = self.pixels
-        page = self.pages["Sound"]
-        self.heading(page, "Every quip. Every swing.", "Balance the original music, voices and sound effects.")
-        for row, (key, label) in enumerate((("master_volume", "Master volume"), ("music_volume", "Music and voices"), ("sfx_volume", "Sound effects")), 3):
-            frame, caption = self.form_row(page, row, label)
-            control = self.ttk.Frame(frame)
-            control.grid(row=0, column=1, sticky="ew")
-            self.ttk.Scale(control, from_=0, to=100, command=lambda value, variable=self.vars[key]: variable.set(round(float(value))), variable=self.vars[key]).pack(side="left", fill="x", expand=True, pady=p(10))
-            self.ttk.Label(control, textvariable=self.vars[key], width=4, anchor="e", font=self.fonts["nav"]).pack(side="right", padx=(p(16), 0))
-            self.form_rows.append((frame, caption, control))
-        self.ttk.Label(page, text="Set Master volume to 0 to mute all audio, including cinematics.", style="Hint.TLabel", wraplength=p(600)).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(28))
-
-    def build_controls(self):
-        p = self.pixels
-        page = self.pages["Controls"]
-        self.heading(page, "Ready to swing.", "Use modern mouse controls or the original keyboard layout.")
-        self.ttk.Checkbutton(page, text="Modern controls (WASD and mouse look)", variable=self.vars["modern_controls"]).grid(row=3, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.choice(page, 4, "Mouse sensitivity", self.vars["mouse_sensitivity"], (0.5, 1, 2, 3, 4, 5, 7, 10, 15, 20))
-        self.ttk.Checkbutton(page, text="Invert vertical mouse look", variable=self.vars["invert_mouse_y"]).grid(row=5, column=0, columnspan=2, sticky="w", pady=p(8))
-        self.ttk.Checkbutton(page, text="Skip all movies", variable=self.vars["skip_movies"]).grid(row=6, column=0, columnspan=2, sticky="w", pady=p(8))
-        keys = self.ttk.Frame(page)
-        keys.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(p(24), 0))
-        keys.columnconfigure(1, weight=1)
-        for row, (key, action) in enumerate((("WASD / arrows", "Move"), ("Space", "Jump"), ("Left mouse", "Punch"), ("Right mouse", "Shoot webs"), ("T / middle mouse", "Lock on an enemy (Enter Electro)"), ("Enter", "Select"), ("Esc", "Pause / skip eligible scenes"), ("F1", "Release or capture the mouse"), ("Alt + Enter", "Switch between window and fullscreen"), ("F3", "Show or hide the FPS counter"), ("F9", "Save a screenshot"), ("F12", "Quit"), ("Gamepad", "Works in menus and in the game"))):
-            self.ttk.Label(keys, text=key, font=self.fonts["eyebrow"]).grid(row=row, column=0, sticky="nw", padx=(0, p(24)), pady=p(4))
-            label = self.ttk.Label(keys, text=action, style="Hint.TLabel", wraplength=p(380))
-            label.grid(row=row, column=1, sticky="w", pady=p(4))
-        self.control_keys = keys
-
-    def show_page(self, title):
-        for page in self.pages.values():
-            page.grid_remove()
-        self.pages[title].grid(row=0, column=0, sticky="nsew")
-        self.current_page = title
-        self.canvas.yview_moveto(0)
-        for navigation in (self.navigation, self.compact_navigation):
-            for name, button in navigation.items():
-                selected = name == title
-                button.configure(background=PALETTE["red"] if selected else PALETTE["ink"], foreground="white" if selected else PALETTE["sidebar_text"], highlightbackground=PALETTE["red"] if selected else PALETTE["ink"])
-
-    def resize_pages(self, width, item):
-        p = self.pixels
-        self.canvas.itemconfigure(item, width=width)
-        for page in (*self.pages.values(), *self.game_panels.values()):
-            for widget in page.winfo_children():
-                if widget.winfo_class() == "TLabel" and int(widget.grid_info().get("columnspan", 1)) == 2:
-                    widget.configure(wraplength=max(p(100), width - p(4)))
-        stacked = width < p(520)
-        self.notice_text.configure(wraplength=max(p(100), width - p(36)))
-        card_width = width if stacked else (width - p(14)) // 2
-        for column, card in enumerate(self.cards.values()):
-            card["frame"].grid(row=column if stacked else 0, column=0 if stacked else column, sticky="nsew",
-                               padx=0 if stacked else (p(7) if column else 0, 0 if column else p(7)), pady=(p(10) if stacked and column else 0, 0))
-            card["detail"].configure(wraplength=max(p(100), card_width - p(36)))
-            if card["tag"]:
-                # Wide fonts leave no room for the tag next to the state.
-                state_width = max(self.fonts["eyebrow"].measure(text) for text in ("Installed", "Not installed"))
-                below = state_width + card["tag"].winfo_reqwidth() + p(46) > card_width
-                card["tag"].grid_configure(row=3 if below else 2, column=0 if below else 1, sticky="w" if below else "e",
-                                           padx=(0 if below else p(10), 0), pady=(p(6) if below else 0, 0))
-        self.picker.columnconfigure(0, weight=1, uniform="" if stacked else "card")
-        self.picker.columnconfigure(1, weight=0 if stacked else 1, uniform="" if stacked else "card")
-        for frame, label, widget in self.form_rows:
-            label_width = max(self.fonts["body"].measure(caption.cget("text")) for candidate, caption, control in self.form_rows if candidate.master == frame.master) + p(20)
-            frame.columnconfigure(0, weight=1 if stacked else 0, minsize=0 if stacked else label_width)
-            frame.columnconfigure(1, weight=0 if stacked else 1)
-            label.grid_configure(pady=(0, p(6)) if stacked else 0)
-            widget.grid_configure(row=1 if stacked else 0, column=0 if stacked else 1)
-        if hasattr(self, "control_keys"):
-            key_width = max(self.fonts["eyebrow"].measure(widget.cget("text")) for widget in self.control_keys.winfo_children() if widget.grid_info()["column"] == 0)
-            for widget in self.control_keys.winfo_children():
-                if widget.grid_info()["column"] == 1:
-                    widget.configure(wraplength=max(p(90), width - key_width - p(28)))
-
-    def browse(self, key):
+    def browse(self, key, folder=False):
         from tkinter import filedialog
         if self.busy:
             return
-        if key != "source_path":
-            title = "Choose your Enter Electro disc image" if key == "sm2_source_path" else "Choose your Spider-Man PlayStation disc image"
-            selected = filedialog.askopenfilename(parent=self.root, title=title, filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
-        elif self.source_label.get() == "ISO disc image":
+        if folder:
+            selected = filedialog.askdirectory(parent=self.root, title="Choose the installed Spider-Man PC folder")
+        elif key == "source_path":
             selected = filedialog.askopenfilename(parent=self.root, title="Choose your Spider-Man PC disc image", filetypes=(("ISO disc images", "*.iso *.ISO"), ("All files", "*")))
         else:
-            selected = filedialog.askdirectory(parent=self.root, title="Choose the installed Spider-Man PC folder")
+            title = "Choose your Enter Electro disc image" if key == "sm2_source_path" else "Choose your Spider-Man PlayStation disc image"
+            selected = filedialog.askopenfilename(parent=self.root, title=title, filetypes=DISC_FILES)
         if selected:
+            self.message = ""
             self.vars[key].set(selected)
-            self.status.set("Ready to check your game files.")
 
     def browse_thor(self):
         from tkinter import filedialog
@@ -683,13 +754,13 @@ class SetupWindow:
             return
         selected = filedialog.askopenfilename(parent=self.root, title="Choose the file of the Thor scene", filetypes=(("QuickTime movies", "*.mov *.MOV"), ("All files", "*")))
         if selected:
+            self.message = ""
             self.vars["thor_path"].set(selected)
-            self.vars["thor_ending"].set(True)
 
     def start_thor(self):
         if self.busy:
             return
-        self.set_busy("Downloading the Thor scene…")
+        self.set_busy("Downloading the Thor scene")
         threading.Thread(target=self.get_thor, daemon=False).start()
 
     def get_thor(self):
@@ -701,55 +772,48 @@ class SetupWindow:
             self.events.put(("error", error))
 
     def read_values(self):
-        values = {key: variable.get() for key, variable in self.vars.items()}
-        values["window_mode"] = MODES[self.mode_label.get()]
-        values["msaa"] = ANTIALIASING[self.antialiasing_label.get()]
-        values["anisotropy"] = TEXTURE_FILTERING[self.filtering_label.get()]
-        values["sm1_version"] = VERSIONS[self.version_label.get()]
-        values["source_mode"] = "iso" if self.source_label.get() == "ISO disc image" else "directory"
-        return normalise_settings(values)
+        return normalise_settings({key: variable.get() for key, variable in self.vars.items()})
 
-    def start(self):
-        if self.busy:
-            return
-        # The path itself tells which kind of source it is.
-        self.vars["source_path"].set(self.vars["source_path"].get().strip())
-        source = Path(self.vars["source_path"].get()).expanduser()
-        if source.is_file() and source.name.lower() == "spideypc.exe":
-            source = source.parent
-            self.vars["source_path"].set(str(source))
-        if self.vars["source_path"].get():
-            if source.is_dir():
-                self.source_label.set("Installed game folder")
-            elif source.is_file():
-                self.source_label.set("ISO disc image")
-        for key in ("sm2_source_path", "ps1_source_path", "thor_path"):
-            self.vars[key].set(self.vars[key].get().strip())
+    def missing(self):
+        """The settings, or what the player still has to choose: (problem, values)."""
         values = self.read_values()
         second = values["game"] == "sm2"
         if not values["source_path"]:
-            self.show_page("Game files")
-            self.status.set(FIRST_GAME_NEEDED if second else "Choose an ISO disc image or installed game folder first.")
-            return
+            return FIRST_GAME_NEEDED if second else "Choose the disc image or the folder of your PC game first.", values
         if second and not values["sm2_source_path"]:
-            self.show_page("Game files")
-            self.status.set("Choose the .cue or .bin file of your Enter Electro disc first.")
-            return
+            return "Choose the .cue or .bin file of your Enter Electro disc first.", values
         if not second and values["sm1_version"] == "ps1" and not values["ps1_source_path"]:
-            self.show_page("Game files")
-            self.status.set("Choose the .cue or .bin file of your PlayStation disc first, or pick the PC version.")
-            return
+            return "Choose the .cue or .bin file of your PlayStation disc first, or pick the PC version.", values
         if second and values["thor_ending"]:
             try:
                 if not values["thor_path"]:
                     raise AssetError("Choose the file of the Thor scene, or turn off the Thor ending.")
                 check_thor(values["thor_path"])
             except AssetError as error:
-                self.show_page("Game files")
-                self.status.set(str(error))
-                return
-        self.set_busy("Checking game files…")
-        threading.Thread(target=self.prepare_assets, args=(values, self.language_codes()), daemon=False).start()
+                return str(error), values
+        return None, values
+
+    def start(self):
+        if self.busy:
+            return
+        for key in ("source_path", "sm2_source_path", "ps1_source_path", "thor_path"):
+            self.vars[key].set(self.vars[key].get().strip())
+        # The path itself tells which kind of source it is.
+        source = Path(self.vars["source_path"].get()).expanduser()
+        if source.is_file() and source.name.lower() == "spideypc.exe":
+            source = source.parent
+            self.vars["source_path"].set(str(source))
+        if self.vars["source_path"].get():
+            if source.is_dir():
+                self.vars["source_mode"].set("directory")
+            elif source.is_file() or source.suffix.lower() == ".iso":
+                self.vars["source_mode"].set("iso")
+        problem, values = self.missing()
+        if problem:
+            self.show("files", problem)
+            return
+        self.set_busy("Checking game files")
+        threading.Thread(target=self.prepare_assets, args=(values, {game: code.get() for game, code in self.language.items()}), daemon=False).start()
 
     def report_progress(self, done, total, name):
         self.events.put(("progress", (done, total, name)))
@@ -817,65 +881,74 @@ class SetupWindow:
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
             save_settings(self.config_path, values)
-            for game, code in (chosen or {}).items():
-                if code != self.saved_language(game):
-                    save_language(language_game_folder(self.languages, game), code)
+            self.save_languages(chosen or {})
             self.events.put(("ready", values))
         except Exception as error:
             self.events.put(("error", error))
 
     def poll(self):
-        from tkinter import messagebox
         try:
             while True:
                 kind, value = self.events.get_nowait()
                 if kind == "progress":
                     done, total, name = value
-                    self.progress["value"] = done / max(1, total) * 100
-                    self.status.set("Importing %s · %d%%" % (name, done / max(1, total) * 100))
-                elif kind == "saved":
+                    if not self.cancelled.is_set():
+                        self.progress = min(1, done / max(1, total))
+                        self.busy_text = "Importing " + name
+                    self.changed()
+                    continue
+                if kind == "saved":
                     self.settings = dict(value)
                     self.vars["game_dir"].set(value["game_dir"])
                     self.refresh_states()
-                elif kind == "language":
-                    game, code = value
-                    self.set_idle("%s is installed." % language_name(code))
-                    if self.closing:
-                        self.root.destroy()
-                        return
-                    self.refresh_languages()
-                    self.language_labels[game].set(language_name(code))
-                elif kind == "ready":
+                    continue
+                if kind == "ready":
                     self.busy = False
                     if not self.closing:
                         self.result = value
                     self.root.destroy()
                     return
+                if self.closing:
+                    self.busy = False
+                    self.root.destroy()
+                    return
+                if kind == "language":
+                    game, code = value
+                    self.set_idle()
+                    self.language[game].set(code)
                 elif kind == "thor":
-                    self.set_idle("The Thor scene is ready. It plays after the last fight.")
-                    if self.closing:
-                        self.root.destroy()
-                        return
+                    self.set_idle()
                     self.vars["thor_path"].set(str(value))
                     self.vars["thor_ending"].set(True)
                 else:
-                    self.set_idle(str(value))
-                    if self.closing:
-                        self.root.destroy()
-                        return
-                    if not isinstance(value, ImportCancelled):
-                        messagebox.showerror("The files could not be prepared", str(value), parent=self.root)
+                    self.set_idle("" if isinstance(value, ImportCancelled) else str(value))
         except queue.Empty:
             pass
         self.poll_timer = self.root.after(75, self.poll)
 
+    def save_preferences(self):
+        """Keep the settings of the menu, also without a start. Files and games need an import."""
+        if not self.settings["game_dir"] or not self.config_path.is_file():
+            return
+        values = self.read_values()
+        keys = [setting.key for rows in SETTINGS.values() for setting in rows] + ["show_setup"]
+        try:
+            save_settings(self.config_path, dict(self.settings, **{key: values[key] for key in keys}))
+            self.save_languages({game: code.get() for game, code in self.language.items()})
+        except OSError:
+            pass  # the player only wants to leave
+
+    def save_languages(self, chosen):
+        for game, code in chosen.items():
+            if code != self.saved_language(game):
+                save_language(language_game_folder(self.languages, game), code)
+
     def close(self):
         if self.busy:
             self.closing = True
-            self.cancelled.set()
-            self.cancel_button.configure(state="disabled")
-            self.status.set("Cancelling import…")
+            self.go_back()
         else:
+            self.save_preferences()
             self.root.destroy()
 
 
