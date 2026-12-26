@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.2, OpenSpidey
 
 - On the rooftops of the first game, the sky fades into the color below it.
   Before, there was a hard edge. The flat strips that hung in the air far

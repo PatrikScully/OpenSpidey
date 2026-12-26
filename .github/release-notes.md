@@ -1,7 +1,7 @@
-# OpenSpidey v0.2.1
+# OpenSpidey v0.2.2
 
-This version adds a loading screen between levels, and the "What If" mode of
-Enter Electro is more complete.
+This version fixes bugs, most of them in Enter Electro. The rooftops of the first
+game look better too.
 
 ## Install
 
@@ -18,15 +18,19 @@ PlayStation discs. Setup asks for them.
 
 ## What is new
 
-- Both games have a loading screen between levels. The last picture turns blue
-  and fades out, while a small spider builds its web. Before, the picture stood
-  still and then went black.
-- Enter Electro has the Paddle Duel game of the "What If" mode, on the computer
-  in Spidey in the Machine. Win it to turn the laser grid off.
-- The funny objects of the "What If" mode in Enter Electro (gifts, light bulbs,
-  hot dogs and bowling pins) show up in that mode. Before, they were in kid mode.
+- The Lizard of Enter Electro follows you into the next room. Before, he could
+  get stuck in an open door.
+- The laser turrets of Enter Electro can kill you. Before, you stayed alive with
+  no health left. In Mission: Spidey their lasers also destroy other turrets.
+- Enemies of Enter Electro look right from far away. Before, their arms and legs
+  came apart.
+- Objects in Enter Electro that you pull with a web fall down like in the
+  original.
+- A training level without a challenge no longer crashes at the end.
+- On the rooftops of the first game, the sky fades into the color below it.
+  Before, there was a hard edge.
 
-Your settings and saved games from v0.2.0 stay.
+Your settings and saved games from v0.2.1 stay.
 
 The [changelog](https://github.com/PatrikScully/OpenSpidey/blob/main/CHANGELOG.md)
 has the full list.
@@ -43,15 +47,15 @@ the level, what you did last and the game log.
 
 ## Files
 
-- `openspidey-v0.2.1-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
+- `openspidey-v0.2.2-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
   glibc 2.35 or newer.
-- `openspidey-v0.2.1-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
+- `openspidey-v0.2.2-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
   or newer.
-- `openspidey-v0.2.1-windows-binkw32.zip`: a DLL for developers that runs inside
+- `openspidey-v0.2.2-windows-binkw32.zip`: a DLL for developers that runs inside
   the original game.
-- `openspidey-v0.2.1-linux-runtime-source.tar.xz`: source of the libraries that
+- `openspidey-v0.2.2-linux-runtime-source.tar.xz`: source of the libraries that
   come with the Linux app.
-- `openspidey-v0.2.1-source.zip` and `.tar.gz`: the source of OpenSpidey.
+- `openspidey-v0.2.2-source.zip` and `.tar.gz`: the source of OpenSpidey.
 
 OpenSpidey is built on
 [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).
