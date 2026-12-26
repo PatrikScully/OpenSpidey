@@ -7,6 +7,8 @@
   outside of the city are gone.
 - Enemies of Enter Electro look right from far away. The game used simple models
   for them, made for the PlayStation, and their arms and legs came apart.
+- The Lizard of Enter Electro follows you into the next room. Before, he could
+  get stuck in an open door.
 - The laser turrets of Enter Electro can kill you. Before, you stayed alive with
   no health left. In Mission: Spidey their lasers also destroy other turrets.
 - Objects in Enter Electro that you pull with a web fall down like in the

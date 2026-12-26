@@ -1432,7 +1432,8 @@ void CSm2Lizard::FollowWall(void)
 		case 1:
 			if (this->mAnimFinished)
 				this->Play(ANIM_RUN);
-			if (this->mSector == this->mPlayerSector && !this->mFarFromWall)
+			// only when he is clear of the door, else he gets caught on its frame
+			if (this->mSector == this->mPlayerSector && this->mFarFromWall)
 			{
 				this->Next(DECIDE);
 				break;
