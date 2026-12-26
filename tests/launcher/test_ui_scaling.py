@@ -123,7 +123,10 @@ class LauncherLayoutTests(unittest.TestCase):
                 with self.subTest(scaling=scaling, width=width):
                     root.geometry("%dx480" % width)
                     root.update()
-                    self.assertLessEqual(window.pages["Game files"].winfo_reqwidth(), window.canvas.winfo_width())
+                    for game in ("sm1", "sm2"):
+                        window.pick_game(game)
+                        root.update()
+                        self.assertLessEqual(window.pages["Game files"].winfo_reqwidth(), window.canvas.winfo_width(), game)
                     first, second = (window.cards[game]["frame"] for game in ("sm1", "sm2"))
                     if first.winfo_rooty() == second.winfo_rooty():
                         self.assertLessEqual(abs(first.winfo_width() - second.winfo_width()), 1)

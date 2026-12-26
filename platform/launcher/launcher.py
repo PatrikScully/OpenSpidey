@@ -372,7 +372,7 @@ class SetupWindow:
 
     def choice(self, page, row, text, variable, options):
         frame, label = self.form_row(page, row, text)
-        widget = self.ttk.Combobox(frame, textvariable=variable, values=options, state="readonly", width=18, font=self.fonts["body"])
+        widget = self.ttk.Combobox(frame, textvariable=variable, values=options, state="readonly", width=16, font=self.fonts["body"])
         widget.grid(row=0, column=1, sticky="ew")
         self.form_rows.append((frame, label, widget))
         return widget
@@ -423,7 +423,7 @@ class SetupWindow:
     def language_row(self, panel, row, game, text):
         p = self.pixels
         self.language_choices[game] = self.choice(panel, row, "Language", self.language_labels[game], ())
-        button = self.language_buttons[game] = self.ttk.Button(panel, text="Add language disc…", command=lambda: self.add_language(game))
+        button = self.language_buttons[game] = self.ttk.Button(panel, text="Add language…", command=lambda: self.add_language(game))
         button.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
         self.hint(panel, row + 2, text)
 

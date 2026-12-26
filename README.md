@@ -83,7 +83,7 @@ The PC version is only in English. The first game can take four more languages
 from the PlayStation discs that were sold in those countries.
 
 1. Choose **Spider-Man** and your PC files as above.
-2. Press **Add language disc** and choose the `.cue` or `.bin` file of your disc
+2. Press **Add language** and choose the `.cue` or `.bin` file of your disc
    image (SLES-02887 to SLES-02890).
 3. Pick the **Language**. Enter Electro has the same button for its French and
    German discs. You can also change it in the game, under Options.
