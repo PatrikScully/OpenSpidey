@@ -11,6 +11,8 @@
   no health left. In Mission: Spidey their lasers also destroy other turrets.
 - Objects in Enter Electro that you pull with a web fall down like in the
   original. A cover pulled out of a ceiling broke up there before.
+- A training level without a challenge no longer crashes at the end. It shows
+  the menu without a score table.
 
 ## v0.2.1, OpenSpidey
 

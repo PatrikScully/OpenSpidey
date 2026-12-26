@@ -640,20 +640,17 @@ void PShell_EndTrainingDisplay(void)
 	Mess_SetTextJustify(0);
 
 #ifdef SPIDEY_STANDALONE
-	if (PLAT_IS_SM2)
+	if (PLAT_IS_SM2 ? !Sm2_TrainingDrawResult() : gTrainingChallengeIndex >= NUM_CHALLS)
 	{
-		if (!Sm2_TrainingDrawResult())
+		// a lesson or a level without a challenge: no records to show
+		if (gTrainingMenu)
 		{
-			// a lesson: no records to show
-			if (gTrainingMenu)
-			{
-				gTrainingMenu->Display();
-				PCSHELL_DrawMouseCursor();
-			}
-			return;
+			gTrainingMenu->Display();
+			PCSHELL_DrawMouseCursor();
 		}
+		return;
 	}
-	else
+	if (!PLAT_IS_SM2)
 #endif
 	Mess_DrawText(0x100, 0x1D, gChallenges[gTrainingChallengeIndex].field_0, 0, 0x1000);
 
@@ -839,6 +836,15 @@ void PShell_EndTrainingInit(void)
 	gTrainingChallengeIndex = idx;
 
 	print_if_false(idx < NUM_CHALLS, "Training mission index out of range");
+#ifdef SPIDEY_STANDALONE
+	// the original reads behind the table here. Without a challenge there are
+	// no records, so only the menu comes up.
+	if (idx >= NUM_CHALLS)
+	{
+		gTrainingMenuEase = 0x180;
+		return;
+	}
+#endif
 	print_if_false(gTrainingRecordBox == 0, "pRecordBox not NULL in end training init");
 
 #ifdef SPIDEY_STANDALONE
