@@ -12,6 +12,7 @@
 #include "../platform/game_id.h"
 #include "../platform/sm2_wad.h"
 #include "../platform/ps1_files.h"
+#include "../platform/cut_level.h"
 #endif
 
 #ifdef _WIN32
@@ -121,10 +122,12 @@ HANDLE gdFsOpen(
 #ifdef SPIDEY_STANDALONE
 	// Enter Electro: its own archive first, then the first game's data.pkr
 	// PlayStation version: the characters of the disc
-	if (PLAT_IS_SM2 || PLAT_IS_PS1)
+	// Both versions of the first game: the repaired files of the cut level
 	{
 		u32 size;
-		u8* pData = PLAT_IS_SM2 ? Sm2_LoadGameFile(pFileName, &size) : Ps1_LoadGameFile(pFileName, &size);
+		u8* pData = PLAT_IS_SM2 ? Sm2_LoadGameFile(pFileName, &size) : CutLevel_LoadGameFile(pFileName, &size);
+		if (!pData && PLAT_IS_PS1)
+			pData = Ps1_LoadGameFile(pFileName, &size);
 		if (pData)
 		{
 			i32 nFile = nextFile();
