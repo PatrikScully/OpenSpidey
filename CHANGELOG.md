@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0, OpenSpidey
 
 - The setup app has a new look. It has the same menu, pictures and settings
   screens as the browser version, and first asks which game you want to play. It
