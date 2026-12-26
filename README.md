@@ -179,8 +179,8 @@ the levels load and run. It does not show that every mission can be completed.
 Enter Electro is newer and less proven. Scripts finished each story level once,
 but they warp and hit enemies directly, so this does not show that a person can
 play the whole story. Nobody has done that yet. In the browser, all 24 story
-levels started and ran for a few seconds each. Some small parts are not done, for
-example reverb. [ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md) lists them.
+levels started and ran for a few seconds each.
+[ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md) lists the small differences.
 
 The source of the first game has 2,936 game functions and none of them are empty
 stubs. 2,439 are marked as equivalent to the original, and 906 are marked as

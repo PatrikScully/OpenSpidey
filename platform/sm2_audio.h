@@ -43,7 +43,7 @@ i32 Sm2_SpuPitch(i32 note, i32 centre, i32 shift);
 i32 Sm2_SpuPitchHz(i32 pitch);
 
 // Applies the attack part of the envelope to samples played at hz.
-void Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1);
+i32 Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1);
 
 enum
 {

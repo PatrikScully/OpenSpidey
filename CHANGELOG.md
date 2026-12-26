@@ -16,6 +16,8 @@
 - The turret lasers of Enter Electro make smoke wherever they hit, also on you
   and on other turrets.
 - The ice on the ice web of Enter Electro has its own light.
+- Two looped sounds of Enter Electro fade in like on the PlayStation. Before,
+  they started at full volume.
 
 ## v0.2.1, OpenSpidey
 

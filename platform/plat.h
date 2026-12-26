@@ -230,6 +230,8 @@ i32 Plat_SndInit(void);
 void Plat_SndShutdown(void);
 // PCM only. channels 1/2, bits 8/16.
 PlatSoundBuffer* Plat_SndCreateBuffer(const void* pcm, i32 bytes, i32 rate, i32 channels, i32 bits);
+// A looped sound plays from its start once, then from this frame on.
+void Plat_SndSetLoopStart(PlatSoundBuffer*, i32 frame);
 void Plat_SndDestroyBuffer(PlatSoundBuffer*);
 PlatSoundVoice* Plat_SndCreateVoice(PlatSoundBuffer*);
 void Plat_SndDestroyVoice(PlatSoundVoice*);

@@ -20,6 +20,7 @@ u8 gSfxVolArr[256];
 
 struct TestBuffer
 {
+	i32 loopStart;
 	i32 frames, rate;
 	i16 first, second, last;
 };
@@ -43,12 +44,15 @@ PlatSoundBuffer* Plat_SndCreateBuffer(const void* pcm, i32 bytes, i32 rate, i32,
 	TestBuffer* b = new TestBuffer;
 	b->frames = bytes / 2;
 	b->rate = rate;
+	b->loopStart = 0;
 	b->first = p[0];
 	b->second = p[1];
 	b->last = p[b->frames - 1];
 	gBuffers++;
 	return reinterpret_cast<PlatSoundBuffer*>(b);
 }
+// @Bogus
+void Plat_SndSetLoopStart(PlatSoundBuffer* b, i32 frame) { reinterpret_cast<TestBuffer*>(b)->loopStart = frame; }
 // @Bogus
 void Plat_SndDestroyBuffer(PlatSoundBuffer* b) { delete reinterpret_cast<TestBuffer*>(b); gBuffers--; }
 // @Bogus
@@ -246,7 +250,7 @@ static void testSpu(void)
 	static i16 loud[20000];
 	for (i32 i = 0; i < 20000; i++)
 		loud[i] = 32767;
-	Sm2_SpuAttack(loud, 20000, 44100, 0xACFF);
+	assert(Sm2_SpuAttack(0, 20000, 44100, 0xACFF) == Sm2_SpuAttack(loud, 20000, 44100, 0xACFF));
 	// rate 0x2C: 7 per step to 0x6000, then four times slower
 	assert(loud[0] < 16 && loud[3510] > 0x5F00 && loud[3510] < 0x6010);
 	assert(loud[8000] < 32700 && loud[8300] == 32767);
@@ -398,7 +402,9 @@ static void testGame(void)
 	assert(voiceOf(a)->volume < -590 && voiceOf(a)->volume > -610 && voiceOf(a)->pan == 0);
 	assert(!voiceOf(a)->loop && voiceOf(b)->loop);
 	assert(voiceOf(a)->buffer->frames == 84);       // stops at the end flag
-	assert(voiceOf(b)->buffer->frames == 56 && voiceOf(b)->buffer->first == 0x2000);
+	// the silent block and one turn, the attack is over before the loop
+	assert(voiceOf(b)->buffer->frames == 84 && voiceOf(b)->buffer->first == 0);
+	assert(voiceOf(b)->buffer->loopStart == 28 && voiceOf(b)->buffer->last == 0x3000);
 
 	// level sound, half an octave up, music volume 128 of 256
 	u32 music = SFX_Play(0x8000 | 300, 0x3FFF, 6);

@@ -1850,6 +1850,7 @@ struct PlatSoundBuffer
 	f32* samples;    // interleaved stereo, -1..1
 	i32 frames;
 	i32 rate;
+	i32 loopStart;
 };
 
 struct PlatSoundVoice
@@ -1895,13 +1896,13 @@ static void SDLCALL mixCallback(void*, SDL_AudioStream* stream, int additional, 
 					voice->playing = 0;
 					break;
 				}
-				voice->pos -= b->frames;
+				voice->pos -= b->frames - b->loopStart;
 				p = (i32)voice->pos;
 				if (p >= b->frames)
-					p = 0;
+					p = b->loopStart;
 			}
 			f32 frac = (f32)(voice->pos - p);
-			i32 p1 = p + 1 < b->frames ? p + 1 : (voice->loop ? 0 : p);
+			i32 p1 = p + 1 < b->frames ? p + 1 : (voice->loop ? b->loopStart : p);
 			f32 l = b->samples[p * 2] + (b->samples[p1 * 2] - b->samples[p * 2]) * frac;
 			f32 r = b->samples[p * 2 + 1] + (b->samples[p1 * 2 + 1] - b->samples[p * 2 + 1]) * frac;
 			out[i * 2] += l * gl;
@@ -1968,6 +1969,7 @@ PlatSoundBuffer* Plat_SndCreateBuffer(const void* pcm, i32 bytes, i32 rate, i32 
 	PlatSoundBuffer* b = new PlatSoundBuffer;
 	b->frames = bytes / bps;
 	b->rate = rate;
+	b->loopStart = 0;
 	b->samples = (f32*)malloc(b->frames * 2 * sizeof(f32));
 	const u8* p8 = (const u8*)pcm;
 	const i16* p16 = (const i16*)pcm;
@@ -1988,6 +1990,13 @@ PlatSoundBuffer* Plat_SndCreateBuffer(const void* pcm, i32 bytes, i32 rate, i32 
 		b->samples[i * 2 + 1] = r;
 	}
 	return b;
+}
+
+// @Ok
+void Plat_SndSetLoopStart(PlatSoundBuffer* b, i32 frame)
+{
+	if (frame >= 0 && frame < b->frames)
+		b->loopStart = frame;
 }
 
 void Plat_SndDestroyBuffer(PlatSoundBuffer* b)

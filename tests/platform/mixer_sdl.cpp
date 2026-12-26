@@ -97,6 +97,23 @@ int main(void)
 		printf("PASS unloaded buffer stops the voice\n");
 
 	Plat_SndDestroyVoice(voice);
+
+	// 128 quiet frames once, then only the 64 loud ones
+	for (i32 i = 0; i < 192; i++)
+		pcm[i] = i < 128 ? 0 : 16384;
+	buf = Plat_SndCreateBuffer(pcm, 192 * sizeof(i16), MIX_RATE, 1, 16);
+	Plat_SndSetLoopStart(buf, 128);
+	voice = Plat_SndCreateVoice(buf);
+	Plat_SndPlay(voice, 1);
+	mix(got);
+	check("loop start, first turn", 0.0f, 0.0f, got);
+	for (i32 turn = 0; turn < 4; turn++)
+	{
+		mix(got);
+		check("loop start, later turns", 0.5f, 0.5f, got);
+	}
+	Plat_SndDestroyVoice(voice);
+	Plat_SndDestroyBuffer(buf);
 	SDL_DestroyAudioStream(gOut);
 	return gFailed;
 }

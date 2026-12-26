@@ -187,9 +187,10 @@ i32 Sm2_SpuPitchHz(i32 pitch)
 	return static_cast<i32>(static_cast<f64>(pitch) * SPU_RATE / 4096.0 + 0.5);
 }
 
-// The attack runs at 44100 steps per second whatever the pitch is.
+// The attack runs at 44100 steps per second whatever the pitch is. Returns how
+// many samples it takes. pcm can be 0 to only ask for that.
 // @Bogus
-void Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1)
+i32 Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1)
 {
 	i32 shift = adsr1 >> 10 & 31;
 	i32 step = 7 - (adsr1 >> 8 & 3);
@@ -197,11 +198,12 @@ void Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1)
 	if (shift < 11)
 		step <<= 11 - shift;
 	if (hz <= 0)
-		return;
+		return 0;
 
 	i32 level = 0, ticks = 0;
 	f64 done = 0.0;
-	for (i32 i = 0; i < count && level < 0x7FFF; i++)
+	i32 i;
+	for (i = 0; i < count && level < 0x7FFF; i++)
 	{
 		for (f64 until = (i + 1.0) * SPU_RATE / hz; done < until && level < 0x7FFF; done += 1.0)
 		{
@@ -214,8 +216,10 @@ void Sm2_SpuAttack(i16* pcm, i32 count, i32 hz, u16 adsr1)
 		}
 		if (level > 0x7FFF)
 			level = 0x7FFF;
-		pcm[i] = pcm[i] * level >> 15;
+		if (pcm)
+			pcm[i] = pcm[i] * level >> 15;
 	}
+	return i;
 }
 
 // @Bogus
@@ -513,9 +517,9 @@ void Sm2_SfxUnloadBank(i32 level)
 }
 
 // One buffer per tone: a tone has its own attack, also when it shares the
-// sample. A looped buffer starts at the loop. Nearly all loops start in the
-// second block, after 28 silent samples. The longest skipped start on the disc
-// is 280 samples (e5m1).
+// sample. The attack must not come back in every turn of a loop, so a looped
+// buffer has as many turns as the attack takes and then one at full volume,
+// and only that one is played again and again.
 // @Bogus
 i32 Sm2_SfxLoadBank(const char* name, i32 level)
 {
@@ -571,12 +575,29 @@ i32 Sm2_SfxLoadBank(const char* name, i32 level)
 				continue;
 			i32 loop;
 			i32 count = Sm2_SpuDecode(tone.adpcm, tone.bytes, pcm, &loop);
-			i32 skip = loop > 0 ? loop : 0;
-			// the attack must not come back in every turn of a loop
-			if (loop < 0)
-				Sm2_SpuAttack(pcm, count, Sm2_SpuPitchHz(Sm2_SpuPitch(60, tone.centre, tone.shift)), tone.adsr1);
-			PlatSoundBuffer* buffer = Plat_SndCreateBuffer(pcm + skip, (count - skip) * sizeof(i16),
-				SPU_RATE, 1, 16);
+			i32 hz = Sm2_SpuPitchHz(Sm2_SpuPitch(60, tone.centre, tone.shift));
+			i32 again = 0;
+			if (loop >= 0 && loop < count)
+			{
+				i32 attack = Sm2_SpuAttack(0, SPU_RATE * 4, hz, tone.adsr1);
+				i32 turn = count - loop;
+				again = loop;
+				while (again < attack)
+					again += turn;
+				i16* longer = static_cast<i16*>(realloc(pcm, (again + turn) * sizeof(i16)));
+				if (!longer)
+				{
+					free(pcm);
+					continue;
+				}
+				pcm = longer;
+				for (; count < again + turn; count++)
+					pcm[count] = pcm[count - turn];
+			}
+			Sm2_SpuAttack(pcm, count, hz, tone.adsr1);
+			PlatSoundBuffer* buffer = Plat_SndCreateBuffer(pcm, count * sizeof(i16), SPU_RATE, 1, 16);
+			if (buffer && again)
+				Plat_SndSetLoopStart(buffer, again);
 			free(pcm);
 			if (!buffer)
 				continue;

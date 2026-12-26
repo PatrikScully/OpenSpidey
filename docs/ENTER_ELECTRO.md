@@ -184,8 +184,10 @@ Everything here was read from `SLES_036.23`. Code: `platform/sm2_audio.cpp`.
 - The XA decoder is built in. It needs no other process and no temporary file.
 - Bank music (sounds 4, 5, 300 to 306 and 503) has its own volume on the PS1.
   The PC menu has no slider for it, so it uses the music slider.
-- Not done: the attack of the two looped sounds in `sfx.vab`, and reverb. A
-  paused sound moves on at 100 samples per second instead of standing still.
+- Looped sounds play their start once, with the attack, and then only the loop.
+- There is no reverb, and none is missing: only the script of `dem4` turns it on,
+  and the game never loads that level.
+- A paused sound moves on at 100 samples per second instead of standing still.
 
 ## Player, webs and thugs
 

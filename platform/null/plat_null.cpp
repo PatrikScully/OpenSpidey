@@ -374,6 +374,7 @@ PlatSoundBuffer* Plat_SndCreateBuffer(const void*, i32, i32 rate, i32, i32)
 	return b;
 }
 
+void Plat_SndSetLoopStart(PlatSoundBuffer*, i32) {}
 void Plat_SndDestroyBuffer(PlatSoundBuffer* b)
 {
 	delete b;
