@@ -25,6 +25,7 @@
 #include "spidey.h"
 #include "smoke.h"
 #ifdef SPIDEY_STANDALONE
+#include "../platform/boss_pace.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_script.h"
 #include "../platform/sm2_training.h"
@@ -501,6 +502,11 @@ int CBaddy::YawTowards(int a2, int a3){
 	}
 
 	v5 = (a3 * v4) >> 8;
+#ifdef SPIDEY_STANDALONE
+	// Mysterio turns, and moves his lasers, a share of the way in each step
+	if (this->mType == 311 && BossPace_IsSlowLevel())
+		v5 = (a3 * v4 * BossPace_Blanks(this) / BOSS_PACE_BLANKS) >> 8;
+#endif
 	this->mAngles.vy += v5;
 	v4 -= v5;
 	// keep the step while we did not pass the target (original: jz at 0x403134)

@@ -15,6 +15,7 @@
 #include "ps2redbook.h"
 #include "ps2lowsfx.h"
 #ifdef SPIDEY_STANDALONE
+#include "../platform/boss_pace.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_game.h"
 #include "../platform/sm2_script.h"
@@ -152,7 +153,11 @@ void CPowerUp::CheckAge(void)
 {
 	if (this->mLifetime != 0xFFFF)
 	{
+#ifdef SPIDEY_STANDALONE
+		if (this->mLifetime && (!BossPace_IsSlowLevel() || BossPace_StepEnds(this)))
+#else
 		if (this->mLifetime)
+#endif
 			this->mLifetime--;
 
 		if (this->mLifetime < 0x3C)
