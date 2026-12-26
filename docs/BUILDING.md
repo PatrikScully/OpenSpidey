@@ -52,11 +52,11 @@ cmake --build out-sa -j8
 
 If your distribution has no 32 bit SDL3 package, use the release container
 or build the pinned SDL3 version for i386. The normal source launcher is
-copied to `out-sa/launcher/`. Start with `--settings` to reopen setup, or
-pass an existing game directory to run directly:
+copied to `out-sa/launcher/`. Start without arguments to open it, or pass an
+existing game directory to run directly:
 
 ```sh
-./out-sa/spider --settings
+./out-sa/spider
 ./out-sa/spider /path/to/game-dir
 ```
 

@@ -122,7 +122,6 @@ def package(args):
             location = Path(args.runtime_bin).parent / 'share/licenses' / name
             if location.exists():
                 shutil.copytree(location, args.output / 'licenses' / name, dirs_exist_ok=True)
-        copy_file(args.output / 'OpenSpidey.exe', args.output / 'OpenSpidey Settings.exe')
     else:
         linux_runtime(args.binary, args.output)
         copy_file(args.sdl_license, args.output / 'licenses/SDL3.txt')
@@ -130,7 +129,6 @@ def package(args):
         copy_file(ROOT / 'packaging/linux_spider.sh', wrapper)
         copy_file(args.binary.parent / 'openspidey-runtime-check', args.output / 'runtime/graphics-check')
         wrapper.chmod(0o755)
-        copy_file(args.output / 'OpenSpidey', args.output / 'OpenSpidey-Settings')
     for name in ['LICENSE.txt', 'LICENSE']:
         location = Path(sys.base_prefix) / name
         if location.is_file():

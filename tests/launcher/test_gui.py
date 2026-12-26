@@ -53,7 +53,7 @@ class LauncherGuiTests(unittest.TestCase):
                 seen.add(setting.key)
         # what the player can change elsewhere, and what is not a setting
         others = {"schema", "source_mode", "source_path", "game_dir", "game", "sm2_source_path", "sm2_dir", "sm1_version",
-                  "ps1_source_path", "ps1_dir", "thor_ending", "thor_path", "show_setup"}
+                  "ps1_source_path", "ps1_dir", "thor_ending", "thor_path", "chosen"}
         self.assertEqual(seen | others, set(config.DEFAULTS))
         self.window.show("sound")
         self.use("reset")
@@ -82,19 +82,53 @@ class LauncherGuiTests(unittest.TestCase):
         self.step("resolution")
         self.assertEqual(self.window.read_values()["resolution"], "1920x1200")
 
-    def test_settings_are_kept_without_a_start(self):
-        path = self.path / "settings.json"
-        saved = dict(config.DEFAULTS, source_path="/first.iso", game_dir="/installed")
-        config.save_settings(path, saved)
-        self.window.settings = config.load_settings(path)[0]
-        self.window.vars["vsync"].set(False)
-        self.window.vars["source_path"].set("/other.iso")
-        self.window.vars["game"].set("sm2")
+    def reopen(self):
+        """Close the window and open the app again."""
+        import tkinter as tk
         self.window.close()
-        self.assertEqual(config.load_settings(path)[0], dict(saved, vsync=False))
+        self.root = tk.Tk()
+        self.window = launcher.SetupWindow(self.root, config.load_settings(self.path / "settings.json")[0], self.path / "settings.json", self.path)
+        self.root.update()
 
-    def test_closing_before_the_setup_saves_nothing(self):
-        self.window.vars["vsync"].set(False)
+    def test_everything_is_remembered_without_a_start(self):
+        path = self.path / "settings.json"
+        config.save_settings(path, dict(config.DEFAULTS, source_path="/first.iso", game_dir="/installed"))
+        self.window.settings = config.load_settings(path)[0]
+        chosen = {"vsync": False, "source_path": "/other.iso", "game": "sm2", "sm2_source_path": "/electro.cue", "sm1_version": "ps1",
+                  "ps1_source_path": "/ps1.cue", "thor_path": "/thor.mov", "thor_ending": True, "master_volume": 35}
+        for key, value in chosen.items():
+            self.window.vars[key].set(value)
+        self.reopen()
+        self.assertEqual(self.window.screen, "home")
+        values = self.window.read_values()
+        self.assertEqual({key: values[key] for key in chosen}, chosen)
+        # the installed copy still belongs to its own disc
+        saved = config.load_settings(path)[0]
+        self.assertEqual((saved["source_path"], saved["game_dir"]), ("/first.iso", "/installed"))
+        # back to the installed disc
+        self.window.vars["source_path"].set("/first.iso")
+        self.reopen()
+        self.assertEqual(self.window.vars["source_path"].get(), "/first.iso")
+        self.assertNotIn("source_path", config.load_settings(path)[0]["chosen"])
+
+    def test_choices_are_saved_at_once_when_the_screen_changes(self):
+        path = self.path / "settings.json"
+        self.window.show("sound")
+        self.step("music_volume", -1)
+        self.use("back")
+        self.assertEqual(config.load_settings(path)[0]["music_volume"], 95)
+
+    def test_starting_one_game_keeps_the_choices_for_the_other(self):
+        for key, value in {"game": "sm2", "source_path": "/pc.iso", "sm2_source_path": "/electro.cue", "sm1_version": "ps1", "ps1_source_path": "/ps1.cue"}.items():
+            self.window.vars[key].set(value)
+        with mock.patch("launcher.import_iso", side_effect=lambda source, destination, progress, cancelled: Path(destination)), \
+                mock.patch("launcher.import_disc", side_effect=lambda source, destination, progress, cancelled: Path(destination)):
+            self.window.start()
+            self.wait_until(lambda: self.window.result is not None)
+        saved = config.load_settings(self.path / "settings.json")[0]
+        self.assertEqual((saved["sm1_version"], saved["ps1_dir"], saved["chosen"]), ("ps1", "", {"ps1_source_path": "/ps1.cue"}))
+
+    def test_closing_without_a_change_saves_nothing(self):
         self.window.close()
         self.assertFalse((self.path / "settings.json").exists())
 
@@ -159,7 +193,7 @@ class LauncherGuiTests(unittest.TestCase):
             self.window.start()
             self.wait_until(lambda: self.window.result is not None)
         self.assertEqual((self.path / "languages/sm2/selected.txt").read_text(), "de\n")
-        self.assertFalse((self.path / "languages/selected.txt").exists())
+        self.assertEqual((self.path / "languages/selected.txt").read_text(), "en\n")
 
     def test_wrong_language_disc_keeps_the_window_usable(self):
         self.window.show("language")
@@ -316,8 +350,6 @@ class LauncherGuiTests(unittest.TestCase):
         self.click("window_mode", 0.02)
         self.assertEqual(self.window.vars["window_mode"].get(), "windowed")
         self.click("back")
-        self.click("show_setup")
-        self.assertTrue(self.window.read_values()["show_setup"])
         self.click("change")
         self.assertEqual(self.window.screen, "pick")
 
@@ -441,7 +473,7 @@ class LauncherGuiTests(unittest.TestCase):
             self.window.start()
             self.wait()
         saved = config.load_settings(self.path / "settings.json")[0]
-        self.assertEqual((saved["game_dir"], saved["sm1_version"], saved["ps1_source_path"]), (str(self.path / "game"), "pc", ""))
+        self.assertEqual((saved["game_dir"], saved["sm1_version"], saved["ps1_source_path"]), (str(self.path / "game"), "ps1", ""))
         with mock.patch("launcher.validate_game_dir", return_value=self.path / "game"), \
              mock.patch("launcher.import_disc", return_value=self.path / "games/sm1-ps1") as disc:
             self.window.start()

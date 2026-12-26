@@ -393,60 +393,32 @@
       }
     },
     {
-      "id": "saved-autostart",
-      "title": "Skip setup after successful configuration",
+      "id": "menu-every-start",
+      "title": "Open the menu at every start",
       "platforms": [
         "linux",
         "windows"
       ],
       "setup": [
-        "Complete setup and save a valid cache with show_setup disabled."
+        "Complete setup, change some settings and choose a language."
       ],
       "steps": [
         "Close the game.",
         "Open OpenSpidey again without arguments.",
+        "Press Play.",
         "Exit the child with F12."
       ],
       "expected": [
-        "The saved game starts without an extra setup window.",
+        "The menu opens with every choice of the player.",
         "The child receives one game-directory argument and does not recursively open setup.",
         "A successful child exit returns code zero."
       ],
       "automated_tests": [
-        "test_config.LauncherConfigTests.test_saved_setup_autostarts_without_gui"
+        "test_config.LauncherConfigTests.test_the_menu_always_opens"
       ],
       "verification": {
         "status": "passed",
         "method": "real Linux source GUI and frozen Windows app under Wine",
-        "checkpoint": "2026-10-01"
-      }
-    },
-    {
-      "id": "settings-shortcut",
-      "title": "Reopen setup from the Settings shortcut",
-      "platforms": [
-        "linux",
-        "windows"
-      ],
-      "setup": [
-        "Complete setup with non-default video preferences."
-      ],
-      "steps": [
-        "Open OpenSpidey-Settings on Linux or OpenSpidey Settings.exe on Windows.",
-        "Visit Video and inspect saved values.",
-        "Change one preference and start again."
-      ],
-      "expected": [
-        "The shortcut opens setup even when normal launches autostart.",
-        "Saved preferences are displayed.",
-        "The child uses the newly saved setting."
-      ],
-      "automated_tests": [
-        "test_gui.LauncherGuiTests.test_every_setting_can_be_changed_and_is_saved"
-      ],
-      "verification": {
-        "status": "passed",
-        "method": "real frozen Linux and Windows GUI under Wine",
         "checkpoint": "2026-10-01"
       }
     },
@@ -462,7 +434,7 @@
       "steps": [
         "Import the real supported ISO.",
         "Save settings with the Unicode cache folder.",
-        "Autostart the frozen app and run the native save fixture from that working directory."
+        "Start the game from the frozen app and run the native save fixture from that working directory."
       ],
       "expected": [
         "All four asset hashes match the known supported disc.",
@@ -799,8 +771,8 @@
       ],
       "steps": [
         "Run packaging/check_package.py against the artifact outside the clean fixture.",
-        "Open first-run setup and the Settings shortcut inside the fixture.",
-        "Autostart using a private writable asset copy.",
+        "Open first-run setup and the saved menu inside the fixture.",
+        "Start using a private writable asset copy.",
         "Reach the menu, difficulty selection and level 1."
       ],
       "expected": [
@@ -829,7 +801,7 @@
       "steps": [
         "Open setup and its native file chooser.",
         "Import the supported ISO.",
-        "Use the Settings executable and saved autostart.",
+        "Close and open the app again, then press Play.",
         "Reach New Game, difficulty selection and level 1.",
         "Exit the bounded run with F12."
       ],

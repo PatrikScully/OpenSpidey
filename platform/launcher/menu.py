@@ -16,6 +16,7 @@ INK, NIGHT, PANEL = "#06021c", "#1a1258", (43, 42, 170, 209)
 TEXT, WHITE, LINE = "#cfc6ff", "#ffffff", "#b9aff2"
 RED, RED_LIGHT, DARK_RED, VIOLET = "#d3152c", "#ff3347", "#571022", "#7a4dff"
 FAMILY = "OpenSpidey Menu"
+LINE_HEIGHT = 1.088  # of the menu font, for a size of 1
 MENU_SIZES = (0.6, 0.7, 0.84, 1, 1.25, 1.5, 2)
 font_loaded = False
 
@@ -84,6 +85,13 @@ class Menu:
         # Font metrics also catch desktop font scaling that Tk's DPI does not report.
         sample = font.Font(root, family=self.body, size=11)
         self.scale = max(1.0, root.winfo_fpixels("1i") / 96.0, sample.metrics("linespace") / 20.0)
+        # On Linux Tk sizes fonts for the DPI of the desktop, but counts pixels with
+        # its own scaling. Bring both together, or a font of 20 pixels is 40 pixels
+        # high on a desktop with 200% scaling.
+        height = font.Font(root, family=self.face, size=-200).metrics("linespace") / 200.0
+        wrong = height / (LINE_HEIGHT if self.face == FAMILY else 1.3)
+        if root.tk.call("tk", "windowingsystem") == "x11" and abs(wrong - 1) > (0.03 if self.face == FAMILY else 0.2):
+            root.tk.call("tk", "scaling", float(root.tk.call("tk", "scaling")) * wrong)
         self.fonts, self.pictures, self.fills, self.entries = {}, {}, {}, {}
         self.controls = {}
         self.screen = self.focus = self.hover = self.held = None

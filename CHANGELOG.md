@@ -5,7 +5,8 @@
 - The setup app has a new look. It has the same menu, pictures and settings
   screens as the browser version, and first asks which game you want to play. It
   works with the mouse and the keyboard, and scales to small and very large
-  screens. Changed settings are kept when you close it.
+  screens. The app now always opens with this menu and remembers everything you
+  choose, also without a start. The separate Settings app is gone.
 - The first game can be played in French, German, Italian and Spanish. The texts
   and pictures come from an image of your own PlayStation disc of that language.
   French and German also have dubbed voices and movies. Add the disc in setup,

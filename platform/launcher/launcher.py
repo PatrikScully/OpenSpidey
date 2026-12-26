@@ -10,7 +10,7 @@ import subprocess
 import sys
 import threading
 
-from config import DEFAULTS, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
+from config import DEFAULTS, SOURCES, VERSION, game_environment, load_settings, normalise_settings, save_settings, user_paths
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
 from enter_electro import (SPIDER_MAN, ImageMissing, check_thor, download_thor, import_disc, validate_ps1_dir,
                            validate_sm2_dir)
@@ -198,8 +198,8 @@ class SetupWindow(Menu):
         root.configure(background=NIGHT)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.vars = {}
-        for key, value in settings.items():
-            if key != "schema":
+        for key, value in dict(settings, **settings["chosen"]).items():
+            if key not in ("schema", "chosen"):
                 self.vars[key] = {bool: tk.BooleanVar, int: tk.IntVar, float: tk.DoubleVar}.get(type(value), tk.StringVar)(root, value=value)
         self.languages = language_folder(data_path)
         # each game has its own discs and its own choice
@@ -627,34 +627,14 @@ class SetupWindow(Menu):
                                 hint="Start the game" if name == "start" else "") + p(16)
             return y + p(48) + p(16)
         # What does not fit goes to the next line.
-        size, gap, square = p(13), p(26), p(20)
-        always = self.vars["show_setup"].get()
-        words = ["Show this menu at every start"]
-        if not always:
-            words.append("Later: open %s" % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
-        words += ["Version " + VERSION, "Unofficial fan project"]
-        lines = [[]]
-        for number, word in enumerate(words):
-            if word.startswith("Version"):
-                lines.append([])
-            wide = self.measure(word, size) + (square + p(10) if number == 0 else 0)
-            if lines[-1] and sum(item[1] + gap for item in lines[-1]) + wide > width - p(40):
-                lines.append([])
-            lines[-1].append((word, wide, number == 0))
+        size, gap = p(13), p(26)
+        words = ["Version " + VERSION, "Unofficial fan project"]
+        lines = [words] if sum(self.measure(word, size) + gap for word in words) < width - p(40) else [[word] for word in words]
         for line in lines:
-            x = (width - sum(item[1] + gap for item in line) + gap) // 2
-            for word, wide, check in line:
-                middle = y + p(15)
-                if check:
-                    bar.create_rectangle(x, middle - square // 2, x + square, middle + square // 2, fill=RED if always else NIGHT, outline=LINE,
-                                         width=p(2), tags=("page",))
-                    if always:
-                        bar.create_line(x + square * 0.25, middle, x + square * 0.45, middle + square * 0.22, x + square * 0.78, middle - square * 0.25,
-                                        fill=WHITE, width=p(3), tags=("page",))
-                    self.add("show_setup", bar, (x - p(6), y, x + wide + p(6), y + p(30)), lambda: self.vars["show_setup"].set(not self.vars["show_setup"].get()),
-                             hint="When this is off, OpenSpidey starts your game right away")
-                self.text(bar, x + wide, middle, word, size, TEXT, "e")
-                x += wide + gap
+            x = (width - sum(self.measure(word, size) + gap for word in line) + gap) // 2
+            for word in line:
+                self.text(bar, x, y + p(15), word, size, TEXT, "w")
+                x += self.measure(word, size) + gap
             y += p(28)
         return y + p(8)
 
@@ -677,6 +657,7 @@ class SetupWindow(Menu):
     # what the player does
 
     def show(self, screen, message=""):
+        self.save_preferences()
         super().show(screen, message)
         if screen == "home":
             self.focus = self.on  # Enter and the arrow keys work at once
@@ -852,6 +833,7 @@ class SetupWindow(Menu):
         return self.prepare_disc(values, "ps1", "games/sm1-ps1", validate_ps1_dir, disc=SPIDER_MAN)
 
     def prepare_assets(self, values, chosen=None):
+        typed = dict(values)
         try:
             # A saved disc path always belongs to the installed copy.
             electro = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
@@ -864,8 +846,7 @@ class SetupWindow(Menu):
                 if any(values[key] != self.settings[key] for key in ("source_mode", "source_path", "game_dir")):
                     # Keep the first game even if the second import fails.
                     saved = dict(values, **electro, **disc)
-                    if ps1:
-                        saved["sm1_version"] = self.settings["sm1_version"]
+                    saved["chosen"] = self.not_imported(typed, saved)
                     save_settings(self.config_path, saved)
                     self.events.put(("saved", saved))
             if second:
@@ -876,10 +857,9 @@ class SetupWindow(Menu):
                 values["ps1_dir"] = str(self.prepare_ps1(values).resolve())
             else:
                 values.update(disc)
-                if not values["ps1_dir"]:
-                    values["sm1_version"] = "pc"
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
+            values["chosen"] = self.not_imported(typed, values)
             save_settings(self.config_path, values)
             self.save_languages(chosen or {})
             self.events.put(("ready", values))
@@ -926,17 +906,28 @@ class SetupWindow(Menu):
             pass
         self.poll_timer = self.root.after(75, self.poll)
 
+    @staticmethod
+    def not_imported(typed, saved):
+        """The paths of the player that do not belong to a saved folder yet."""
+        return {key: typed[key] for key in SOURCES if typed[key] != saved[key]}
+
     def save_preferences(self):
-        """Keep the settings of the menu, also without a start. Files and games need an import."""
-        if not self.settings["game_dir"] or not self.config_path.is_file():
+        """Remember everything the player chose, also without a start."""
+        if self.busy:
             return
         values = self.read_values()
-        keys = [setting.key for rows in SETTINGS.values() for setting in rows] + ["show_setup"]
+        for key in ("source_mode", "game_dir", "sm2_dir", "ps1_dir"):
+            values[key] = self.settings[key]
+        typed = dict(values)
+        values.update({key: self.settings[key] for key in SOURCES})
+        values["chosen"] = self.not_imported(typed, values)
         try:
-            save_settings(self.config_path, dict(self.settings, **{key: values[key] for key in keys}))
+            if values != self.settings:
+                save_settings(self.config_path, values)
+                self.settings = values
             self.save_languages({game: code.get() for game, code in self.language.items()})
         except OSError:
-            pass  # the player only wants to leave
+            pass  # the player only wants to go on
 
     def save_languages(self, chosen):
         for game, code in chosen.items():
@@ -954,29 +945,25 @@ class SetupWindow(Menu):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="OpenSpidey setup and game launcher")
-    settings_shortcut = "settings" in Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).stem.lower()
-    parser.add_argument("--settings", action="store_true", default=settings_shortcut, help="Open setup even when preferences are saved")
+    parser.add_argument("--settings", action="store_true", help="Does nothing now, the menu always opens")
     parser.add_argument("--game-binary", help="Path to the native game executable")
     args = parser.parse_args(argv)
     config_path, data_path = user_paths()
     settings, warning = load_settings(config_path)
     try:
         binary = find_binary(args.game_binary)
-        show_setup = args.settings or settings["show_setup"] or bool(warning) or not config_path.is_file()
-        if not show_setup:
+        if settings["game_dir"] and not warning:
             try:
-                game_folder(settings)
+                validate_game_dir(settings["game_dir"])
             except (AssetError, OSError, ValueError) as error:
                 warning = "Your game files need attention: %s" % error
-                show_setup = True
-        if show_setup:
-            import tkinter as tk
-            root = tk.Tk()
-            window = SetupWindow(root, settings, config_path, data_path, warning)
-            root.mainloop()
-            if window.result is None:
-                return 0
-            settings = window.result
+        import tkinter as tk
+        root = tk.Tk()
+        window = SetupWindow(root, settings, config_path, data_path, warning)
+        root.mainloop()
+        if window.result is None:
+            return 0
+        settings = window.result
         return run_game(binary, settings, data_path)
     except Exception as error:
         if sys.stderr is not None:

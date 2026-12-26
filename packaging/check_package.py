@@ -10,9 +10,9 @@ root = Path(sys.argv[1])
 info = json.loads((root / 'build-info.json').read_text())
 required = ['_internal/_tcl_data/init.tcl', '_internal/_tk_data/tk.tcl', 'START_HERE.txt', 'README.md', 'licenses/THIRD_PARTY.md', 'licenses/ffmpeg/ffmpeg-8.0.1.tar.xz', 'licenses/ffmpeg/COPYING.LGPLv2.1', 'licenses/SDL3.txt', 'licenses/tcl8.6.txt', 'licenses/tk8.6.txt', 'licenses/PyInstaller.txt', 'licenses/Archivo.txt', '_internal/art/menu.ttf', '_internal/art/frame-437.png', '_internal']
 if info['platform'] == 'windows':
-    required += ['OpenSpidey.exe', 'OpenSpidey Settings.exe', 'spider.exe', 'SDL3.dll', 'ffmpeg.exe']
+    required += ['OpenSpidey.exe', 'spider.exe', 'SDL3.dll', 'ffmpeg.exe']
 else:
-    required += ['OpenSpidey', 'OpenSpidey-Settings', 'spider', 'spider.bin', 'ffmpeg', 'runtime/ld-linux.so.2', 'runtime/lib32/libSDL3.so.0', 'runtime/sdl3/libSDL3.so.0', 'runtime/graphics-check', 'runtime/lib32/dri/swrast_dri.so']
+    required += ['OpenSpidey', 'spider', 'spider.bin', 'ffmpeg', 'runtime/ld-linux.so.2', 'runtime/lib32/libSDL3.so.0', 'runtime/sdl3/libSDL3.so.0', 'runtime/graphics-check', 'runtime/lib32/dri/swrast_dri.so']
 missing = [name for name in required if not (root / name).exists()]
 if missing:
     raise SystemExit('Missing package files: ' + ', '.join(missing))
@@ -57,11 +57,9 @@ else:
         raise SystemExit('The Linux graphics check must be a 32 bit ELF executable.')
     if (root / 'OpenSpidey').read_bytes()[:5] != b'\x7fELF\x02':
         raise SystemExit('The Linux launcher must be a 64 bit ELF executable.')
-    if (root / 'OpenSpidey-Settings').read_bytes()[:5] != b'\x7fELF\x02':
-        raise SystemExit('The Linux Settings shortcut must be a 64 bit ELF executable.')
 if not any((root / 'licenses' / name).is_file() for name in ['Python.txt', 'python3.10.txt']):
     raise SystemExit('The Python license is missing.')
 for path in root.rglob('*'):
     if path.name.lower() in {'data.pkr', 'media.pkr', 'texture.dat', 'spideypc.exe', 'sles_036.23'} or path.suffix.lower() in {'.iso', '.pkr', '.bik', '.str', '.xa', '.wad', '.hed', '.cue'}:
         raise SystemExit('Game assets must not be bundled: ' + str(path))
-print('The app, settings shortcut and runtime are present. No game assets are bundled.')
+print('The app and runtime are present. No game assets are bundled.')

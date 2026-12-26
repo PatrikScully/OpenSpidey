@@ -21,8 +21,12 @@ DEFAULTS = {
     "world_shadows": True, "lights": True, "reflections": True,
     "master_volume": 100, "music_volume": 100, "sfx_volume": 100,
     "modern_controls": True, "mouse_sensitivity": 3.0, "invert_mouse_y": False,
-    "skip_movies": False, "show_setup": False,
+    "skip_movies": False,
+    # paths the player typed or chose, but has not imported yet
+    "chosen": {},
 }
+# Each path belongs to an installed copy, so a new one waits in "chosen".
+SOURCES = ("source_path", "sm2_source_path", "ps1_source_path")
 
 
 def user_paths(environ=None, windows=None):
@@ -43,7 +47,9 @@ def user_paths(environ=None, windows=None):
 def normalise_settings(values):
     if not isinstance(values, dict) or values.get("schema", 1) != 1:
         raise ValueError("These settings use an unsupported format. Please set up the game again.")
-    result = dict(DEFAULTS)
+    result = dict(DEFAULTS, chosen={})
+    if isinstance(values.get("chosen"), dict):
+        result["chosen"] = {key: values["chosen"][key] for key in SOURCES if isinstance(values["chosen"].get(key), str)}
     for key in ("source_path", "game_dir", "sm2_source_path", "sm2_dir", "ps1_source_path", "ps1_dir", "thor_path"):
         if isinstance(values.get(key), str):
             result[key] = values[key]
@@ -53,7 +59,7 @@ def normalise_settings(values):
                          ("msaa", (0, 2, 4, 8)), ("anisotropy", (1, 2, 4, 8, 16))):
         if values.get(key) in options and (key not in ("msaa", "anisotropy") or type(values.get(key)) is int):
             result[key] = values[key]
-    for key in ("mipmaps", "vsync", "fps60", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "show_setup", "thor_ending"):
+    for key in ("mipmaps", "vsync", "fps60", "widescreen", "wide_panel", "smooth_light", "effects", "shadows", "haze", "soft_smoke", "world_shadows", "lights", "reflections", "modern_controls", "invert_mouse_y", "skip_movies", "thor_ending"):
         if type(values.get(key)) is bool:
             result[key] = values[key]
     for key in ("master_volume", "music_volume", "sfx_volume"):

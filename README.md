@@ -56,11 +56,10 @@ and your own game files. Enter Electro is optional there.
 4. Press **Play**.
 
 Setup copies the files it needs out of the ISO, so you do not have to mount
-the disc or run the old installer. The next start goes straight to the game.
-To change something later, open `OpenSpidey-Settings` on Linux or
-`OpenSpidey Settings.exe` on Windows. It has the same menu as the browser
-version, and works with the mouse or the keyboard (arrows, Tab, Enter and
-Escape). Turn on **Show this menu at every start** to always see it first.
+the disc or run the old installer. The app always opens with its menu and
+remembers all your choices, so next time you only press **Play**. It has the
+same menu as the browser version, and works with the mouse or the keyboard
+(arrows, Tab, Enter and Escape).
 
 Only the original PC executable is supported for now. Setup tells you if yours
 is a different version. For this game, BIN/CUE disc images have to be converted
@@ -100,7 +99,7 @@ All levels are in, but the game was mostly tested by scripts. Expect bugs.
 
 1. You need the first game too, because Enter Electro uses files from it. Setup
    can prepare both in one go.
-2. Choose **Enter Electro**. If the menu is open, press **Change game** first.
+2. Choose **Enter Electro**. In the menu, press **Change game** first.
 3. Choose the `.cue` or `.bin` file of your disc image. Only the European disc
    (SLES-03623) works for now. It has to be a raw BIN/CUE image, because an ISO
    file leaves out parts of the voices and movies.
@@ -110,8 +109,8 @@ All levels are in, but the game was mostly tested by scripts. Expect bugs.
 It is not on the disc. The download button gets the original file from the
 Internet Archive. See [docs/ENTER_ELECTRO.md](docs/ENTER_ELECTRO.md).
 
-Setup remembers which game you chose and starts it the next time. Open the
-settings app and press **Change game** to switch.
+The app remembers which game you chose. Press **Change game** in the menu to
+switch.
 
 ### What the app needs
 

@@ -23,7 +23,7 @@ class LauncherConfigTests(unittest.TestCase):
             values, warning = config.load_settings(path)
             self.assertEqual(values, config.DEFAULTS)
             self.assertFalse(warning)
-            values.update(window_mode="borderless", resolution="1920x1080", source_path="/disc/my game.iso", show_setup=True)
+            values.update(window_mode="borderless", resolution="1920x1080", source_path="/disc/my game.iso", chosen={"sm2_source_path": "/new.cue"})
             config.save_settings(path, values)
             self.assertEqual(config.load_settings(path), (values, ""))
             path.write_text("broken json")
@@ -39,13 +39,14 @@ class LauncherConfigTests(unittest.TestCase):
     def test_invalid_values_cannot_reach_the_game(self):
         values = config.normalise_settings({"window_mode": "invalid", "resolution": "-1x9999999", "msaa": True,
                                            "mouse_sensitivity": float("nan"), "master_volume": -2, "music_volume": 130,
-                                           "show_setup": "false", "anisotropy": 64})
+                                           "skip_movies": "false", "chosen": {"game_dir": "/x", "source_path": 3}, "anisotropy": 64})
         self.assertEqual(values["window_mode"], "windowed")
         self.assertEqual(values["resolution"], "1280x960")
         self.assertEqual(values["msaa"], 4)
         self.assertEqual(values["mouse_sensitivity"], 3)
         self.assertEqual((values["master_volume"], values["music_volume"]), (0, 100))
-        self.assertIs(values["show_setup"], False)
+        self.assertIs(values["skip_movies"], False)
+        self.assertEqual(values["chosen"], {})
         with self.assertRaises(ValueError):
             config.normalise_settings({"schema": 2})
 
@@ -124,29 +125,34 @@ class LauncherConfigTests(unittest.TestCase):
              self.assertRaisesRegex(launcher.AssetError, "(?s)first game.*Missing data.pkr"):
             launcher.game_folder(values)
 
-    def test_autostart_uses_the_last_chosen_game(self):
+    def test_the_menu_always_opens(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "settings.json"
             values = dict(config.DEFAULTS, game="sm2", game_dir="/first", sm2_dir="/second")
             config.save_settings(path, values)
-            with mock.patch("launcher.user_paths", return_value=(path, Path(temp))), \
-                 mock.patch("launcher.find_binary", return_value=Path("/app/spider")), \
-                 mock.patch("launcher.game_folder", return_value=Path("/second")), \
-                 mock.patch("launcher.run_game", return_value=0) as run:
-                self.assertEqual(launcher.main([]), 0)
-                run.assert_called_once_with(Path("/app/spider"), values, Path(temp))
+            for result, runs in ((None, 0), (values, 1)):
+                with mock.patch("launcher.user_paths", return_value=(path, Path(temp))), \
+                     mock.patch("launcher.find_binary", return_value=Path("/app/spider")), \
+                     mock.patch("launcher.validate_game_dir", return_value=Path("/first")), \
+                     mock.patch("tkinter.Tk") as root, \
+                     mock.patch("launcher.SetupWindow") as window, \
+                     mock.patch("launcher.run_game", return_value=0) as run:
+                    window.return_value.result = result
+                    self.assertEqual(launcher.main([]), 0)
+                    window.assert_called_once_with(root.return_value, values, path, Path(temp), "")
+                    self.assertEqual(run.call_count, runs)
 
-    def test_saved_setup_autostarts_without_gui(self):
+    def test_the_menu_tells_when_the_game_files_are_gone(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "settings.json"
-            values = dict(config.DEFAULTS, game_dir="/my/game")
-            config.save_settings(path, values)
+            config.save_settings(path, dict(config.DEFAULTS, game_dir="/gone"))
             with mock.patch("launcher.user_paths", return_value=(path, Path(temp))), \
                  mock.patch("launcher.find_binary", return_value=Path("/app/spider")), \
-                 mock.patch("launcher.validate_game_dir", return_value=Path("/my/game")), \
-                 mock.patch("launcher.run_game", return_value=0) as run:
+                 mock.patch("tkinter.Tk"), \
+                 mock.patch("launcher.SetupWindow") as window:
+                window.return_value.result = None
                 self.assertEqual(launcher.main([]), 0)
-                run.assert_called_once_with(Path("/app/spider"), values, Path(temp))
+                self.assertIn("need attention", window.call_args.args[4])
 
     @unittest.skipIf(os.name == "nt", "POSIX executable fixture")
     def test_process_uses_argument_list_and_persistent_logs(self):

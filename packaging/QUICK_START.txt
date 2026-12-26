@@ -9,8 +9,8 @@ OpenSpidey
 With an ISO, setup copies the files it needs and leaves the ISO unchanged. An
 installed game folder is used directly.
 
-Next time the game starts right away. To change your settings, open
-OpenSpidey Settings.exe on Windows or OpenSpidey-Settings on Linux.
+OpenSpidey remembers all your choices. Next time just press Play, or change
+your settings in the same menu.
 
 CONTROLS
 

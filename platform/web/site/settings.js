@@ -1,6 +1,6 @@
 // The settings of the desktop setup (platform/launcher/config.py) with the same
 // names. Each one becomes a variable of the game. What a browser does by itself
-// is left out: the game folder, and showing the setup at every start.
+// is left out: the game folder.
 
 import { tr } from './language.js';
 

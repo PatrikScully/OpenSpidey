@@ -80,7 +80,10 @@ class LauncherLayoutTests(unittest.TestCase):
 
     def check_all(self, scaling, sizes):
         root, window = self.window(scaling)
+        # the desktop can have its own font scaling on top
+        extra = window.scale / max(1.05, scaling * 72 / 96)
         for width, height in sizes:
+            width, height = round(width * extra), round(height * extra)
             self.resize(root, width, height)
             for game in ("sm1", "sm2"):
                 window.vars["game"].set(game)
@@ -134,6 +137,13 @@ class LauncherLayoutTests(unittest.TestCase):
         self.assertGreater(window.scale, 1.5)
         self.assertLessEqual(root.winfo_width(), root.winfo_screenwidth())
         self.assertLessEqual(root.winfo_height(), root.winfo_screenheight())
+
+    def test_text_has_the_size_of_the_design(self):
+        """Tk can use another DPI for fonts than for pixels, then all texts were twice as large."""
+        for scaling in (96 / 72, 48 / 72, 192 / 72):
+            root, window = self.window(scaling, reported_dpi=96)
+            for size in (20, 40, 100):
+                self.assertAlmostEqual(window.font(size).measure("MMMM") / size, 4 * 1.2, delta=0.2, msg=(scaling, size))
 
     def test_small_window_scrolls_and_keeps_the_buttons(self):
         root, window = self.window()
