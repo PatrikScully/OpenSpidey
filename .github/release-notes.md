@@ -1,7 +1,7 @@
-# OpenSpidey v0.2.0
+# OpenSpidey v0.2.1
 
-This version adds more languages, a PlayStation version of the first game and a
-new setup app. It also fixes the speed of the Mysterio fight.
+This version adds a loading screen between levels, and the "What If" mode of
+Enter Electro is more complete.
 
 ## Install
 
@@ -18,19 +18,15 @@ PlayStation discs. Setup asks for them.
 
 ## What is new
 
-- The Mysterio fight has its original speed. His lasers and turns were 1.5 times
-  too fast, and the items disappeared too early. Rhino also turns at his original
-  speed, and items in the Doc Ock fight stay longer.
-- The first game can be played in French, German, Italian and Spanish. French and
-  German also have dubbed voices and movies.
-- Enter Electro can be played in French and German.
-- The first game has a PlayStation version, with the characters, costumes and
-  cutscenes of the PlayStation game.
-- Enter Electro has a setting for the lost scene with Thor.
-- The setup app has a new look, like the browser version. It always opens first
-  and remembers everything you choose.
+- Both games have a loading screen between levels. The last picture turns blue
+  and fades out, while a small spider builds its web. Before, the picture stood
+  still and then went black.
+- Enter Electro has the Paddle Duel game of the "What If" mode, on the computer
+  in Spidey in the Machine. Win it to turn the laser grid off.
+- The funny objects of the "What If" mode in Enter Electro (gifts, light bulbs,
+  hot dogs and bowling pins) show up in that mode. Before, they were in kid mode.
 
-Your settings and saved games from v0.1.0 stay.
+Your settings and saved games from v0.2.0 stay.
 
 The [changelog](https://github.com/PatrikScully/OpenSpidey/blob/main/CHANGELOG.md)
 has the full list.
@@ -47,15 +43,15 @@ the level, what you did last and the game log.
 
 ## Files
 
-- `openspidey-v0.2.0-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
+- `openspidey-v0.2.1-linux-x86_64.tar.gz`: the Linux app, for 64 bit x86 with
   glibc 2.35 or newer.
-- `openspidey-v0.2.0-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
+- `openspidey-v0.2.1-windows-x86_64.zip`: the Windows app, for 64 bit Windows 10
   or newer.
-- `openspidey-v0.2.0-windows-binkw32.zip`: a DLL for developers that runs inside
+- `openspidey-v0.2.1-windows-binkw32.zip`: a DLL for developers that runs inside
   the original game.
-- `openspidey-v0.2.0-linux-runtime-source.tar.xz`: source of the libraries that
+- `openspidey-v0.2.1-linux-runtime-source.tar.xz`: source of the libraries that
   come with the Linux app.
-- `openspidey-v0.2.0-source.zip` and `.tar.gz`: the source of OpenSpidey.
+- `openspidey-v0.2.1-source.zip` and `.tar.gz`: the source of OpenSpidey.
 
 OpenSpidey is built on
 [krystalgamer/spidey-decomp](https://github.com/krystalgamer/spidey-decomp).

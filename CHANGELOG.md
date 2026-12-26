@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.1, OpenSpidey
 
 - Both games have a loading screen between levels. The last picture turns blue
   and fades out, like on the PlayStation, while a small spider builds its web.
