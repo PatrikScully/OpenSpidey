@@ -15,6 +15,7 @@
   the menu without a score table.
 - The turret lasers of Enter Electro make smoke wherever they hit, also on you
   and on other turrets.
+- The ice on the ice web of Enter Electro has its own light.
 
 ## v0.2.1, OpenSpidey
 

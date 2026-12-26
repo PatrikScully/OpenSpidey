@@ -282,8 +282,9 @@ function is in its comment.
   wall (`gSm2ImpactTriggers` in `src/m3dcolij.cpp`).
 - When the Lizard throws Spider-Man through the glass door, the trigger zone in
   the door gives the camera back.
-- Not done: the light on flying pieces of ice and the web shots to the side out
-  of a swing.
+- Out of a swing the web shoots only with a direction held, like in the original.
+- The PS1 game writes the light of the ice pieces over the light that all objects
+  share. Here only the ice gets it.
 
 ## Chapter 6
 

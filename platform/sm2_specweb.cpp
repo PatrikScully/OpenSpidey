@@ -547,6 +547,16 @@ const i32 CHUNK_GAP = 0x5A;
 const i32 CHUNK_GROW = 12;
 
 // A piece of the ice on a line of web (0x80663C48).
+// 0x80664E00. The PS1 game writes it over the light that all objects share.
+static SLight gIceLight =
+{
+	{ { -2430, -2228, -2430 }, { 2509, -2896, 1447 }, { -648, -3711, -1607 } },
+	0,
+	{ { 3200, 1040, 2048 }, { 2720, 1600, 1920 }, { 2400, 2560, 2048 } },
+	0,
+	{ 100, 100, 1200 }
+};
+
 class CSm2IceChunk : public CBody
 {
 	public:
@@ -578,6 +588,7 @@ CSm2IceChunk::CSm2IceChunk(i32 region, i32 delay)
 	this->mModel = 0;
 	this->mDelay = delay;
 	this->mClock = G_TIMER_RELATED;
+	this->mpLight = &gIceLight;
 	// 1 hidden, 0x200 has a scale
 	this->mFlags |= 0x200;
 	if (delay > 0)
