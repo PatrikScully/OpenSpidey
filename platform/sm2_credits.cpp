@@ -1,4 +1,5 @@
 #include "sm2_credits.h"
+#include "language.h"
 
 #include <cstdio>
 #include <cstring>
@@ -54,12 +55,20 @@ CSm2Credits::CSm2Credits(void)
 	this->mLastTime = G_TIMER_RELATED;
 	Redbook_XAStop();
 
-	i32 size = FileIO_Open("credits.txt");
+	u32 length = 0;
+	u8* translated = Lang_File("credits.txt", &length);
+	i32 size = translated ? static_cast<i32>(length) : FileIO_Open("credits.txt");
 	if (size <= 0)
 		return;
 	char* text = static_cast<char*>(Mem_NewTop(size + 1));
-	FileIO_Load(text);
-	FileIO_Sync();
+	if (translated)
+		memcpy(text, translated, size);
+	else
+	{
+		FileIO_Load(text);
+		FileIO_Sync();
+	}
+	delete[] translated;
 	text[size] = 0;
 
 	u8 rgb[3] = { 0x80, 0x80, 0x80 };

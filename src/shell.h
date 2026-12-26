@@ -1009,6 +1009,11 @@ EXPORT i32 Shell_LoadGame(void);
 EXPORT i32 Shell_MainMenu(EShellResult);
 EXPORT i32 Shell_MemoryCard(EShellResult);
 EXPORT void Shell_MovieViewer(void);
+#ifdef SPIDEY_STANDALONE
+// Result of Shell_Options for the language menu. Not in the original.
+const i32 SHELL_LANGUAGE = 22;
+i32 Shell_Language(void);
+#endif
 EXPORT i32 Shell_Options(EShellResult);
 EXPORT void Shell_RollCredits(void);
 EXPORT void Shell_SFXMusic(void);

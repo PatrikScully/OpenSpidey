@@ -15,7 +15,8 @@
 # For the PlayStation version of the first game, add --build-context ps1=/path
 # with the BIN/CUE image of its European disc.
 # For French, German, Italian and Spanish, add --build-context lang=/path with the
-# BIN/CUE images of those PlayStation discs of the first game.
+# BIN/CUE images of those PlayStation discs of the first game, and the French and
+# German ones of Enter Electro.
 
 FROM emscripten/emsdk:7.0.5 AS build
 WORKDIR /src

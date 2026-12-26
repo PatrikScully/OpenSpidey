@@ -2,11 +2,11 @@
 
 #include "../src/my_types.h"
 
-// Translations of the first game. Every language was sold on its own
-// PlayStation disc. The setup app copies the files of a disc to
-// <SPIDEY_LANGUAGE_DIR>/<code>/, and texts, pictures and voices are read from
-// there. Everything here gives the English original back when English is
-// selected or in Enter Electro. See docs/LANGUAGES.md.
+// Translations of both games. Every language was sold on its own PlayStation
+// disc. The setup app copies the files of a disc to <SPIDEY_LANGUAGE_DIR>/<code>/,
+// or sm2/<code>/ for Enter Electro, and texts, pictures and voices are read
+// from there. Everything here gives the English original back when English is
+// selected. See docs/LANGUAGES.md.
 //
 // SPIDEY_LANGUAGE_DIR=folder   default "languages" in the game folder
 // SPIDEY_LANGUAGE=de           start with this language, for tests
@@ -26,6 +26,10 @@ const char* Lang_Text(const char* text);
 // translation needs one line less.
 const char* Lang_Message(const char* text);
 
+// Command 248 of the Enter Electro scripts has the text in English, German and
+// French, also on the English disc. Good until the next call.
+const char* Lang_ScriptText(const char* const texts[3]);
+
 // Glyph number of a character in a font with this many glyphs, or -1 when
 // the font code of the game gets it right.
 i32 Lang_Glyph(i32 glyphs, u8 c);
@@ -35,6 +39,10 @@ i32 Lang_FitScale(i32 width, i32 scale);
 // The widest text from now on, 0 is the whole screen.
 void Lang_SetMaxWidth(i32 width);
 
+// Ending of the picture names of the language ("pf"), or 0 for English.
+const char* Lang_Suffix(void);
+// Path of an Enter Electro movie in the chosen language.
+const char* Lang_MovieFile(const char* name);
 // Puts the translated version of a full screen picture into its texture.
 void Lang_Picture(const char* bmpName, i32 texture);
 // A file of the disc that replaces the one of the PC version, or 0. The

@@ -3723,12 +3723,9 @@ static i32 DoShell_FindBioDesc(const char *pName)
 }
 
 #ifdef SPIDEY_STANDALONE
-// Result of Shell_Options for the language menu. Not in the original.
-const i32 SHELL_LANGUAGE = 22;
-
 // Language menu. Returns 1 when another language was chosen.
 // @Bogus
-static i32 Shell_Language(void)
+i32 Shell_Language(void)
 {
 	PShell_NormalFont();
 	const i32 count = Lang_Count();

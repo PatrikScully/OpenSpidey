@@ -8,6 +8,10 @@
   then choose the language there or in the game under Options. The browser version
   asks when you start without a save, and the save keeps the answer. The page then
   uses the same language. See docs/LANGUAGES.md.
+- Enter Electro can be played in French and German, with the texts, pictures,
+  voices, movies and newspapers of your own French or German disc. You still need
+  the European disc. Setup and the browser version have the same choice for it as
+  for the first game.
 - The first game has a PlayStation version. It shows the characters, costumes
   and cutscenes of the PlayStation game. The levels, menus and sounds stay the
   PC ones, and saves work in both. You need an image of your own European

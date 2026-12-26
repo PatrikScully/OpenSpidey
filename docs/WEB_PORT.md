@@ -63,7 +63,8 @@ subfolders if you like. Set `LANG_DIR` to it, or add
 folder of the desktop app works too.
 
 The page then asks for the language when a player starts without a save, before the
-question about the version. It only offers the languages of these discs. The answer
+question about the version. The French and German discs of Enter Electro can be in
+the same folder, they are only used for that game. It only offers the languages of these discs. The answer
 is the setting Language under Graphics, and the save keeps it. The page itself
 changes to that language too, also after an upload. A language is about
 6 MB more to download. French and German also have their own voices and movies on

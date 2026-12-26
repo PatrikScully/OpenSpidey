@@ -35,7 +35,7 @@
 		Cache-Control "public, max-age=604800"
 		defer
 	}
-	@dubbed path /assets/lang/*/media/*
+	@dubbed path /assets/lang/*/media/* /assets/lang/sm2/*/media/*
 	header @dubbed {
 		Cache-Control "public, max-age=604800"
 		defer

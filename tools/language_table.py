@@ -154,8 +154,8 @@ def pair(first, second):
     return result
 
 
-def read_program(folder, language):
-    data = (folder / language / PROGRAMS[language]).read_bytes()
+def read_program(folder, language, programs=PROGRAMS):
+    data = (folder / language / programs[language]).read_bytes()
     return Program(data, 0x800, struct.unpack_from("<I", data, 0x18)[0])
 
 
@@ -167,11 +167,11 @@ def read_archive(folder):
             if name.lower().endswith((".trg", ".bin", ".rel"))}
 
 
-def voice_tracks(folder, language, program):
+def voice_tracks(folder, language, program, voices=VOICES, groups=79):
     """Sound data of every track, without the sector headers."""
-    first, second, kind = VOICES[language]
-    starts = struct.unpack_from("<79" + kind, program.data, program.offset(first))
-    lengths = struct.unpack_from("<1264" + kind, program.data, program.offset(second))
+    first, second, kind = voices[language]
+    starts = struct.unpack_from("<%d%s" % (groups, kind), program.data, program.offset(first))
+    lengths = struct.unpack_from("<%d%s" % (groups * 16, kind), program.data, program.offset(second))
     with (folder / language / "COMPILED.XA").open("rb") as stream:
         for track, length in enumerate(lengths):
             if length < 0:
@@ -234,6 +234,37 @@ def c_string(text):
     for byte in text.encode("cp1252"):
         out += chr(byte) if 32 <= byte < 127 and byte not in (34, 92) else "\\%03o" % byte
     return '"%s"' % out
+
+
+def print_table(tool, prefix, files, entries, languages):
+    print("// Made by %s, do not edit." % tool)
+    print("// Where the translation of each English text is on the discs. A place is the")
+    print("// number of the file << 24 | offset, file 0 is the program.")
+    print("static const char* const g%sLanguageFiles[] =\n{" % prefix)
+    for name in files:
+        print("\t%s," % c_string(name))
+    print("};\n\nstatic const SLanguageText g%sLanguageTexts[] =\n{" % prefix)
+    for text, line, lines, places in entries.values():
+        cells = ", ".join("{ %s }" % ", ".join("0x%X" % p for p in places[language]) for language in languages)
+        print("\t{ %s, %d, %d, { %s } }," % (c_string(text), line, lines, cells))
+
+
+def print_voices(prefix, discs, programs, voices, groups):
+    size = groups * 2
+    print("};\n\n// One bit for every voice track that is spoken in French and in German. The")
+    print("// others are music or sounds.")
+    print("static const u8 g%sLanguageVoices[2][%d] =\n{" % (prefix, size))
+    english = list(voice_tracks(discs, "en", programs["en"], voices, groups))
+    for language in ("fr", "de"):
+        bits = bytearray(size)
+        for track, data in enumerate(voice_tracks(discs, language, programs[language], voices, groups)):
+            if data is not None and data != english[track]:
+                bits[track >> 3] |= 1 << (track & 7)
+        print("\t{")
+        for i in range(0, len(bits), 16):
+            print("\t\t" + " ".join("0x%02X," % b for b in bits[i:i + 16]))
+        print("\t},")
+    print("};")
 
 
 def main():
@@ -312,30 +343,8 @@ def main():
     missing = [text for text in pc_texts(pc_game) if is_text(text) and text.casefold() not in entries]
     print("%d texts, PC texts that no disc has: %s" % (len(entries), missing), file=sys.stderr)
 
-    print("// Made by tools/language_table.py, do not edit.")
-    print("// Where the translation of each English text is on the discs. A place is the")
-    print("// number of the file << 24 | offset, file 0 is the program.")
-    print("static const char* const gLanguageFiles[] =\n{")
-    for name in files:
-        print("\t%s," % c_string(name))
-    print("};\n\nstatic const SLanguageText gLanguageTexts[] =\n{")
-    for text, line, lines, places in entries.values():
-        cells = ", ".join("{ %s }" % ", ".join("0x%X" % p for p in places[language]) for language in LANGUAGES)
-        print("\t{ %s, %d, %d, { %s } }," % (c_string(text), line, lines, cells))
-    print("};\n\n// One bit for every voice track that is spoken in French and in German. The")
-    print("// others are music or sounds.")
-    print("static const u8 gLanguageVoices[2][158] =\n{")
-    english = list(voice_tracks(discs, "en", programs["en"]))
-    for language in ("fr", "de"):
-        bits = bytearray(158)
-        for track, data in enumerate(voice_tracks(discs, language, programs[language])):
-            if data is not None and data != english[track]:
-                bits[track >> 3] |= 1 << (track & 7)
-        print("\t{")
-        for i in range(0, len(bits), 16):
-            print("\t\t" + " ".join("0x%02X," % b for b in bits[i:i + 16]))
-        print("\t},")
-    print("};")
+    print_table("tools/language_table.py", "", files, entries, LANGUAGES)
+    print_voices("", discs, programs, VOICES, 79)
 
 
 if __name__ == "__main__":

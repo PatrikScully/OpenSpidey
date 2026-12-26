@@ -9,6 +9,7 @@
 //   0x800311e4  Redbook_XAPlay with the two XA tables
 //   0x80068dfc  stops the XA track at its last sector
 #include "sm2_audio.h"
+#include "language.h"
 #include "game_id.h"
 #include "plat.h"
 #include "../src/DXsound.h"
@@ -528,8 +529,23 @@ i32 Sm2_SfxLoadBank(const char* name, i32 level)
 		*dot = 0;
 	strcat(file, ".vab");
 
-	u32 size;
-	u8* data = wadRead(file, &size);
+	// "e1m0.vab" is e1m0f.vab on the French disc, thugs talk in some of them
+	u32 size = 0;
+	u8* data = 0;
+	if (const char* suffix = Lang_Suffix())
+	{
+		char translated[40];
+		snprintf(translated, sizeof(translated), "%.*s%c.vab", static_cast<i32>(strlen(file) - 4), file, suffix[1]);
+		if (u8* bank = Lang_File(translated, &size))
+		{
+			data = static_cast<u8*>(malloc(size));
+			if (data)
+				memcpy(data, bank, size);
+			delete[] bank;
+		}
+	}
+	if (!data)
+		data = wadRead(file, &size);
 	Sm2Vab vab;
 	if (!data || !Sm2_VabOpen(&vab, data, size))
 	{

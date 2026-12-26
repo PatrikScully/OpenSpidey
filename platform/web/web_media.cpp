@@ -23,16 +23,22 @@ static bool gMovieOn, gHoldLast, gHolding;
 
 static char gDubbed[1024];	// disc file with the sound of the next movie
 
+// Folder of a language on the server. Enter Electro has its own.
+#define LANGUAGE_MEDIA (PLAT_IS_SM2 ? "lang/sm2/%.2s/media/" : "lang/%.2s/media/")
+
 // "<folder>/fr/CINEMAS/L1M1.STR" becomes lang/fr/media/<prefix>l1m1.webm. False
 // when the path is not in the folder of a language.
 // @Bogus
 static bool languageMovie(const char* path, const char* prefix, char file[64])
 {
 	const char* folder = strstr(path, "/CINEMAS/");
+	if (!folder)
+		folder = strstr(path, "/HEADLINE/");
 	if (!folder || folder - path < 3 || folder[-3] != '/')
 		return false;
-	const char* name = folder + 9;
-	i32 start = snprintf(file, 64, "lang/%.2s/media/%s", folder - 2, prefix);
+	const char* name = strchr(folder + 1, '/') + 1;
+	i32 start = snprintf(file, 64, LANGUAGE_MEDIA, folder - 2);
+	start += snprintf(file + start, 64 - start, "%s", prefix);
 	i32 length = start + snprintf(file + start, 64 - start, "%.*s.webm", (i32)strcspn(name, "."), name);
 	for (i32 i = start; i < length; i++)
 		file[i] = tolower(file[i]);
@@ -53,12 +59,12 @@ i32 Plat_MovieOpen(const char* path, u32 offset, u32 bytes)
 	char file[64], dubbed[1024];
 	snprintf(dubbed, sizeof(dubbed), "%s", gDubbed);
 	gDubbed[0] = 0;
-	if (PLAT_IS_PS1 && !bytes && languageMovie(path, "ps1-", file))
+	if ((PLAT_IS_PS1 || PLAT_IS_SM2) && !bytes && languageMovie(path, PLAT_IS_SM2 ? "" : "ps1-", file))
 		;	// the movie of the disc of that language
 	else if (PLAT_IS_SM2 || (PLAT_IS_PS1 && !bytes))
 	{
 		// CINEMAS/E1M0.STR is media/e1m0.webm. HL_E1M0 is in the table of the
-		// program, but not on the disc.
+		// program, but not on the English disc.
 		const char* name = strrchr(path, '/');
 		if (!name || !strcmp(name, "/HL_E1M0.STR"))
 			return 0;
@@ -159,8 +165,12 @@ i32 Plat_MusicOpenXaFile(const char* path, u32 first, u32, i32 channel)
 	if (!name || name - path < 3)
 		return 0;
 	char file[64];
-	snprintf(file, sizeof(file), "lang/%.2s/media/voice-%u-%d.mp3", name - 2, first, channel);
-	spidey_play("voice", ++gVoice, file, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"), 1.0, 1.0);
+	i32 length = snprintf(file, sizeof(file), LANGUAGE_MEDIA, name - 2);
+	snprintf(file + length, sizeof(file) - length, "voice-%u-%d.mp3", first, channel);
+	i32 left = 4096, right = 4096;
+	if (PLAT_IS_SM2)
+		Sm2_XaGetMix(&left, &right);
+	spidey_play("voice", ++gVoice, file, Plat_AudioGain("SPIDEY_MUSIC_VOLUME"), left / 4096.0, right / 4096.0);
 	return 1;
 }
 

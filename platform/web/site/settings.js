@@ -12,13 +12,21 @@ const same = (list) => list.map((value) => [value, String(value)]);
 // a row for one game, shown when index.html has this data attribute
 const only = (game, needs, setting) => ({ ...setting, game, needs });
 
+// Does the server have this language, for one game or for the page?
+export const speaks = (container, code, game) =>
+	(container.dataset[game ? `${game}Languages` : 'languages'] ?? '').split(' ').includes(code);
+
+// the name of a language, with a note when only the page has it
+const spoken = (container, code, name, game) =>
+	code === 'en' || speaks(container, code, game) ? name : tr('{name} (page only)', { name });
+
 // by the id of the menu entry
 export const groups = {
 	display: [
-		// Only the languages of the discs that the server has. The page uses it too,
-		// Enter Electro itself is only in English.
+		// Only the languages of the discs that the server has. The page uses it too.
+		// A game without a disc of that language is in English.
 		{ ...choice('language', null, 'Language', 'en', [['en', 'English'], ['fr', 'Français'],
-			['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español']]), needs: 'languages', offered: 'languages', labels: { sm2: 'Page language' } },
+			['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español']]), needs: 'languages', offered: 'languages', names: spoken },
 		// only when the server has the PlayStation disc, the page gives the game its files
 		only('sm1', 'ps1', choice('version', null, 'Version', 'pc', [['pc', 'PC'], ['ps1', 'PlayStation']])),
 		// the page does these two, the game only gets the size
@@ -113,7 +121,7 @@ export function show(container, group, values, game, changed = () => {}) {
 		row.dataset.key = s.key;
 		const label = document.createElement('span');
 		label.id = `label-${s.key}`;
-		const words = label.textContent = tr(s.labels?.[game] ?? s.label);
+		const words = label.textContent = tr(s.label);
 		const control = document.createElement('div');
 		const text = document.createElement('output');
 		if (s.type === 'volume') {
@@ -128,7 +136,7 @@ export function show(container, group, values, game, changed = () => {}) {
 			const step = (by) => {
 				const now = Math.max(options.findIndex(([value]) => value === values[s.key]), 0);
 				const [value, name] = options[(now + by + options.length) % options.length];
-				text.textContent = tr(name);
+				text.textContent = s.names?.(container, value, name, game) ?? tr(name);
 				if (!by) return;
 				values[s.key] = value;
 				changed(s.key);

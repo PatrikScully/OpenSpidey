@@ -2,8 +2,12 @@
 {{- /* Caddy fills this in. The second game is only on the page when the server has its files. */ -}}
 {{$two := fileExists "/assets/sm2/version.txt"}}
 {{- $ps1 := fileExists "/assets/ps1/version.txt"}}
-{{- $languages := ""}}
-{{- range $code := list "fr" "de" "it" "es"}}{{if fileExists (print "/assets/lang/" $code "/version.txt")}}{{$languages = print $languages " " $code}}{{end}}{{end}}
+{{- $languages := ""}}{{$first := ""}}{{$second := ""}}
+{{- range $code := list "fr" "de" "it" "es"}}
+{{- $one := fileExists (print "/assets/lang/" $code "/version.txt")}}{{$other := and $two (fileExists (print "/assets/lang/sm2/" $code "/version.txt"))}}
+{{- if $one}}{{$first = print $first " " $code}}{{end}}{{if $other}}{{$second = print $second " " $code}}{{end}}
+{{- if or $one $other}}{{$languages = print $languages " " $code}}{{end}}
+{{- end}}
 {{- $game := .OriginalReq.URL.Query.Get "game"}}
 {{- $pick := and $two (ne $game "spider-man") (ne $game "enter-electro")}}
 <html lang="en">
@@ -122,7 +126,7 @@
 				<dt>Pause, skip a movie</dt><dd>The pause button at the top</dd>
 				<dt>Download save, leave</dt><dd>The three dots at the top right</dd>
 			</dl>
-			<div id="settings"{{if $ps1}} data-ps1{{end}}{{if $languages}} data-languages="{{trim $languages}}"{{end}}{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
+			<div id="settings"{{if $ps1}} data-ps1{{end}}{{if $languages}} data-languages="{{trim $languages}}"{{end}}{{if $first}} data-sm1-languages="{{trim $first}}"{{end}}{{if $second}} data-sm2-languages="{{trim $second}}"{{end}}{{if fileExists "/assets/sm2/media/thor.webm"}} data-thor{{end}}></div>
 			<div id="more"><button id="show-keys" class="primary">Keys</button></div>
 			<div id="fresh">
 				<p id="fresh-text"></p>
@@ -185,7 +189,9 @@
 	{{- end}}
 	{{- if $languages}}
 	<h3>Can I play in another language?</h3>
-	<p><span>Yes, the first game can also be played in these languages, with the texts of the PlayStation discs:</span>{{range $i, $code := splitList " " (trim $languages)}}{{if $i}},{{end}} <span>{{get (dict "fr" "French" "de" "German" "it" "Italian" "es" "Spanish") $code}}</span>{{end}}<span>. French and German have dubbed voices too.</span> <span>The page asks when you start without a save, and you can change it under Graphics. The page then uses the same language. Your save keeps it.</span></p>
+	<p><span>Yes. These languages have the texts of the PlayStation discs.</span>
+	{{- if $first}} <span>Spider-Man:</span>{{range $i, $code := splitList " " (trim $first)}}{{if $i}},{{end}} <span>{{get (dict "fr" "French" "de" "German" "it" "Italian" "es" "Spanish") $code}}</span>{{end}}.{{end}}
+	{{- if $second}} <span>Enter Electro:</span>{{range $i, $code := splitList " " (trim $second)}}{{if $i}},{{end}} <span>{{get (dict "fr" "French" "de" "German" "it" "Italian" "es" "Spanish") $code}}</span>{{end}}.{{end}} <span>French and German have dubbed voices too.</span> <span>The page asks when you start without a save, and you can change it under Graphics. The page then uses the same language. Your save keeps it.</span></p>
 	{{- end}}
 	<h3>What is better than in the original?</h3>
 	<p>It works on wide screens and has better light, shadows and smoke. You can change all of this under Graphics and Effects.</p>

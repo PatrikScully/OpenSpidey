@@ -331,3 +331,5 @@ Each story level was finished once this way: the script hits the enemies, pulls
 the switches, sets off trigger nodes and warps to the places that a player has to
 reach, and the level then ends by its own script. This does not show that a level is fun or fair to
 play by hand.
+
+The game can also be in French and German, see [LANGUAGES.md](LANGUAGES.md).

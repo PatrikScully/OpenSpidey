@@ -160,7 +160,7 @@ function showSettings() {
 // Without the disc on the server both stay English.
 async function speak(code) {
 	for (const slot of Object.values(slots)) slot.settings.language = code;
-	const there = $('settings').dataset.languages?.split(' ').includes(code);
+	const there = settings.speaks($('settings'), code);
 	await language.use(there ? code : 'en').catch((error) => console.warn(error));
 	// the rows are new, the arrow with the focus too
 	const button = document.activeElement.closest('#settings button');
@@ -331,7 +331,7 @@ function problem() {
 const why = problem();
 const screenTurns = typeof window.screen.orientation?.lock === 'function';
 
-// The questions before a new game: the language and the version of the first one,
+// The questions before a new game: the language, the version of the first one and
 // the ending of the second one. The answers are normal settings.
 function questions() {
 	if (save.asked || games[game].save in save.files) return [];
@@ -456,8 +456,10 @@ async function start() {
 		Object.assign(extra, playstation.environment);
 	}
 	const { language } = save.settings;
-	if (language in languages && there.languages?.split(' ').includes(language)) {
-		for (const name of [languages[language], 'CD.HED', 'CD.WAD']) places[`lang/${language}/${name}`] = `languages/${language}`;
+	if (language in languages && settings.speaks($('settings'), language, game)) {
+		// the same folders on the server and in the game
+		const folder = game === 'sm2' ? `sm2/${language}` : language;
+		for (const name of [languages[language], 'CD.HED', 'CD.WAD']) places[`lang/${folder}/${name}`] = `languages/${folder}`;
 		Object.assign(extra, { SPIDEY_LANGUAGE: language, SPIDEY_LANGUAGE_DIR: '/languages' });
 	}
 	await Promise.all(Object.keys(places).map(async (name) => { loaded[name] ??= await load(name); }));

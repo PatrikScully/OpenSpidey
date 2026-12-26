@@ -1,6 +1,7 @@
 // Which Enter Electro movie plays when. Taken from SLES_036.23, the address
 // next to each function is the PS1 code it follows.
 #include "sm2_movie.h"
+#include "language.h"
 #include "../src/init.h"
 #include "../src/ps2gamefmv.h"
 
@@ -24,7 +25,7 @@ const char* Sm2Movie_Path(u8 id)
 		"CINEMAS/E5M6.STR", "CINEMAS/E5M6END1.STR", "CINEMAS/E5M6END2.STR",
 		"CINEMAS/E6M1.STR", "CINEMAS/E6M4.STR", "CINEMAS/E6M4END.STR",
 	};
-	// HL_E1M0 is in the table of the program but not on the disc.
+	// HL_E1M0 is in the table of the program but not on the English disc.
 	static const char* const headlines[SM2_NUM_HEADLINES] =
 	{
 		"HEADLINE/HL_E1M0.STR", "HEADLINE/HL_E2M1.STR", "HEADLINE/HL_E3M1.STR",
@@ -36,14 +37,14 @@ const char* Sm2Movie_Path(u8 id)
 	if (id & SM2_MOVIE_HEADLINE)
 	{
 		id &= ~SM2_MOVIE_HEADLINE;
-		return id < SM2_NUM_HEADLINES ? headlines[id] : 0;
+		return id < SM2_NUM_HEADLINES ? Lang_MovieFile(headlines[id]) : 0;
 	}
 	if (id == SM2_THOR)
 	{
 		const char* path = getenv("SPIDEY_THOR_ENDING");
 		return path && path[0] ? path : 0;
 	}
-	return id < SM2_NUM_CINEMAS ? cinemas[id] : 0;
+	return id < SM2_NUM_CINEMAS ? Lang_MovieFile(cinemas[id]) : 0;
 }
 
 // Returns 0 only when the player skipped it. A missing file counts as played,

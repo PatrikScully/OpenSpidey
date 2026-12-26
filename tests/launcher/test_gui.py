@@ -93,35 +93,42 @@ class LauncherGuiTests(unittest.TestCase):
         self.assertTrue(done())
 
     def test_language_disc_is_added_and_chosen(self):
-        languages = self.path / "languages"
-        self.assertEqual(self.window.language_choice.cget("values"), ("English",))
-        def importer(selected, root, progress, cancelled):
-            self.assertEqual((selected, root), ("disc.cue", languages))
-            progress(1, 2, "CD.WAD")
-            (languages / "de").mkdir(parents=True)
-            (languages / "de/SLES_028.88").write_bytes(b"program")
-            return "de"
-        with mock.patch("launcher.import_language", side_effect=importer), mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"):
-            self.window.add_language()
-            self.assertEqual(str(self.window.start_button.cget("state")), "disabled")
-            self.wait_until(lambda: not self.window.busy)
-        self.assertEqual(self.window.language_choice.cget("values"), ("English", "Deutsch"))
-        self.assertEqual(self.window.language_label.get(), "Deutsch")
-        self.assertEqual(str(self.window.start_button.cget("state")), "normal")
+        for game, folder, program in (("sm1", "languages", "SLES_028.88"), ("sm2", "languages/sm2", "SLES_036.25")):
+            languages = self.path / folder
+            choice, label = self.window.language_choices[game], self.window.language_labels[game]
+            self.assertEqual(choice.cget("values"), ("English",))
+
+            def importer(selected, root, progress, cancelled, discs):
+                self.assertEqual((selected, root, discs), ("disc.cue", languages, launcher.LANGUAGE_DISCS[game]))
+                progress(1, 2, "CD.WAD")
+                (languages / "de").mkdir(parents=True)
+                (languages / "de" / program).write_bytes(b"program")
+                return "de"
+            with mock.patch("launcher.import_language", side_effect=importer), mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"):
+                self.window.add_language(game)
+                self.assertEqual(str(self.window.start_button.cget("state")), "disabled")
+                self.wait_until(lambda: not self.window.busy)
+            self.assertEqual(choice.cget("values"), ("English", "Deutsch"))
+            self.assertEqual(label.get(), "Deutsch")
+            self.assertEqual(str(self.window.start_button.cget("state")), "normal")
+        # each game keeps its own choice
+        self.window.language_labels["sm1"].set("English")
         self.window.vars["source_path"].set(str(self.path / "disc.iso"))
         with mock.patch("launcher.import_iso", side_effect=lambda source, destination, progress, cancelled: Path(destination)):
             self.window.start()
             self.wait_until(lambda: self.window.result is not None)
-        self.assertEqual((languages / "selected.txt").read_text(), "de\n")
+        self.assertEqual((self.path / "languages/sm2/selected.txt").read_text(), "de\n")
+        self.assertFalse((self.path / "languages/selected.txt").exists())
 
     def test_wrong_language_disc_keeps_the_window_usable(self):
         with mock.patch("launcher.import_language", side_effect=launcher.AssetError("wrong disc")), \
                 mock.patch("tkinter.filedialog.askopenfilename", return_value="disc.cue"), mock.patch("tkinter.messagebox.showerror") as shown:
-            self.window.add_language()
+            self.window.add_language("sm2")
             self.wait_until(lambda: not self.window.busy)
         shown.assert_called_once()
-        self.assertEqual(self.window.language_label.get(), "English")
-        self.assertEqual(str(self.window.language_button.cget("state")), "normal")
+        for game in ("sm1", "sm2"):
+            self.assertEqual(self.window.language_labels[game].get(), "English")
+            self.assertEqual(str(self.window.language_buttons[game].cget("state")), "normal")
         self.assertFalse((self.path / "languages").exists())
 
     def test_source_kind_follows_the_chosen_path(self):

@@ -3,6 +3,7 @@
 #include "../../platform/language.cpp"
 
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static i32 gFailed, gGame = PLAT_GAME_SM1, gPictureSize;
@@ -18,7 +19,7 @@ const u32 TRAINING = 16;    // place of training.bin in the archive
 
 static void putText(const char* english, i32 language, i32 line, const char* text)
 {
-	for (i32 i = 0; i < DISC_TEXTS; i++)
+	for (i32 i = 0; i < COUNT_OF(gLanguageTexts); i++)
 	{
 		if (strcmp(gLanguageTexts[i].english, english))
 			continue;
@@ -36,6 +37,95 @@ static void putFile(const char* name, const void* data, u32 size)
 	FILE* file = fopen(name, "wb");
 	fwrite(data, 1, size, file);
 	fclose(file);
+}
+
+// Its discs are in the folder sm2. A process plays one game, so this runs in
+// its own.
+static void testEnterElectro(const char* folder)
+{
+	fflush(stdout);
+	i32 child = fork();
+	if (child)
+	{
+		i32 result = 1;
+		waitpid(child, &result, 0);
+		CHECK(result == 0);
+		return;
+	}
+	gGame = PLAT_GAME_SM2;
+	gFailed = 0;
+	gLang = -1;
+	memset(gTexts, 0, sizeof(gTexts));
+	memset(gHash, 0, sizeof(gHash));
+	gFoundCount = 0;
+	CHECK(COUNT_OF(gSm2OwnTexts) + COUNT_OF(gOwnTexts) + COUNT_OF(gSm2LanguageTexts) <= MAX_TEXTS);
+	CHECK(COUNT_OF(gOwnTexts) + COUNT_OF(gLanguageTexts) <= MAX_TEXTS && COUNT_OF(gLanguageFiles) <= MAX_FILES);
+
+	memset(gProgram + 0x20, 0, sizeof(gProgram) - 0x20);
+	for (i32 i = 0; i < COUNT_OF(gSm2LanguageTexts); i++)
+	{
+		u32 place = gSm2LanguageTexts[i].places[1][0];
+		if (!strcmp(gSm2LanguageTexts[i].english, "Thugs defeated:") && place >> 24 == 2)
+			strcpy(reinterpret_cast<char*>(gArchive + (place & 0xFFFFFF)), "Ganoven: xxx");
+		if (!strcmp(gSm2LanguageTexts[i].english, "Total points:") && place >> 24 == 2)
+			strcpy(reinterpret_cast<char*>(gArchive + (place & 0xFFFFFF)), "Punkte:  xxx");
+		if (!strcmp(gSm2LanguageTexts[i].english, "game over"))
+			strcpy(reinterpret_cast<char*>(gProgram + place), "Ende");
+	}
+	const u32 starts = 0x800A5378 - 0x80010000 + 0x800, lengths = 0x800A5444 - 0x80010000 + 0x800;
+	i32 track = -1;
+	for (i32 i = 815; i >= 0; i--)
+	{
+		if (gSm2LanguageVoices[1][i >> 3] & (1 << (i & 7)))
+			track = i;
+	}
+	const i32 start = 5, length = 2;
+	memcpy(gProgram + starts + track / 16 * 4, &start, 4);
+	memcpy(gProgram + lengths + track * 4, &length, 4);
+	CHECK(!mkdir("sm2", 0755) && !mkdir("sm2/de", 0755) && !mkdir("sm2/de/HEADLINE", 0755));
+	putFile("sm2/de/SLES_036.25", gProgram, sizeof(gProgram));
+	putFile("sm2/de/HEADLINE/HL_E2M1.STR", "x", 1);
+	putFile("sm2/de/CD.WAD", gArchive, sizeof(gArchive));
+	static const u8 hed[] = "training.bin\0\0\0\0\0\0\0\0\0\0\1\0\xFF";
+	putFile("sm2/de/CD.HED", hed, sizeof(hed) - 1);
+
+	// the languages are found once, at the start
+	for (i32 i = 0; i < THE_GAME.numLanguages; i++)
+	{
+		char path[1024];
+		languagePath(path, i, THE_GAME.languages[i].program);
+		if (!access(path, R_OK))
+			gFound[gFoundCount++] = i;
+	}
+	const char* const hint[3] = { "Use it", "Dr\xFC\xFFke \xA4\xFF f\xFC\xFF" "fmal \xDC\xFF" "er gr\xFC\xFF" "en", "Appuie" };
+	CHECK(Lang_Count() == 2 && Lang_Current() == 0 && !Lang_Suffix());
+	SAME(Lang_ScriptText(hint), "Use it");
+	SAME(Lang_MovieFile("HEADLINE/HL_E2M1.STR"), "HEADLINE/HL_E2M1.STR");
+	CHECK(Lang_Glyph(73, 0xC2) == -1);
+
+	Lang_Select(1);
+	SAME(Lang_Name(1), "Deutsch");
+	SAME(Lang_Suffix(), "pg");
+	SAME(Lang_Text("GAME OVER"), "Ende");
+	SAME(Lang_Text("card"), "Card");
+	SAME(Lang_Text("Hostage Lost"), "Geisel verloren");
+	SAME(Lang_Text("language"), "Sprache");
+	SAME(Lang_Text("Thugs defeated: 012"), "Ganoven: 012");
+	SAME(Lang_Text("Total points: -005"), "Punkte: -005");
+	// letters that the disc lost, but not the space behind a button
+	SAME(Lang_ScriptText(hint), "Dr\xFC" "cke \xA4\xFF f\xFC" "nfmal \xDC" "ber gr\xFC" "nen");
+	CHECK(strstr(Lang_MovieFile("HEADLINE/HL_E2M1.STR"), "/sm2/de/HEADLINE/HL_E2M1.STR") != 0);
+	SAME(Lang_MovieFile("CINEMAS/E1M0.STR"), "CINEMAS/E1M0.STR");
+	CHECK(Lang_Glyph(73, 0xC2) == 0x2F);
+	char path[1024];
+	u32 first, end;
+	i32 offset;
+	CHECK(Lang_Voice(track, path, &first, &end) && first == 80 && end == 112 && strstr(path, "/sm2/de/COMPILED.XA"));
+	CHECK(!Lang_MovieSound("L1M1.bik", path, &offset));
+	snprintf(path, sizeof(path), "%s/sm2/selected.txt", folder);
+	CHECK(!access(path, R_OK));
+	fflush(stdout);
+	_exit(gFailed != 0);
 }
 
 int main()
@@ -125,9 +215,10 @@ int main()
 	CHECK(!Lang_MovieSound("L1M2.bik", path, &offset) && !Lang_MovieSound("ATVILOGO.bik", path, &offset));
 
 	// every text of the program can be found
-	for (i32 i = 0; i < TEXTS; i++)
+	const i32 numOwn = numOwnTexts();
+	for (i32 i = 0; i < numOwn + COUNT_OF(gLanguageTexts); i++)
 	{
-		if (i < OWN_TEXTS || gLanguageTexts[i - OWN_TEXTS].places[0][0] >> 24 == 0)
+		if (i < numOwn || gLanguageTexts[i - numOwn].places[0][0] >> 24 == 0)
 			CHECK(findText(english(i), strlen(english(i))) >= 0 && strlen(gTexts[i]) < MAX_TEXT);
 	}
 
@@ -139,6 +230,8 @@ int main()
 	SAME(Lang_Text("game over"), "game over");
 	SAME(Lang_Text("display options"), "affichage");
 	CHECK(!Lang_Voice(33, path, &first, &end));
+
+	testEnterElectro(folder);
 
 	char command[64];
 	snprintf(command, sizeof(command), "rm -r %s", folder);

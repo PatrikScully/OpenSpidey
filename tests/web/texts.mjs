@@ -42,11 +42,11 @@ for (const [, text] of games.matchAll(/(?:title|text|note|loadWith): '([^']*)'/g
 for (const [, list] of games.matchAll(/answers: (\[\[.*?\]\])/gs))
 	for (const [, name, text] of list.matchAll(/'([^']*)', '([^']*)'\]/g)) { used.add(name); used.add(text); }
 for (const [, text] of settings.matchAll(/\b(?:flag|choice|volume)\('\w+', (?:'\w+'|null), '([^']*)'/g)) used.add(text);
-for (const text of ['Off', 'On', 'Window', 'Fullscreen', 'Automatic', 'Page language']) used.add(text);
+for (const text of ['Off', 'On', 'Window', 'Fullscreen', 'Automatic']) used.add(text);
 
 // names and keys that are the same in every language
 const same = new Set(['WASD', 'A', 'B', 'X', 'Y', 'E', 'F', 'Q', 'F3', 'RT', 'RB', 'LT', 'OK', 'GitHub', 'Enter', 'Zip', 'VSync',
-	'OpenSpidey', 'Spider-Man', 'Enter Electro', 'spidey-decomp', 'Analyzati', 'Memory Card',
+	'OpenSpidey', 'Spider-Man', 'Spider-Man:', 'Enter Electro:', ',', '.', 'Enter Electro', 'spidey-decomp', 'Analyzati', 'Memory Card',
 	'English', 'Français', 'Deutsch', 'Italiano', 'Español', 'English texts and voices', 'Textes et voix en français',
 	'Deutsche Texte und Stimmen', 'Testi in italiano, voci in inglese', 'Textos en español, voces en inglés']);
 const places = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();

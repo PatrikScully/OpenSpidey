@@ -13,7 +13,7 @@ from config import DEFAULTS, VERSION, game_environment, load_settings, normalise
 from assets import AssetError, ImportCancelled, import_iso, validate_game_dir
 from enter_electro import (SPIDER_MAN, ImageMissing, check_thor, download_thor, import_disc, validate_ps1_dir,
                            validate_sm2_dir)
-from languages import LANGUAGES, import_language, installed_languages, read_language, save_language
+from languages import GAMES as LANGUAGE_DISCS, LANGUAGES, game_folder as language_game_folder, import_language, installed_languages, read_language, save_language
 
 GAMES = {"sm1": ("Spider-Man", "The first game, 2000"),
          "sm2": ("Enter Electro", "Spider-Man 2, 2001, PlayStation version")}
@@ -155,7 +155,9 @@ class SetupWindow:
         self.source_label = tk.StringVar(root, "ISO disc image" if settings["source_mode"] == "iso" else "Installed game folder")
         self.version_label = tk.StringVar(root, next(label for label, value in VERSIONS.items() if value == settings["sm1_version"]))
         self.languages = language_folder(data_path)
-        self.language_label = tk.StringVar(root, language_name(read_language(self.languages)))
+        # each game has its own discs and its own choice
+        self.language_labels = {game: tk.StringVar(root, language_name(self.saved_language(game))) for game in LANGUAGE_DISCS}
+        self.language_choices, self.language_buttons = {}, {}
         self.status = tk.StringVar(root, message or "Choose your game files, then press Start game.")
         self.shell = ttk.Frame(root)
         self.shell.pack(fill="both", expand=True)
@@ -395,11 +397,7 @@ class SetupWindow:
         self.disc_panel.columnconfigure(0, weight=1)
         self.location(self.disc_panel, 0, "ps1_source_path", "PlayStation disc")
         self.version_label.trace_add("write", lambda *unused: self.update_picker())
-        self.language_choice = self.choice(first, 7, "Language", self.language_label, ())
-        self.language_button = self.ttk.Button(first, text="Add language disc…", command=self.add_language)
-        self.language_button.grid(row=8, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
-        self.hint(first, 9, "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
-        self.refresh_languages()
+        self.language_row(first, 7, "sm1", "The PC version is English only. French, German, Italian and Spanish come from the PlayStation disc of that language. Choose its .cue or .bin file. You can also change the language in the game, under Options.")
         self.notice = self.tk.Frame(second, background=PALETTE["red"])
         self.notice.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(p(4), p(12)))
         body = self.tk.Frame(self.notice, background=PALETTE["field"], padx=p(14), pady=p(10))
@@ -415,10 +413,19 @@ class SetupWindow:
         self.thor_button = self.ttk.Button(second, text="Download it", command=self.start_thor)
         self.thor_button.grid(row=7, column=0, sticky="w", pady=(p(4), p(16)))
         self.hint(second, 8, "Spider-Man meets Thor after the last fight, then the normal ending follows. This scene is not on the disc. It was on the Activision website in 2001. Download it gets the original file from the Internet Archive (5 MB).")
+        self.language_row(second, 9, "sm2", "French and German are on their own PlayStation discs of this game. Choose the .cue or .bin file of that disc. Your European disc is still needed. You can also change the language in the game, under Options.")
+        self.refresh_languages()
         self.hint(page, 5, "Setup remembers your choice and starts this game next time. To switch, open %s." % ("OpenSpidey Settings.exe" if os.name == "nt" else "OpenSpidey-Settings"))
         for key in ("game", "source_path"):
             self.vars[key].trace_add("write", lambda *unused: self.update_picker())
         self.refresh_states()
+
+    def language_row(self, panel, row, game, text):
+        p = self.pixels
+        self.language_choices[game] = self.choice(panel, row, "Language", self.language_labels[game], ())
+        button = self.language_buttons[game] = self.ttk.Button(panel, text="Add language disc…", command=lambda: self.add_language(game))
+        button.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(p(4), p(16)))
+        self.hint(panel, row + 2, text)
 
     def location(self, panel, row, key, text="Location", command=None):
         p = self.pixels
@@ -458,24 +465,32 @@ class SetupWindow:
                 radio.bind(key, lambda event, name=game: self.pick_game("sm2" if name == "sm1" else "sm1"))
             self.cards[game] = {"frame": card, "radio": radio, "detail": detail, "state": state, "tag": tag if game == "sm2" else None}
 
+    def saved_language(self, game):
+        return read_language(language_game_folder(self.languages, game), LANGUAGE_DISCS[game])
+
     def refresh_languages(self):
-        self.language_choice.configure(values=["English"] + [language_name(code) for code in installed_languages(self.languages)])
+        for game, discs in LANGUAGE_DISCS.items():
+            installed = installed_languages(language_game_folder(self.languages, game), discs)
+            self.language_choices[game].configure(values=["English"] + [language_name(code) for code in installed])
 
-    def language_code(self):
-        return next((code for code in LANGUAGES if language_name(code) == self.language_label.get()), "en")
+    def language_codes(self):
+        return {game: next((code for code in LANGUAGES if language_name(code) == label.get()), "en")
+                for game, label in self.language_labels.items()}
 
-    def add_language(self):
+    def add_language(self, game):
         from tkinter import filedialog
         if self.busy:
             return
         selected = filedialog.askopenfilename(parent=self.root, title="Choose your PlayStation language disc image", filetypes=(("BIN/CUE disc images", "*.cue *.CUE *.bin *.BIN"), ("All files", "*")))
         if selected:
             self.set_busy("Checking the language disc…")
-            threading.Thread(target=self.prepare_language, args=(selected,), daemon=False).start()
+            threading.Thread(target=self.prepare_language, args=(selected, game), daemon=False).start()
 
-    def prepare_language(self, selected):
+    def prepare_language(self, selected, game):
         try:
-            self.events.put(("language", import_language(selected, self.languages, self.report_progress, self.cancelled.is_set)))
+            code = import_language(selected, language_game_folder(self.languages, game), self.report_progress,
+                                   self.cancelled.is_set, LANGUAGE_DISCS[game])
+            self.events.put(("language", (game, code)))
         except Exception as error:
             self.events.put(("error", error))
 
@@ -483,7 +498,8 @@ class SetupWindow:
         self.busy = True
         self.cancelled.clear()
         self.start_button.configure(state="disabled")
-        self.language_button.configure(state="disabled")
+        for button in self.language_buttons.values():
+            button.configure(state="disabled")
         self.thor_button.configure(state="disabled")
         self.cancel_button.configure(text="Cancel")
         self.status.set(text)
@@ -492,7 +508,8 @@ class SetupWindow:
         self.busy = False
         self.progress["value"] = 0
         self.start_button.configure(state="normal")
-        self.language_button.configure(state="normal")
+        for button in self.language_buttons.values():
+            button.configure(state="normal")
         self.thor_button.configure(state="normal")
         self.cancel_button.configure(text="Close")
         self.status.set(text)
@@ -732,7 +749,7 @@ class SetupWindow:
                 self.status.set(str(error))
                 return
         self.set_busy("Checking game files…")
-        threading.Thread(target=self.prepare_assets, args=(values, self.language_code()), daemon=False).start()
+        threading.Thread(target=self.prepare_assets, args=(values, self.language_codes()), daemon=False).start()
 
     def report_progress(self, done, total, name):
         self.events.put(("progress", (done, total, name)))
@@ -770,7 +787,7 @@ class SetupWindow:
     def prepare_ps1(self, values):
         return self.prepare_disc(values, "ps1", "games/sm1-ps1", validate_ps1_dir, disc=SPIDER_MAN)
 
-    def prepare_assets(self, values, language=None):
+    def prepare_assets(self, values, chosen=None):
         try:
             # A saved disc path always belongs to the installed copy.
             electro = {key: self.settings[key] for key in ("sm2_source_path", "sm2_dir")}
@@ -800,8 +817,9 @@ class SetupWindow:
             if self.cancelled.is_set():
                 raise ImportCancelled("Import cancelled.")
             save_settings(self.config_path, values)
-            if language and language != read_language(self.languages):
-                save_language(self.languages, language)
+            for game, code in (chosen or {}).items():
+                if code != self.saved_language(game):
+                    save_language(language_game_folder(self.languages, game), code)
             self.events.put(("ready", values))
         except Exception as error:
             self.events.put(("error", error))
@@ -820,12 +838,13 @@ class SetupWindow:
                     self.vars["game_dir"].set(value["game_dir"])
                     self.refresh_states()
                 elif kind == "language":
-                    self.set_idle("%s is installed." % language_name(value))
+                    game, code = value
+                    self.set_idle("%s is installed." % language_name(code))
                     if self.closing:
                         self.root.destroy()
                         return
                     self.refresh_languages()
-                    self.language_label.set(language_name(value))
+                    self.language_labels[game].set(language_name(code))
                 elif kind == "ready":
                     self.busy = False
                     if not self.closing:

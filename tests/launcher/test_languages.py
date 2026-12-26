@@ -21,7 +21,7 @@ class LanguageTests(unittest.TestCase):
         self.folder = Path(temporary.name).resolve()
         self.root = self.folder / "data/languages"
         self.bin = self.folder / "disc.bin"
-        for disc in languages.DISCS.values():
+        for disc in (*languages.DISCS.values(), *languages.SM2_DISCS.values()):
             supported = mock.patch.object(disc, "sha256", hashlib.sha256(PROGRAM).hexdigest())
             supported.start()
             self.addCleanup(supported.stop)
@@ -46,6 +46,27 @@ class LanguageTests(unittest.TestCase):
                 self.assertEqual((folder / "COMPILED.XA").exists(), bool(disc.voices))
                 self.assertEqual((folder / "CINEMAS/L1M1.STR").exists(), bool(disc.voices))
         self.assertEqual(languages.installed_languages(self.root), list(languages.LANGUAGES))
+
+    def test_enter_electro_discs(self):
+        root = languages.game_folder(self.root, "sm2")
+        self.assertEqual((root, languages.game_folder(self.root, "sm1")), (self.root / "sm2", self.root))
+        for code, disc in languages.SM2_DISCS.items():
+            with self.subTest(code=code):
+                make_disc(self.bin, {"SLES_036.23": None, "SYSTEM.CNF": b"BOOT = cdrom:\\%s;1\r\n" % disc.program.encode(),
+                                     disc.program: PROGRAM})
+                # the button of the first game does not take it
+                with self.assertRaisesRegex(assets.AssetError, r"Spider-Man \(2000\)"):
+                    languages.import_language(self.bin, self.root)
+                self.assertEqual(languages.import_language(self.bin, root, discs=languages.SM2_DISCS), code)
+                for name in (disc.program, "CD.WAD", "COMPILED.XA", "CINEMAS/E1M0.STR", "HEADLINE/HL_E1M4.STR"):
+                    self.assertTrue((root / code / name).is_file(), name)
+        self.assertEqual(languages.installed_languages(root, languages.SM2_DISCS), ["fr", "de"])
+        self.assertEqual(languages.installed_languages(self.root), [])
+        languages.save_language(root, "de")
+        self.assertEqual(languages.read_language(root, languages.SM2_DISCS), "de")
+        self.assertEqual(languages.read_language(self.root), "en")
+        with self.assertRaisesRegex(assets.AssetError, "Enter Electro"):
+            languages.import_language(self.disc("fr"), root, discs=languages.SM2_DISCS)
 
     def test_other_discs_are_refused(self):
         make_disc(self.bin)

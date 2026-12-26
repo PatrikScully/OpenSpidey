@@ -1,4 +1,5 @@
 #include "sm2_terminal.h"
+#include "language.h"
 #include "sm2_game.h"
 #include "sm2_script.h"
 #include "sm2_thermo.h"
@@ -108,7 +109,7 @@ static const char* text(i32 index)
 // They can be longer, so the text gets smaller when it is wider than room.
 static void drawText(i32 x, i32 y, const char* words, u8 r, u8 g, u8 b, i32 scale, i32 room)
 {
-	char* line = Sm2_KeyNamesInText(words);
+	char* line = Sm2_KeyNamesInText(Lang_Text(words));
 	Mess_SetRGB(r, g, b, 0);
 	Mess_SetRGBBottom(r, g, b);
 	Mess_SetScale(scale);

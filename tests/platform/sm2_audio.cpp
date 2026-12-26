@@ -3,6 +3,9 @@
 #include "../../src/ps2lowsfx.cpp"
 #include "../../platform/sm2_audio.cpp"
 #include "sm2_wad_double.cpp"
+// the sound banks of another language, there is none here
+const char* Lang_Suffix(void) { return 0; }
+u8* Lang_File(const char*, u32*) { return 0; }
 #include <cassert>
 #include <sys/mman.h>
 #include <sys/stat.h>

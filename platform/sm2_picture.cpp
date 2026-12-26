@@ -2,6 +2,7 @@
 // which 240 lines are shown. The PS1 code draws them straight into the video
 // memory, see Shell_TitleScreen (0x805F1DBC) and the boot (0x800776D4).
 #include "sm2_picture.h"
+#include "language.h"
 #include "sm2_wad.h"
 #include "plat.h"
 #include "../src/PCGfx.h"
@@ -172,7 +173,18 @@ static u32* pictureRead(const u8* data, u32 size)
 i32 Sm2_PictureLoad(const char* name)
 {
 	u32 size = 0;
-	u8* data = Sm2_WadLoad(name, &size);
+	u8* data = 0;
+	// "cb01pe.rle" is cb01pf.rle on the French disc
+	const char* suffix = Lang_Suffix();
+	const char* ending = strrchr(name, '.');
+	if (suffix && ending && ending - name > 2 && ending[-2] == 'p' && ending[-1] == 'e')
+	{
+		char translated[64];
+		snprintf(translated, sizeof(translated), "%.*s%s%s", static_cast<i32>(ending - name - 2), name, suffix, ending);
+		data = Lang_File(translated, &size);
+	}
+	if (!data)
+		data = Sm2_WadLoad(name, &size);
 	if (!data)
 	{
 		printf("SM2: picture %s not found\n", name);

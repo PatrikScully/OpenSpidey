@@ -18,6 +18,7 @@ struct SLanguageText
 };
 
 #include "language_table.inc"
+#include "language_table_sm2.inc"
 
 struct SLanguage
 {
@@ -25,7 +26,8 @@ struct SLanguage
 	const char* name;       // Windows-1252, like the texts of the discs
 	const char* program;
 	const char* suffix;     // of the pictures
-	// voice tables in the program: 79 starts, then 1264 lengths. 0 = English voices
+	// voice tables in the program: a start for every 16 tracks, then a length
+	// for every track. 0 = English voices
 	u32 starts, lengths;
 	i32 wide;               // 32 bit numbers, else 16
 };
@@ -36,6 +38,12 @@ static const SLanguage gLanguages[LANGUAGES] =
 	{ "de", "Deutsch",     "SLES_028.88", "pg", 0x80098950, 0x800989F0, 0 },
 	{ "it", "Italiano",    "SLES_028.89", "pi", 0, 0, 0 },
 	{ "es", "Espa\361ol",  "SLES_028.90", "ps", 0, 0, 0 },
+};
+
+static const SLanguage gSm2Languages[] =
+{
+	{ "fr", "Fran\347ais", "SLES_036.24", "pf", 0x800A554C, 0x800A5618, 1 },
+	{ "de", "Deutsch",     "SLES_036.25", "pg", 0x800A5378, 0x800A5444, 1 },
 };
 
 // Our own translations, for texts that only the PC version or OpenSpidey has
@@ -123,10 +131,46 @@ static const SOwnText gOwnTexts[] =
 	{ "RETURN", { "entrée", "Eingabe", "invio", "intro" } },
 };
 
-const i32 DISC_TEXTS = sizeof(gLanguageTexts) / sizeof(gLanguageTexts[0]);
-const i32 OWN_TEXTS = sizeof(gOwnTexts) / sizeof(gOwnTexts[0]);
-const i32 LANGUAGE_FILES = sizeof(gLanguageFiles) / sizeof(gLanguageFiles[0]);
-const i32 TEXTS = OWN_TEXTS + DISC_TEXTS;
+// Only for Enter Electro, which has no Italian and Spanish disc.
+static const SOwnText gSm2OwnTexts[] =
+{
+	// the French disc has "Tues" here
+	{ "Time", { "Temps", "Zeit" } },
+	// two lines of the main menu, both are "Memory card" on the discs
+	{ "memory", { "Memory", "Memory" } },
+	{ "card", { "Card", "Card" } },
+	{ "Hostage Lost", { "Otage perdu", "Geisel verloren" } },
+};
+
+#define COUNT_OF(list) static_cast<i32>(sizeof(list) / sizeof((list)[0]))
+
+// What a game has on its discs.
+struct SLanguageGame
+{
+	const SLanguage* languages;
+	i32 numLanguages;
+	const SOwnText* own;       // on top of gOwnTexts
+	i32 numOwn;
+	const SLanguageText* texts;
+	i32 numTexts;
+	const char* const* files;
+	i32 numFiles;
+	const u8* voices[2];       // the first two languages are dubbed
+	i32 numTracks;
+};
+
+static const SLanguageGame gGames[2] =
+{
+	{ gLanguages, COUNT_OF(gLanguages), 0, 0, gLanguageTexts, COUNT_OF(gLanguageTexts),
+		gLanguageFiles, COUNT_OF(gLanguageFiles), { gLanguageVoices[0], gLanguageVoices[1] }, 1264 },
+	{ gSm2Languages, COUNT_OF(gSm2Languages), gSm2OwnTexts, COUNT_OF(gSm2OwnTexts), gSm2LanguageTexts, COUNT_OF(gSm2LanguageTexts),
+		gSm2LanguageFiles, COUNT_OF(gSm2LanguageFiles), { gSm2LanguageVoices[0], gSm2LanguageVoices[1] }, 816 },
+};
+#define THE_GAME (gGames[PLAT_IS_SM2 ? 1 : 0])
+
+const i32 MAX_TEXTS = 768;
+const i32 MAX_FILES = 32;
+const i32 MAX_TRACKS = 1264;
 const i32 HASH_SIZE = 2048;
 const u32 MAX_FILE = 16 << 20;
 // the fonts draw 128 characters
@@ -135,9 +179,9 @@ const u32 MAX_TEXT = 128;
 static i32 gFound[LANGUAGES], gFoundCount;
 static i32 gLang = -1;                 // index of gLanguages, -1 = English
 static i32 gMaxWidth;
-static char* gTexts[TEXTS];            // own texts first
+static char* gTexts[MAX_TEXTS];        // own texts first
 static i16 gHash[HASH_SIZE];           // number of a text + 1
-static u32 gVoiceFirst[1264], gVoiceEnd[1264];
+static u32 gVoiceFirst[MAX_TRACKS], gVoiceEnd[MAX_TRACKS];
 
 // @Bogus
 static const char* languageDir(void)
@@ -149,7 +193,14 @@ static const char* languageDir(void)
 // @Bogus
 static void languagePath(char path[1024], i32 language, const char* name)
 {
-	snprintf(path, 1024, "%s/%s/%s", languageDir(), gLanguages[language].code, name);
+	snprintf(path, 1024, "%s/%s%s/%s", languageDir(), PLAT_IS_SM2 ? "sm2/" : "", THE_GAME.languages[language].code, name);
+}
+
+// The choice of each game.
+// @Bogus
+static void selectedPath(char path[1024])
+{
+	snprintf(path, 1024, "%s/%sselected.txt", languageDir(), PLAT_IS_SM2 ? "sm2/" : "");
 }
 
 // @Bogus
@@ -170,9 +221,26 @@ static i32 sameText(const char* a, const char* b, u32 length)
 }
 
 // @Bogus
+static const SOwnText* ownText(i32 number)
+{
+	const SLanguageGame* game = &THE_GAME;
+	if (number < game->numOwn)
+		return &game->own[number];
+	number -= game->numOwn;
+	return number < COUNT_OF(gOwnTexts) ? &gOwnTexts[number] : 0;
+}
+
+// @Bogus
+static i32 numOwnTexts(void)
+{
+	return THE_GAME.numOwn + COUNT_OF(gOwnTexts);
+}
+
+// @Bogus
 static const char* english(i32 number)
 {
-	return number < OWN_TEXTS ? gOwnTexts[number].english : gLanguageTexts[number - OWN_TEXTS].english;
+	const SOwnText* own = ownText(number);
+	return own ? own->english : THE_GAME.texts[number - numOwnTexts()].english;
 }
 
 // Place of a text in gHash, or the free place where it belongs.
@@ -290,7 +358,7 @@ static char* discText(const SLanguageText* entry, u8** files, const u32* sizes)
 	{
 		u32 place = entry->places[gLang][count];
 		i32 file = place >> 24;
-		if (file >= LANGUAGE_FILES || !files[file] || (place & 0xFFFFFF) >= sizes[file])
+		if (file >= THE_GAME.numFiles || !files[file] || (place & 0xFFFFFF) >= sizes[file])
 			return 0;
 		lines[count++] = reinterpret_cast<char*>(files[file] + (place & 0xFFFFFF));
 	}
@@ -323,17 +391,18 @@ static char* discText(const SLanguageText* entry, u8** files, const u32* sizes)
 static void readVoices(const u8* program, u32 size)
 {
 	memset(gVoiceEnd, 0, sizeof(gVoiceEnd));
-	const SLanguage* language = &gLanguages[gLang];
+	const SLanguage* language = &THE_GAME.languages[gLang];
+	const i32 tracks = THE_GAME.numTracks;
 	if (!language->starts || size < 0x800)
 		return;
 	u32 base = readU32(program + 0x18) - 0x800;
 	u32 starts = language->starts - base, lengths = language->lengths - base;
 	i32 width = language->wide ? 4 : 2;
-	if (starts >= size || lengths >= size || size - lengths < 1264u * width)
+	if (starts >= size || lengths >= size || size - lengths < static_cast<u32>(tracks * width))
 		return;
-	for (i32 track = 0; track < 1264; track++)
+	for (i32 track = 0; track < tracks; track++)
 	{
-		if (!(gLanguageVoices[gLang][track >> 3] & (1 << (track & 7))))
+		if (!(THE_GAME.voices[gLang][track >> 3] & (1 << (track & 7))))
 			continue;
 		const u8* start = program + starts + (track / 16) * width;
 		const u8* length = program + lengths + track * width;
@@ -348,7 +417,10 @@ static void readVoices(const u8* program, u32 size)
 // @Bogus
 static void loadLanguage(i32 language)
 {
-	for (i32 i = 0; i < TEXTS; i++)
+	const SLanguageGame* game = &THE_GAME;
+	const i32 numOwn = numOwnTexts();
+	const i32 numTexts = numOwn + game->numTexts;
+	for (i32 i = 0; i < numTexts; i++)
 	{
 		delete[] gTexts[i];
 		gTexts[i] = 0;
@@ -359,34 +431,34 @@ static void loadLanguage(i32 language)
 		return;
 	if (!gHash[hashPlace(english(0), static_cast<u32>(strlen(english(0))))])
 	{
-		for (i32 i = 0; i < TEXTS; i++)
+		for (i32 i = 0; i < numTexts; i++)
 		{
 			i16* place = &gHash[hashPlace(english(i), static_cast<u32>(strlen(english(i))))];
 			if (!*place)
 				*place = static_cast<i16>(i + 1);
 		}
 	}
-	u8* files[LANGUAGE_FILES];
-	u32 sizes[LANGUAGE_FILES];
+	u8* files[MAX_FILES];
+	u32 sizes[MAX_FILES];
 	char path[1024];
-	languagePath(path, language, gLanguages[language].program);
+	languagePath(path, language, game->languages[language].program);
 	sizes[0] = 0;
 	files[0] = readFile(path, 0, &sizes[0]);
-	for (i32 i = 1; i < LANGUAGE_FILES; i++)
-		files[i] = archiveFile(language, gLanguageFiles[i], &sizes[i]);
-	for (i32 i = 0; i < OWN_TEXTS; i++)
-		gTexts[i] = fromUtf8(gOwnTexts[i].text[language]);
+	for (i32 i = 1; i < game->numFiles; i++)
+		files[i] = archiveFile(language, game->files[i], &sizes[i]);
+	for (i32 i = 0; i < numOwn; i++)
+		gTexts[i] = fromUtf8(ownText(i)->text[language]);
 	i32 missing = 0;
-	for (i32 i = 0; i < DISC_TEXTS; i++)
+	for (i32 i = 0; i < game->numTexts; i++)
 	{
-		gTexts[OWN_TEXTS + i] = discText(&gLanguageTexts[i], files, sizes);
-		missing += !gTexts[OWN_TEXTS + i];
+		gTexts[numOwn + i] = discText(&game->texts[i], files, sizes);
+		missing += !gTexts[numOwn + i];
 	}
 	if (files[0])
 		readVoices(files[0], sizes[0]);
-	for (i32 i = 0; i < LANGUAGE_FILES; i++)
+	for (i32 i = 0; i < game->numFiles; i++)
 		delete[] files[i];
-	printf("Language: %s, %d texts missing\n", gLanguages[language].code, missing);
+	printf("Language: %s, %d texts missing\n", game->languages[language].code, missing);
 }
 
 // @Bogus
@@ -396,12 +468,10 @@ static void languageStart(void)
 	if (ready)
 		return;
 	ready = 1;
-	if (PLAT_IS_SM2)
-		return;
 	char path[1024];
-	for (i32 i = 0; i < LANGUAGES; i++)
+	for (i32 i = 0; i < THE_GAME.numLanguages; i++)
 	{
-		languagePath(path, i, gLanguages[i].program);
+		languagePath(path, i, THE_GAME.languages[i].program);
 		FILE* file = fopen(path, "rb");
 		if (!file)
 			continue;
@@ -412,7 +482,7 @@ static void languageStart(void)
 	const char* wanted = getenv("SPIDEY_LANGUAGE");
 	if (!wanted || !wanted[0])
 	{
-		snprintf(path, sizeof(path), "%s/selected.txt", languageDir());
+		selectedPath(path);
 		FILE* file = fopen(path, "r");
 		if (file)
 		{
@@ -424,7 +494,7 @@ static void languageStart(void)
 	}
 	for (i32 i = 0; i < gFoundCount; i++)
 	{
-		if (!strcmp(gLanguages[gFound[i]].code, wanted))
+		if (!strcmp(THE_GAME.languages[gFound[i]].code, wanted))
 			loadLanguage(gFound[i]);
 	}
 }
@@ -439,7 +509,7 @@ i32 Lang_Count(void)
 // @Bogus
 const char* Lang_Name(i32 number)
 {
-	return number > 0 && number < Lang_Count() ? gLanguages[gFound[number - 1]].name : "English";
+	return number > 0 && number < Lang_Count() ? THE_GAME.languages[gFound[number - 1]].name : "English";
 }
 
 // @Bogus
@@ -462,14 +532,14 @@ void Lang_Select(i32 number)
 	if (number != Lang_Current())
 		loadLanguage(number ? gFound[number - 1] : -1);
 	char path[1024];
-	snprintf(path, sizeof(path), "%s/selected.txt", languageDir());
+	selectedPath(path);
 	FILE* file = fopen(path, "w");
 	if (!file)
 	{
 		fprintf(stderr, "Language: cannot save the choice in %s\n", path);
 		return;
 	}
-	fprintf(file, "%s\n", gLang < 0 ? "en" : gLanguages[gLang].code);
+	fprintf(file, "%s\n", gLang < 0 ? "en" : THE_GAME.languages[gLang].code);
 	fclose(file);
 }
 
@@ -525,10 +595,12 @@ const char* Lang_Text(const char* text)
 	if (number >= 0)
 		return gTexts[number];
 
-	// "Score: 00120", "button 3"
+	// "Score: 00120", "button 3", "Total points: -005"
 	u32 head = length;
 	while (head && ((text[head - 1] >= '0' && text[head - 1] <= '9') || text[head - 1] == ' '))
 		head--;
+	if (head > 1 && head < length && text[head - 1] == '-' && text[head - 2] == ' ')
+		head -= 2;
 	number = head && head < length ? findText(text, head) : -1;
 	if (number < 0)
 	{
@@ -567,7 +639,7 @@ i32 Lang_Glyph(i32 glyphs, u8 c)
 	// All fonts have the accents in this order, but not at the numbers that
 	// the game expects.
 	static const char order[] = "\302\304\301\300\312\313\311\310\316\317\315\314\324\326\323\322\333\334\332\331\337\321\307\214\277\241";
-	if (PLAT_IS_SM2)
+	if (PLAT_IS_SM2 && gLang < 0)
 		return -1;
 	const i32 title = glyphs == 54;
 	if (c < 0x80)
@@ -611,10 +683,74 @@ u8* Lang_File(const char* name, u32* size)
 }
 
 // @Bogus
+const char* Lang_Suffix(void)
+{
+	languageStart();
+	return gLang < 0 ? 0 : THE_GAME.languages[gLang].suffix;
+}
+
+// The PlayStation font lost the letter behind some German umlauts of the
+// scripts, there is 0xFF instead.
+// @Bogus
+static char lostLetter(const char* rest)
+{
+	switch (lower(rest[0]))
+	{
+		case 'k': return rest[0] == 'K' ? 'C' : 'c';     // druecken, Glueckwunsch
+		case 'f': return 'n';                            // fuenf
+		case 'r': return 'h';                            // beruehre
+		case 'e': return lower(rest[1]) == 'r' ? 'b' : 'n';   // ueber, gruenen
+		default:  return 0;
+	}
+}
+
+// @Bogus
+const char* Lang_ScriptText(const char* const texts[3])
+{
+	languageStart();
+	if (gLang < 0)
+		return texts[0];
+	const i32 german = !strcmp(THE_GAME.languages[gLang].code, "de");
+	const char* text = texts[german ? 1 : 2];
+	static char out[MAX_TEXT];
+	u32 n = 0;
+	for (; *text && n < MAX_TEXT - 1; text++)
+	{
+		out[n] = *text;
+		if (german && n && *reinterpret_cast<const u8*>(text) == 0xFF && lower(out[n - 1] & 0xDF) == 0xDC)
+		{
+			char lost = lostLetter(text + 1);
+			if (lost)
+				out[n] = lost;
+		}
+		n++;
+	}
+	out[n] = 0;
+	return out;
+}
+
+// @Bogus
+const char* Lang_MovieFile(const char* name)
+{
+	languageStart();
+	if (gLang < 0)
+		return name;
+	static char path[1024];
+	languagePath(path, gLang, name);
+#ifndef __EMSCRIPTEN__   // there the page plays it, the game has no file
+	FILE* file = fopen(path, "rb");
+	if (!file)
+		return name;
+	fclose(file);
+#endif
+	return path;
+}
+
+// @Bogus
 void Lang_Picture(const char* bmpName, i32 texture)
 {
 	languageStart();
-	if (gLang < 0 || texture < 0)
+	if (PLAT_IS_SM2 || gLang < 0 || texture < 0)
 		return;
 	const char* start = bmpName;
 	for (const char* p = bmpName; *p; p++)
@@ -628,7 +764,7 @@ void Lang_Picture(const char* bmpName, i32 texture)
 	i32 title = length == 5 && lower(start[0]) == 't';
 	char name[64];
 	snprintf(name, sizeof(name), "%.*s%s.%s", length < 32 ? length : 32, start,
-		gLanguages[gLang].suffix, title ? "bmr" : "rle");
+		THE_GAME.languages[gLang].suffix, title ? "bmr" : "rle");
 	u32 size = 0;
 	u8* data = archiveFile(gLang, name, &size);
 	if (data)
@@ -640,7 +776,7 @@ void Lang_Picture(const char* bmpName, i32 texture)
 i32 Lang_Voice(i32 track, char path[1024], u32* first, u32* end)
 {
 	languageStart();
-	if (gLang < 0 || track < 0 || track >= 1264 || !gVoiceEnd[track])
+	if (gLang < 0 || track < 0 || track >= MAX_TRACKS || !gVoiceEnd[track])
 		return 0;
 	languagePath(path, gLang, "COMPILED.XA");
 	*first = gVoiceFirst[track];
@@ -652,7 +788,7 @@ i32 Lang_Voice(i32 track, char path[1024], u32* first, u32* end)
 i32 Lang_MovieSound(const char* bikName, char path[1024], i32* offset)
 {
 	languageStart();
-	if (gLang < 0 || !gLanguages[gLang].starts || strlen(bikName) != 8 || lower(bikName[0]) != 'l' || lower(bikName[2]) != 'm')
+	if (PLAT_IS_SM2 || gLang < 0 || !THE_GAME.languages[gLang].starts || strlen(bikName) != 8 || lower(bikName[0]) != 'l' || lower(bikName[2]) != 'm')
 		return 0;
 	char name[32];
 	snprintf(name, sizeof(name), "CINEMAS/L%cM%c.STR", bikName[1], bikName[3]);

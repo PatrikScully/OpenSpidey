@@ -23,8 +23,8 @@ export const games = {
 		// The characters and movies of the PlayStation disc, when the player wants them.
 		playstation: { files: ['ps1/CD.HED'], environment: { SPIDEY_PS1_DIR: '/ps1' } },
 		questions: [{
-			needs: 'languages',
-			offered: 'languages',
+			needs: 'sm1Languages',
+			offered: 'sm1Languages',
 			setting: 'language',
 			title: 'Choose your language',
 			text: 'Which language do you want to play in?',
@@ -55,7 +55,18 @@ export const games = {
 		// it uses tables and shared files of the first game
 		files: [...shared, 'sm2/SLES_036.23', 'sm2/CD.HED'],
 		environment: { SPIDEY_GAME: 'sm2' },
+		languages: { fr: 'SLES_036.24', de: 'SLES_036.25' },
 		questions: [{
+			needs: 'sm2Languages',
+			offered: 'sm2Languages',
+			setting: 'language',
+			title: 'Choose your language',
+			text: 'Which language do you want to play in?',
+			answers: [['en', 'English', 'English texts and voices'],
+				['fr', 'Français', 'Textes et voix en français'],
+				['de', 'Deutsch', 'Deutsche Texte und Stimmen']],
+			note: 'The page uses it too. Your save keeps the answer. You can change it under Graphics.',
+		}, {
 			needs: 'thor',
 			setting: 'thor_ending',
 			movie: true,

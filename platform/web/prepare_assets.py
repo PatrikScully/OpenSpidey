@@ -15,7 +15,8 @@ The PlayStation disc of the first game is optional too. It works the same way,
 its files go to ps1/.
 
 The folder of the languages can have the French, German, Italian and Spanish
-PlayStation discs of the first game, or be the languages folder of the desktop
+PlayStation discs of the first game and the French and German ones of Enter
+Electro (they go to lang/sm2/), or be the languages folder of the desktop
 version. Each one gets a folder in lang/: the few files with texts and pictures,
 and for the dubbed ones (French, German) their voices and movies.
 
@@ -52,14 +53,19 @@ EXE_LOAD, EXE_HEADER = 0x80010000, 0x800
 SECTOR = enter_electro.SECTOR_SIZE
 # The same tables of the dubbed discs and the size of their numbers, the same as
 # in platform/language.cpp.
-LANGUAGE_VOICES = {"fr": (0x80098C1C, 0x80098D58, "i"), "de": (0x80098950, 0x800989F0, "h")}
-LANGUAGE_GROUPS = 79
+LANGUAGE_VOICES = {"fr": (0x80098C1C, 0x80098D58, "i"), "de": (0x80098950, 0x800989F0, "h"),
+                   "sm2/fr": (0x800A554C, 0x800A5618, "i"), "sm2/de": (0x800A5378, 0x800A5444, "i")}
+LANGUAGE_GROUPS = {"sm1": 79, "sm2": XA_GROUPS}
+# The discs of both games by their folder in lang/.
+LANGUAGE_DISCS = {**languages.DISCS, **{"sm2/" + code: disc for code, disc in languages.SM2_DISCS.items()}}
 
 
 # Realtime VP8 is quick and plays everywhere.
 VIDEO = ["-c:v", "libvpx", "-b:v", "3M", "-crf", "8", "-deadline", "good", "-cpu-used", "4",
          "-pix_fmt", "yuv420p", "-c:a", "libvorbis", "-q:a", "5", "-ac", "2", "-f", "webm"]
 VOICE = ["-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "4", "-f", "mp3"]
+# the game puts these left or right by itself
+SM2_VOICE = [*VOICE[:-2], "-ac", "1", "-f", "mp3"]
 
 
 def text(raw):
@@ -223,10 +229,9 @@ def second_jobs(game, output, thor):
     jobs = movie_jobs(game, media, enter_electro.ELECTRO)
     if thor:
         jobs.append((thor.name, thor.stat().st_size, ffmpeg, thor, media / "thor.webm", [*VIDEO, "-b:v", "1500k"]))
-    voice = [*VOICE[:-2], "-ac", "1", "-f", "mp3"]
     for track, first, count in voice_tracks((game / "SLES_036.23").read_bytes()):
         jobs.append((f"voice {track}", count * SECTOR // XA_CHANNELS, convert_xa, game / "COMPILED.XA",
-                     first, count, track % XA_CHANNELS, media / f"voice-{track}.mp3", voice))
+                     first, count, track % XA_CHANNELS, media / f"voice-{track}.mp3", SM2_VOICE))
     return jobs
 
 
@@ -234,29 +239,35 @@ def find_languages(source, work):
     """Installs the discs of the folder. Returns the folders by code."""
     found = {}
     work.mkdir()
+    (work / "sm2").mkdir()
     for manifest in sorted(source.rglob(assets.MANIFEST_NAME)):
-        code = next((code for code, disc in languages.DISCS.items() if (manifest.parent / disc.program).is_file()), None)
+        code = next((code for code, disc in LANGUAGE_DISCS.items() if (manifest.parent / disc.program).is_file()), None)
         if code:
-            found[code] = find_disc(manifest.parent, work / code, languages.DISCS[code])
+            found[code] = find_disc(manifest.parent, work / code, LANGUAGE_DISCS[code])
     images = sorted(p for p in source.rglob("*") if p.suffix.lower() == ".cue")
     images += sorted(p for p in source.rglob("*") if p.suffix.lower() == ".bin"
                      and not any(cue.parent == p.parent for cue in images))
     for image in images:
         print(f"Reading {image.name}", flush=True)
-        code = languages.import_language(image, work)
+        code = languages.import_language(image, work, discs=LANGUAGE_DISCS)
         found[code] = work / code
     return found
 
 
 def language_archive(game, output, code):
     """The files that platform/language.cpp reads, 11 MB of the 63."""
-    suffix = {"fr": "pf", "de": "pg", "it": "pi", "es": "ps"}[code]
+    suffix = {"fr": "pf", "de": "pg", "it": "pi", "es": "ps"}[code[-2:]]
     wanted = (suffix + ".rle", suffix + ".bmr", "_t.trg")
+    names = ("charbio.dat", "shell.bin", "training.bin")
+    if code.startswith("sm2/"):
+        # the scripts have all languages, but some sound banks have voices
+        wanted = wanted[:2]
+        names += ("credits.txt", *("e%dm%d%s.vab" % (act, part, suffix[1]) for act in range(1, 7) for part in range(7)))
     listing, data, seen = bytearray(), bytearray(), set()
     archive = (game / "CD.WAD").read_bytes()
     for name, offset, size in enter_electro.parse_hed((game / "CD.HED").read_bytes(), len(archive)):
         key = name.lower()
-        if key in seen or not (key.endswith(wanted) or key in ("charbio.dat", "shell.bin", "training.bin")):
+        if key in seen or not (key.endswith(wanted) or key in names):
             continue
         seen.add(key)
         raw = name.encode("latin-1") + b"\0"
@@ -277,7 +288,8 @@ def dub(movie, sound, target, start):
 
 def language_jobs(game, output, code, movies, ps1):
     """Copies the small files. Returns the files to convert, and those that need the converted PC movies."""
-    disc = languages.DISCS[code]
+    disc = LANGUAGE_DISCS[code]
+    second = code.startswith("sm2/")
     media = output / "lang" / code / "media"
     media.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(game / disc.program, media.parent / disc.program)
@@ -290,13 +302,16 @@ def language_jobs(game, output, code, movies, ps1):
 
     def table(address, count):
         return struct.unpack_from(f"<{count}{kind}", program, address - EXE_LOAD + EXE_HEADER)
-    starts = table(starts, LANGUAGE_GROUPS)
+    groups = LANGUAGE_GROUPS["sm2" if second else "sm1"]
+    starts = table(starts, groups)
     voices = game / disc.voices[0]
-    for track, length in enumerate(table(lengths, LANGUAGE_GROUPS * XA_CHANNELS)):
+    for track, length in enumerate(table(lengths, groups * XA_CHANNELS)):
         if length > 0:
             first, channel = starts[track // XA_CHANNELS] * XA_BLOCK, track % XA_CHANNELS
             jobs.append((f"{code} voice {track}", length * XA_BLOCK * SECTOR // XA_CHANNELS, convert_xa, voices, first,
-                         length * XA_BLOCK, channel, media / f"voice-{first}-{channel}.mp3", VOICE))
+                         length * XA_BLOCK, channel, media / f"voice-{first}-{channel}.mp3", SM2_VOICE if second else VOICE))
+    if second:
+        return jobs + movie_jobs(game, media, disc), []
     for path in sorted((game / "CINEMAS").iterdir()):
         name = path.stem.lower()
         if ps1:
@@ -376,7 +391,7 @@ def main():
             now, then = language_jobs(folder, output, code, converted, bool(ps1))
             jobs += now
             later += then
-        print("Languages: English" + "".join(", " + languages.LANGUAGES[code][1] for code in found), flush=True)
+        print("Languages: English" + "".join(", " + LANGUAGE_DISCS[code].short for code in found), flush=True)
         print("With the PlayStation version" if ps1 else "Without the PlayStation version", flush=True)
         print("With Enter Electro" if second else "Without Enter Electro", flush=True)
         failed = run(jobs)

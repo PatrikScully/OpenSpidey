@@ -5,6 +5,11 @@
 // .pcm (our samples, S16 mono), and every tone as .adpcm and .pcm.
 #include "../../platform/sm2_audio.cpp"
 #include "sm2_wad_double.cpp"
+// the sound banks of another language, there is none here
+// @Bogus
+const char* Lang_Suffix(void) { return 0; }
+// @Bogus
+u8* Lang_File(const char*, u32*) { return 0; }
 
 IDirectSoundBuffer* gDxSoundBuffers[0x80];
 SDDXSoundHolder gDxSoundHolder[0x20];

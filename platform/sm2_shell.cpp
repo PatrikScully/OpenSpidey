@@ -2,6 +2,7 @@
 // Addresses are the ones of the PS1 program, the shell module starts at
 // SM2_SHELL_BASE. Texts and tables come from the user's program file.
 #include "sm2_shell.h"
+#include "language.h"
 #include "sm2_costume.h"
 #include "sm2_dummy.h"
 #include "sm2_exe.h"
@@ -120,6 +121,13 @@ void Sm2Shell_End(i32 vblanks)
 // @Bogus
 void Sm2Shell_Title(i32 x, const char* title)
 {
+	const char* translated = Lang_Text(title);
+	if (translated != title)
+	{
+		// Lang_Glyph has the hyphen of the translations
+		Shell_DrawTitleBar(x, 0x26, translated, 1, 0, 0x96, -21, 0x1D);
+		return;
+	}
 	// the big font has no hyphen
 	char text[48];
 	i32 i;
@@ -388,6 +396,13 @@ static u16* track(u32 address)
 	return reinterpret_cast<u16*>(const_cast<u8*>(Sm2_ExeData(address, 32)));
 }
 
+// A translation must not run off the side of the screen. 0 ends this.
+// @Bogus
+static void fitLine(const SMainLine* line)
+{
+	Lang_SetMaxWidth(line ? 2 * (line->x < 256 ? line->x : 512 - line->x) - 16 : 0);
+}
+
 // The animation of the marked line
 // @Bogus
 static void mainMenuTrack(CDummy* dummy, i32 choice)
@@ -518,6 +533,7 @@ static i32 mainMenu(i32 choice)
 		{
 			if (i == line)
 				continue;
+			fitLine(&lines[i]);
 			Mess_DrawText(lines[i].x, lines[i].y, lines[i].text, 0, 0x1000);
 			if (lines[i].choice == CHOICE_MEMORY)
 				Mess_DrawText(lines[i].x, lines[i].y + 11, card, 0, 0x1000);
@@ -526,6 +542,7 @@ static i32 mainMenu(i32 choice)
 		PShell_DefaultText();
 		Mess_ShadowsOn();
 		i32 memory = at == CHOICE_MEMORY;
+		fitLine(&lines[line]);
 		if (line == QUIT_LINE)
 			Mess_DrawText(lines[line].x, lines[line].y, lines[line].text, 0, 0x1000);
 		else
@@ -533,6 +550,7 @@ static i32 mainMenu(i32 choice)
 				line >= 4 ? 512 : 0, 0x50, memory ? -19 : -20, memory ? 0x26 : 0x1D);
 		if (memory)
 			Mess_DrawText(lines[line].x, lines[line].y + 13, card, 0, 0x1000);
+		fitLine(0);
 
 		Sm2Shell_Input();
 		if (G_PAD_IDLE_TIME > IDLE_LIMIT)
@@ -1018,6 +1036,7 @@ static void options(void)
 			case 16: Shell_SFXMusic(); break;
 			case 17: PCSHELL_DoDisplayOptions(); break;
 			case 19: Shell_ScreenAdjust(); break;
+			case SHELL_LANGUAGE: Shell_Language(); break;
 			default: break;
 		}
 	}

@@ -92,7 +92,7 @@ brings Enter Electro is one of these, with or without the second game.
 For the PlayStation version of the first game add
 `--build-context ps1=/path/to/disc` in the same way. It is about 190 MB more.
 
-For the other languages of the first game add `--build-context lang=/path/to/discs`
+For the other languages of both games add `--build-context lang=/path/to/discs`
 in the same way.
 
 To add or remove one of these later, do this step again and then step 6 or a

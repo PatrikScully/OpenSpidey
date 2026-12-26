@@ -2,6 +2,7 @@
 // ones of the PS1 program, the shell module starts at SM2_SHELL_BASE. Texts,
 // tables and pictures come from the user's disc.
 #include "sm2_gallery.h"
+#include "language.h"
 #include "sm2_costume.h"
 #include "sm2_dummy.h"
 #include "sm2_exe.h"
@@ -58,7 +59,9 @@ class CSm2Bios
 		// @Ok
 		CSm2Bios(void) : mData(0), mSize(0), mText(0), mAt(0)
 		{
-			mData = Sm2_WadLoad("charbio.dat", &mSize);
+			mData = Lang_File("charbio.dat", &mSize);
+			if (!mData)
+				mData = Sm2_WadLoad("charbio.dat", &mSize);
 			mBox = 0;
 			mBoxDelay = 5;
 			start(0);

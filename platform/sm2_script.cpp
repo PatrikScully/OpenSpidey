@@ -304,9 +304,13 @@ u16* Sm2_RunTriggerCommand(u32 command, u16* args, i32 node, SCommandPoint* poin
 
 		case 248:
 		{
-			// the English text, then two translations
+			// the text in English, German and French
+			const char* texts[3];
+			texts[0] = reinterpret_cast<char*>(args);
+			texts[1] = reinterpret_cast<char*>(nextString(args));
+			texts[2] = reinterpret_cast<char*>(nextString(nextString(args)));
 			u16* numbers = next - 3;
-			Mess_SimpleMessage(Sm2_KeyNamesInText(reinterpret_cast<char*>(args)),
+			Mess_SimpleMessage(Sm2_KeyNamesInText(Lang_ScriptText(texts)),
 					numbers[0], numbers[1], numbers[2]);
 			break;
 		}
