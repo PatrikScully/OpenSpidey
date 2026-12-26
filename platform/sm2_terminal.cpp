@@ -14,6 +14,7 @@
 #include "../src/mess.h"
 #include "../src/PCGfx.h"
 #include "../src/PCTex.h"
+#include "../src/ob.h"
 #include "../src/panel.h"
 #include "../src/post.h"
 #include "../src/ps2lowsfx.h"
@@ -473,6 +474,267 @@ void CSm2GridTerminal::Draw(void)
 	drawText(x + 0x14, y + 0xBE, text(TEXT_EXIT), 0xDC, 0xDC, 0xDC, 0x100, 0);
 }
 
+// ------------------------------------------------------ the paddle duel, e5m1
+
+// The what if mode has this instead of the laser grid. The player has the
+// lower paddle, the computer the upper one. Enough points turn the grid off,
+// and when the computer has them first the terminal closes.
+class CSm2DuelTerminal : public CSm2Terminal
+{
+	public:
+		CSm2DuelTerminal(i32 node);
+		virtual i32 Hint(void) const;
+
+	protected:
+		virtual void Open(void);
+		virtual void Input(void);
+		virtual void Draw(void);
+
+	private:
+		void Serve(void);
+		void MissedBall(void);
+		void Bounce(i32 y, i32 paddleSpeed);
+		void Move(i32 ticks);
+
+		i32 mTime;
+		i32 mReady;         // ticks until the ball moves
+		i32 mScore;
+		i32 mEnemyScore;
+		i32 mPaddle;        // the middle of the paddles
+		i32 mPaddleSpeed;
+		i32 mEnemy;
+		i32 mEnemySpeed;
+		i32 mBallX;
+		i32 mBallY;
+		i32 mBallSpeedX;
+		i32 mBallSpeedY;
+};
+
+static const SWindow gDuelWindow = { 0x14, 0x14, 0x1EC, 0xDC };
+const i32 PADDLE_HALF = 0x19;
+const i32 DUEL_READY = 0x5A;
+
+// @Ok
+// 0x806A1B2C
+CSm2DuelTerminal::CSm2DuelTerminal(i32 node) : CSm2Terminal(node)
+{
+	this->mTime = G_TIMER_RELATED;
+	this->mReady = DUEL_READY;
+	this->mScore = 0;
+	this->mEnemyScore = 0;
+	this->Serve();
+}
+
+// @Ok
+// The end of the wait in 0x806A1FBC
+void CSm2DuelTerminal::Serve(void)
+{
+	this->mPaddle = 0x100;
+	this->mPaddleSpeed = 0;
+	this->mEnemy = 0x100;
+	this->mEnemySpeed = 0;
+	this->mBallX = 0x100;
+	this->mBallY = 0x78;
+	this->mBallSpeedX = Rnd(5) - 2;
+	if (!this->mBallSpeedX)
+		this->mBallSpeedX = 1;
+	this->mBallSpeedY = 1;
+}
+
+// @Ok
+// 0x806A1F90. The PS1 only clears the points, so a second visit went on with
+// the old ball. Here it starts with a new one.
+void CSm2DuelTerminal::Open(void)
+{
+	this->mScore = 0;
+	this->mEnemyScore = 0;
+	this->mReady = DUEL_READY;
+	// the button that led here must not close it
+	this->mHeld = 1;
+	SFX_Play(SOUND, 0x1000, 8);
+}
+
+// @Ok
+// 0x806A2684 and the sound after it
+void CSm2DuelTerminal::MissedBall(void)
+{
+	this->mReady = DUEL_READY;
+	SFX_Play(SOUND, 0x1000, 8);
+	SFX_Play(SOUND, 0x1000, -0x10);
+}
+
+// @Ok
+// A paddle hits the ball back and gives it some of its own speed.
+void CSm2DuelTerminal::Bounce(i32 y, i32 paddleSpeed)
+{
+	this->mBallY = y;
+	this->mBallSpeedY = -this->mBallSpeedY;
+	i32 difference = paddleSpeed - this->mBallSpeedX;
+	this->mBallSpeedX += difference > 0 ? 1 : difference < 0 ? -1 : 0;
+	SFX_Play(SOUND, 0x1000, -8);
+}
+
+// @Ok
+static i32 limit(i32 value, i32 low, i32 high)
+{
+	return value < low ? low : value > high ? high : value;
+}
+
+// @Ok
+// 0x806A1FBC
+void CSm2DuelTerminal::Move(i32 ticks)
+{
+	const SWindow* w = &gDuelWindow;
+	this->mBallX += this->mBallSpeedX * ticks;
+	this->mBallY += this->mBallSpeedY * ticks;
+	if (this->mBallX < w->x || this->mBallX > w->right - 0xE)
+	{
+		this->mBallX = limit(this->mBallX, w->x, w->right - 0xE);
+		this->mBallSpeedX = -this->mBallSpeedX;
+		SFX_Play(SOUND, 0x1000, -8);
+	}
+
+	i32 middle = this->mBallX + 7;
+	i32 bottom = w->bottom - 0x16;
+	i32 top = w->y + 0x20;
+	if (this->mBallY > bottom)
+	{
+		if (middle < this->mPaddle + PADDLE_HALF && middle > this->mPaddle - PADDLE_HALF)
+			this->Bounce(bottom, this->mPaddleSpeed);
+		else
+		{
+			this->mEnemyScore++;
+			this->MissedBall();
+		}
+	}
+	else if (this->mBallY < top)
+	{
+		if (middle < this->mEnemy + PADDLE_HALF && middle > this->mEnemy - PADDLE_HALF)
+			this->Bounce(top, this->mEnemySpeed);
+		else
+		{
+			this->mScore++;
+			this->MissedBall();
+		}
+	}
+	this->mBallSpeedX = limit(this->mBallSpeedX, -3, 3);
+
+	i32 left = w->x + 0x1B;
+	i32 right = w->right - 0x1B;
+	this->mEnemySpeed = limit(this->mBallX - (this->mEnemy - 7), -2, 2);
+	this->mEnemy = limit(this->mEnemy + this->mEnemySpeed * ticks, left, right);
+
+	i32 paddle = this->mPaddle + this->mPaddleSpeed * ticks;
+	this->mPaddle = limit(paddle, left, right);
+	if (paddle != this->mPaddle)
+		SFX_Play(SOUND, 0x1000, -4);
+}
+
+// @Bogus
+i32 CSm2DuelTerminal::Hint(void) const
+{
+	if (this->mReady)
+		return 0;
+	// the paddle must still move when it hits the ball, that makes the ball
+	// faster: wait beside the place where the ball comes down
+	const SWindow* w = &gDuelWindow;
+	i32 time = 0;
+	i32 target = this->mBallX;
+	i32 side = this->mBallSpeedX < 0 ? -1 : 1;
+	if (this->mBallSpeedY > 0)
+	{
+		time = w->bottom - 0x16 - this->mBallY;
+		target += this->mBallSpeedX * time;
+		if (target < w->x)
+		{
+			target = 2 * w->x - target;
+			side = 1;
+		}
+		else if (target > w->right - 0xE)
+		{
+			target = 2 * (w->right - 0xE) - target;
+			side = -1;
+		}
+		if (time <= 12)
+			return side > 0 ? 8 : 4;
+		target -= side * 44;
+	}
+	i32 away = limit(target + 7, w->x + 0x1B, w->right - 0x1B) - this->mPaddle;
+	return away > 12 ? 8 : away < -12 ? 4 : 0;
+}
+
+// @Ok
+// 0x806A254C
+void CSm2DuelTerminal::Input(void)
+{
+	SControl* pad = &G_SCONTROL[0];
+	this->mPaddleSpeed = pad->Left.Pressed ? -4 : pad->Right.Pressed ? 4 : 0;
+	i32 leave = triggered(&pad->X);
+	if (!leave)
+		this->mHeld = 0;
+	i32 points = Utils_GetValueFromDifficultyLevel(1, 2, 4, 6);
+	i32 won = this->mScore >= points;
+	if (!won && this->mEnemyScore < points && (!leave || this->mHeld))
+		return;
+	if (won)
+		this->SendPulse();
+	this->Close();
+	SFX_Play(SOUND, 0x1000, -8);
+}
+
+// @Ok
+// 0x806A1FBC
+void CSm2DuelTerminal::Draw(void)
+{
+	i32 ticks = G_TIMER_RELATED - this->mTime;
+	this->mTime = G_TIMER_RELATED;
+	// the clock also runs while nobody is at the terminal
+	if (ticks > 6)
+		ticks = 6;
+	const SWindow* w = &gDuelWindow;
+	// both names are from the code module, not texts of the main program
+	drawWindow(w, "Paddle Duel", this->mOpen, 1);
+	if (this->mOpen < 100)
+		return;
+
+	// the PS1 starts a new ball after a pause, here the game just stands still
+	if (!G_POST_WATER_EFFECT)
+	{
+		if (!this->mReady)
+			this->Move(ticks);
+		else
+		{
+			this->mReady -= ticks;
+			if (this->mReady <= 0)
+			{
+				this->mReady = 0;
+				this->Serve();
+				SFX_Play(SOUND, 0x1000, 4);
+			}
+		}
+	}
+	// the text would shine through the pause menu
+	if (this->mReady && !gPausedMenu)
+	{
+		Mess_SetRGB(0x40, 100, 0x40, 0);
+		Mess_SetRGBBottom(0x40, 100, 0x40);
+		Mess_SetScale(0x180);
+		Mess_SetTextJustify(0);
+		Mess_DrawText(0x100, 0x78, "Ready", 0, 0x1000);
+	}
+
+	SAnimFrame* pictures = Spool_FindAnim(const_cast<char*>("terminal"), 1);
+	if (pictures)
+		drawPicture(Z_FRONT, &pictures[2], this->mBallX, this->mBallY);
+	drawBox(Z_FRONT, this->mPaddle - PADDLE_HALF, w->bottom - 0xF, 2 * PADDLE_HALF, 10, 0, 100, 0);
+	drawBox(Z_FRONT, this->mEnemy - PADDLE_HALF, w->y + 0x19, 2 * PADDLE_HALF, 10, 0, 100, 0);
+
+	char number[2] = { static_cast<char>('0' + this->mScore), 0 };
+	drawText(w->right - 0x1E, w->bottom - 10, number, 0x40, 100, 0x40, 0xFA, 0);
+	number[0] = static_cast<char>('0' + this->mEnemyScore);
+	drawText(w->right - 0x1E, w->y + 0x28, number, 0x40, 100, 0x40, 0xFA, 0);
+}
+
 // ------------------------------------------------------- the reactor room, e5m2
 
 // Heat against the rolling drones, and the containment that opens the door.
@@ -927,7 +1189,10 @@ void Sm2_CreateTerminal(const i16* pData, i32 node)
 	switch (Trig_GetLevelId())
 	{
 		case 0x501:
-			gTerminal = new CSm2GridTerminal(node);
+			if (gWhatIf)
+				gTerminal = new CSm2DuelTerminal(node);
+			else
+				gTerminal = new CSm2GridTerminal(node);
 			break;
 		case 0x502:
 			gTerminal = new CSm2HeatTerminal(node);

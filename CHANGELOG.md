@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Enter Electro has the Paddle Duel game of the "What If" mode, on the computer
+  in Spidey in the Machine. Win it to turn the laser grid off.
+- The funny objects of the "What If" mode in Enter Electro (gifts, light bulbs,
+  hot dogs and bowling pins) show up in that mode. Before, they were in kid mode.
+
 ## v0.2.0, OpenSpidey
 
 - The setup app has a new look. It has the same menu, pictures and settings

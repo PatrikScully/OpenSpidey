@@ -260,8 +260,9 @@ the level restarts. Look for a second `Executing AUTOEXEC` in the trace.
   the antidote.
 - `platform/sm2_thermo.cpp`: the heat of the reactor room (416), module `thermo`.
 - `platform/sm2_beams.cpp`: the search laser (421) and the arcs (507).
-- Not done: the Paddle Duel game that the "what if" mode has on the terminal of
-  `e5m1`. It shows the laser grid there.
+- The "what if" mode has the Paddle Duel game on the terminal of `e5m1`. The
+  first to get 1, 2, 4 or 6 points (kid mode to hard) wins. The same mode gives
+  the objects of e1m3, e2m3, e3m3 and e5m4 another model.
 
 ## Special webs and the bosses of chapter 5
 
