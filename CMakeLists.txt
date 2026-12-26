@@ -68,7 +68,7 @@ if (SPIDEY_STANDALONE)
 		# backend. platform/web has SDL and OpenGL 1.x for it, and its own
 		# movies and voices.
 		list(FILTER PLAT_FILES EXCLUDE REGEX "platform/(movie|music)\\.cpp$")
-		set(SHARED_FILES platform/sdl3/plat_sdl3.cpp platform/sdl3/effects.cpp)
+		set(SHARED_FILES platform/sdl3/plat_sdl3.cpp platform/sdl3/effects.cpp platform/sdl3/loading_picture.cpp)
 		set_source_files_properties(${SHARED_FILES} PROPERTIES
 			COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/platform/web/gl_rename.h")
 		set_source_files_properties(platform/main_standalone.cpp PROPERTIES

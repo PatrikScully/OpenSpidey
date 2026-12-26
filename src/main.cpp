@@ -1,6 +1,7 @@
 #include "non_win32.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/loading.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_movie.h"
 
@@ -1357,6 +1358,9 @@ outerLoop:
 		// name it leaves in gSaveGame
 		((void(*)(i32))gsub_430880)(0);
 
+#ifdef SPIDEY_STANDALONE
+		Loading_Start();	// until the menu draws
+#endif
 		Reloc_Load("shell", 1);
 
 		shellParams[0] = shellParamOne;
@@ -1411,7 +1415,13 @@ levelEntry:
 #endif
 	gsub_515D80();
 	((void(*)(i32))gsub_430880)(Trig_GetLevelId());
+#ifdef SPIDEY_STANDALONE
+	Loading_Start();
+#endif
 	Front_LoadGame(&G_SAVE_GAME, 0, false);
+#ifdef SPIDEY_STANDALONE
+	Loading_End();
+#endif
 
 innerLoop:
 #ifdef SPIDEY_STANDALONE
@@ -1449,6 +1459,9 @@ innerLoop:
 
 		G_GAME_FADE = 10;
 
+#ifdef SPIDEY_STANDALONE
+		Loading_FadeOut(false);
+#endif
 		while (G_GAME_FADE)
 			;
 
@@ -1460,7 +1473,13 @@ innerLoop:
 			goto quitTail;
 
 		((void(*)(i32))gsub_430880)(Trig_GetLevelId());
+#ifdef SPIDEY_STANDALONE
+		Loading_Start();
+#endif
 		Front_LoadGame(&G_SAVE_GAME, 1, false);
+#ifdef SPIDEY_STANDALONE
+		Loading_End();
+#endif
 		goto innerLoop;
 
 	case 3:
@@ -1470,8 +1489,7 @@ innerLoop:
 #ifdef SPIDEY_STANDALONE
 		if (PLAT_IS_SM2)
 		{
-			while (G_GAME_FADE)
-				;
+			Loading_FadeOut(true);
 			Sm2Movie_LevelDone(G_SAVE_GAME.field_4);
 		}
 #endif
@@ -1527,6 +1545,9 @@ innerLoop:
 
 		PShell_MaybeUnlockStuff();
 
+#ifdef SPIDEY_STANDALONE
+		Loading_FadeOut(true);
+#endif
 		while (G_GAME_FADE)
 			;
 
@@ -1558,7 +1579,13 @@ innerLoop:
 #endif
 
 		((void(*)(i32))gsub_430880)(Trig_GetLevelId());
+#ifdef SPIDEY_STANDALONE
+		Loading_Start();
+#endif
 		Front_LoadGame(&G_SAVE_GAME, 0, true);
+#ifdef SPIDEY_STANDALONE
+		Loading_End();
+#endif
 		goto innerLoop;
 
 	case 4:
@@ -1595,6 +1622,9 @@ innerLoop:
 		gSpideyMainRelated = 20;
 		Init_Cleanup(0);
 		Screen_SepiaFade();
+#ifdef SPIDEY_STANDALONE
+		Loading_FadeQuick();
+#endif
 
 quitTail:
 		// leaving for good if the shell was skipped, otherwise back to it
@@ -1614,7 +1644,13 @@ quitTail:
 		G_SAVE_GAME.mRestartPointName[0] = 0;
 
 		((void(*)(i32))gsub_430880)(Trig_GetLevelId());
+#ifdef SPIDEY_STANDALONE
+		Loading_Start();
+#endif
 		Front_LoadGame(&G_SAVE_GAME, 0, false);
+#ifdef SPIDEY_STANDALONE
+		Loading_End();
+#endif
 		goto innerLoop;
 
 	case 10:
@@ -1626,6 +1662,9 @@ quitTail:
 		gSpideyMainRelated = 20;
 		Init_Cleanup(0);
 		Screen_SepiaFade();
+#ifdef SPIDEY_STANDALONE
+		Loading_FadeQuick();
+#endif
 		goto outerLoop;
 
 	case 11:

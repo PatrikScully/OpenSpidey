@@ -425,3 +425,8 @@ i32 Plat_SndBufferRate(PlatSoundBuffer* b)
 {
 	return b->rate;
 }
+
+void Plat_LoadingKeepPicture(void) {}
+void Plat_LoadingUsePicture(void) {}
+void Plat_LoadingKeepText(void) {}
+void Plat_LoadingDraw(f32, f32, u32) {}

@@ -8,6 +8,7 @@ i32 gDbgFanBlend, gDbgFanTex, gDbgFanBucket;   // debugging aids for the GLFAN l
 #endif
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/loading.h"
 #include "../platform/interp.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_sky.h"
@@ -1566,6 +1567,7 @@ void DXPOLY_Flip(void)
 		else if (Interp_ShotWanted() || Plat_ScriptShot(Plat_Ticks()))
 			DXPOLY_SaveScreen();
 	}
+	Loading_BeforeFlip();
 	Plat_GfxFlip();
 	// the Windows build pumps its message queue from several places the
 	// standalone build does not have; once per presented frame is enough

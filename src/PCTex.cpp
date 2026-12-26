@@ -1,6 +1,7 @@
 #include "PCTex.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/loading.h"
 #include "../platform/game_id.h"
 #include "../platform/ps1_files.h"
 #endif
@@ -637,6 +638,9 @@ i32 PCTex_CreateTexture16(
 		i32 a7,
 		u32 a8)
 {
+#ifdef SPIDEY_STANDALONE
+	Loading_Step();
+#endif
 	if (a1 <= 0 || a2 <= 0)
 		return 0;
 
@@ -891,6 +895,9 @@ i32 PCTex_CreateTexture256(
 		i32 a7,
 		i32 a8)
 {
+#ifdef SPIDEY_STANDALONE
+	Loading_Step();
+#endif
 	if (a1 <= 0 || a2 <= 0)
 		return 0;
 
@@ -1217,6 +1224,7 @@ i32 PCTex_CreateTexturePVRInId(
 {
 	void *v83 = a5;
 #ifdef SPIDEY_STANDALONE
+	Loading_Step();
 	Ps1_MarkTexture(a1);
 	if (!PLAT_IS_SM2)
 #endif

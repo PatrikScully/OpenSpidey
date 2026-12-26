@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Both games have a loading screen between levels. The last picture turns blue
+  and fades out, like on the PlayStation, while a small spider builds its web.
+  Before, the picture just stood still for two seconds and then went black.
 - Enter Electro has the Paddle Duel game of the "What If" mode, on the computer
   in Spidey in the Machine. Win it to turn the laser grid off.
 - The funny objects of the "What If" mode in Enter Electro (gifts, light bulbs,

@@ -1,3 +1,6 @@
+#ifdef SPIDEY_STANDALONE
+#include "../platform/loading.h"
+#endif
 #include "dcfileio.h"
 #include "ps2funcs.h"
 #include "stubs.h"
@@ -143,6 +146,9 @@ void FileIO_Init(void)
 // @Ok
 void FileIO_Load(void *where)
 {
+#ifdef SPIDEY_STANDALONE
+	Loading_Step();
+#endif
 	print_if_false(!G_FILE_IO_STATUS && G_FILE_IO_WEIRD_HANDLE, "No file has been opened yet");
 	G_FILE_IO_STATUS = 3;
 	G_FILE_IO_OLD_SIZE = G_FILE_IO_SIZE;
@@ -223,6 +229,9 @@ void FileIO_Load(void *where)
 // @Matching
 i32 FileIO_Open(const char* pName)
 {
+#ifdef SPIDEY_STANDALONE
+	Loading_Step();
+#endif
 	ASSERT(G_FILE_IO_STATUS == 0, "Previous file not finished loading");
 	G_FILE_IO_OLD_SIZE = 0;
 	G_FILE_IO_IN_PRE = 0;

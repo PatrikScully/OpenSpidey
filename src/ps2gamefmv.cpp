@@ -8,6 +8,7 @@
 #include "tweak.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#include "../platform/loading.h"
 #include "../platform/game_id.h"
 #include "../platform/sm2_movie.h"
 #endif
@@ -120,6 +121,7 @@ u8 GameFMV_PlayMovie(
 #endif
 	{
 #ifdef SPIDEY_STANDALONE
+		Loading_MovieStarts();
 		// The front page stays up until a button is pressed.
 		if (headline)
 			Plat_MovieHoldLast();
