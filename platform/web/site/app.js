@@ -189,19 +189,29 @@ if (picker) {
 		go(link.dataset.pick);
 	});
 	$('change').onclick = () => go('');
-	addEventListener('popstate', () => {
-		const id = fromAddress();
-		if (id === game) return;
-		if (running) {
-			// the back button of a phone, it must not end the game at once
-			history.pushState(null, '', address(game));
-			$('bar-leave').click();
-			return;
-		}
-		choose(id);
-		say(tr(why) || reminder());
-		open('');
-	});
+}
+addEventListener('popstate', () => {
+	if (running) {
+		// the back button of a phone, it must not end the game at once
+		guardBack();
+		// Opera goes back when the mouse moves left with the right button down.
+		// That is a player who shoots webs. Opera also keeps the mouseup.
+		const shooting = document.pointerLockElement === canvas || performance.now() - lastRight < 1000;
+		set(MOUSE_BUTTONS, 0);
+		if (!shooting) $('bar-leave').click();
+		return;
+	}
+	const id = fromAddress();
+	if (id === game || !picker) return;
+	choose(id);
+	say(tr(why) || reminder());
+	open('');
+});
+
+// One more step in the history while the game runs, so that going back stays
+// on this page.
+function guardBack() {
+	if (!history.state?.playing) history.pushState({ playing: true }, '', picker ? address(game) : location.href);
 }
 
 // the keys are different without modern controls
@@ -414,6 +424,7 @@ function stop(text) {
 	release();
 	if (document.fullscreenElement) document.exitFullscreen();
 	stage.hidden = true;
+	if (history.state?.playing) history.back();
 	$('loading').hidden = false;
 	$('notice').hidden = true;
 	$('start').hidden = false;
@@ -447,6 +458,7 @@ async function load(name) {
 const loaded = {};		// the small files, by name
 
 async function start() {
+	guardBack();
 	const { files, environment: own, playstation, languages = {} } = games[game], there = $('settings').dataset;
 	const extra = { ...own };
 	// the folder in the game of each file
@@ -517,6 +529,9 @@ const handlers = {
 		document.activeElement?.blur();
 		useTouch(touchOnly);
 		if (touchOnly) notice(innerHeight > innerWidth ? tr('Tap Jump for Enter. Turn your phone sideways for a bigger picture.') : tr('Tap Jump for Enter.'));
+		// a page cannot turn them off
+		else if (navigator.userAgent.includes('OPR/') && save.settings.modern_controls)
+			notice(tr('Opera has its own mouse gestures on the right button. Turn them off in the settings of Opera, or they can close the game.'));
 	},
 	picture({ bitmap }) {
 		// more than two waiting means the page was busy, skip the oldest
@@ -758,6 +773,7 @@ addEventListener('keyup', (event) => {
 
 let wantMouse = true;
 let releasing = false;
+let lastRight = -Infinity;		// when the right button was last down
 
 function release() {
 	if (document.pointerLockElement !== canvas) return;
@@ -771,16 +787,19 @@ canvas.addEventListener('mousedown', (event) => {
 	else if (wantMouse && !byTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
 });
 addEventListener('mouseup', mouseButtons);
-canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+// also over a movie and the buttons at the top
+stage.addEventListener('contextmenu', (event) => event.preventDefault());
 
 function mouseButtons(event) {
 	// the browser has left 1, right 2, middle 4
 	const locked = document.pointerLockElement === canvas, b = event.buttons;
+	if (b & 2 || event.button === 2) lastRight = performance.now();
 	set(MOUSE_BUTTONS, locked ? (b & 1) | (b & 4) >> 1 | (b & 2) << 1 : 0);
 }
 
 let moved = [0, 0];
 addEventListener('mousemove', (event) => {
+	if (event.buttons & 2) lastRight = performance.now();
 	if (document.pointerLockElement === canvas) look(event.movementX, event.movementY);
 });
 function look(x, y) {

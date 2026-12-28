@@ -286,6 +286,11 @@ export const texts = {
 	'Leave the game? Progress after the last save is lost.': [
 		'Quitter le jeu ? La progression depuis la dernière sauvegarde sera perdue.', 'Spiel beenden? Der Fortschritt nach dem letzten Speichern geht verloren.',
 		"Uscire dal gioco? I progressi dopo l'ultimo salvataggio andranno persi.", '¿Salir del juego? Se perderá el progreso desde la última vez que guardaste.'],
+	'Opera has its own mouse gestures on the right button. Turn them off in the settings of Opera, or they can close the game.': [
+		'Opera a ses propres gestes de souris sur le bouton droit. Désactivez-les dans les réglages d\'Opera, sinon ils peuvent fermer le jeu.',
+		'Opera hat eigene Mausgesten auf der rechten Taste. Schalte sie in den Einstellungen von Opera aus, sonst können sie das Spiel schließen.',
+		'Opera ha i suoi gesti del mouse sul tasto destro. Disattivali nelle impostazioni di Opera, altrimenti possono chiudere il gioco.',
+		'Opera tiene sus propios gestos del ratón en el botón derecho. Desactívalos en los ajustes de Opera o pueden cerrar el juego.'],
 	'Tap Jump for Enter.': ['Touchez Saut pour valider.', 'Tippe auf Sprung für Enter.', 'Tocca Salto per Invio.', 'Toca Salto para aceptar.'],
 	'Tap Jump for Enter. Turn your phone sideways for a bigger picture.': [
 		'Touchez Saut pour valider. Tournez votre téléphone pour agrandir l\'image.', 'Tippe auf Sprung für Enter. Drehe dein Handy quer für ein größeres Bild.',
