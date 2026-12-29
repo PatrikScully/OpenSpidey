@@ -11166,11 +11166,11 @@ void CPlayer::SetCamAngleLock(u16 a1)
 {
 	if (a1)
 	{
-		this->gCamAngleLock = 0;
+		this->gCamAngleLock = 1;
 	}
 	else
 	{
-		this->gCamAngleLock = 1;
+		this->gCamAngleLock = 0;
 	}
 }
 
