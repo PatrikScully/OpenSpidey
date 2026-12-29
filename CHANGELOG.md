@@ -1,5 +1,11 @@
 # Changelog
 
+## Next version, OpenSpidey
+
+- In "Catch Venom", Spider-Man runs behind the windows of the building while the
+  camera follows him. Before, the camera was about two seconds early and showed
+  an empty corridor. The original game has this bug on a fast computer.
+
 ## v0.2.2, OpenSpidey
 
 - On the rooftops of the first game, the sky fades into the color below it.

@@ -1286,6 +1286,34 @@ static bool WaitForPlayerScript(CBaddy* pBaddy)
 
 	return false;
 }
+
+// Original bug: in l5a1 the camera of the building scene waits for a chain of
+// short timed nodes. Each one takes 4 steps, no matter how long a step is, but
+// the player script counts time. The scene fits steps of 3 blanks. With 2 the
+// camera is about 2 seconds early, and Spidey runs behind the windows when it
+// is gone. Run the nodes of this scene (76 and up) in steps of 3 blanks.
+static bool IsBuildingSceneNode(CBaddy* pBaddy)
+{
+	if (pBaddy->mNode < 76 || pBaddy->mNode == 0xFFFF
+			|| Trig_GetFirstGameLevelId() != 0x501 || *gSubmarinerDieRelated)
+		return false;
+
+	CPlayer* pPlayer = G_MECHLIST_PLAYER;
+	return pPlayer && pPlayer->field_1AC;
+}
+
+// Blanks since the last step. field_80 is always 2 in the first step of an
+// object, and the chain makes a new object for each node.
+static i32 BuildingSceneBlanks(void)
+{
+	static i32 last, now;
+	if (now != G_TIMER_RELATED)
+	{
+		last = now;
+		now = G_TIMER_RELATED;
+	}
+	return now - last;
+}
 #endif
 
 // @NotOk
@@ -1314,6 +1342,17 @@ void CScriptOnlyBaddy::AI(void)
 			*gCompassFlashTimer = 300;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	bool slowSteps = false;
+	if (IsBuildingSceneNode(this))
+	{
+		i32 blanks = BuildingSceneBlanks();
+		slowSteps = blanks >= 0 && blanks < BOSS_PACE_BLANKS;
+		if (slowSteps && G_TIMER_RELATED / BOSS_PACE_BLANKS == (G_TIMER_RELATED - blanks) / BOSS_PACE_BLANKS)
+			goto tail;
+	}
+#endif
+
 	if (this->field_20C != 0)
 	{
 		if (this->field_234 != 0 && *gSubmarinerDieRelated != 0)
@@ -1327,6 +1366,10 @@ void CScriptOnlyBaddy::AI(void)
 		if (wait != 0)
 		{
 			i32 step = this->field_80;
+#ifdef SPIDEY_STANDALONE
+			if (slowSteps)
+				step = BOSS_PACE_BLANKS;
+#endif
 
 			if (wait < step)
 				this->field_230 = 0;
