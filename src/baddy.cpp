@@ -22,6 +22,7 @@
 // Panel_DestroyCompass for ~CScriptOnlyBaddy
 #include "panel.h"
 #include "simby.h"
+#include "venom.h"
 #include "spidey.h"
 #include "smoke.h"
 #ifdef SPIDEY_STANDALONE
@@ -1302,6 +1303,27 @@ static bool IsBuildingSceneNode(CBaddy* pBaddy)
 	return pPlayer && pPlayer->field_1AC;
 }
 
+// Venom waits in the corridor behind the windows (node 276) until node 94 is
+// done and node 21 gives him a signal. That is the moment when Spidey starts to
+// run too. Let Venom go first, so Spidey runs after him. After a restart in this
+// level there is no Venom here, so make one.
+enum { VENOM_LEAD = 60 }; // in blanks
+static void StartVenomInCorridor(void)
+{
+	CVenom* pVenom = static_cast<CVenom*>(FindBaddyOfType(313));
+	if (!pVenom)
+		pVenom = static_cast<CVenom*>(static_cast<CBaddy*>(Trig_CreateObject(278)));
+	if (!pVenom)
+		return;
+
+	// time 0: go to node 276, time 0: run to node 277, time 0: end
+	static i16 corridor[] = { 0, 1, 276, 0, 2, 277, 0, 255 };
+	pVenom->KillAllCommandBlocks();
+	pVenom->field_358 = corridor;
+	pVenom->field_350 = 0;
+	pVenom->field_354 = 1;
+}
+
 // The script of the building scene leaves Spidey on a small wall below the edge
 // of the roof. The camera has no room there, and Venom runs away on the roof
 // where the player can not see him. End the scene on the roof (node 189 is on
@@ -1335,6 +1357,10 @@ static void EndBuildingScene(void)
 	pPlayer->field_A8.vy = -4096;
 	pPlayer->field_A8.vz = 0;
 	pPlayer->OrientToNormal(true, &back);
+	// He still has the pose of the wall. Without the first call the second one
+	// would keep him down.
+	pPlayer->RunAnim(0, 0, -1);
+	pPlayer->SwitchToStandMode();
 
 	// 0 makes the next step set up the camera like at the start of a level
 	pPlayer->field_53C = 0;
@@ -1422,6 +1448,12 @@ void CScriptOnlyBaddy::AI(void)
 				this->field_230 = 0;
 			else
 				this->field_230 = wait - step;
+
+#ifdef SPIDEY_STANDALONE
+			if (this->mNode == 94 && wait > VENOM_LEAD && this->field_230 <= VENOM_LEAD
+				&& IsBuildingSceneNode(this))
+				StartVenomInCorridor();
+#endif
 		}
 		else if (this->field_238 != 0)
 		{

@@ -4,7 +4,8 @@
 
 - The building scene of "Catch Venom" ends on the roof, with Venom in front of
   you. Before, Spider-Man hung on a wall and the camera looked the wrong way. He
-  also runs straight into the hole now, and stays behind Venom.
+  also runs straight into the hole now. In the corridor and out of the building,
+  Venom goes first and Spider-Man runs after him.
 - In "Catch Venom", Spider-Man runs behind the windows of the building while the
   camera follows him. Before, the camera was about two seconds early and showed
   an empty corridor. The original game has this bug on a fast computer.
