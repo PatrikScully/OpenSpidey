@@ -1567,6 +1567,8 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 	if ((!modern || atoi(modern)) && camera && G_MECHLIST_PLAYER &&
 		!G_MECHLIST_PLAYER->field_1AC && !gWideScreen && !gPausedMenu &&
 		camera->mCameraMode == CAMERAMODE_DEMO &&
+		// the level holds the camera at one angle, like in Tunnel Crawl
+		!G_MECHLIST_PLAYER->gCamAngleLock &&
 		SDL_GetKeyboardFocus() == gWindow)
 	{
 		const char* value = getenv("SPIDEY_MOUSE_SENSITIVITY");
