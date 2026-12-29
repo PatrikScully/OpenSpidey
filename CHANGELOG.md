@@ -9,6 +9,8 @@
 - In "Catch Venom", Spider-Man runs behind the windows of the building while the
   camera follows him. Before, the camera was about two seconds early and showed
   an empty corridor. The original game has this bug on a fast computer.
+- "Catch Venom" has the yellow mist of the first level below the rooftops.
+  Before, everything below the sky was black.
 
 ## v0.2.2, OpenSpidey
 
