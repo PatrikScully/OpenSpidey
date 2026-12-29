@@ -1302,6 +1302,48 @@ static bool IsBuildingSceneNode(CBaddy* pBaddy)
 	return pPlayer && pPlayer->field_1AC;
 }
 
+// The script of the building scene leaves Spidey on a small wall below the edge
+// of the roof. The camera has no room there, and Venom runs away on the roof
+// where the player can not see him. End the scene on the roof (node 189 is on
+// the way of Venom), with the camera behind Spidey and Venom in front of him.
+static void EndBuildingScene(void)
+{
+	CPlayer* pPlayer = G_MECHLIST_PLAYER;
+	if (!pPlayer || !pPlayer->field_1AC || !G_CAMERA_LIST)
+		return;
+
+	// time 0: go to node 189, time 0: end
+	static i16 toRoof[] = { 0, 1, 189, 0, 255 };
+	pPlayer->KillAllCommandBlocks();
+	pPlayer->field_1B8 = reinterpret_cast<i32>(toRoof);
+	pPlayer->field_1B4 = 1;
+	pPlayer->SynthesizeAnalogueInput();
+
+	// Stand on the roof, not on the wall. The model looks along minus Z, so
+	// this is the way from Venom to Spidey.
+	CVector back(0, 0, -4096);
+	CBody* pVenom = FindBaddyOfType(313);
+	if (pVenom)
+	{
+		back = (pPlayer->mPos - pVenom->mPos) >> 12;
+		back.vy = 0;
+		VectorNormal(reinterpret_cast<VECTOR*>(&back), reinterpret_cast<VECTOR*>(&back));
+	}
+	pPlayer->field_8E8 = 0;
+	pPlayer->field_8E9 = 0;
+	pPlayer->field_A8.vx = 0;
+	pPlayer->field_A8.vy = -4096;
+	pPlayer->field_A8.vz = 0;
+	pPlayer->OrientToNormal(true, &back);
+
+	// 0 makes the next step set up the camera like at the start of a level
+	pPlayer->field_53C = 0;
+	// node 209 sets this mode too, but only later in this step
+	G_CAMERA_LIST->SetMode(CAMERAMODE_DEMO);
+	pPlayer->PutCameraBehind(0);
+	G_CAMERA_LIST->SetStartPosition();
+}
+
 // Blanks since the last step. field_80 is always 2 in the first step of an
 // object, and the chain makes a new object for each node.
 static i32 BuildingSceneBlanks(void)
@@ -1369,6 +1411,11 @@ void CScriptOnlyBaddy::AI(void)
 #ifdef SPIDEY_STANDALONE
 			if (slowSteps)
 				step = BOSS_PACE_BLANKS;
+			// Venom comes out of the building when this wait ends. That fits
+			// the short chain. With the slower steps he is late and Spidey
+			// runs into him, so he does not wait here.
+			if (slowSteps && this->mNode == 187)
+				step = wait + 1;
 #endif
 
 			if (wait < step)
@@ -1427,7 +1474,14 @@ void CScriptOnlyBaddy::AI(void)
 	}
 	else
 	{
+#ifdef SPIDEY_STANDALONE
+		const bool sceneEnds = this->mNode == 208 && IsBuildingSceneNode(this);
+#endif
 		this->Die(0);
+#ifdef SPIDEY_STANDALONE
+		if (sceneEnds)
+			EndBuildingScene();
+#endif
 	}
 
 tail:
