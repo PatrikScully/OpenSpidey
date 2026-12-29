@@ -27,6 +27,11 @@ extern SCardHead Head;
 
 i32 CardStatus;
 
+#ifdef SPIDEY_STANDALONE
+u8 gCardLastSlot;
+i32 gCardQuiet;
+#endif
+
 #ifndef SPIDEY_STANDALONE
 EXPORT u8 gFirstCard;
 #else
@@ -102,6 +107,13 @@ i32 Card_Load(void)
 		{
 			DebugPrintfX("Error Loading File");
 		}
+#ifdef SPIDEY_STANDALONE
+		// the menu loads the file at the start, a cut off one must not crash it
+		else if ((fileSize << 9) < static_cast<i32>(4 + sizeof(SSaveFile)))
+		{
+			DebugPrintfX("save file is too short");
+		}
+#endif
 		else if (!DCCard_Wait(gFirstCard, 0x4B0u))
 		{
 			DebugPrintfX("backup file operation started ok, but then failed");
@@ -124,14 +136,25 @@ i32 Card_Load(void)
 		{
 			// @FIXME - bro wtf
 			memcpy(&Head, v4.pCardHead, 0xA24u);
+#ifdef SPIDEY_STANDALONE
+			gCardLastSlot = static_cast<u8>(Head.reserve[0]);
+#endif
 			Card_SetHeader();
 			syFree(v3);
+#ifdef SPIDEY_STANDALONE
+			if (gCardQuiet)
+				return 0;
+#endif
 			DCCard_HappyBeep(gFirstCard, 0x1Eu);
 			return 0;
 		}
 
 		if (v3)
 			syFree(v3);
+#ifdef SPIDEY_STANDALONE
+		if (gCardQuiet)
+			return res;
+#endif
 		DCCard_SadBeep(gFirstCard, 0x1Eu);
 	}
 
@@ -158,6 +181,9 @@ void Card_SetHeader(void)
 	{
 		Head.reserve[j] = 0;
 	}
+#ifdef SPIDEY_STANDALONE
+	Head.reserve[0] = static_cast<char>(gCardLastSlot);
+#endif
 
 	for (i32 k = 0; k < sizeof(Head.Clut); k++)
 	{

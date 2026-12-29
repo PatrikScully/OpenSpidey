@@ -1178,6 +1178,9 @@ void Sm2_DoShell(const i32* flags)
 	}
 	Sm2_ApplyPowers();
 	PShell_Initialise();
+	// after PShell_Initialise, or its unlock messages come before the title
+	Shell_LoadLastSave();
+	Sm2_ApplyPowers();
 	Sm2_SetCostume(static_cast<u8>(SM2_COSTUME));
 	gPshellArmorRealted = 0;
 	G_FORCE_LEVEL_EXIT = 0;
