@@ -221,7 +221,7 @@ function showLayout() {
 
 function showSave() {
 	const there = games[game]?.save in save.files;
-	$('save-info').textContent = there ? tr('Your save is ready. In the game, choose {menu}, to load it.', { menu: tr(games[game].loadWith) })
+	$('save-info').textContent = there ? tr('Your save is ready. Choose Continue in the game to go on. For another slot, choose {menu}.', { menu: tr(games[game].loadWith) })
 		: tr('No save loaded. The game starts from the beginning.');
 }
 

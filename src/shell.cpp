@@ -3881,6 +3881,9 @@ void Shell_DoShell(const u32 *a1,u32 *)
 	PCINPUT_SetMousePosition(304, 224);
 	gShellFromGame = 0;
 	PShell_Initialise();
+#ifdef SPIDEY_STANDALONE
+	Shell_LoadLastSave();
+#endif
 	Spidey_LoadAlternativeTextureSet(gAltTextureSet, (i32)(u8)G_SAVE_GAME.field_7C + 1);
 	print_if_false(gBiographies == 0, "pBios not NULL?");
 
@@ -5275,6 +5278,67 @@ static void Shell_ReadTriggers(i32 *pSelect, i32 *pBack, i32 *pAny, i32 *pMouse)
 	if (*pSelect)
 		*pBack = 0;
 }
+
+#ifdef SPIDEY_STANDALONE
+// The slot to go on with: the one of the last save. A save of the original
+// game does not say which one that is, then the one with the most levels done.
+// @Bogus
+static SSaveGame* lastSave(void)
+{
+	SSaveGame* best = 0;
+	i32 bestDone = -1;
+	for (i32 i = 0; i < NUM_SAVE_GAME_SLOTS; i++)
+	{
+		SSaveGame* slot = &gSaveGameSlots[i];
+		if (slot->mChecksum == 0 || slot->mChecksum != Shell_CalculateGameChecksum(slot))
+			continue;
+		if (i + 1 == gCardLastSlot)
+			return slot;
+		// a slot saved before a game was started has nothing to continue
+		i32 done = slot->field_78 != 0;
+		// Enter Electro has other things after its 24 levels
+		for (i32 level = 0; level < (PLAT_IS_SM2 ? 24 : FRONT_NUM_STORY_LEVELS); level++)
+			done += slot->field_56[level] != 0;
+		if (done > bestDone)
+		{
+			best = slot;
+			bestDone = done;
+		}
+	}
+	return best;
+}
+
+// The original starts without a save until the player loads one in the
+// options, so "continue" is off. Load the last one when the menu opens for
+// the first time.
+// @Bogus
+void Shell_LoadLastSave(void)
+{
+	static i32 tried = 0;
+	if (tried)
+		return;
+	tried = 1;
+	// a game is already running, or there is no card
+	if (G_SAVE_GAME.field_78 != 0 || Card_CheckStatus(0, 0) != 1)
+		return;
+
+	gCardQuiet = 1;
+	i32 failed = Card_Load();
+	gCardQuiet = 0;
+	if (failed)
+		return;
+	SSaveGame* slot = lastSave();
+	if (!slot)
+		return;
+
+	// the same steps as Shell_LoadGame, the caller loads the costume
+	memcpy(&G_SAVE_GAME, slot, sizeof(G_SAVE_GAME));
+	for (i32 i = 0; i < NUM_CHALLS; i++)
+		Merge((SScore*)(gMergeBuffer + i * 25 + 3), &gGlobalRecords.mScores[i * 5], gChallenges[i].field_C);
+	gGlobalRecords = *(SRecords*)gMergeBuffer;
+	PShell_ApplyGameState();
+}
+#endif
 
 // @Ok
 i32 Shell_LoadGame(void)
@@ -7590,6 +7654,9 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 			{
 				if (--writeCount < 0 && CardStatus != 0)
 				{
+#ifdef SPIDEY_STANDALONE
+					gCardLastSlot = static_cast<u8>(pSlotMenu->mLine + 1);
+#endif
 					if (Card_Write() == 0)
 					{
 						delete pSlotMenu;

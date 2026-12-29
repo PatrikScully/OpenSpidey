@@ -113,8 +113,10 @@ second game `openspidey-enter-electro-<date>.json`) and uploads it the next time
 - the options of the game itself (keys, volumes, brightness)
 - the settings of the page, the same ones as in the desktop setup app
 
-An uploaded save is loaded in the game with Options, File System. In Enter
-Electro it is Memory Card in the main menu. The page also takes `SPIDRMAN.DAT` or
+The game loads the slot of the last save at the start, so Continue works right
+after an upload. A save from the original game does not say which slot was last,
+then it is the slot with the most levels done. The other slots are in Options, File
+System. In Enter Electro it is Memory Card in the main menu. The page also takes `SPIDRMAN.DAT` or
 `SPIDRMN2.DAT` from the `save` folder of the desktop version.
 
 The two games have separate saves and settings. The file names its game, and the

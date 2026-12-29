@@ -211,11 +211,11 @@ export const texts = {
 		'Du hast einen neuen Spielstand in {game}. Lade ihn herunter, bevor du diese Seite schließt.',
 		'Hai un nuovo salvataggio in {game}. Scaricalo prima di chiudere questa pagina.',
 		'Tienes una partida nueva en {game}. Descárgala antes de cerrar esta página.'],
-	'Your save is ready. In the game, choose {menu}, to load it.': [
-		'Votre sauvegarde est prête. Dans le jeu, choisissez {menu}, pour la charger.',
-		'Dein Spielstand ist bereit. Wähle im Spiel {menu}, um ihn zu laden.',
-		'Il salvataggio è pronto. Nel gioco scegli {menu}, per caricarlo.',
-		'Tu partida está lista. En el juego, elige {menu}, para cargarla.'],
+	'Your save is ready. Choose Continue in the game to go on. For another slot, choose {menu}.': [
+		'Votre sauvegarde est prête. Choisissez Continuer dans le jeu pour reprendre. Pour un autre emplacement, choisissez {menu}.',
+		'Dein Spielstand ist bereit. Wähle im Spiel Weiter, um weiterzuspielen. Für einen anderen Speicherplatz wähle {menu}.',
+		'Il salvataggio è pronto. Nel gioco scegli Continua per riprendere. Per un altro slot scegli {menu}.',
+		'Tu partida está lista. En el juego, elige Continuar para seguir. Para otra ranura, elige {menu}.'],
 	'Options, then File System': ['Options, puis Sauvegardes', 'Optionen, dann Spielstände', 'Opzioni, poi Salvataggi', 'Opciones, luego Partidas guardadas'],
 	'No save loaded. The game starts from the beginning.': [
 		'Aucune sauvegarde chargée. Le jeu commence au début.', 'Kein Spielstand geladen. Das Spiel beginnt von vorn.',

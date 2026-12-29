@@ -35,6 +35,14 @@ EXPORT i32 Card_Write(void);
 
 EXPORT extern i32 CardStatus;
 
+#ifdef SPIDEY_STANDALONE
+// The slot of the last save, 1 to 8. 0 = not known (a save of the original).
+// It is in the first reserved byte of the card header, so it stays in the file.
+extern u8 gCardLastSlot;
+// Card_Load without the beep, which waits half a second
+extern i32 gCardQuiet;
+#endif
+
 void validate_SCardHead(void);
 void validate_SSaveFile(void);
 
