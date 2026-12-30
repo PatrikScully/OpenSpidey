@@ -9009,9 +9009,9 @@ void CPlayer::SynthesizeAnalogueInput(void)
 							i32 stickY = word_610C48[at] / -32;
 							this->field_E2D = static_cast<char>(stickX > 127 ? 127 : stickX < -127 ? -127 : stickX);
 							this->field_E2E = static_cast<char>(stickY > 127 ? 127 : stickY < -127 ? -127 : stickY);
-							// The end wall is at 3850. Stop before it, or he
+							// Stop at the end wall (3850), or he
 							// climbs it when he came in running.
-							if (this->mPos.vz < (4150 << 12))
+							if (this->mPos.vz < (3890 << 12))
 							{
 								*(reinterpret_cast<u8*>(this) + 0x1C0 + 16 * 10) = 0;
 								this->field_E2D = 0;
