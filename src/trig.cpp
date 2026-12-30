@@ -2835,6 +2835,12 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 			case 200:
 				trigLog("SetFadeColor");
 				M3d_FadeColour = (static_cast<u32>(p[0]) << 16) + p[1];
+#ifdef SPIDEY_STANDALONE
+				// l5a1 fades the far buildings to black after its restart point,
+				// but not at its start. Use the color of the start for both.
+				if (Trig_GetFirstGameLevelId() == 0x501)
+					M3d_FadeColour = 0x02FFFFFF;
+#endif
 				p += 2;
 				break;
 
@@ -2843,6 +2849,12 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 				trigLog("SetSkyColor");
 				{
 					u32 skyColour = (static_cast<u32>(p[0]) << 16) + p[1];
+#ifdef SPIDEY_STANDALONE
+					// l5a1 has the sky of l1a1 but black below it. Use the
+					// color of l1a1.
+					if (skyColour == 0 && Trig_GetFirstGameLevelId() == 0x501)
+						skyColour = 0xFFFD9C;
+#endif
 					G_DB_SKY_COLOR_TARGET = skyColour;
 					G_DB_SKY_COLOR = skyColour;
 				}

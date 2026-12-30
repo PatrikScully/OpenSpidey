@@ -22,6 +22,7 @@
 // Panel_DestroyCompass for ~CScriptOnlyBaddy
 #include "panel.h"
 #include "simby.h"
+#include "venom.h"
 #include "spidey.h"
 #include "smoke.h"
 #ifdef SPIDEY_STANDALONE
@@ -1286,6 +1287,101 @@ static bool WaitForPlayerScript(CBaddy* pBaddy)
 
 	return false;
 }
+
+// Original bug: in l5a1 the camera of the building scene waits for a chain of
+// short timed nodes. Each one takes 4 steps, no matter how long a step is, but
+// the player script counts time. The scene fits steps of 3 blanks. With 2 the
+// camera is about 2 seconds early, and Spidey runs behind the windows when it
+// is gone. Run the nodes of this scene (76 and up) in steps of 3 blanks.
+static bool IsBuildingSceneNode(CBaddy* pBaddy)
+{
+	if (pBaddy->mNode < 76 || pBaddy->mNode == 0xFFFF
+			|| Trig_GetFirstGameLevelId() != 0x501 || *gSubmarinerDieRelated)
+		return false;
+
+	CPlayer* pPlayer = G_MECHLIST_PLAYER;
+	return pPlayer && pPlayer->field_1AC;
+}
+
+// Venom waits in the corridor behind the windows (node 276) until node 94 is
+// done and node 21 gives him a signal. That is the moment when Spidey starts to
+// run too. Let Venom go first, so Spidey runs after him. After a restart in this
+// level there is no Venom here, so make one.
+enum { VENOM_LEAD = 60 }; // in blanks
+static void StartVenomInCorridor(void)
+{
+	CVenom* pVenom = static_cast<CVenom*>(FindBaddyOfType(313));
+	if (!pVenom)
+		pVenom = static_cast<CVenom*>(static_cast<CBaddy*>(Trig_CreateObject(278)));
+	if (!pVenom)
+		return;
+
+	// time 0: go to node 276, time 0: run to node 277, time 0: end
+	static i16 corridor[] = { 0, 1, 276, 0, 2, 277, 0, 255 };
+	pVenom->KillAllCommandBlocks();
+	pVenom->field_358 = corridor;
+	pVenom->field_350 = 0;
+	pVenom->field_354 = 1;
+}
+
+// The script of the building scene leaves Spidey on a small wall below the edge
+// of the roof. The camera has no room there, and Venom runs away on the roof
+// where the player can not see him. End the scene on the roof (node 189 is on
+// the way of Venom), with the camera behind Spidey and Venom in front of him.
+static void EndBuildingScene(void)
+{
+	CPlayer* pPlayer = G_MECHLIST_PLAYER;
+	if (!pPlayer || !pPlayer->field_1AC || !G_CAMERA_LIST)
+		return;
+
+	// time 0: go to node 189, time 0: end
+	static i16 toRoof[] = { 0, 1, 189, 0, 255 };
+	pPlayer->KillAllCommandBlocks();
+	pPlayer->field_1B8 = reinterpret_cast<i32>(toRoof);
+	pPlayer->field_1B4 = 1;
+	pPlayer->SynthesizeAnalogueInput();
+
+	// Stand on the roof, not on the wall. The model looks along minus Z, so
+	// this is the way from Venom to Spidey.
+	CVector back(0, 0, -4096);
+	CBody* pVenom = FindBaddyOfType(313);
+	if (pVenom)
+	{
+		back = (pPlayer->mPos - pVenom->mPos) >> 12;
+		back.vy = 0;
+		VectorNormal(reinterpret_cast<VECTOR*>(&back), reinterpret_cast<VECTOR*>(&back));
+	}
+	pPlayer->field_8E8 = 0;
+	pPlayer->field_8E9 = 0;
+	pPlayer->field_A8.vx = 0;
+	pPlayer->field_A8.vy = -4096;
+	pPlayer->field_A8.vz = 0;
+	pPlayer->OrientToNormal(true, &back);
+	// He still has the pose of the wall. Without the first call the second one
+	// would keep him down.
+	pPlayer->RunAnim(0, 0, -1);
+	pPlayer->SwitchToStandMode();
+
+	// 0 makes the next step set up the camera like at the start of a level
+	pPlayer->field_53C = 0;
+	// node 209 sets this mode too, but only later in this step
+	G_CAMERA_LIST->SetMode(CAMERAMODE_DEMO);
+	pPlayer->PutCameraBehind(0);
+	G_CAMERA_LIST->SetStartPosition();
+}
+
+// Blanks since the last step. field_80 is always 2 in the first step of an
+// object, and the chain makes a new object for each node.
+static i32 BuildingSceneBlanks(void)
+{
+	static i32 last, now;
+	if (now != G_TIMER_RELATED)
+	{
+		last = now;
+		now = G_TIMER_RELATED;
+	}
+	return now - last;
+}
 #endif
 
 // @NotOk
@@ -1314,6 +1410,17 @@ void CScriptOnlyBaddy::AI(void)
 			*gCompassFlashTimer = 300;
 	}
 
+#ifdef SPIDEY_STANDALONE
+	bool slowSteps = false;
+	if (IsBuildingSceneNode(this))
+	{
+		i32 blanks = BuildingSceneBlanks();
+		slowSteps = blanks >= 0 && blanks < BOSS_PACE_BLANKS;
+		if (slowSteps && G_TIMER_RELATED / BOSS_PACE_BLANKS == (G_TIMER_RELATED - blanks) / BOSS_PACE_BLANKS)
+			goto tail;
+	}
+#endif
+
 	if (this->field_20C != 0)
 	{
 		if (this->field_234 != 0 && *gSubmarinerDieRelated != 0)
@@ -1327,11 +1434,26 @@ void CScriptOnlyBaddy::AI(void)
 		if (wait != 0)
 		{
 			i32 step = this->field_80;
+#ifdef SPIDEY_STANDALONE
+			if (slowSteps)
+				step = BOSS_PACE_BLANKS;
+			// Venom comes out of the building when this wait ends. That fits
+			// the short chain. With the slower steps he is late and Spidey
+			// runs into him, so he does not wait here.
+			if (slowSteps && this->mNode == 187)
+				step = wait + 1;
+#endif
 
 			if (wait < step)
 				this->field_230 = 0;
 			else
 				this->field_230 = wait - step;
+
+#ifdef SPIDEY_STANDALONE
+			if (this->mNode == 94 && wait > VENOM_LEAD && this->field_230 <= VENOM_LEAD
+				&& IsBuildingSceneNode(this))
+				StartVenomInCorridor();
+#endif
 		}
 		else if (this->field_238 != 0)
 		{
@@ -1384,7 +1506,14 @@ void CScriptOnlyBaddy::AI(void)
 	}
 	else
 	{
+#ifdef SPIDEY_STANDALONE
+		const bool sceneEnds = this->mNode == 208 && IsBuildingSceneNode(this);
+#endif
 		this->Die(0);
+#ifdef SPIDEY_STANDALONE
+		if (sceneEnds)
+			EndBuildingScene();
+#endif
 	}
 
 tail:

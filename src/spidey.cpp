@@ -8993,6 +8993,32 @@ void CPlayer::SynthesizeAnalogueInput(void)
 						block = reinterpret_cast<i32*>(block[block[1] - 1]);
 						*(reinterpret_cast<u8*>(this) + 0x1C0 + 16 * 10) = 1;
 						this->field_E2D = -127;
+#ifdef SPIDEY_STANDALONE
+						// l5a1: he runs into the hole of the building. Up goes
+						// where the camera looks, and it turns while he runs, so
+						// he ran into the side wall. Run to the end of the hole.
+						if (!PLAT_IS_SM2 && Trig_GetFirstGameLevelId() == 0x501
+							&& my_abs(this->mPos.vx - (18200 << 12)) < (400 << 12)
+							&& my_abs(this->mPos.vy) < (300 << 12)
+							&& this->mPos.vz > (3500 << 12) && this->mPos.vz < (5200 << 12))
+						{
+							i32 toX = 18200 - (this->mPos.vx >> 12);
+							i32 toZ = 3500 - (this->mPos.vz >> 12);
+							i32 at = 2 * ((1024 - ratan2(toZ, toX) - G_CAMERA_LIST->field_23A) & 0xFFF);
+							i32 stickX = word_610C4A[at] / 32;
+							i32 stickY = word_610C48[at] / -32;
+							this->field_E2D = static_cast<char>(stickX > 127 ? 127 : stickX < -127 ? -127 : stickX);
+							this->field_E2E = static_cast<char>(stickY > 127 ? 127 : stickY < -127 ? -127 : stickY);
+							// Stop at the end wall (3850), or he
+							// climbs it when he came in running.
+							if (this->mPos.vz < (3890 << 12))
+							{
+								*(reinterpret_cast<u8*>(this) + 0x1C0 + 16 * 10) = 0;
+								this->field_E2D = 0;
+								this->field_E2E = 0;
+							}
+						}
+#endif
 						break;
 
 					case 11:
