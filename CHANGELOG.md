@@ -1,11 +1,17 @@
 # Changelog
 
-## Next version, OpenSpidey
+## v0.3.0, OpenSpidey
 
+- Continue works right after the start. The game loads your last save by itself,
+  in both games, on the desktop and in the browser. Before, you had to load it in
+  the options first (#4).
+- The camera stays still where a level locks it, for example in Tunnel Crawl.
+  The mouse and the right stick do not move it there. Before, the lock worked the
+  wrong way round (#5).
 - The building scene of "Catch Venom" ends on the roof, with Venom in front of
   you. Before, Spider-Man hung on a wall and the camera looked the wrong way. He
   also runs straight into the hole now. In the corridor and out of the building,
-  Venom goes first and Spider-Man runs after him.
+  Venom goes first and Spider-Man runs after him (#6).
 - In "Catch Venom", Spider-Man runs behind the windows of the building while the
   camera follows him. Before, the camera was about two seconds early and showed
   an empty corridor. The original game has this bug on a fast computer.
@@ -14,6 +20,13 @@
 - Press T, the middle mouse button or the right stick of a gamepad to put the
   camera behind Spider-Man. In Enter Electro this happens when there is no enemy
   to lock on.
+- On the rooftops of the first game, the shadows of buildings and characters fall
+  in the same direction as the shadows painted on the roofs. Each level has its
+  own direction.
+- A character on a box no longer has a second shadow on the roof below the box.
+- In Opera, shooting webs with the right mouse button no longer leaves the
+  browser version. Opera has its own mouse gestures on that button, and the page
+  tells you to turn them off.
 
 ## v0.2.2, OpenSpidey
 
