@@ -306,4 +306,10 @@ void validate_SViewport(void);
 
 void patch_camera(void);
 
+#ifdef SPIDEY_STANDALONE
+// Ticks left of a slow change of the camera height, and the height it ends at.
+extern i32 gCamYDistanceRelated;
+extern i32 gCamYDistanceRelatedTwo;
+#endif
+
 #endif

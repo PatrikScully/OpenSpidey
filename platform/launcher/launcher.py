@@ -86,6 +86,7 @@ LANGUAGE_TEXT = {
     "sm2": "French and German are on their own PlayStation discs, with voices. Your European disc is still needed."}
 # action, modern controls, original keyboard, gamepad, only in this game
 KEYS = (("Move", "WASD or arrows", "Arrows", "Left stick", ""), ("Look around", "Mouse", "-", "Right stick", ""),
+        ("Camera behind you", "T or middle mouse", "-", "Press the right stick", ""),
         ("Jump", "Space", "Numpad 2", "A", ""), ("Punch", "Left mouse", "Numpad 4", "X", ""), ("Kick", "F", "Numpad 6", "B", ""),
         ("Shoot webs", "Right mouse", "Numpad 8", "Y", ""), ("Swing, in the air", "Left Shift", "Numpad 9", "RT", ""),
         ("Zip line up", "E", "Numpad 3", "RB", ""), ("Aim, hold", "Q", "Numpad 7", "LT", ""),

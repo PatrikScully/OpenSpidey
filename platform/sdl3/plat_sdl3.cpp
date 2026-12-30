@@ -13,7 +13,9 @@
 // Needs libsdl3-dev:i386 and libgl-dev:i386 (32 bit build).
 
 #include "../plat.h"
+#include "../game_id.h"
 #include "../interp.h"
+#include "../sm2_player.h"
 #include "audio_settings.h"
 #include "effects.h"
 #include "shiny.h"
@@ -1550,6 +1552,88 @@ static f32 lookAxis(SDL_GamepadAxis axis)
 
 i32 gPlatManualCamYaw = -1;
 
+// T, the middle mouse button or the right stick puts the camera behind Spidey.
+// T and the stick can have another action, set in the options of the game.
+// @Bogus
+static bool behindButtonDown(SDL_MouseButtonFlags mouse)
+{
+	static const u32 KEY_T = 0x14, STICK_BUTTONS = 8;
+	bool key = (DXINPUT_GetKeyState(KEY_T) & 0x7F) != 0;
+	bool stick = gPad && SDL_GetGamepadButton(gPad, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
+	for (i32 i = 0; i < 14 && (key || stick); i++)
+	{
+		u32 used = 0x4000;
+		PCINPUT_GetKeyboardMappingForAction(1 << i, &used);
+		if (used == KEY_T)
+			key = false;
+		used = 0x4000;
+		PCINPUT_GetControllerMappingForAction(1 << i, &used);
+		if (used == STICK_BUTTONS)
+			stick = false;
+	}
+	return key || stick || ((mouse & SDL_BUTTON_MMASK) && SDL_GetWindowRelativeMouseMode(gWindow));
+}
+
+// Height of the camera after the last look up or down, and the height that the
+// game had before it.
+static const i32 NO_HEIGHT = 0x10000;
+static i32 gLookHeight = NO_HEIGHT;
+static i32 gGameHeight;
+
+// The height that the game wants, without the looks of the player.
+// @Bogus
+static i32 gameHeight(CCamera* camera)
+{
+	if (gCamYDistanceRelated)
+		return gCamYDistanceRelatedTwo;
+	i32 height = camera->GetCamYDistance();
+	return height == gLookHeight ? gGameHeight : height;
+}
+
+// Turns the camera behind Spidey, with the function of the game. The game stops slow turns of CCamera while he stands or runs, so
+// the steps are done here. True while it turns.
+// @Bogus
+static bool lookBehind(CCamera* camera, bool start, i32 elapsed)
+{
+	static const i32 TURN_MS = 200;
+	static i32 left, yaw, yawWay, height, heightWay, lastHeight;
+
+	// a locked enemy of Enter Electro keeps the camera
+	if (!camera || (PLAT_IS_SM2 && Mem_RecoverPointer(&gSm2Player.mTarget)))
+		left = 0;
+	else if (start)
+	{
+		i32 oldYaw = camera->field_236;
+		i32 oldHeight = camera->GetCamYDistance();
+		height = gameHeight(camera);
+		G_MECHLIST_PLAYER->PutCameraBehind(0);
+
+		yaw = camera->field_236;
+		yawWay = ((yaw - oldYaw + 2048) & 0xFFF) - 2048;
+		// it also sets the height for walls, even on the way to the floor
+		if (G_MECHLIST_PLAYER->field_540 == 1)
+			height = camera->GetCamYDistance();
+		heightWay = height - oldHeight;
+		camera->SetCamYDistance((i16)oldHeight, 0);
+		lastHeight = oldHeight;
+		left = TURN_MS;
+	}
+	if (!left)
+		return false;
+
+	left = left > elapsed ? left - elapsed : 0;
+	f32 rest = (f32)left / TURN_MS;
+	rest *= rest;
+	camera->SetCamAngle((i16)(yaw - (i32)(yawWay * rest)), 0);
+	// the game changes the height itself when he lands or takes a wall
+	if (!gCamYDistanceRelated && camera->GetCamYDistance() == lastHeight)
+	{
+		lastHeight = height - (i32)(heightWay * rest);
+		camera->SetCamYDistance((i16)lastHeight, 0);
+	}
+	return true;
+}
+
 // @Bogus
 void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 {
@@ -1561,6 +1645,11 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 	lastLook = now;
 	if (elapsed > 50)
 		elapsed = 50;
+
+	static bool behindWasDown;
+	bool behindDown = behindButtonDown(b);
+	bool behind = behindDown && !behindWasDown;
+	behindWasDown = behindDown;
 
 	const char* modern = getenv("SPIDEY_MODERN_CONTROLS");
 	CCamera* camera = G_CAMERA_LIST;
@@ -1587,6 +1676,9 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 			lookX += lookAxis(SDL_GAMEPAD_AXIS_RIGHTX) * elapsed * 1.6f;
 			lookY += lookAxis(SDL_GAMEPAD_AXIS_RIGHTY) * elapsed * 0.6f;
 		}
+		// a finger that clicks the stick also moves it a bit
+		if (lookBehind(camera, behind, elapsed))
+			lookX = lookY = 0.0f;
 		if (lookX) camera->SetCamAngle((i16)(camera->field_236 + lookX), 0);
 		if (lookY)
 		{
@@ -1595,10 +1687,18 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 			i32 height = camera->GetCamYDistance() - (i32)lookY;
 			if (height < -600) height = -600;
 			if (height > 600) height = 600;
+			gGameHeight = gameHeight(camera);
 			camera->SetCamYDistance((i16)height, 0);
+			gLookHeight = height;
 		}
 		if (lookX || lookY)
 			gPlatManualCamYaw = camera->field_236;
+	}
+	else
+	{
+		lookBehind(0, false, 0);
+		if (!camera)
+			gLookHeight = NO_HEIGHT;
 	}
 
 	*dx = (i32)fx;
@@ -1673,6 +1773,7 @@ static void attachScriptedPad(void)
 		{ "l2", -1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER }, { "r2", -1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER },
 		{ "up", SDL_GAMEPAD_BUTTON_DPAD_UP, -1 }, { "down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1 },
 		{ "left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1 }, { "right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1 },
+		{ "r3", SDL_GAMEPAD_BUTTON_RIGHT_STICK, -1 },
 		{ "rright", -1, SDL_GAMEPAD_AXIS_RIGHTX }, { "rdown", -1, SDL_GAMEPAD_AXIS_RIGHTY },
 		{ "unplug", -2, -1 }, { "plug", -3, -1 },
 	};

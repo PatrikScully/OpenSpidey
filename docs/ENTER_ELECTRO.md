@@ -205,6 +205,8 @@ of each function.
 - The PS1 locks a target with L2. The PC game has no key for it, so it is T,
   the middle mouse button or a click on a stick. A key that the player gave to
   another action keeps that action.
+- Not from the original: when there is no target to lock, T, the middle mouse
+  button and the right stick put the camera behind Spider-Man.
 - The sine table of the PC port is 0.14 percent off. In SM2 mode the exact
   table of the PS1 is used. Without it the first swing of e3m0 is too short.
 - See-through faces use the four blends of the PS1.

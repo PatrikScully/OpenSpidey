@@ -113,7 +113,7 @@ g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
 Run it on a test X11 display. The game itself accepts
 `SPIDEY_PAD="ms:start,ms:a"` for scripted gamepad runs, with the same
 timing as `SPIDEY_KEYS`. Button names are `a b x y back start l1 r1 l2 r2
-up down left right rright rdown`, plus `unplug` and `plug`, which take the
+up down left right r3 rright rdown`, plus `unplug` and `plug`, which take the
 virtual pad away and back without waiting for the button before them.
 
 Alt+Enter toggles between a window and borderless fullscreen.

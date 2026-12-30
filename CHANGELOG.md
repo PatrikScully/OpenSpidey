@@ -11,6 +11,9 @@
   an empty corridor. The original game has this bug on a fast computer.
 - "Catch Venom" has the yellow mist of the first level below the rooftops.
   Before, everything below the sky was black.
+- Press T, the middle mouse button or the right stick of a gamepad to put the
+  camera behind Spider-Man. In Enter Electro this happens when there is no enemy
+  to lock on.
 
 ## v0.2.2, OpenSpidey
 

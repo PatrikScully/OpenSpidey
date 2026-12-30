@@ -132,6 +132,7 @@ who want to run the decompiled code inside the original game.
 | --- | --- |
 | Move | WASD or arrow keys |
 | Look around | Mouse |
+| Put the camera behind Spider-Man | T or middle mouse button |
 | Jump | Space |
 | Punch | Left mouse button |
 | Shoot webs | Right mouse button |
@@ -145,9 +146,10 @@ who want to run the decompiled code inside the original game.
 | Quit | F12 |
 
 Gamepads work in the menus and in the game. The right stick moves the camera,
-and A, B or Start skips a movie. In Enter Electro, press a stick to lock on an
-enemy. If you prefer the keyboard layout from 2000, turn off Modern controls in
-setup.
+and a press on it puts the camera behind Spider-Man. A, B or Start skips a
+movie. In Enter Electro, press a stick to lock on an enemy. The camera goes
+behind Spider-Man there when no enemy is near. If you prefer the keyboard layout
+from 2000, turn off Modern controls in setup.
 
 The browser version has touch controls for phones and tablets: a stick on the
 left, buttons on the right, and a finger on the free right side turns the
@@ -161,7 +163,7 @@ camera. In menus, Jump selects and Kick goes back. Hold the phone sideways.
 - Smoother light, character and building shadows, contact shadows, light from fire and explosions, reflections, glow, distance haze and soft smoke, all optional
 - Distant buildings stay visible
 - 60 FPS in levels, optional. The game itself still runs at its original speed
-- Mouse look and WASD, gamepad camera control
+- Mouse look and WASD, gamepad camera control, a button that puts the camera behind Spider-Man
 - The game pauses when its window loses focus
 - Fixes for crashes that the original game has too
 
