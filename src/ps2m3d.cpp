@@ -4075,14 +4075,23 @@ static bool worldItem(CItem* pItem)
 // @Bogus
 // The levels on the rooftops. The roof of an indoor level would shade the
 // whole room.
-bool M3d_OutdoorLevel(f32* ground)
+bool M3d_OutdoorLevel(f32* ground, f32* sun)
 {
 	// Measured in the level files. The streets of l1a1 and l1a2 go uphill.
-	static const struct { const char* name; f32 ground[2]; } levels[] = {
-		{ "l1a1", { 3973.0f, -0.0738f } }, { "l1a2", { 2100.0f, -0.08f } }, { "l2a1", { 2659.0f, 0.0f } },
-		{ "l3a1a", { 4033.0f, 0.0f } }, { "l3a1", { 6164.0f, 0.0f } }, { "l3a2", { 3744.0f, 0.0f } },
-		{ "l3a3", { 5670.0f, 0.0f } }, { "l3a4", { 6034.0f, 0.0f } }, { "l3a5", { 6300.0f, 0.0f } },
-		{ "l5a1", { 5176.0f, 0.0f } } };
+	// sun is where a shadow falls, x and z for every unit of height. The roofs
+	// have painted shadows, and this is the direction that fits them best. l3a1a
+	// has none, it takes the one of l3a1.
+	static const struct { const char* name; f32 ground[2]; f32 sun[2]; } levels[] = {
+		{ "l1a1", { 3973.0f, -0.0738f }, { -0.81f, -0.81f } },
+		{ "l1a2", { 2100.0f, -0.08f }, { -1.17f, -0.43f } },
+		{ "l2a1", { 2659.0f, 0.0f }, { 0.48f, 1.32f } },
+		{ "l3a1a", { 4033.0f, 0.0f }, { -0.80f, 0.07f } },
+		{ "l3a1", { 6164.0f, 0.0f }, { -0.80f, 0.07f } },
+		{ "l3a2", { 3744.0f, 0.0f }, { -0.89f, 0.16f } },
+		{ "l3a3", { 5670.0f, 0.0f }, { -0.90f, -0.08f } },
+		{ "l3a4", { 6034.0f, 0.0f }, { -0.61f, -0.35f } },
+		{ "l3a5", { 6300.0f, 0.0f }, { -0.68f, -0.18f } },
+		{ "l5a1", { 5176.0f, 0.0f }, { -1.00f, 0.46f } } };
 	// a level that the level before it loads has its name in capitals
 	char name[8] = "";
 	for (u32 c = 0; c < sizeof(name) - 1 && G_SAVE_GAME.field_4[c]; c++)
@@ -4094,6 +4103,11 @@ bool M3d_OutdoorLevel(f32* ground)
 			{
 				ground[0] = levels[i].ground[0];
 				ground[1] = levels[i].ground[1];
+			}
+			if (sun)
+			{
+				sun[0] = levels[i].sun[0];
+				sun[1] = levels[i].sun[1];
 			}
 			return true;
 		}

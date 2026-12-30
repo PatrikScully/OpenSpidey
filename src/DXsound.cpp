@@ -3190,9 +3190,18 @@ void renderScene(void)
 		// comes from above and a little from the side.
 		{
 			const f32* axes = reinterpret_cast<const f32*>(0x0056E778);
-			const f32 light[3] = { 0.35f, 1.0f, 0.25f };
+			f32 light[3] = { 0.35f, 1.0f, 0.25f };
 			// lower, so towers throw a longer shadow
-			const f32 sun[3] = { 0.62f, 1.0f, 0.44f };
+			f32 sun[3] = { 0.62f, 1.0f, 0.44f };
+			// the same way as the shadows that are painted on the roofs
+			f32 fall[2];
+			if (M3d_OutdoorLevel(0, fall))
+			{
+				sun[0] = fall[0];
+				sun[2] = fall[1];
+				light[0] = fall[0] * 0.57f;
+				light[2] = fall[1] * 0.57f;
+			}
 			f32 dir[3] = { 0.0f, 0.0f, 0.0f };
 			for (i32 i = 0; i < 3; i++)
 				for (i32 k = 0; k < 3; k++)

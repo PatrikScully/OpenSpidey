@@ -460,6 +460,10 @@ static const char* const WORLD_CAST =
 	"varying vec3 place;\n"
 	"uniform sampler2D tex;\n"
 	"uniform vec4 lightX, lightY, lightZ, size;\n"
+	// view is the place of the picture in the window
+	"uniform sampler2D picture;\n"
+	"uniform vec4 view;\n"
+	"uniform vec3 skyColor;\n"
 	NOISE
 	"void main() {\n"
 	"	vec3 c = vec3(place.xy, 1.0) / place.z;\n"
@@ -481,7 +485,11 @@ static const char* const WORLD_CAST =
 	"		float s = texture2D(tex, q).r;\n"
 	"		if (s < 1.0) sum += smoothstep(bias, bias + 16.0, p.z - s * size.y);\n"
 	"	}\n"
-	"	gl_FragColor = vec4(vec3(1.0 - size.z * sum / 16.0 * facing * inside), 1.0);\n"
+	// The game paints the foot of the buildings in the color of the sky, that is
+	// mist and takes no shadow.
+	"	vec3 off = abs(texture2D(picture, (gl_FragCoord.xy - view.xy) / view.zw).rgb - skyColor);\n"
+	"	float solid = smoothstep(0.04, 0.4, max(off.r, max(off.g, off.b)));\n"
+	"	gl_FragColor = vec4(vec3(1.0 - size.z * sum / 16.0 * facing * inside * solid), 1.0);\n"
 	"}\n";
 
 // places.w is 1 / reach of the light
@@ -1681,11 +1689,24 @@ void Plat_GfxWorldShadows(f32 rhwScale, f32 focal, const f32* light, const f32* 
 	for (i32 i = 0; i < receivers; i++)
 		count = addDrawPoint(count, gReceivers[i], scaleX, scaleY, rhwScale);
 
+	if (gTextureW != gW || gTextureH != gH)
+	{
+		// makes the textures in the new size
+		begin();
+		end();
+	}
 	Plat_GfxFlushPolys();
 	Effects_EndSmooth();
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	p_glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, gColorTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gX, gY, gW, gH);
+	p_glActiveTexture(GL_TEXTURE0);
 	p_glUseProgram(gWorldProgram);
 	p_glUniform1i(p_glGetUniformLocation(gWorldProgram, "tex"), 0);
+	p_glUniform1i(p_glGetUniformLocation(gWorldProgram, "picture"), 1);
+	p_glUniform4f(p_glGetUniformLocation(gWorldProgram, "view"), (f32)gX, (f32)gY, (f32)gW, (f32)gH);
+	p_glUniform3fv(p_glGetUniformLocation(gWorldProgram, "skyColor"), 1, gEffectsSkyColor);
 	setAxis(gWorldProgram, "lightX", seen[0], start[0]);
 	setAxis(gWorldProgram, "lightY", seen[1], start[1]);
 	setAxis(gWorldProgram, "lightZ", seen[2], start[2]);
