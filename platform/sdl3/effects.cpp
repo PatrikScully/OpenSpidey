@@ -1066,10 +1066,10 @@ void Plat_GfxCastShadows(f32 rhwScale, f32 focal, const f32* light, const f32* d
 			outside = outside || before[n] == 3 || after[n] == 3;
 		for (i32 k = 0; !outside && k < 3; k++)
 		{
-			SDrawPoint& far = gBehindPoints[drawn];
-			far.x = (seen[k][0] - low[0]) / size * 2.0f - 1.0f;
-			far.y = (seen[k][1] - low[1]) / size * 2.0f - 1.0f;
-			far.depth = (seen[k][2] - low[2]) / behindDepth * 2.0f - 1.0f;
+			SDrawPoint& behind = gBehindPoints[drawn];
+			behind.x = (seen[k][0] - low[0]) / size * 2.0f - 1.0f;
+			behind.y = (seen[k][1] - low[1]) / size * 2.0f - 1.0f;
+			behind.depth = (seen[k][2] - low[2]) / behindDepth * 2.0f - 1.0f;
 			SDrawPoint& out = gCastPoints[drawn++];
 			const SShadowPoint& in = gReceivers[i + k];
 			out.at[0] = in.viewX * scaleX;
