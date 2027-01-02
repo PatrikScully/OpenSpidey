@@ -21,7 +21,7 @@ enum EWebState
 	WEB_MOUSE_BUTTONS,	// left 1, middle 2, right 4
 	WEB_MOVIE_DONE,		// number of the last movie that ended
 	WEB_VOICE_DONE,
-	WEB_PAD,			// 1 when a gamepad is there
+	WEB_PAD,			// EWebPad, 0 without a gamepad
 	WEB_PAD_BUTTONS,	// bits by SDL_GamepadButton
 	WEB_PAD_AXES,		// six, by SDL_GamepadAxis
 	WEB_EVENT_COUNT = WEB_PAD_AXES + 6,
@@ -36,6 +36,18 @@ enum EWebState
 	WEB_EVENTS_KEPT = 64,	// four numbers each
 	WEB_AUDIO_FRAMES = 8192,
 	WEB_STATE_SIZE = WEB_AUDIO + WEB_AUDIO_FRAMES * 2,
+};
+
+// which names the buttons have
+enum EWebPad
+{
+	WEB_PAD_TOUCH = 1,
+	WEB_PAD_XBOX,
+	WEB_PAD_PLAYSTATION,
+	WEB_PAD_NINTENDO,
+	WEB_PAD_NINTENDO_APPLE,		// Safari, its first button is the one with the A
+	WEB_PAD_PS4,
+	WEB_PAD_PS3,
 };
 
 enum EWebEvent

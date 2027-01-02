@@ -152,6 +152,9 @@ movie. In Enter Electro, press a stick to lock on an enemy. The camera goes
 behind Spider-Man there when no enemy is near. If you prefer the keyboard layout
 from 2000, turn off Modern controls in setup.
 
+The hints in the game name the buttons of the gamepad (Xbox, PlayStation or
+Nintendo) when you used it last, and the keys when you used the keyboard.
+
 The browser version has touch controls for phones and tablets: a stick on the
 left, buttons on the right, and a finger on the free right side turns the
 camera. In menus, Jump selects and Kick goes back. Hold the phone sideways.

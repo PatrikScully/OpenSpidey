@@ -19,6 +19,11 @@
 
 #include <cstring>
 
+#ifdef SPIDEY_STANDALONE
+#include "../platform/plat.h"
+#include <cstdio>
+#endif
+
 #include "validate.h"
 
 EXPORT Sprite2* gCursorSprite;
@@ -1027,6 +1032,23 @@ i32 CMenu::ProcessMouse(void)
 	return this->mLine != savedLine ? 2 : 0;
 }
 
+#ifdef SPIDEY_STANDALONE
+// What is printed on the button, "button 3" when we do not know.
+// @Bogus
+static void nameControllerButton(char* name, i32 button)
+{
+	const char* known = Plat_InputPadButtonText(button);
+	// The menu translates its texts, "Options" on a PlayStation gamepad is not
+	// the menu word. The space in front keeps it as it is.
+	if (known)
+		snprintf(name, 32, " %s", known);
+	else
+		sprintf(name, "button %i", button);
+}
+#else
+#define nameControllerButton(name, button) sprintf(name, "button %i", button)
+#endif
+
 // @Ok
 // @Matching
 void initActionMaps(void)
@@ -1071,7 +1093,7 @@ void initActionMaps(void)
 				}
 				else
 				{
-					sprintf(gKeyNames[i], "button %i", pMap->field_18);
+					nameControllerButton(gKeyNames[i], pMap->field_18);
 				}
 			}
 		}
@@ -1184,7 +1206,7 @@ u8 processControllerScreen(void)
 			{
 				gShellControllerButton = button;
 				gShellWaitingForInput = 0;
-				sprintf(gKeyNames[mLine], "button %i", button);
+				nameControllerButton(gKeyNames[mLine], button);
 				break;
 			}
 		}
@@ -1222,7 +1244,7 @@ u8 processControllerScreen(void)
 		}
 		else if (gActionMaps[mLine].field_18 != 0x4000)
 		{
-			sprintf(gKeyNames[mLine], "button %i", gActionMaps[mLine].field_18);
+			nameControllerButton(gKeyNames[mLine], gActionMaps[mLine].field_18);
 		}
 		else
 		{

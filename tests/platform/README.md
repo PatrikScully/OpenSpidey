@@ -99,12 +99,14 @@ device. It checks the button numbers the game receives against its default
 controller mapping, both triggers, the left stick and the d-pad, then
 unplugs the pad with a button held and plugs it back in. It also sends a
 focus lost event and checks that Escape is pressed until the pause menu is
-there.
+there. It knows the names of the buttons on each make of gamepad, and that the
+texts follow the device that was used last.
 
 ```sh
 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 g++ -m32 -std=c++11 -w -fpermissive -DSPIDEY_STANDALONE \
   -ffunction-sections -fdata-sections tests/platform/gamepad_sdl.cpp platform/sdl3/effects.cpp \
+  -Wl,--wrap=SDL_GetGamepadType -Wl,--wrap=SDL_GetGamepadName -Wl,--wrap=SDL_GetGamepadButtonLabel \
   -Wl,--gc-sections -o gamepad_sdl \
   $(PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig pkg-config --cflags --libs sdl3) \
   -lGL -lpthread

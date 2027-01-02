@@ -181,6 +181,8 @@ int main()
 	SAME(Lang_Text(""), "");
 	SAME(Lang_Text("Score: 00120"), "Score : 00120");
 	SAME(Lang_Text("button 3"), "bouton 3");
+	SAME(Lang_Text("press %s to continue."), "Appuyez sur %s pour continuer.");
+	SAME(Lang_Text("touch Jump"), "Saut");
 	SAME(Lang_Text("button 12x"), "button 12x");
 	SAME(Lang_Text("display options"), "affichage");
 	SAME(Lang_Text("resolution"), "r\351solution");

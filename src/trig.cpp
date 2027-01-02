@@ -57,6 +57,7 @@
 #include "powerup.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/game_id.h"
+#include "../platform/plat.h"
 #include "../platform/language.h"
 #include "../platform/sm2_game.h"
 #endif
@@ -1378,7 +1379,7 @@ static const STrigTextSubst gTrigTextSubst[9] =
 	{ "Press Trigger L + ?? to Zip line up",  "Press %s to Zip line up"     },
 	{ "Press ?? to pick Objects up",          "Press %s to pick Objects up" },
 	{ "Hold L trigger to go",                 "Hold %s to go"               },
-	{ "Press ",                               "Press %s in mid-air to swing"}
+	{ "Press \xA4\xFF in mid-air to Swing",   "Press %s in mid-air to swing"}
 };
 
 struct STrigTextSubstActions
@@ -2798,6 +2799,21 @@ void ExecuteCommandList(u16* pCommands, i32 Node, i32 WaitForSpooling)
 
 					DXINPUT_GetKeyName(static_cast<u8>(keyCode0), keyName0);
 					DXINPUT_GetKeyName(static_cast<u8>(keyCode1), keyName1);
+
+#ifdef SPIDEY_STANDALONE
+					const char* pad0 = Plat_InputPromptName(gTrigTextSubstActions[substIndex].mAction0);
+					const char* pad1 = Plat_InputPromptName(gTrigTextSubstActions[substIndex].mAction1);
+					if (pad0)
+					{
+						keyCode0 = 0;
+						snprintf(keyName0, sizeof(keyName0), "%s", pad0);
+					}
+					if (pad1)
+					{
+						keyCode1 = 0;
+						snprintf(keyName1, sizeof(keyName1), "%s", pad1);
+					}
+#endif
 
 					char* pBuffer = gTrigTextSubstBuffers[substIndex];
 

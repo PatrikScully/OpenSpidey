@@ -255,7 +255,42 @@ SDL_Gamepad* SDL_OpenGamepad(SDL_JoystickID) { return (SDL_Gamepad*)&gWebState[W
 void SDL_CloseGamepad(SDL_Gamepad*) {}
 bool SDL_GamepadConnected(SDL_Gamepad*) { return Web_Get(WEB_PAD) != 0; }
 SDL_JoystickID SDL_GetGamepadID(SDL_Gamepad*) { return 1; }
-const char* SDL_GetGamepadName(SDL_Gamepad*) { return "browser gamepad"; }
+// plat_sdl3.cpp looks for the first name
+const char* SDL_GetGamepadName(SDL_Gamepad*) { return Web_Get(WEB_PAD) == WEB_PAD_TOUCH ? "touch controls" : "browser gamepad"; }
+
+SDL_GamepadType SDL_GetGamepadType(SDL_Gamepad*)
+{
+	switch (Web_Get(WEB_PAD))
+	{
+		case WEB_PAD_PLAYSTATION: return SDL_GAMEPAD_TYPE_PS5;
+		case WEB_PAD_PS4: return SDL_GAMEPAD_TYPE_PS4;
+		case WEB_PAD_PS3: return SDL_GAMEPAD_TYPE_PS3;
+		case WEB_PAD_NINTENDO:
+		case WEB_PAD_NINTENDO_APPLE: return SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
+		default: return SDL_GAMEPAD_TYPE_XBOXONE;
+	}
+}
+
+SDL_GamepadButtonLabel SDL_GetGamepadButtonLabel(SDL_Gamepad*, SDL_GamepadButton button)
+{
+	// south, east, west, north
+	static const SDL_GamepadButtonLabel labels[3][4] = {
+		{ SDL_GAMEPAD_BUTTON_LABEL_A, SDL_GAMEPAD_BUTTON_LABEL_B, SDL_GAMEPAD_BUTTON_LABEL_X, SDL_GAMEPAD_BUTTON_LABEL_Y },
+		{ SDL_GAMEPAD_BUTTON_LABEL_CROSS, SDL_GAMEPAD_BUTTON_LABEL_CIRCLE,
+			SDL_GAMEPAD_BUTTON_LABEL_SQUARE, SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE },
+		{ SDL_GAMEPAD_BUTTON_LABEL_B, SDL_GAMEPAD_BUTTON_LABEL_A, SDL_GAMEPAD_BUTTON_LABEL_Y, SDL_GAMEPAD_BUTTON_LABEL_X },
+	};
+	if (button < SDL_GAMEPAD_BUTTON_SOUTH || button > SDL_GAMEPAD_BUTTON_NORTH)
+		return SDL_GAMEPAD_BUTTON_LABEL_UNKNOWN;
+	switch (Web_Get(WEB_PAD))
+	{
+		case WEB_PAD_PLAYSTATION:
+		case WEB_PAD_PS4:
+		case WEB_PAD_PS3: return labels[1][button];
+		case WEB_PAD_NINTENDO: return labels[2][button];
+		default: return labels[0][button];
+	}
+}
 
 bool SDL_GetGamepadButton(SDL_Gamepad*, SDL_GamepadButton button)
 {

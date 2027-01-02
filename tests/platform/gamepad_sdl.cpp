@@ -25,6 +25,22 @@ void Plat_InputFuzz(u8*, u32) {}
 // @Bogus
 void PCINPUT_GetKeyboardMappingForAction(u32, u32*) {}
 
+static SDL_GamepadType gType;
+static bool gTouch;
+
+// @Bogus
+extern "C" SDL_GamepadType __wrap_SDL_GetGamepadType(SDL_Gamepad*) { return gType; }
+
+// @Bogus
+extern "C" const char* __wrap_SDL_GetGamepadName(SDL_Gamepad*) { return gTouch ? "touch controls" : "test pad"; }
+
+// The real pad is a virtual one without a make.
+// @Bogus
+extern "C" SDL_GamepadButtonLabel __wrap_SDL_GetGamepadButtonLabel(SDL_Gamepad*, SDL_GamepadButton button)
+{
+	return SDL_GetGamepadButtonLabelForType(gType, button);
+}
+
 static u8 gButtons[32];
 static i32 gX, gY, gCount;
 static u32 gPov;
@@ -96,6 +112,77 @@ static void testFocusPause(void)
 }
 
 // @Bogus
+static void checkNames(void)
+{
+	// punch, web, jump, kick, aim, swing, zip line, pause
+	static const i32 buttons[8] = { 0, 1, 3, 4, 6, 7, 9, 11 };
+	static const struct { SDL_GamepadType type; const char* names[8]; } makes[] = {
+		{ SDL_GAMEPAD_TYPE_UNKNOWN, { "X", "Y", "A", "B", "LT", "RT", "RB", "Start" } },
+		{ SDL_GAMEPAD_TYPE_STANDARD, { "X", "Y", "A", "B", "LT", "RT", "RB", "Start" } },
+		{ SDL_GAMEPAD_TYPE_XBOX360, { "X", "Y", "A", "B", "LT", "RT", "RB", "Start" } },
+		{ SDL_GAMEPAD_TYPE_XBOXONE, { "X", "Y", "A", "B", "LT", "RT", "RB", "Start" } },
+		{ SDL_GAMEPAD_TYPE_PS3, { "Square", "Triangle", "Cross", "Circle", "L2", "R2", "R1", "Start" } },
+		{ SDL_GAMEPAD_TYPE_PS4, { "Square", "Triangle", "Cross", "Circle", "L2", "R2", "R1", "Options" } },
+		{ SDL_GAMEPAD_TYPE_PS5, { "Square", "Triangle", "Cross", "Circle", "L2", "R2", "R1", "Options" } },
+		// A and B, X and Y are the other way round
+		{ SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, { "Y", "X", "B", "A", "ZL", "ZR", "R", "Plus" } },
+		{ SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR, { "Y", "X", "B", "A", "ZL", "ZR", "R", "Plus" } },
+	};
+	for (u32 i = 0; i < sizeof(makes) / sizeof(makes[0]); i++)
+	{
+		gType = makes[i].type;
+		for (i32 j = 0; j < 8; j++)
+		{
+			const char* name = Plat_InputPadButtonName(buttons[j]);
+			if (!name || strcmp(name, makes[i].names[j]))
+			{
+				printf("FAIL make %d button %d is %s, not %s\n", gType, buttons[j], name ? name : "nothing", makes[i].names[j]);
+				exit(1);
+			}
+		}
+		assert(!Plat_InputPadButtonName(-1) && !Plat_InputPadButtonName(12) && !Plat_InputPadButtonName(0x4000));
+	}
+	gTouch = true;
+	gPadInUse = false;	// the pause button on the touch screen sends Escape
+	assert(Plat_InputPadInUse());
+	assert(!strcmp(Plat_InputPadButtonName(3), "touch Jump") && !Plat_InputPadButtonName(11));
+	gTouch = false;
+	gType = SDL_GAMEPAD_TYPE_XBOX360;
+	assert(!strcmp(Plat_InputPadButtonName(5), "Back"));
+	printf("PASS names of the buttons\n");
+}
+
+// The texts follow the device that was used last.
+// @Bogus
+static void checkLastUsed(void)
+{
+	u8 dik[256];
+	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, false);
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_LEFTX, 9000);	// a worn stick
+	gPadInUse = false;
+	poll();
+	assert(!Plat_InputPadInUse());
+	SDL_SetJoystickVirtualAxis(gVirtualPad, SDL_GAMEPAD_AXIS_LEFTX, 0);
+	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, true);
+	poll();
+	assert(Plat_InputPadInUse());
+	SDL_SetJoystickVirtualButton(gVirtualPad, SDL_GAMEPAD_BUTTON_SOUTH, false);
+	poll();
+	Plat_InputPollKeyboard(dik);
+	assert(Plat_InputPadInUse());
+	gScriptCount = 1;	// SPIDEY_KEYS
+	gScriptNext = 0;
+	gScript[0].atMs = 0;
+	gScript[0].dik = 0x1C;
+	gScript[0].holdMs = 0;
+	Plat_InputPollKeyboard(dik);
+	assert(dik[0x1C] && !Plat_InputPadInUse());
+	gScriptCount = 0;
+	gScriptKeyDown = 0;
+	printf("PASS last used device\n");
+}
+
+// @Bogus
 int main(void)
 {
 	setvbuf(stdout, 0, _IONBF, 0);
@@ -106,6 +193,8 @@ int main(void)
 	assert(Plat_Init(640, 480, 0));
 	poll();
 	assert(gCount == 12);
+	assert(!Plat_InputPadInUse());
+	checkNames();
 
 	// expected numbers come from the default controller mapping (0x53C8EC)
 	static const struct { const char* name; SDL_GamepadButton button; i32 index; } cases[] = {
@@ -164,6 +253,7 @@ int main(void)
 	expectOnly("south after replug", 3);
 
 	testFocusPause();
+	checkLastUsed();
 
 	Plat_Shutdown();
 	return 0;

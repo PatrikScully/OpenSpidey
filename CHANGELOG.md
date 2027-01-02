@@ -1,5 +1,15 @@
 # Changelog
 
+## Next version, OpenSpidey
+
+- The texts on the screen name the buttons of your gamepad, in both games: A, B,
+  X, Y on an Xbox gamepad, Cross, Circle, Square, Triangle on a PlayStation one,
+  and the printed letters on a Nintendo one. The joystick menu does the same, and
+  the browser version knows its touch buttons. Use a key or a mouse button and
+  the next text has the key again (#10).
+- The hint "Press ... in mid-air to swing" in the first level has the name of the
+  key. Before, it had wrong letters in that place.
+
 ## v0.3.0, OpenSpidey
 
 - Continue works right after the start. The game loads your last save by itself,

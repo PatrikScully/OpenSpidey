@@ -875,11 +875,24 @@ let padIndex = -1;
 // button of the standard gamepad to SDL_GamepadButton, the triggers are axes
 const padButtons = [0, 1, 2, 3, 9, 10, -1, -1, 4, 6, 7, 8, 11, 12, 13, 14, 5];
 
+// EWebPad in web.h, for the names of the buttons. Browsers write the maker as
+// 054c or 54c, or only the name.
+function padKind(id) {
+	if (/\b0?54c\b|dualshock|dualsense|playstation/i.test(id)) {
+		if (/\b0?268\b|(playstation|dualshock).?3/i.test(id)) return 7;
+		return /\b0?(5c4|9cc|ba0)\b|dualshock/i.test(id) ? 6 : 3;
+	}
+	// Safari has no numbers, and its first button is the one with the A
+	if (/(nintendo|joy-?con|pro controller).* extended gamepad$/i.test(id)) return 5;
+	if (/\b0?57e\b|nintendo|joy-?con|switch pro/i.test(id)) return 4;
+	return 2;
+}
+
 function pollPad() {
 	if (!state) return;
 	const pad = navigator.getGamepads().find((p) => p?.connected && p.mapping === 'standard');
 	if (pad && (pad.buttons.some((b) => b.pressed) || pad.axes.some((value) => Math.abs(value) > .5))) useTouch(false);
-	const there = pad || byTouch ? 1 : 0;
+	const there = byTouch ? 1 : pad ? padKind(pad.id) : 0;
 	if (Atomics.load(state, PAD) !== there) {
 		set(PAD, there);
 		send(EVENT_PAD, there);

@@ -52,6 +52,9 @@
 #include "validate.h"
 #ifdef SPIDEY_STANDALONE
 #include "../platform/plat.h"
+#define PROMPT_TEXT(text) Plat_InputPromptText(text)
+#else
+#define PROMPT_TEXT(text) (text)
 #endif
 
 EXPORT SLight M3d_RudeSpideyLight =
@@ -5372,12 +5375,12 @@ i32 Shell_LoadGame(void)
 		case 2:
 			Mess_DrawText(256, 96, "save game file contains", 0, 0x1000);
 			Mess_DrawText(256, 113, "no spider-man game save.", 0, 0x1000);
-			Mess_DrawText(256, 130, "press esc key", 0, 0x1000);
+			Mess_DrawText(256, 130, PROMPT_TEXT("press esc key"), 0, 0x1000);
 			Mess_DrawText(256, 147, "to cancel.", 0, 0x1000);
 			break;
 		case 3:
 			Mess_DrawText(256, 90, "error reading save game file", 0, 0x1000);
-			Mess_DrawText(256, 124, "press esc key", 0, 0x1000);
+			Mess_DrawText(256, 124, PROMPT_TEXT("press esc key"), 0, 0x1000);
 			Mess_DrawText(256, 141, "to cancel.", 0, 0x1000);
 			break;
 		case 5:
@@ -5395,7 +5398,7 @@ i32 Shell_LoadGame(void)
 			PShell_BigFont();
 			Mess_DrawText(256, 101, "load successful", 0, 0x1000);
 			PShell_NormalFont();
-			Mess_DrawText(256, 143, "press enter to continue.", 0, 0x1000);
+			Mess_DrawText(256, 143, PROMPT_TEXT("press enter to continue."), 0, 0x1000);
 			break;
 		default:
 			break;
@@ -7372,11 +7375,11 @@ void Shell_SaveGame(const u32 *pFromGame, u32 *pResult)
 		case 11:
 			Mess_DrawText(256, 110, "attempt to write to", 0, 0x1000);
 			Mess_DrawText(256, 127, "save file failed !", 0, 0x1000);
-			Mess_DrawText(256, 170, "press enter to continue.", 0, 0x1000);
+			Mess_DrawText(256, 170, PROMPT_TEXT("press enter to continue."), 0, 0x1000);
 			break;
 		case 12:
 			Mess_DrawText(256, 110, "save completed", 0, 0x1000);
-			Mess_DrawText(256, 140, "press enter to continue.", 0, 0x1000);
+			Mess_DrawText(256, 140, PROMPT_TEXT("press enter to continue."), 0, 0x1000);
 			break;
 		default:
 			break;

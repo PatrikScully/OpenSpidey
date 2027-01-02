@@ -99,6 +99,7 @@ static i32 gPauseForFocus;
 static u32 gPauseKeyUntil;
 
 static SDL_Gamepad* gPad;
+static bool gPadInUse;	// and not the keyboard or the mouse, for the texts
 static i32 gPadChecked;
 // set by Alt+Enter so that the Enter does not reach the game
 static i32 gSwallowEnter;
@@ -428,6 +429,7 @@ i32 Plat_Yield(void)
 		{
 			SDL_CloseGamepad(gPad);
 			gPad = 0;
+			gPadInUse = false;
 			gPadChecked = 0;
 		}
 		if (e.type == SDL_EVENT_GAMEPAD_ADDED)
@@ -1442,7 +1444,10 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 	for (int sc = 0; sc < numKeys && sc < SDL_SCANCODE_COUNT; sc++)
 	{
 		if (keys[sc] && gDikTable[sc])
+		{
 			dikState[gDikTable[sc]] = 0x80;
+			gPadInUse = false;
+		}
 	}
 
 	// Modern bindings feed the current action map, so remapped actions work too.
@@ -1532,6 +1537,7 @@ void Plat_InputPollKeyboard(u8 dikState[256])
 		gKeyDownUntil = now + gScript[gScriptNext].holdMs;
 		gScriptNext++;
 		dikState[gScriptKeyDown] = 0x80;
+		gPadInUse = false;
 	}
 	Plat_InputFuzz(dikState, now);
 	Plat_InputMapCutsceneSkip(dikState);
@@ -1639,6 +1645,9 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3])
 {
 	float fx = 0.0f, fy = 0.0f;
 	SDL_MouseButtonFlags b = SDL_GetRelativeMouseState(&fx, &fy);
+	// a push against the desk moves the mouse too, so only buttons count
+	if (b)
+		gPadInUse = false;
 	static u32 lastLook;
 	u32 now = (u32)SDL_GetTicks();
 	u32 elapsed = now - lastLook;
@@ -1887,6 +1896,7 @@ i32 Plat_InputPollController(i32* x, i32* y, u32* pov, u8 buttons[32], i32* numB
 	{
 		SDL_CloseGamepad(pad);
 		gPad = 0;
+		gPadInUse = false;
 		*numButtons = 0;
 		return 0;
 	}
@@ -1932,7 +1942,94 @@ i32 Plat_InputPollController(i32* x, i32* y, u32* pov, u8 buttons[32], i32* numB
 	else if (down) *pov = 18000;
 	else if (left) *pov = 27000;
 	else *pov = 0xFFFFFFFF;
+
+	bool used = *pov != 0xFFFFFFFF || abs(*x) > 500 || abs(*y) > 500
+		|| lookAxis(SDL_GAMEPAD_AXIS_RIGHTX) != 0.0f || lookAxis(SDL_GAMEPAD_AXIS_RIGHTY) != 0.0f;
+	for (i32 i = 0; i < *numButtons; i++)
+		used |= buttons[i] != 0;
+	if (used)
+		gPadInUse = true;
 	return 1;
+}
+
+// @Bogus
+static bool touchControls(void)
+{
+	// the touch controls of the browser version, see web_sdl.cpp
+	const char* device = gPad ? SDL_GetGamepadName(gPad) : 0;
+	return device && !strcmp(device, "touch controls");
+}
+
+// @Bogus
+i32 Plat_InputPadInUse(void)
+{
+	// the pause button on the touch screen is an Escape key for the game
+	return gPad && (gPadInUse || touchControls());
+}
+
+// The buttons under the right thumb. SDL knows their places, the names are
+// different on every make: the lower one is A, Cross or B.
+// @Bogus
+static const char* faceName(SDL_GamepadButton button, const char* other)
+{
+	switch (SDL_GetGamepadButtonLabel(gPad, button))
+	{
+		case SDL_GAMEPAD_BUTTON_LABEL_A: return "A";
+		case SDL_GAMEPAD_BUTTON_LABEL_B: return "B";
+		case SDL_GAMEPAD_BUTTON_LABEL_X: return "X";
+		case SDL_GAMEPAD_BUTTON_LABEL_Y: return "Y";
+		case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "Cross";
+		case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "Circle";
+		case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "Square";
+		case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "Triangle";
+		default: return other;
+	}
+}
+
+// @Bogus
+const char* Plat_InputPadButtonName(i32 button)
+{
+	if (!gPad || button < 0 || button > 11)
+		return 0;
+
+	static const char* const touch[12] = { "touch Punch", "touch Web", 0, "touch Jump", "touch Kick", 0,
+		"touch Aim", "touch Swing", 0, "touch Zip", 0, 0 };
+	if (touchControls())
+		return touch[button];
+
+	switch (button)
+	{
+		case 0: return faceName(SDL_GAMEPAD_BUTTON_WEST, "X");
+		case 1: return faceName(SDL_GAMEPAD_BUTTON_NORTH, "Y");
+		case 3: return faceName(SDL_GAMEPAD_BUTTON_SOUTH, "A");
+		case 4: return faceName(SDL_GAMEPAD_BUTTON_EAST, "B");
+	}
+
+	// 2, 5 to 11: see the order in Plat_InputPollController
+	static const char* const xbox[12] = { 0, 0, "Share", 0, 0, "View", "LT", "RT", "RS", "RB", "Guide", "Start" };
+	static const char* const ps3[12] = { 0, 0, 0, 0, 0, "Select", "L2", "R2", "R3", "R1", "PS", "Start" };
+	static const char* const ps4[12] = { 0, 0, 0, 0, 0, "Share", "L2", "R2", "R3", "R1", "PS", "Options" };
+	static const char* const ps5[12] = { 0, 0, "Mic", 0, 0, "Create", "L2", "R2", "R3", "R1", "PS", "Options" };
+	static const char* const nintendo[12] = { 0, 0, "Capture", 0, 0, "Minus", "ZL", "ZR", "R Stick", "R", "Home", "Plus" };
+	switch (SDL_GetGamepadType(gPad))
+	{
+		case SDL_GAMEPAD_TYPE_PS3: return ps3[button];
+		case SDL_GAMEPAD_TYPE_PS4: return ps4[button];
+		case SDL_GAMEPAD_TYPE_PS5: return ps5[button];
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return nintendo[button];
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+		case SDL_GAMEPAD_TYPE_GAMECUBE:
+		{
+			static const char* const gamecube[12] = { 0, 0, 0, 0, 0, 0, "L", "R", 0, "Z", 0, "Start" };
+			return gamecube[button];
+		}
+#endif
+		case SDL_GAMEPAD_TYPE_XBOX360: return button == 5 ? "Back" : button == 2 ? 0 : xbox[button];
+		default: return xbox[button];
+	}
 }
 
 void Plat_InputRumble(i32 on, f32 strength)

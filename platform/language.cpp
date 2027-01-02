@@ -99,6 +99,18 @@ static const SOwnText gOwnTexts[] =
 	{ "default", { "par défaut", "Standard", "predefinito", "por defecto" } },
 	{ "adjust", { "régler", "anpassen", "regola", "ajustar" } },
 
+	// with the name of a gamepad button
+	{ "press %s to continue.", { "Appuyez sur %s pour continuer.", "Weiter mit %s.",
+		"premi %s per continuare.", "Pulsa %s para continuar." } },
+	{ "press %s", { "appuyez sur %s", "%s drücken", "premi %s", "pulsa %s" } },
+	// the same words as on the touch screen, platform/web/site/texts.js
+	{ "touch Jump", { "Saut", "Sprung", "Salto", "Salto" } },
+	{ "touch Kick", { "Pied", "Tritt", "Calcio", "Patada" } },
+	{ "touch Punch", { "Poing", "Schlag", "Pugno", "Puño" } },
+	{ "touch Web", { "Toile", "Netz", "Tela", "Tela" } },
+	{ "touch Swing", { "Liane", "Pendel", "Vola", "Volar" } },
+	{ "touch Aim", { "Viser", "Ziel", "Mira", "Mira" } },
+
 	// saved games
 	{ "save game file", { "fichier de sauvegarde", "Spielstand-Datei", "file di salvataggio", "archivo de partida" } },
 	{ "save game file contains", { "la sauvegarde contient", "Der Spielstand enthält",

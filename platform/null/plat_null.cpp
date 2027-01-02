@@ -341,6 +341,10 @@ i32 Plat_InputPollController(i32*, i32*, u32*, u8*, i32* numButtons)
 	return 0;
 }
 
+i32 Plat_InputPadInUse(void) { return 0; }
+const char* Plat_InputPadButtonName(i32) { return 0; }
+
+// @Bogus
 void Plat_InputRumble(i32, f32)
 {
 }

@@ -220,6 +220,18 @@ void Plat_InputPollMouse(i32* dx, i32* dy, u8 buttons[3]);
 // (0xFFFFFFFF centred, else hundredths of degrees).
 i32 Plat_InputPollController(i32* x, i32* y, u32* pov, u8 buttons[32], i32* numButtons);
 void Plat_InputRumble(i32 on, f32 strength);
+// The player used the gamepad last, not the keyboard or the mouse.
+i32 Plat_InputPadInUse(void);
+// What is printed on a button of Plat_InputPollController, for example "A",
+// "Cross" or "RT". 0 without a gamepad or for a button it does not know.
+const char* Plat_InputPadButtonName(i32 button);
+// The same for a text on the screen, in the language of the game.
+const char* Plat_InputPadButtonText(i32 button);
+// The gamepad button of an action (0x10 jump, 0x20 kick...) for a text on the
+// screen. 0 when the text should have the key.
+const char* Plat_InputPromptName(u32 action);
+// "press enter to continue." and "press esc key" with the gamepad button.
+const char* Plat_InputPromptText(const char* text);
 
 // ----------------------------------------------------------------- sound
 
