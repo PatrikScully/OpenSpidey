@@ -21,6 +21,7 @@ the PlayStation program. The repository and the downloads contain no game files.
 
 [Download](https://github.com/PatrikScully/OpenSpidey/releases)
 · [Changelog](CHANGELOG.md)
+· [Cheats](docs/CHEATS.md)
 · [Build it yourself](docs/BUILDING.md)
 · [Host the browser version](docs/WEB_PORT.md)
 · [Put it on a server](docs/DEPLOYING.md)
@@ -155,6 +156,12 @@ The browser version has touch controls for phones and tablets: a stick on the
 left, buttons on the right, and a finger on the free right side turns the
 camera. In menus, Jump selects and Kick goes back. Hold the phone sideways.
 
+## Cheats
+
+Both games have the cheat codes of the originals. Open **Special**, then
+**Cheats** in the main menu and type a code on the keyboard.
+[CHEATS.md](docs/CHEATS.md) lists them all.
+
 ## What is different from the original
 
 - Any window size, borderless fullscreen and fullscreen
@@ -216,7 +223,7 @@ If the game crashes, a message shows where the log is. Please add it to your
 | `tests/` | Tests for the setup app, the platform code and gameplay scenarios |
 | `tools/` | Scripts that compare our functions with the original, and their data |
 | `packaging/` | Builds the Linux and Windows downloads |
-| `docs/` | Build guide, decompilation guide and compiler notes |
+| `docs/` | Cheats, build guide, decompilation guide and compiler notes |
 | `directx/`, `lib/` | DirectX headers and zlib for the original compiler |
 | `thps2-stuff/` | Symbols from Tony Hawk's Pro Skater 2, which uses the same engine |
 
